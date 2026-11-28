@@ -6,7 +6,7 @@ tax_base = 20;             // Imposto cobrado no fim do dia 1
 tax_growth = 1.5;          // Multiplicador do imposto a cada dia na 1ª era (1.5 = +50%)
 era_length = 5;            // Dias de cada era (a cada virada, o imposto e a taxa mudam)
 era_growth_factor = 0.9;   // A taxa de aumento de cada era é essa fração da anterior (+50%, +45%, +40,5%...)
-era_base_multiplier = 2;   // O imposto do 1º dia de cada era é esse múltiplo do 1º dia da era anterior (20, 40, 80...)
+era_base_multiplier = 2;   // O imposto do 1º dia de cada era é esse múltiplo do último imposto da era anterior
 starting_money = 0;
 
 // Preço de venda de cada tipo de item
@@ -53,29 +53,36 @@ go_to_menu = function() {
 };
 
 /// Imposto cobrado no fim do dia informado
-get_tax = function(_day) {
-    // Era do dia (0 = primeira) e posição dentro dela
-    var era = (_day - 1) div era_length;
-    var day_in_era = (_day - 1) mod era_length;
-
-    // Valor inicial da era: dobra a cada era
-    var era_base = tax_base * power(era_base_multiplier, era);
-
-    // Taxa de aumento da era: diminui a cada era
-    var era_growth = 1 + (tax_growth - 1) * power(era_growth_factor, era);
-    var raw_tax = era_base * power(era_growth, day_in_era);
-
+round_tax = function(_raw_tax) {
     // Arredonda pelo último dígito: de 0 a 5 (exclusive) vai para 5; de 5 a 10 (exclusive) vai para a dezena de cima
-    var units = raw_tax mod 10;
-    var tens = raw_tax - units;
+    var units = _raw_tax mod 10;
+    var tens = _raw_tax - units;
 
     if (units == 0 || units == 5) {
-        return raw_tax;
+        return _raw_tax;
     }
     if (units < 5) {
         return tens + 5;
     }
     return tens + 10;
+};
+
+get_tax = function(_day) {
+    // Era do dia (0 = primeira) e posição dentro dela
+    var era = (_day - 1) div era_length;
+    var day_in_era = (_day - 1) mod era_length;
+
+    // Valor inicial da era: o dobro do último imposto (já arredondado) da era anterior
+    var era_base = tax_base;
+    for (var e = 1; e <= era; e++) {
+        var previous_growth = 1 + (tax_growth - 1) * power(era_growth_factor, e - 1);
+        var previous_last_tax = round_tax(era_base * power(previous_growth, era_length - 1));
+        era_base = previous_last_tax * era_base_multiplier;
+    }
+
+    // Taxa de aumento da era: diminui a cada era
+    var era_growth = 1 + (tax_growth - 1) * power(era_growth_factor, era);
+    return round_tax(era_base * power(era_growth, day_in_era));
 };
 
 /// Mostra um aviso por 3 segundos
