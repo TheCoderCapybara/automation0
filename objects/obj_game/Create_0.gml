@@ -52,7 +52,7 @@ go_to_menu = function() {
     room_goto(rm_menu);
 };
 
-/// Imposto cobrado no fim do dia informado
+/// Arredonda um imposto: de 0 a 5 (exclusive) vai para 5; de 5 a 10 (exclusive) vai para a dezena de cima
 round_tax = function(_raw_tax) {
     // Arredonda pelo último dígito: de 0 a 5 (exclusive) vai para 5; de 5 a 10 (exclusive) vai para a dezena de cima
     var units = _raw_tax mod 10;
@@ -67,6 +67,7 @@ round_tax = function(_raw_tax) {
     return tens + 10;
 };
 
+/// Imposto cobrado no fim do dia informado
 get_tax = function(_day) {
     // Era do dia (0 = primeira) e posição dentro dela
     var era = (_day - 1) div era_length;
