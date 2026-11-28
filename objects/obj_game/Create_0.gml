@@ -2,11 +2,12 @@
 
 // --- Valores ajustáveis (placeholders de balanceamento) ---
 day_length_seconds = 120;  // Duração de cada dia, em segundos
-tax_base = 20;             // Imposto cobrado no fim do dia 1
-tax_growth = 1.5;          // Multiplicador do imposto a cada dia na 1ª era (1.5 = +50%)
-era_length = 5;            // Dias de cada era (a cada virada, o imposto e a taxa mudam)
-era_growth_factor = 0.9;   // A taxa de aumento de cada era é essa fração da anterior (+50%, +45%, +40,5%...)
-era_base_multiplier = 2;   // O imposto do 1º dia de cada era é esse múltiplo do último imposto da era anterior
+tax_base = 10;             // Imposto cobrado no fim do dia 1
+tax_growth = 1.5;          // Multiplicador do imposto a cada dia até tax_percent_limit (1.5 = +50%)
+tax_percent_limit = 1000;  // A partir daqui o imposto deixa de crescer em porcentagem
+tax_step_a = 500;          // Aumento por dia depois do limite, até tax_step_a_limit
+tax_step_a_limit = 2000;   // A partir daqui o aumento passa a ser tax_step_b
+tax_step_b = 1000;         // Aumento por dia depois de tax_step_a_limit
 starting_money = 0;
 
 // Preço de venda de cada tipo de item
@@ -69,21 +70,22 @@ round_tax = function(_raw_tax) {
 
 /// Imposto cobrado no fim do dia informado
 get_tax = function(_day) {
-    // Era do dia (0 = primeira) e posição dentro dela
-    var era = (_day - 1) div era_length;
-    var day_in_era = (_day - 1) mod era_length;
+    var tax = tax_base;
 
-    // Valor inicial da era: o dobro do último imposto (já arredondado) da era anterior
-    var era_base = tax_base;
-    for (var e = 1; e <= era; e++) {
-        var previous_growth = 1 + (tax_growth - 1) * power(era_growth_factor, e - 1);
-        var previous_last_tax = round_tax(era_base * power(previous_growth, era_length - 1));
-        era_base = previous_last_tax * era_base_multiplier;
+    // Calcula dia a dia a partir do primeiro
+    for (var d = 2; d <= _day; d++) {
+        if (tax < tax_percent_limit) {
+            // +50% por dia, sem passar do limite
+            tax = min(round_tax(tax * tax_growth), tax_percent_limit);
+        } else if (tax < tax_step_a_limit) {
+            // +500 por dia, sem passar de 2000
+            tax = min(tax + tax_step_a, tax_step_a_limit);
+        } else {
+            // +1000 por dia, constante
+            tax += tax_step_b;
+        }
     }
-
-    // Taxa de aumento da era: diminui a cada era
-    var era_growth = 1 + (tax_growth - 1) * power(era_growth_factor, era);
-    return round_tax(era_base * power(era_growth, day_in_era));
+    return tax;
 };
 
 /// Mostra um aviso por 3 segundos
