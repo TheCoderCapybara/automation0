@@ -44,17 +44,9 @@ function settings_init() {
     settings_load();
     settings_apply();
 
-    // Fonte padrão de todos os textos do jogo: Pixelify Sans, desenhada no sprite spr_fonte (um frame por caractere)
-    // Ordem dos frames: ASCII (32 a 126) e depois o Latin-1 (161 a 255), com os acentos
-    var font_chars = "";
-    for (var char_code = 32; char_code <= 126; char_code++) {
-        font_chars += chr(char_code);
-    }
-    for (var char_code = 161; char_code <= 255; char_code++) {
-        font_chars += chr(char_code);
-    }
-    global.game_font = font_add_sprite_ext(spr_fonte, font_chars, true, 1);
-    draw_set_font(global.game_font);
+    // Fonte padrão de todos os textos do jogo (Pixelify Sans). O recurso fnt_pixelify é criado no editor do GameMaker
+    // a partir de fonts/fnt_pixelify/PixelifySans-Regular.ttf, com os caracteres de 32 a 255 (inclui os acentos)
+    draw_set_font(fnt_pixelify);
 }
 
 /// @desc Lê settings.json e troca os valores padrão pelos salvos (ignora o que for inválido).
