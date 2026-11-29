@@ -43,5 +43,4 @@
   },
   "TTFName":"fonts/fnt_pixelify/PixelifySans-Regular.ttf",
   "usesSDF":false,
-  "weight":400,
 }
