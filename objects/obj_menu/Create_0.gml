@@ -1,7 +1,6 @@
 // Menu inicial: Continuar, Criar novo jogo e Configurações.
 // Também é o menu de pausa do jogo (in_game = true): Voltar ao jogo, Configurações e Sair.
 // E a tela de fim de jogo (game_over = true): Novo mundo, Digitar seed e Menu inicial.
-// Os textos não usam acentos porque a fonte padrão pode não exibi-los.
 
 // Dentro do jogo (pausa): o obj_game cria este objeto já com in_game = true
 if (!variable_instance_exists(id, "in_game")) {
@@ -81,7 +80,7 @@ control_labels = {
     down: "Mover para baixo",
     left: "Mover para esquerda",
     right: "Mover para direita",
-    inventory: "Abrir inventario",
+    inventory: "Abrir inventário",
     interact: "Interagir"
 };
 
@@ -110,7 +109,7 @@ build_buttons = function() {
     if (screen == "main" && in_game) {
         // Pausa, de cima para baixo: voltar ao jogo, configurações, sair
         array_push(list, make_button("resume", "Voltar ao jogo", left, first_button_y, button_w, true, ""));
-        array_push(list, make_button("settings", "Configuracoes", left, first_button_y + step, button_w, true, ""));
+        array_push(list, make_button("settings", "Configurações", left, first_button_y + step, button_w, true, ""));
         array_push(list, make_button("quit", "Sair para o menu", left, first_button_y + step * 2, button_w, true, ""));
     }
 
@@ -118,13 +117,13 @@ build_buttons = function() {
         // De cima para baixo: continuar, novo jogo, configurações, sair
         array_push(list, make_button("continue", "Continuar", left, first_button_y, button_w, has_save, ""));
         array_push(list, make_button("new_game", "Criar novo jogo", left, first_button_y + step, button_w, true, ""));
-        array_push(list, make_button("settings", "Configuracoes", left, first_button_y + step * 2, button_w, true, ""));
+        array_push(list, make_button("settings", "Configurações", left, first_button_y + step * 2, button_w, true, ""));
         array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
     }
 
     if (screen == "game_over") {
         // Fim de jogo, de cima para baixo: novo mundo aleatório, digitar a seed, menu inicial
-        array_push(list, make_button("random_world", "Novo mundo (seed aleatoria)", left, 370, button_w, true, ""));
+        array_push(list, make_button("random_world", "Novo mundo (seed aleatória)", left, 370, button_w, true, ""));
         array_push(list, make_button("new_game", "Digitar uma seed", left, 370 + step, button_w, true, ""));
         array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step * 2, button_w, true, ""));
     }
@@ -133,12 +132,12 @@ build_buttons = function() {
         // Sim e Não lado a lado, abaixo da pergunta
         var half_w = (button_w - button_gap) / 2;
         array_push(list, make_button("quit_yes", "Sim", left, 400, half_w, true, ""));
-        array_push(list, make_button("quit_no", "Nao", left + half_w + button_gap, 400, half_w, true, ""));
+        array_push(list, make_button("quit_no", "Não", left + half_w + button_gap, 400, half_w, true, ""));
     }
 
     if (screen == "new_game") {
         array_push(list, make_button("roll_seed", "Sortear seed", left, 400, button_w, true, ""));
-        array_push(list, make_button("start", "Comecar", left, 400 + step, button_w, true, ""));
+        array_push(list, make_button("start", "Começar", left, 400 + step, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step * 2, button_w, true, ""));
     }
 
@@ -147,7 +146,7 @@ build_buttons = function() {
         var tab_w = 200;
         var tab_x = cx - (tab_w * 3 + button_gap * 2) / 2;
         array_push(list, make_button("tab_controls", "Controles", tab_x, 130, tab_w, true, ""));
-        array_push(list, make_button("tab_video", "Video", tab_x + tab_w + button_gap, 130, tab_w, true, ""));
+        array_push(list, make_button("tab_video", "Vídeo", tab_x + tab_w + button_gap, 130, tab_w, true, ""));
         array_push(list, make_button("tab_audio", "Som", tab_x + (tab_w + button_gap) * 2, 130, tab_w, true, ""));
 
         // Linhas da aba atual: legenda à esquerda e botão à direita
@@ -162,7 +161,7 @@ build_buttons = function() {
                 button.h = row_h;
                 array_push(list, button);
             }
-            var reset_button = make_button("reset_controls", "Restaurar padroes", row_x, row_y + row_step * array_length(control_actions), row_w, true, "");
+            var reset_button = make_button("reset_controls", "Restaurar padrões", row_x, row_y + row_step * array_length(control_actions), row_w, true, "");
             reset_button.h = row_h;
             array_push(list, reset_button);
         }
@@ -173,7 +172,7 @@ build_buttons = function() {
             var fullscreen_button = make_button("toggle_fullscreen", video.fullscreen ? "Ligada" : "Desligada", row_x, row_y, row_w, true, "Tela cheia");
 
             // Resolução da janela: caixa com a resolução escolhida e uma setinha que abre a lista
-            var resolution_button = make_button("res_toggle", video_get_resolution_text(video.window_width, video.window_height), row_x, row_y + row_step, row_w, !video.fullscreen, "Resolucao da janela");
+            var resolution_button = make_button("res_toggle", video_get_resolution_text(video.window_width, video.window_height), row_x, row_y + row_step, row_w, !video.fullscreen, "Resolução da janela");
             resolution_button.has_arrow = true;
 
             var vsync_button = make_button("toggle_vsync", video.vsync ? "Ligado" : "Desligado", row_x, row_y + row_step * 2, row_w, true, "Vsync");

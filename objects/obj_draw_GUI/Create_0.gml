@@ -15,7 +15,7 @@ item_sprites = {};
 item_sprites[$ "log"] = spr_log;
 item_sprites[$ "stone"] = spr_stone;
 
-// Nome de cada tipo de item (usado no menu de crafting; sem acentos porque a fonte padrão pode não exibi-los)
+// Nome de cada tipo de item (usado no menu de crafting)
 item_names = {};
 item_names[$ "log"] = "Tronco";
 item_names[$ "stone"] = "Pedra";
@@ -36,8 +36,8 @@ placing_tile = 64;       // Tamanho de um tile do mapa
 recipes = [];
 craft_categories = [
     { id: "tools", name: "Ferramentas" },
-    { id: "buildings", name: "Construcoes" },
-    { id: "utilities", name: "Utilitarios" }
+    { id: "buildings", name: "Construções" },
+    { id: "utilities", name: "Utilitários" }
 ];
 craft_tab = "tools";     // Categoria aberta
 craft_scroll = 0;        // Primeira linha de receitas visível
@@ -370,7 +370,7 @@ craft = function(_recipe, _times) {
             break;
         }
         if (get_free_space(_recipe.result) < _recipe.result_qty) {
-            if (game != noone) game.show_notice("Inventario cheio");
+            if (game != noone) game.show_notice("Inventário cheio");
             break;
         }
 
