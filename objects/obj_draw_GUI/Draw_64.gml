@@ -36,11 +36,7 @@ if (sell_open) {
     draw_text(sell_panel_x + sell_panel_w / 2, sell_panel_y + 88, "Solte aqui");
 }
 
-// Painel de crafting: abas, grade de receitas e detalhes da receita sob o mouse
-draw_set_color(make_color_rgb(20, 36, 54));
-draw_rectangle(craft_x, craft_y, craft_x + craft_w, craft_y + craft_h, false);
-draw_set_color(c_white);
-draw_rectangle(craft_x, craft_y, craft_x + craft_w, craft_y + craft_h, true);
+// Crafting (na parte vazia do painel): abas, grade de receitas e detalhes da receita sob o mouse
 
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
@@ -63,22 +59,22 @@ for (var i = 0; i < array_length(craft_buttons); i++) {
 
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
-var detail_x = craft_x + 8;
+var detail_x = craft_x;
 if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
 
     draw_text_transformed(detail_x, craft_detail_y, hovered_recipe.name, 1.25, 1.25, 0);
-    draw_text(detail_x, craft_detail_y + 22, hovered_recipe.description);
+    draw_text(detail_x, craft_detail_y + 20, hovered_recipe.description);
 
     // Materiais: verde se tem o bastante, vermelho se falta
     for (var i = 0; i < array_length(hovered_recipe.cost); i++) {
         var cost = hovered_recipe.cost[i];
         var owned = count_item(cost.type);
         draw_set_color((owned >= cost.qty) ? c_lime : c_red);
-        draw_text(detail_x, craft_detail_y + 44 + i * 18, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty));
+        draw_text(detail_x, craft_detail_y + 40 + i * 16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty));
     }
     draw_set_color(c_white);
-    draw_text(detail_x, craft_detail_y + 100, "Esq: 1   Dir: 5   Shift: maximo");
+    draw_text(detail_x, craft_detail_y + 90, "Esq: 1   Dir: 5   Shift: maximo");
 } else if (array_length(get_craft_recipes()) == 0) {
     draw_text(detail_x, craft_detail_y, "Nenhuma receita ainda");
 }

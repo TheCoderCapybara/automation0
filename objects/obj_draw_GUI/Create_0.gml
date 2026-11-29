@@ -30,7 +30,7 @@ placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
 placing_tile = 64;       // Tamanho de um tile do mapa
 
-// Crafting: painel à esquerda do inventário, aberto junto com ele
+// Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Ainda não há nenhuma receita
 recipes = [];
@@ -41,11 +41,10 @@ craft_categories = [
 ];
 craft_tab = "tools";     // Categoria aberta
 craft_scroll = 0;        // Primeira linha de receitas visível
-craft_cols = 6;
-craft_rows = 4;
-craft_cell = 44;         // Tamanho de cada botão de receita
-craft_step = 48;         // Distância entre os botões (tamanho + espaço)
-craft_w = 8 * 2 + craft_cols * craft_step - 4;
+craft_cols = 7;
+craft_rows = 3;
+craft_cell = 40;         // Tamanho de cada botão de receita
+craft_step = 44;         // Distância entre os botões (tamanho + espaço)
 craft_buttons = [];      // Botões do painel (refeitos todo frame)
 craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
 
@@ -97,11 +96,13 @@ update_layout = function() {
     sell_slot_x = sell_panel_x + (sell_panel_w - slot_size) / 2;
     sell_slot_y = sell_panel_y + 48;
 
-    // Painel de crafting: à esquerda do painel do inventário
-    craft_h = 8 + 28 + 8 + craft_rows * craft_step + 8 + 120 + 8;
-    craft_x = panel_x - craft_w - 16;
-    craft_y = panel_y;
-    craft_grid_y = craft_y + 8 + 28 + 8;
+    // Crafting: na parte vazia do painel, à direita da grade de slots
+    craft_x = inventory_x + inventory_cols * slot_size + 8;
+    craft_y = panel_y + 8;
+    craft_w = panel_x + panel_w - 8 - craft_x;
+    craft_h = panel_h - 16;
+    craft_tabs_w = craft_w - close_w - 4;  // As abas não passam do botão de fechar
+    craft_grid_y = craft_y + 36;
     craft_detail_y = craft_grid_y + craft_rows * craft_step + 8;
 
     // Botão de cancelar o posicionamento, embaixo no centro
@@ -401,10 +402,10 @@ build_craft_buttons = function() {
     // Abas, lado a lado no topo
     var tab_count = array_length(craft_categories);
     var tab_gap = 4;
-    var tab_w = (craft_w - 16 - tab_gap * (tab_count - 1)) / tab_count;
+    var tab_w = (craft_tabs_w - tab_gap * (tab_count - 1)) / tab_count;
     for (var i = 0; i < tab_count; i++) {
         var category = craft_categories[i];
-        array_push(list, make_button("tab_" + category.id, category.name, craft_x + 8 + i * (tab_w + tab_gap), craft_y + 8, tab_w, 28, true, undefined));
+        array_push(list, make_button("tab_" + category.id, category.name, craft_x + i * (tab_w + tab_gap), craft_y, tab_w, 28, true, undefined));
     }
 
     // Receitas: grade de botões, com a rolagem em linhas
@@ -413,7 +414,7 @@ build_craft_buttons = function() {
     for (var i = first; i < array_length(visible_recipes) && i < first + craft_cols * craft_rows; i++) {
         var local_index = i - first;
         var recipe = visible_recipes[i];
-        var button_x = craft_x + 8 + (local_index mod craft_cols) * craft_step;
+        var button_x = craft_x + (local_index mod craft_cols) * craft_step;
         var button_y = craft_grid_y + (local_index div craft_cols) * craft_step;
         array_push(list, make_button("recipe", "", button_x, button_y, craft_cell, craft_cell, get_max_craft(recipe) >= 1, recipe));
     }
