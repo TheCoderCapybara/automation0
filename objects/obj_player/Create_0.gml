@@ -10,3 +10,8 @@ vspd = 0;      // Velocidade vertical atual
 dmg = 20;              // Dano por golpe
 range = 224;           // Alcance do golpe em pixels
 attack_cooldown = 40;  // Frames entre golpes
+
+// Animação: o sprite tem 5 frames de direção (a esquerda é o espelho da direita)
+// 0 = baixo, 1 = diagonal direita baixo, 2 = direita, 3 = diagonal direita cima, 4 = cima
+image_speed = 0;
+image_index = 0;

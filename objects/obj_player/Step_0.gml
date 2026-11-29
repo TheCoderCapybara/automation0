@@ -10,6 +10,17 @@ if (move_x != 0) {
     image_xscale = move_x;
 }
 
+// Frame conforme a direção (parado, continua olhando para onde estava)
+if (move_x != 0 || move_y != 0) {
+    if (move_x == 0) {
+        image_index = (move_y > 0) ? 0 : 4;  // Baixo ou cima
+    } else if (move_y == 0) {
+        image_index = 2;                      // Direita (ou esquerda, espelhada)
+    } else {
+        image_index = (move_y > 0) ? 1 : 3;  // Diagonal baixo ou cima
+    }
+}
+
 // Acelera até a velocidade desejada; sem entrada, o alvo é 0 (desacelera)
 hspd = approach(hspd, move_x * spd, (move_x != 0) ? acc : dec_h);
 vspd = approach(vspd, move_y * spd, (move_y != 0) ? acc : dec_v);

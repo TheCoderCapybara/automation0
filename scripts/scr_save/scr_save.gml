@@ -107,7 +107,7 @@ function save_game() {
         seed: global.world_seed,
         tiles: tiles,
         tile_frames: tile_frames,
-        player: { x: player.x, y: player.y, facing: player.image_xscale },
+        player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.image_index },
         game: { day: game.day, day_timer: game.day_timer, money: game.money },
         spawner: { spawn_timer: spawner.spawn_timer },
         inventory: inventory,
@@ -141,6 +141,9 @@ function save_apply(_data) {
         player.x = _data.player.x;
         player.y = _data.player.y;
         player.image_xscale = _data.player.facing;
+        if (variable_struct_exists(_data.player, "frame")) {
+            player.image_index = _data.player.frame;
+        }
     }
 
     // A câmera já começa no jogador, sem deslizar desde o ponto inicial
