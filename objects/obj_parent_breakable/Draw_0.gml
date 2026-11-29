@@ -5,9 +5,17 @@ draw_self();
 if (instance_exists(obj_player)
     && point_in_rectangle(mouse_x, mouse_y, bbox_left, bbox_top, bbox_right, bbox_bottom)
     && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
-    // Pisca: a opacidade oscila entre 0 e 1 (um ciclo a cada 1,25 s)
-    var blink_alpha = 0.5 + 0.5 * sin(current_time / 1250 * 2 * pi);
+    // Ao virar o alvo, marca o início da seleção para a piscada recomeçar
+    if (select_start == -1) {
+        select_start = current_time;
+    }
+
+    // Pisca: a opacidade oscila entre 0 e 1 (um ciclo a cada 1,25 s) e começa em 100%
+    var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
     draw_sprite_ext(spr_select, 0, x, y, 1, 1, 0, c_white, blink_alpha);
+} else {
+    // Deixou de ser o alvo (ou ficou fora de alcance)
+    select_start = -1;
 }
 
 // Barra de vida, visível enquanto o alarm[0] estiver ativo
