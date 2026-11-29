@@ -44,9 +44,11 @@ function settings_init() {
     settings_load();
     settings_apply();
 
-    // Fonte padrão de todos os textos do jogo (Pixelify Sans).
-    // Referência direta ao recurso (e não por nome em texto) para o GameMaker não removê-lo como "não usado"
-    draw_set_font(fnt_pixelify);
+    // Fonte padrão de todos os textos do jogo (Pixelify Sans), se o recurso fnt_pixelify existir no projeto
+    var game_font = asset_get_index("fnt_pixelify");
+    if (game_font != -1 && font_exists(game_font)) {
+        draw_set_font(game_font);
+    }
 }
 
 /// @desc Lê settings.json e troca os valores padrão pelos salvos (ignora o que for inválido).
