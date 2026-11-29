@@ -14,7 +14,7 @@ if (placing_type != "") {
     var cancel_button = make_button("cancel", "Cancelar", cancel_x, cancel_y, cancel_w, cancel_h, true, undefined);
     var over_cancel = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), cancel_x, cancel_y, cancel_x + cancel_w, cancel_y + cancel_h);
     draw_ui_button(cancel_button, over_cancel);
-    draw_text_transformed(cancel_x + cancel_w / 2, cancel_y + cancel_h / 2, "Cancelar", 1.5, 1.5, 0);
+    draw_text_transformed(cancel_x + cancel_w / 2, cancel_y + cancel_h / 2, "Cancelar", 1.25, 1.25, 0);
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);

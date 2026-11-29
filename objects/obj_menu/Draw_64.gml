@@ -59,7 +59,7 @@ if (screen == "new_game") {
     draw_rectangle(cx - 180, 340, cx + 180, 385, false);
     draw_set_color(c_white);
     draw_rectangle(cx - 180, 340, cx + 180, 385, true);
-    draw_text_transformed(cx, 363, seed_input + cursor, 1.5, 1.5, 0);
+    draw_text_transformed(cx, 363, seed_input + cursor, 1.25, 1.25, 0);
 
     // Aviso: o novo jogo substitui o save anterior
     if (has_save) {
@@ -122,13 +122,13 @@ for (var i = 0; i < array_length(buttons); i++) {
     var is_waiting = (string_pos("bind_", button.id) == 1 && waiting_key != "" && button.id == "bind_" + waiting_key);
     var is_selected = (variable_struct_exists(button, "selected") && button.selected);
     if (is_waiting || is_selected) draw_set_color(c_yellow);
-    draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, button.label, 1.5, 1.5, 0);
+    draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, button.label, 1.25, 1.25, 0);
     draw_set_color(c_white);
 
     // Legenda à esquerda do botão (linhas das configurações)
     if (button.caption != "") {
         draw_set_halign(fa_right);
-        draw_text_transformed(button.x - 20, button.y + button.h / 2, button.caption, 1.5, 1.5, 0);
+        draw_text_transformed(button.x - 20, button.y + button.h / 2, button.caption, 1.25, 1.25, 0);
         draw_set_halign(fa_center);
     }
 
@@ -159,7 +159,7 @@ if (revert_timer > 0) {
     draw_rectangle(revert_x, revert_y, revert_x + revert_w, revert_y + revert_h, false);
     draw_set_color(c_white);
     draw_rectangle(revert_x, revert_y, revert_x + revert_w, revert_y + revert_h, true);
-    draw_text_transformed(revert_x + revert_w / 2, revert_y + revert_h / 2, "Voltar a resolucao padrao (" + string(seconds_left) + ")", 1.5, 1.5, 0);
+    draw_text_transformed(revert_x + revert_w / 2, revert_y + revert_h / 2, "Voltar a resolucao padrao (" + string(seconds_left) + ")", 1.25, 1.25, 0);
 }
 
 // Restaura o estado do desenho
