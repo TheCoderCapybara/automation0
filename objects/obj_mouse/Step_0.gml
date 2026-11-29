@@ -1,8 +1,8 @@
 x = mouse_x;
 y = mouse_y;
 
-// Com o inventário aberto, o clique não ataca o que está por baixo dele
-var inventory_open = instance_exists(obj_draw_GUI) && obj_draw_GUI.show_inventory;
+// Com o inventário aberto (ou posicionando uma construção), o clique não ataca o que está por baixo
+var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "");
 
 if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
     var target = instance_position(x, y, obj_parent_breakable);

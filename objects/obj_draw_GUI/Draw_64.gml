@@ -1,3 +1,25 @@
+// Posicionando uma construção: instruções e botão de cancelar
+if (placing_type != "") {
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_white);
+    draw_text(gui_w / 2, 40, "Clique esquerdo: construir aqui   Clique direito / Esc: cancelar");
+    if (!placing_valid) {
+        draw_set_color(c_red);
+        draw_text(gui_w / 2, 64, "Local invalido: precisa ser grama livre ao seu alcance");
+        draw_set_color(c_white);
+    }
+
+    // Botão de cancelar, no mesmo estilo dos menus
+    var cancel_button = make_button("cancel", "Cancelar", cancel_x, cancel_y, cancel_w, cancel_h, true, undefined);
+    var over_cancel = point_in_rectangle(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0), cancel_x, cancel_y, cancel_x + cancel_w, cancel_y + cancel_h);
+    draw_ui_button(cancel_button, over_cancel);
+    draw_text_transformed(cancel_x + cancel_w / 2, cancel_y + cancel_h / 2, "Cancelar", 1.5, 1.5, 0);
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
 if (!show_inventory) exit;
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
@@ -12,6 +34,53 @@ if (sell_open) {
     draw_text(sell_panel_x + sell_panel_w / 2, sell_panel_y + 18, "VENDA");
     draw_sprite(spr_inventory, 0, sell_slot_x, sell_slot_y);
     draw_text(sell_panel_x + sell_panel_w / 2, sell_panel_y + 88, "Solte aqui");
+}
+
+// Painel de crafting: abas, grade de receitas e detalhes da receita sob o mouse
+draw_set_color(make_color_rgb(20, 36, 54));
+draw_rectangle(craft_x, craft_y, craft_x + craft_w, craft_y + craft_h, false);
+draw_set_color(c_white);
+draw_rectangle(craft_x, craft_y, craft_x + craft_w, craft_y + craft_h, true);
+
+draw_set_halign(fa_center);
+draw_set_valign(fa_middle);
+for (var i = 0; i < array_length(craft_buttons); i++) {
+    var craft_button = craft_buttons[i];
+    draw_ui_button(craft_button, i == craft_hover);
+
+    if (craft_button.recipe == undefined) {
+        // Aba: a categoria aberta fica em amarelo
+        draw_set_color((craft_button.id == "tab_" + craft_tab) ? c_yellow : c_white);
+        draw_text(craft_button.x + craft_button.w / 2, craft_button.y + craft_button.h / 2, craft_button.label);
+        draw_set_color(c_white);
+    } else {
+        // Receita: o ícone do item, o mesmo do inventário
+        draw_set_alpha(craft_button.enabled ? 1 : 0.4);
+        draw_sprite(item_sprites[$ craft_button.recipe.result], 0, craft_button.x + craft_cell / 2, craft_button.y + craft_cell / 2);
+        draw_set_alpha(1);
+    }
+}
+
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+var detail_x = craft_x + 8;
+if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
+    var hovered_recipe = craft_buttons[craft_hover].recipe;
+
+    draw_text_transformed(detail_x, craft_detail_y, hovered_recipe.name, 1.25, 1.25, 0);
+    draw_text(detail_x, craft_detail_y + 22, hovered_recipe.description);
+
+    // Materiais: verde se tem o bastante, vermelho se falta
+    for (var i = 0; i < array_length(hovered_recipe.cost); i++) {
+        var cost = hovered_recipe.cost[i];
+        var owned = count_item(cost.type);
+        draw_set_color((owned >= cost.qty) ? c_lime : c_red);
+        draw_text(detail_x, craft_detail_y + 44 + i * 18, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty));
+    }
+    draw_set_color(c_white);
+    draw_text(detail_x, craft_detail_y + 100, "Esq: 1   Dir: 5   Shift: maximo");
+} else if (array_length(get_craft_recipes()) == 0) {
+    draw_text(detail_x, craft_detail_y, "Nenhuma receita ainda");
 }
 
 // Quantidades alinhadas ao canto inferior direito do slot

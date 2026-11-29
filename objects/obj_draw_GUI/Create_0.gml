@@ -1,4 +1,5 @@
 // Inventário
+depth = -60;             // O ghost da construção (Draw) aparece na frente das construções e dos recursos
 show_inventory = false;  // Visibilidade do inventário
 slot_size = 32;          // Cada slot tem 32x32 pixels
 inventory_cols = 10;
@@ -13,6 +14,40 @@ inventory = array_create(inventory_cols * inventory_rows, undefined);
 item_sprites = {};
 item_sprites[$ "log"] = spr_log;
 item_sprites[$ "stone"] = spr_stone;
+
+// Nome de cada tipo de item (usado no menu de crafting; sem acentos porque a fonte padrão pode não exibi-los)
+item_names = {};
+item_names[$ "log"] = "Tronco";
+item_names[$ "stone"] = "Pedra";
+
+// Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
+// Tipo do item -> objeto (filho de obj_construcao) que é colocado. Ex.: building_objects[$ "replantadora"] = obj_replantadora;
+// O ícone da construção no inventário e no crafting vem de item_sprites, como os outros itens
+building_objects = {};
+placing_type = "";       // Tipo da construção sendo posicionada ("" = não está posicionando)
+placing_x = 0;           // Centro do tile sob o mouse
+placing_y = 0;
+placing_valid = false;   // true se dá para construir nesse tile
+placing_tile = 64;       // Tamanho de um tile do mapa
+
+// Crafting: painel à esquerda do inventário, aberto junto com ele
+// Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
+//   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Ainda não há nenhuma receita
+recipes = [];
+craft_categories = [
+    { id: "tools", name: "Ferramentas" },
+    { id: "buildings", name: "Construcoes" },
+    { id: "utilities", name: "Utilitarios" }
+];
+craft_tab = "tools";     // Categoria aberta
+craft_scroll = 0;        // Primeira linha de receitas visível
+craft_cols = 6;
+craft_rows = 4;
+craft_cell = 44;         // Tamanho de cada botão de receita
+craft_step = 48;         // Distância entre os botões (tamanho + espaço)
+craft_w = 8 * 2 + craft_cols * craft_step - 4;
+craft_buttons = [];      // Botões do painel (refeitos todo frame)
+craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
 
 // Espaço de venda (da caixa de venda): 1 slot ao lado do inventário. O que é solto nele é vendido
 sell_open = false;
@@ -61,6 +96,19 @@ update_layout = function() {
     sell_panel_y = panel_y;
     sell_slot_x = sell_panel_x + (sell_panel_w - slot_size) / 2;
     sell_slot_y = sell_panel_y + 48;
+
+    // Painel de crafting: à esquerda do painel do inventário
+    craft_h = 8 + 28 + 8 + craft_rows * craft_step + 8 + 120 + 8;
+    craft_x = panel_x - craft_w - 16;
+    craft_y = panel_y;
+    craft_grid_y = craft_y + 8 + 28 + 8;
+    craft_detail_y = craft_grid_y + craft_rows * craft_step + 8;
+
+    // Botão de cancelar o posicionamento, embaixo no centro
+    cancel_w = 200;
+    cancel_h = 48;
+    cancel_x = (gui_w - cancel_w) / 2;
+    cancel_y = gui_h - cancel_h - 24;
 
     // Botão de fechar, no canto superior direito do painel
     close_x = panel_x + panel_w - close_w - 4;
@@ -240,5 +288,164 @@ gather_into_held = function() {
                 inventory[i] = undefined;
             }
         }
+    }
+};
+
+/// Desenha um botão no mesmo estilo dos menus (mais claro sob o mouse, meio transparente se desativado)
+draw_ui_button = function(_button, _hovered) {
+    draw_set_alpha(_button.enabled ? 1 : 0.4);
+    draw_set_color(_hovered ? make_color_rgb(70, 110, 150) : make_color_rgb(35, 60, 90));
+    draw_rectangle(_button.x, _button.y, _button.x + _button.w, _button.y + _button.h, false);
+    draw_set_color(c_white);
+    draw_rectangle(_button.x, _button.y, _button.x + _button.w, _button.y + _button.h, true);
+    draw_set_alpha(1);
+};
+
+/// Cria um botão (struct) com posição, tamanho e texto
+make_button = function(_id, _label, _x, _y, _w, _h, _enabled, _recipe) {
+    return { id: _id, label: _label, x: _x, y: _y, w: _w, h: _h, enabled: _enabled, recipe: _recipe };
+};
+
+/// Quantidade total de um tipo de item no inventário
+count_item = function(_type) {
+    var total = 0;
+    for (var i = 0; i < array_length(inventory); i++) {
+        var slot = inventory[i];
+        if (slot != undefined && slot.type == _type) {
+            total += slot.qty;
+        }
+    }
+    return total;
+};
+
+/// Quantas vezes dá para fabricar a receita com o que há no inventário
+get_max_craft = function(_recipe) {
+    var max_times = 9999;
+    for (var i = 0; i < array_length(_recipe.cost); i++) {
+        var cost = _recipe.cost[i];
+        max_times = min(max_times, count_item(cost.type) div cost.qty);
+    }
+    return max_times;
+};
+
+/// Quantos itens de um tipo ainda cabem no inventário
+get_free_space = function(_type) {
+    var space = 0;
+    for (var i = 0; i < array_length(inventory); i++) {
+        var slot = inventory[i];
+        if (slot == undefined) {
+            space += pack_size;
+        } else if (slot.type == _type) {
+            space += pack_size - slot.qty;
+        }
+    }
+    return space;
+};
+
+/// Tira uma quantidade de um tipo de item do inventário
+remove_item = function(_type, _qty) {
+    var left = _qty;
+    for (var i = 0; i < array_length(inventory) && left > 0; i++) {
+        var slot = inventory[i];
+        if (slot != undefined && slot.type == _type) {
+            var removed = min(slot.qty, left);
+            slot.qty -= removed;
+            left -= removed;
+            if (slot.qty <= 0) {
+                inventory[i] = undefined;
+            }
+        }
+    }
+};
+
+/// Fabrica a receita até _times vezes (instantâneo): gasta os materiais e põe o resultado no inventário
+craft = function(_recipe, _times) {
+    var game = instance_find(obj_game, 0);
+    var crafted = 0;
+
+    for (var t = 0; t < _times; t++) {
+        if (get_max_craft(_recipe) < 1) {
+            if (crafted == 0 && game != noone) game.show_notice("Faltam materiais");
+            break;
+        }
+        if (get_free_space(_recipe.result) < _recipe.result_qty) {
+            if (game != noone) game.show_notice("Inventario cheio");
+            break;
+        }
+
+        for (var i = 0; i < array_length(_recipe.cost); i++) {
+            remove_item(_recipe.cost[i].type, _recipe.cost[i].qty);
+        }
+        for (var i = 0; i < _recipe.result_qty; i++) {
+            scr_add_to_inventory(_recipe.result);
+        }
+        crafted += 1;
+    }
+};
+
+/// Receitas da categoria aberta
+get_craft_recipes = function() {
+    var list = [];
+    for (var i = 0; i < array_length(recipes); i++) {
+        if (recipes[i].category == craft_tab) {
+            array_push(list, recipes[i]);
+        }
+    }
+    return list;
+};
+
+/// Botões do painel de crafting: abas das categorias e receitas visíveis da categoria aberta
+build_craft_buttons = function() {
+    var list = [];
+
+    // Abas, lado a lado no topo
+    var tab_count = array_length(craft_categories);
+    var tab_gap = 4;
+    var tab_w = (craft_w - 16 - tab_gap * (tab_count - 1)) / tab_count;
+    for (var i = 0; i < tab_count; i++) {
+        var category = craft_categories[i];
+        array_push(list, make_button("tab_" + category.id, category.name, craft_x + 8 + i * (tab_w + tab_gap), craft_y + 8, tab_w, 28, true, undefined));
+    }
+
+    // Receitas: grade de botões, com a rolagem em linhas
+    var visible_recipes = get_craft_recipes();
+    var first = craft_scroll * craft_cols;
+    for (var i = first; i < array_length(visible_recipes) && i < first + craft_cols * craft_rows; i++) {
+        var local_index = i - first;
+        var recipe = visible_recipes[i];
+        var button_x = craft_x + 8 + (local_index mod craft_cols) * craft_step;
+        var button_y = craft_grid_y + (local_index div craft_cols) * craft_step;
+        array_push(list, make_button("recipe", "", button_x, button_y, craft_cell, craft_cell, get_max_craft(recipe) >= 1, recipe));
+    }
+
+    return list;
+};
+
+/// Começa a posicionar uma construção no mapa (fecha o inventário)
+start_placing = function(_type) {
+    placing_type = _type;
+    show_inventory = false;
+    sell_open = false;
+};
+
+/// Cancela o posicionamento
+stop_placing = function() {
+    placing_type = "";
+};
+
+/// Coloca a construção no tile escolhido, gasta 1 item e continua posicionando se ainda houver mais
+place_building = function() {
+    // Tira 1 item do inventário (se o item sumiu, para)
+    if (count_item(placing_type) < 1) {
+        stop_placing();
+        return;
+    }
+    remove_item(placing_type, 1);
+
+    // A construção nasce em obra: o jogador precisa construí-la (ver obj_construcao)
+    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type]);
+
+    if (count_item(placing_type) < 1) {
+        stop_placing();
     }
 };

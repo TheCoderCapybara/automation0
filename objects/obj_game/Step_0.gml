@@ -3,8 +3,13 @@ if (state == "game_over" || state == "paused") {
     exit;
 }
 
-// Esc: pausa e salva
+// Esc: cancela o posicionamento de uma construção, ou pausa e salva
 if (keyboard_check_pressed(vk_escape)) {
+    var gui = instance_find(obj_draw_GUI, 0);
+    if (gui != noone && gui.placing_type != "") {
+        gui.stop_placing();
+        exit;
+    }
     pause_game();
     exit;
 }

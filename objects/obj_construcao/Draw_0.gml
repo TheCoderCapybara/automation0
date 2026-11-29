@@ -1,0 +1,30 @@
+if (is_built) {
+    draw_self();
+} else {
+    // Em obra: o sprite aparece meio transparente
+    if (sprite_index != -1) {
+        draw_sprite_ext(sprite_index, image_index, x, y, image_xscale, image_yscale, 0, c_white, 0.5);
+    }
+
+    // Barra de construção, centralizada acima do sprite (mesmo posicionamento da barra de vida)
+    var bar_w = sprite_get_width(spr_health_bar);
+    var bar_h = sprite_get_height(spr_health_bar);
+    var fill_h = sprite_get_height(spr_build_progress);
+    var bar_x = x - bar_w / 2;
+    var bar_y = y - sprite_yoffset - 6;
+
+    draw_sprite(spr_health_bar, 0, bar_x, bar_y);
+
+    // Preenchimento proporcional ao progresso: começa vazio e enche
+    var fill_w = clamp(build_progress / build_time, 0, 1) * bar_w;
+    draw_sprite_stretched(spr_build_progress, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
+
+    // Dica da tecla (textos sem acentos porque a fonte padrão pode não exibi-los)
+    if (player_near) {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_bottom);
+        draw_text(x, bar_y - 4, "[" + key_get_name(global.settings.controls.interact) + "] Construir");
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    }
+}

@@ -1,6 +1,6 @@
 // Sistema de save: guarda o jogo atual em save.json (pasta de dados do jogo).
 // Há um único slot: o último jogo. O save guarda a seed, os tiles da ilha, o jogador,
-// o inventário, o dia e o dinheiro, os recursos (com a vida de cada um) e os itens no chão.
+// o inventário, o dia e o dinheiro, os recursos (com a vida de cada um), as construções e os itens no chão.
 
 #macro SAVE_FILE "save.json"
 #macro SAVE_VERSION 1  // Aumentar quando o formato do save mudar
@@ -91,6 +91,19 @@ function save_game() {
         });
     }
 
+    // Construções: tipo, posição, progresso da obra e se já terminaram
+    var buildings = [];
+    for (var i = 0; i < instance_number(obj_construcao); i++) {
+        var building = instance_find(obj_construcao, i);
+        array_push(buildings, {
+            kind: object_get_name(building.object_index),
+            x: building.x,
+            y: building.y,
+            progress: building.build_progress,
+            built: building.is_built
+        });
+    }
+
     // Itens soltos no chão (troncos, pedras...)
     var drops = [];
     for (var i = 0; i < instance_number(obj_parent_drop_item); i++) {
@@ -113,6 +126,7 @@ function save_game() {
         spawner: { spawn_timer: spawner.spawn_timer },
         inventory: inventory,
         resources: resources,
+        buildings: buildings,
         drops: drops
     };
 
@@ -199,6 +213,23 @@ function save_apply(_data) {
         // Mesmo visual de antes (saves antigos não têm o frame: ficam com o sorteio novo)
         if (variable_struct_exists(saved_resource, "frame")) {
             resource.image_index = saved_resource.frame;
+        }
+    }
+
+    // Construções (saves antigos não têm): recria cada uma com o progresso que tinha
+    if (variable_struct_exists(_data, "buildings")) {
+        for (var i = 0; i < array_length(_data.buildings); i++) {
+            var saved_building = _data.buildings[i];
+            var building_object = asset_get_index(saved_building.kind);
+
+            // Ignora tipos que não existem mais
+            if (building_object == -1 || !object_exists(building_object)) {
+                continue;
+            }
+
+            var building = instance_create_layer(saved_building.x, saved_building.y, "Instances", building_object);
+            building.build_progress = saved_building.progress;
+            building.is_built = saved_building.built;
         }
     }
 
