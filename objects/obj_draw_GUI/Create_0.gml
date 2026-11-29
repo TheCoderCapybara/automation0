@@ -23,6 +23,15 @@ sell_panel_h = sprite_get_height(spr_back_venda);
 // Com ela aberta, Shift + clique move pilhas do inventário para lá (a janela de venda usa sell_open)
 other_slots = undefined;
 
+// Duplo clique: momento e slot do último clique esquerdo numa posição do inventário
+last_click_time = 0;
+last_click_slot = -1;
+double_click_ms = 300;   // Intervalo máximo entre os dois cliques, em milissegundos
+
+// Distribuir com o botão direito apertado: slots já visitados nesse arrasto
+right_distribute = false;
+right_visited = [];
+
 // Pilha na mão: { type, qty }, ou undefined se não segura nada.
 // Clicar numa pilha pega ela inteira (esquerdo) ou metade (direito); clicar de novo solta
 held = undefined;
@@ -191,5 +200,46 @@ quick_transfer = function(_slot, _amount) {
     if (left > 0) {
         held = { type: item.type, qty: left };
         held_from = _slot;
+    }
+};
+
+/// Passa 1 item da mão para o slot: vazio começa uma pilha, do mesmo item (não cheio) soma 1
+place_one_at = function(_slot) {
+    if (held == undefined) return;
+
+    var target = inventory[_slot];
+    var placed = false;
+
+    if (target == undefined) {
+        inventory[_slot] = { type: held.type, qty: 1 };
+        placed = true;
+    } else if (target.type == held.type && target.qty < pack_size) {
+        target.qty += 1;
+        placed = true;
+    }
+
+    if (placed) {
+        held.qty -= 1;
+        if (held.qty <= 0) {
+            held = undefined;
+        }
+    }
+};
+
+/// Junta no slot todos os itens do mesmo tipo do inventário, até o limite da pilha
+gather_same_type = function(_slot) {
+    var target = inventory[_slot];
+    if (target == undefined) return;
+
+    for (var i = 0; i < array_length(inventory); i++) {
+        var other_item = inventory[i];
+        if (i != _slot && other_item != undefined && other_item.type == target.type) {
+            var moved_qty = min(pack_size - target.qty, other_item.qty);
+            target.qty += moved_qty;
+            other_item.qty -= moved_qty;
+            if (other_item.qty <= 0) {
+                inventory[i] = undefined;
+            }
+        }
     }
 };

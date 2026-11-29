@@ -28,7 +28,16 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
             // Clicar no espaço de venda com itens na mão vende a pilha toda
             sell_held(held == undefined ? 0 : held.qty);
         } else if (clicked_slot != -1) {
-            if (held == undefined) {
+            // Duplo clique no mesmo slot: devolve a pilha para lá e junta todos os itens do mesmo tipo nela
+            var is_double_click = (clicked_slot == last_click_slot && current_time - last_click_time < double_click_ms);
+            last_click_time = current_time;
+            last_click_slot = clicked_slot;
+
+            if (is_double_click && held != undefined && held_from == clicked_slot) {
+                place_held_at(clicked_slot);
+                gather_same_type(clicked_slot);
+                last_click_slot = -1;
+            } else if (held == undefined) {
                 if (inventory[clicked_slot] != undefined) {
                     if (keyboard_check(vk_shift) && has_other_window()) {
                         // Shift + clique: move a pilha inteira para a outra janela
@@ -97,22 +106,23 @@ if (show_inventory && mouse_check_button_pressed(mb_right)) {
                 }
             }
         } else {
-            // Slot vazio: começa uma pilha com 1 item. Mesmo item (não cheio): soma 1
-            var placed = false;
-            if (right_item == undefined) {
-                inventory[right_slot] = { type: held.type, qty: 1 };
-                placed = true;
-            } else if (right_item.type == held.type && right_item.qty < pack_size) {
-                right_item.qty += 1;
-                placed = true;
-            }
+            // Passa 1 item para o slot clicado; segurando o botão e passando por outros slots, distribui 1 em cada
+            place_one_at(right_slot);
+            right_distribute = true;
+            right_visited = [right_slot];
+        }
+    }
+}
 
-            if (placed) {
-                held.qty -= 1;
-                if (held.qty <= 0) {
-                    held = undefined;
-                }
-            }
+// Botão direito apertado com itens na mão: cada slot novo sob o mouse recebe 1 item
+if (right_distribute) {
+    if (!mouse_check_button(mb_right) || held == undefined || !show_inventory) {
+        right_distribute = false;
+    } else {
+        var over_slot = get_slot_at(mx, my);
+        if (over_slot != -1 && !array_contains(right_visited, over_slot)) {
+            array_push(right_visited, over_slot);
+            place_one_at(over_slot);
         }
     }
 }
