@@ -10,16 +10,31 @@ if (move_x != 0) {
     image_xscale = move_x;
 }
 
-// Frame conforme a direção (parado, continua olhando para onde estava)
+// Direção para onde o jogador olha (parado, continua olhando para onde estava)
 if (move_x != 0 || move_y != 0) {
     if (move_x == 0) {
-        image_index = (move_y > 0) ? 0 : 4;  // Baixo ou cima
+        facing_frame = (move_y > 0) ? 0 : 4;  // Baixo ou cima
     } else if (move_y == 0) {
-        image_index = 2;                      // Direita (ou esquerda, espelhada)
+        facing_frame = 2;                      // Direita (ou esquerda, espelhada)
     } else {
-        image_index = (move_y > 0) ? 1 : 3;  // Diagonal baixo ou cima
+        facing_frame = (move_y > 0) ? 1 : 3;  // Diagonal baixo ou cima
     }
 }
+
+// Corre enquanto aperta uma tecla de movimento; parado, mostra o frame da direção
+var is_pressing = (move_x != 0 || move_y != 0);
+if (is_pressing) {
+    sprite_index = running_sprites[facing_frame];
+    image_speed = 1;
+    if (!is_running) {
+        image_index = 0;  // Começa a corrida do primeiro frame
+    }
+} else {
+    sprite_index = spr_player;
+    image_speed = 0;
+    image_index = facing_frame;
+}
+is_running = is_pressing;
 
 // Acelera até a velocidade desejada; sem entrada, o alvo é 0 (desacelera)
 hspd = approach(hspd, move_x * spd, (move_x != 0) ? acc : dec_h);

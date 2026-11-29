@@ -11,7 +11,12 @@ dmg = 20;              // Dano por golpe
 range = 224;           // Alcance do golpe em pixels
 attack_cooldown = 40;  // Frames entre golpes
 
-// Animação: o sprite tem 5 frames de direção (a esquerda é o espelho da direita)
+// Animação: 5 direções (a esquerda é o espelho da direita)
 // 0 = baixo, 1 = diagonal direita baixo, 2 = direita, 3 = diagonal direita cima, 4 = cima
+// Parado usa o spr_player (um frame por direção); andando usa o spr_player_running da direção
+running_sprites = [spr_player_running1, spr_player_running2, spr_player_running3, spr_player_running4, spr_player_running5];
+facing_frame = 0;   // Direção para onde o jogador olha
+is_running = false; // true enquanto o jogador aperta uma tecla de movimento
+mask_index = spr_player;  // A colisão não muda com o sprite de corrida
 image_speed = 0;
 image_index = 0;
