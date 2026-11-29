@@ -4,6 +4,7 @@ if (variable_global_exists("continue_game") && global.continue_game) {
     var save_data = save_read();
     if (save_data != undefined) {
         save_apply(save_data);
+        place_sell_box();  // A caixa de venda não é salva: volta ao lugar que a ilha define
         continued = true;
     }
     global.continue_game = false;

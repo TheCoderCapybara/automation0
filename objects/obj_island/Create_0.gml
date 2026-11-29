@@ -8,6 +8,10 @@ lobe_count_min = 4;     // Mínimo de lobos (o primeiro é o central)
 lobe_count_max = 7;     // Máximo de lobos
 edge_roughness = 0.25;  // Ondulação da borda (0 = círculos perfeitos)
 
+// Tile onde o jogador começa (o centro da ilha gerada); a caixa de venda nunca fica nele
+start_tile_x = instance_exists(obj_player) ? floor(obj_player.x / tile_size) : -1;
+start_tile_y = instance_exists(obj_player) ? floor(obj_player.y / tile_size) : -1;
+
 // A ilha é gerada 1 frame depois, quando todas as instâncias da sala já existem
 alarm[0] = 1;
 
@@ -122,12 +126,8 @@ generate_island = function(_seed) {
         }
     }
 
-    // Tiles que nunca são removidos: o centro (onde o jogador começa) e os da caixa de venda
+    // Tile que nunca é removido: o centro (onde o jogador começa)
     var protected_tiles = [[bound, bound]];
-    for (var i = 0; i < instance_number(obj_sell_box); i++) {
-        var sell_box = instance_find(obj_sell_box, i);
-        array_push(protected_tiles, [floor(sell_box.x / tile_size) - center_tile_x + bound, floor(sell_box.y / tile_size) - center_tile_y + bound]);
-    }
 
     // Remove os bloquinhos: tiles com só 1 vizinho de terra (pontinhas para fora da ilha).
     // Repete até não sobrar nenhum, porque tirar uma pontinha pode deixar a próxima assim
@@ -193,17 +193,55 @@ generate_island = function(_seed) {
         }
     }
 
-    // Garante grama sob a caixa de venda, mesmo que a configuração da ilha mude
-    for (var i = 0; i < instance_number(obj_sell_box); i++) {
-        var box = instance_find(obj_sell_box, i);
-        if (!position_meeting(box.x, box.y, obj_chao_grama)) {
-            var box_tile_x = floor(box.x / tile_size) * tile_size;
-            var box_tile_y = floor(box.y / tile_size) * tile_size;
-            instance_create_layer(box_tile_x, box_tile_y, "Instances", obj_chao_grama);
-            island_tile_count += 1;
-        }
-    }
+    // A caixa de venda vai para o tile mais próximo do centro da ilha
+    place_sell_box();
 
     // Devolve a aleatoriedade ao normal: o resto do jogo (drops, recursos) não depende da seed
     randomize();
+};
+
+/// Coloca a caixa de venda no tile de terra mais próximo do centro da ilha (a média das posições dos tiles),
+/// sem usar o tile onde o jogador começa. Depende só dos tiles, então dá o mesmo resultado ao continuar um jogo salvo
+place_sell_box = function() {
+    var box = instance_find(obj_sell_box, 0);
+    var tile_total = instance_number(obj_chao_grama);
+    if (box == noone || tile_total == 0) {
+        return;
+    }
+
+    // Centro da ilha: média dos centros dos tiles de grama
+    var sum_x = 0;
+    var sum_y = 0;
+    for (var i = 0; i < tile_total; i++) {
+        var tile = instance_find(obj_chao_grama, i);
+        sum_x += tile.x + tile_size / 2;
+        sum_y += tile.y + tile_size / 2;
+    }
+    var island_center_x = sum_x / tile_total;
+    var island_center_y = sum_y / tile_total;
+
+    // Tile mais próximo desse centro (em empate, vale o primeiro)
+    var best_distance = infinity;
+    var best_x = box.x;
+    var best_y = box.y;
+    for (var i = 0; i < tile_total; i++) {
+        var tile = instance_find(obj_chao_grama, i);
+
+        // Pula o tile onde o jogador começa
+        if (floor(tile.x / tile_size) == start_tile_x && floor(tile.y / tile_size) == start_tile_y) {
+            continue;
+        }
+
+        var tile_center_x = tile.x + tile_size / 2;
+        var tile_center_y = tile.y + tile_size / 2;
+        var tile_distance = point_distance(tile_center_x, tile_center_y, island_center_x, island_center_y);
+        if (tile_distance < best_distance) {
+            best_distance = tile_distance;
+            best_x = tile_center_x;
+            best_y = tile_center_y;
+        }
+    }
+
+    box.x = best_x;
+    box.y = best_y;
 };
