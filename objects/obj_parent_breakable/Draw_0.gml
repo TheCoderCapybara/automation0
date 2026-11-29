@@ -5,8 +5,8 @@ draw_self();
 if (instance_exists(obj_player)
     && point_in_rectangle(mouse_x, mouse_y, bbox_left, bbox_top, bbox_right, bbox_bottom)
     && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
-    // Pisca: a opacidade oscila entre 0.25 e 1 (um ciclo a cada 1 s)
-    var blink_alpha = 0.625 + 0.375 * sin(current_time / 1000 * 2 * pi);
+    // Pisca: a opacidade oscila entre 0.25 e 1 (um ciclo a cada 1,25 s)
+    var blink_alpha = 0.625 + 0.375 * sin(current_time / 1250 * 2 * pi);
     draw_sprite_ext(spr_select, 0, x, y, 1, 1, 0, c_white, blink_alpha);
 }
 
