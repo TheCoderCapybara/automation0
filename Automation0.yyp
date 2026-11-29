@@ -49,7 +49,6 @@
   },
   "name":"Automation0",
   "resources":[
-    {"id":{"name":"fnt_pixelify","path":"fonts/fnt_pixelify/fnt_pixelify.yy",},},
     {"id":{"name":"obj_camera","path":"objects/obj_camera/obj_camera.yy",},},
     {"id":{"name":"obj_chao_grama","path":"objects/obj_chao_grama/obj_chao_grama.yy",},},
     {"id":{"name":"obj_chao_jangada","path":"objects/obj_chao_jangada/obj_chao_jangada.yy",},},
