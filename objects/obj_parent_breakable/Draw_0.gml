@@ -5,7 +5,9 @@ draw_self();
 if (instance_exists(obj_player)
     && point_in_rectangle(mouse_x, mouse_y, bbox_left, bbox_top, bbox_right, bbox_bottom)
     && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
-    draw_sprite(spr_select, 0, x, y);
+    // Pisca: a opacidade oscila entre 0.25 e 1 (um ciclo a cada 0,5 s)
+    var blink_alpha = 0.625 + 0.375 * sin(current_time / 500 * 2 * pi);
+    draw_sprite_ext(spr_select, 0, x, y, 1, 1, 0, c_white, blink_alpha);
 }
 
 // Barra de vida, visível enquanto o alarm[0] estiver ativo
