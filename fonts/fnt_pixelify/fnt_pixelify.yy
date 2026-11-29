@@ -27,8 +27,8 @@
   },
   "pointRounding":0,
   "ranges":[
-    {"x":32,"y":127,},
-    {"x":160,"y":255,},
+    {"lower":32,"upper":127,},
+    {"lower":160,"upper":255,},
   ],
   "regenerateBitmap":false,
   "resourceType":"GMFont",
