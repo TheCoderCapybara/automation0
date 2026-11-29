@@ -78,7 +78,7 @@ function save_game() {
         }
     }
 
-    // Recursos (árvores, pedras...): tipo, posição e vida
+    // Recursos (árvores, pedras...): tipo, posição, vida e frame sorteado
     var resources = [];
     for (var i = 0; i < instance_number(obj_parent_breakable); i++) {
         var resource = instance_find(obj_parent_breakable, i);
@@ -86,7 +86,8 @@ function save_game() {
             kind: object_get_name(resource.object_index),
             x: resource.x,
             y: resource.y,
-            hp: resource.hp
+            hp: resource.hp,
+            frame: resource.image_index
         });
     }
 
@@ -194,6 +195,11 @@ function save_apply(_data) {
 
         var resource = instance_create_layer(saved_resource.x, saved_resource.y, "Instances", resource_object);
         resource.hp = saved_resource.hp;
+
+        // Mesmo visual de antes (saves antigos não têm o frame: ficam com o sorteio novo)
+        if (variable_struct_exists(saved_resource, "frame")) {
+            resource.image_index = saved_resource.frame;
+        }
     }
 
     // Itens no chão: recria parados e logo voltam a ser atraídos até o jogador
