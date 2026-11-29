@@ -59,12 +59,14 @@ function save_game() {
         return_held();
     }
 
-    // Tiles da ilha: x e y de cada tile de grama, um depois do outro
+    // Tiles da ilha: x e y de cada tile de grama, um depois do outro, e o frame sorteado de cada um
     var tiles = [];
+    var tile_frames = [];
     for (var i = 0; i < instance_number(obj_chao_grama); i++) {
         var tile = instance_find(obj_chao_grama, i);
         array_push(tiles, tile.x);
         array_push(tiles, tile.y);
+        array_push(tile_frames, tile.image_index);
     }
 
     // Inventário: só os slots ocupados
@@ -104,6 +106,7 @@ function save_game() {
         version: SAVE_VERSION,
         seed: global.world_seed,
         tiles: tiles,
+        tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale },
         game: { day: game.day, day_timer: game.day_timer, money: game.money },
         spawner: { spawn_timer: spawner.spawn_timer },
@@ -122,9 +125,14 @@ function save_apply(_data) {
     // Seed do mundo (mostrada na tela de fim de jogo)
     global.world_seed = _data.seed;
 
-    // Ilha: um tile de grama para cada par x, y salvo
+    // Ilha: um tile de grama para cada par x, y salvo, com o mesmo frame de antes
+    // (saves antigos não têm os frames: ficam com o sorteio novo)
+    var has_frames = variable_struct_exists(_data, "tile_frames");
     for (var i = 0; i + 1 < array_length(_data.tiles); i += 2) {
-        instance_create_layer(_data.tiles[i], _data.tiles[i + 1], "Instances", obj_chao_grama);
+        var grass = instance_create_layer(_data.tiles[i], _data.tiles[i + 1], "Instances", obj_chao_grama);
+        if (has_frames && i div 2 < array_length(_data.tile_frames)) {
+            grass.image_index = _data.tile_frames[i div 2];
+        }
     }
 
     // Jogador
