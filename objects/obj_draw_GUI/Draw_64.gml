@@ -95,7 +95,7 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
     draw_sprite(item_sprites[$ slot.type], 0, slot_x + 16, slot_y + 16);
 
     if (slot.qty > 1) {
-        draw_text_transformed(slot_x + 28, slot_y + 34, string(slot.qty), 0.8, 0.8, 0);
+        draw_text_transformed(slot_x + 30, slot_y + 31, string(slot.qty), 0.8, 0.8, 0);
     }
 }
 
@@ -106,7 +106,7 @@ if (held != undefined) {
 
     draw_sprite(item_sprites[$ held.type], 0, held_x, held_y);
     if (held.qty > 1) {
-        draw_text_transformed(held_x + 12, held_y + 18, string(held.qty), 0.8, 0.8, 0);
+        draw_text_transformed(held_x + 14, held_y + 15, string(held.qty), 0.8, 0.8, 0);
     }
 }
 
