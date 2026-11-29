@@ -34,7 +34,7 @@
   "resourceType":"GMObject",
   "resourceVersion":"2.0",
   "solid":false,
-  "spriteId":null,
+  "spriteId":{"name":"spr_sell_box","path":"sprites/spr_sell_box/spr_sell_box.yy",},
   "spriteMaskId":null,
   "visible":true,
 }

@@ -1,8 +1,5 @@
-// Caixa provisória desenhada por código (ainda sem sprite)
-draw_set_color(make_color_rgb(139, 90, 43));
-draw_rectangle(x - 24, y - 24, x + 24, y + 24, false);
-draw_set_color(c_white);
-draw_rectangle(x - 24, y - 24, x + 24, y + 24, true);
+// Desenha o sprite da caixa
+draw_self();
 
 // Textos sem acentos porque a fonte padrão pode não exibi-los
 draw_set_halign(fa_center);
