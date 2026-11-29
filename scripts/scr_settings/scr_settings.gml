@@ -43,6 +43,9 @@ function settings_init() {
     global.settings = settings_get_defaults();
     settings_load();
     settings_apply();
+
+    // Fonte padrão de todos os textos do jogo (Pixelify Sans)
+    draw_set_font(fnt_pixelify);
 }
 
 /// @desc Lê settings.json e troca os valores padrão pelos salvos (ignora o que for inválido).
