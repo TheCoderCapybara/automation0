@@ -186,7 +186,7 @@ function video_get_available_resolutions() {
 /// @desc Texto de uma resolução, com a proporção (0 x 0 = automática).
 function video_get_resolution_text(_width, _height) {
     if (_width == 0) {
-        return "Automatica";
+        return "Automática";
     }
 
     var resolutions = video_get_resolutions();
@@ -280,7 +280,7 @@ function settings_apply_audio() {
     audio_set_master_gain(0, global.settings.audio.master_volume);
 }
 
-/// @desc Nome legível de uma tecla (sem acentos, porque a fonte padrão pode não exibi-los).
+/// @desc Nome legível de uma tecla.
 /// @param {Real} _key Código da tecla
 function key_get_name(_key) {
     // Letras e números têm o mesmo código do caractere

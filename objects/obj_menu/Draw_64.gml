@@ -1,4 +1,3 @@
-// Os textos não usam acentos porque a fonte padrão pode não exibi-los.
 var cx = gui_w / 2;
 
 draw_set_halign(fa_center);
@@ -38,14 +37,14 @@ if (screen == "new_game") {
     draw_text_transformed(cx, 250, "Novo jogo", 2, 2, 0);
 }
 if (screen == "settings") {
-    draw_text_transformed(cx, 80, "Configuracoes", 2, 2, 0);
+    draw_text_transformed(cx, 80, "Configurações", 2, 2, 0);
 }
 
 // Tela de saída: pergunta de confirmação
 if (screen == "quit") {
     if (in_game) {
         draw_text_transformed(cx, 320, "Tem certeza que deseja sair para o menu?", 2, 2, 0);
-        draw_text(cx, 365, "O jogo ja esta salvo");
+        draw_text(cx, 365, "O jogo já está salvo");
     } else {
         draw_text_transformed(cx, 320, "Tem certeza que deseja sair do jogo?", 2, 2, 0);
     }
@@ -54,7 +53,7 @@ if (screen == "quit") {
 // Tela de novo jogo: campo da seed
 if (screen == "new_game") {
     var cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
-    draw_text_transformed(cx, 310, "Seed do mundo (somente numeros). Vazio = aleatoria", 1.25, 1.25, 0);
+    draw_text_transformed(cx, 310, "Seed do mundo (somente números). Vazio = aleatória", 1.25, 1.25, 0);
     draw_set_color(c_black);
     draw_rectangle(cx - 180, 340, cx + 180, 385, false);
     draw_set_color(c_white);
@@ -64,7 +63,7 @@ if (screen == "new_game") {
     // Aviso: o novo jogo substitui o save anterior
     if (has_save) {
         draw_set_color(c_yellow);
-        draw_text(cx, 280, "Atencao: comecar um novo jogo substitui o jogo salvo");
+        draw_text(cx, 280, "Atenção: começar um novo jogo substitui o jogo salvo");
         draw_set_color(c_white);
     }
 }
@@ -159,7 +158,7 @@ if (revert_timer > 0) {
     draw_rectangle(revert_x, revert_y, revert_x + revert_w, revert_y + revert_h, false);
     draw_set_color(c_white);
     draw_rectangle(revert_x, revert_y, revert_x + revert_w, revert_y + revert_h, true);
-    draw_text_transformed(revert_x + revert_w / 2, revert_y + revert_h / 2, "Voltar a resolucao padrao (" + string(seconds_left) + ")", 1.25, 1.25, 0);
+    draw_text_transformed(revert_x + revert_w / 2, revert_y + revert_h / 2, "Voltar à resolução padrão (" + string(seconds_left) + ")", 1.25, 1.25, 0);
 }
 
 // Restaura o estado do desenho

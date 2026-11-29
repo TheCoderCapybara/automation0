@@ -19,7 +19,7 @@ if (is_built) {
     var fill_w = clamp(build_progress / build_time, 0, 1) * bar_w;
     draw_sprite_stretched(spr_build_progress, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
 
-    // Dica da tecla (textos sem acentos porque a fonte padrão pode não exibi-los)
+    // Dica da tecla
     if (player_near) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_bottom);

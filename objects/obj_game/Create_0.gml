@@ -95,7 +95,7 @@ sell_item = function(_type, _qty) {
 
     // Item sem preço não é vendido
     if (price == undefined) {
-        show_notice("Esse item nao pode ser vendido");
+        show_notice("Esse item não pode ser vendido");
         return 0;
     }
 
