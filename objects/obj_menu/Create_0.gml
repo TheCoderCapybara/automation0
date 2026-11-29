@@ -1,10 +1,14 @@
 // Menu inicial: Continuar, Criar novo jogo e Configurações.
 // Também é o menu de pausa do jogo (in_game = true): Voltar ao jogo, Configurações e Sair.
+// E a tela de fim de jogo (game_over = true): Novo mundo, Digitar seed e Menu inicial.
 // Os textos não usam acentos porque a fonte padrão pode não exibi-los.
 
 // Dentro do jogo (pausa): o obj_game cria este objeto já com in_game = true
 if (!variable_instance_exists(id, "in_game")) {
     in_game = false;
+}
+if (!variable_instance_exists(id, "game_over")) {
+    game_over = false;
 }
 
 // Carrega as configurações (só na primeira vez) e aplica o vídeo e o som escolhidos
@@ -17,6 +21,9 @@ gui_h = BASE_HEIGHT;
 
 // --- Título (o nome do jogo ainda vai mudar) ---
 title_text = in_game ? "Pausado" : "Automation";
+if (game_over) {
+    title_text = "FIM DE JOGO";
+}
 title_y = 150;
 
 // --- Layout dos botões ---
@@ -48,7 +55,8 @@ revert_x = (gui_w - revert_w) / 2;
 revert_y = (gui_h - revert_h) / 2;
 
 // --- Estado ---
-screen = "main";         // "main", "new_game", "settings" ou "quit"
+start_screen = game_over ? "game_over" : "main";  // Tela inicial (e para onde o Voltar leva)
+screen = start_screen;   // "main", "game_over", "new_game", "settings" ou "quit"
 settings_tab = "controls";  // "controls", "video" ou "audio"
 waiting_key = "";        // Ação que espera uma tecla nova (vazio = nenhuma)
 buttons = [];            // Botões da tela atual (refeitos todo frame)
@@ -112,6 +120,13 @@ build_buttons = function() {
         array_push(list, make_button("new_game", "Criar novo jogo", left, first_button_y + step, button_w, true, ""));
         array_push(list, make_button("settings", "Configuracoes", left, first_button_y + step * 2, button_w, true, ""));
         array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
+    }
+
+    if (screen == "game_over") {
+        // Fim de jogo, de cima para baixo: novo mundo aleatório, digitar a seed, menu inicial
+        array_push(list, make_button("random_world", "Novo mundo (seed aleatoria)", left, 370, button_w, true, ""));
+        array_push(list, make_button("new_game", "Digitar uma seed", left, 370 + step, button_w, true, ""));
+        array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step * 2, button_w, true, ""));
     }
 
     if (screen == "quit") {
@@ -279,13 +294,27 @@ run_action = function(_id) {
             waiting_key = "";
             dropdown_open = false;
             revert_timer = 0;
-            screen = "main";
+            screen = start_screen;
             break;
 
         case "roll_seed":
             randomize();
             seed_input = string(irandom_range(1, 999999999));
             keyboard_string = seed_input;
+            break;
+
+        case "random_world":
+            // Novo mundo com uma seed sorteada (a ilha é gerada ao entrar na sala)
+            randomize();
+            global.world_seed = irandom_range(1, 999999999);
+            global.continue_game = false;
+            room_goto(Room1);
+            break;
+
+        case "game_over_menu":
+            with (obj_game) {
+                go_to_menu();
+            }
             break;
 
         case "start":

@@ -66,7 +66,7 @@ if (input_delay > 0) {
         dropdown_open = false;
     } else if (screen != "main") {
         run_action("back");
-    } else if (in_game) {
+    } else if (in_game && !game_over) {
         run_action("resume");
         exit;
     }

@@ -18,9 +18,19 @@ var ui_y = (display_get_gui_height() - gui_h) / 2;
 matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
-draw_set_color(c_white);
+draw_set_color(game_over ? c_red : c_white);
 if (screen != "settings") {
     draw_text_transformed(cx, title_y, title_text, 5, 5, 0);
+}
+draw_set_color(c_white);
+
+// Tela de fim de jogo: o que aconteceu (dados guardados pelo obj_game)
+if (screen == "game_over") {
+    draw_text_transformed(cx, 225, "Sem dinheiro para o imposto do dia " + string(obj_game.day), 1.5, 1.5, 0);
+    draw_text_transformed(cx, 255, "Imposto: " + string(obj_game.failed_tax) + "   Moedas: " + string(obj_game.money), 1.5, 1.5, 0);
+    draw_text_transformed(cx, 285, "Dias sobrevividos: " + string(obj_game.days_survived), 1.5, 1.5, 0);
+    // Seed do mundo que acabou, para o jogador poder repeti-la depois
+    draw_text_transformed(cx, 315, "Seed deste mundo: " + string(global.world_seed), 1.5, 1.5, 0);
 }
 
 // Subtítulo da tela atual
