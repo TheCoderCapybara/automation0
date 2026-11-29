@@ -1,7 +1,7 @@
 // A resolução mudou (nas configurações): ajusta a visão à nova proporção
-if (view_w != global.view_w || view_h != global.view_h) {
-    view_w = global.view_w;
-    view_h = global.view_h;
+if (view_w != round(global.view_w / zoom) || view_h != round(global.view_h / zoom)) {
+    view_w = round(global.view_w / zoom);
+    view_h = round(global.view_h / zoom);
     camera_set_view_size(camera, view_w, view_h);
     view_wport[0] = global.screen_w;
     view_hport[0] = global.screen_h;

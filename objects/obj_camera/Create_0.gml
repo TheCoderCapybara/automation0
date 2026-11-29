@@ -5,9 +5,12 @@ obj_target = obj_player;
 settings_init();
 settings_apply_video();
 
+// Zoom da câmera: 1.5 deixa tudo 1,5 vez maior (a visão mostra 1/1,5 da área)
+zoom = 1.5;
+
 // Tamanho da visão: acompanha a proporção da tela (ultrawide mostra mais mapa nas laterais)
-view_w = global.view_w;
-view_h = global.view_h;
+view_w = round(global.view_w / zoom);
+view_h = round(global.view_h / zoom);
 
 // Suavidade do seguimento por frame (0 = parado, 1 = instantâneo)
 follow_speed = 0.05;
