@@ -1,5 +1,9 @@
 event_inherited();
 
-// Sorteia o visual do tile entre o 1º e o 4º frame do sprite (imagem parada)
+// Sorteia o visual do tile (imagem parada): o 1º frame tem 1/2 de chance e os outros 3 dividem o resto
 image_speed = 0;
-image_index = irandom(3);
+if (irandom(1) == 0) {
+    image_index = 0;
+} else {
+    image_index = irandom_range(1, 3);
+}
