@@ -226,16 +226,15 @@ place_one_at = function(_slot) {
     }
 };
 
-/// Junta no slot todos os itens do mesmo tipo do inventário, até o limite da pilha
-gather_same_type = function(_slot) {
-    var target = inventory[_slot];
-    if (target == undefined) return;
+/// Junta na mão todos os itens do mesmo tipo do inventário, até o limite da pilha (continua segurando)
+gather_into_held = function() {
+    if (held == undefined) return;
 
     for (var i = 0; i < array_length(inventory); i++) {
         var other_item = inventory[i];
-        if (i != _slot && other_item != undefined && other_item.type == target.type) {
-            var moved_qty = min(pack_size - target.qty, other_item.qty);
-            target.qty += moved_qty;
+        if (other_item != undefined && other_item.type == held.type) {
+            var moved_qty = min(pack_size - held.qty, other_item.qty);
+            held.qty += moved_qty;
             other_item.qty -= moved_qty;
             if (other_item.qty <= 0) {
                 inventory[i] = undefined;

@@ -28,14 +28,13 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
             // Clicar no espaço de venda com itens na mão vende a pilha toda
             sell_held(held == undefined ? 0 : held.qty);
         } else if (clicked_slot != -1) {
-            // Duplo clique no mesmo slot: devolve a pilha para lá e junta todos os itens do mesmo tipo nela
+            // Duplo clique na pilha que acabou de pegar: junta nela todos os itens do mesmo tipo e continua segurando
             var is_double_click = (clicked_slot == last_click_slot && current_time - last_click_time < double_click_ms);
             last_click_time = current_time;
             last_click_slot = clicked_slot;
 
             if (is_double_click && held != undefined && held_from == clicked_slot) {
-                place_held_at(clicked_slot);
-                gather_same_type(clicked_slot);
+                gather_into_held();
                 last_click_slot = -1;
             } else if (held == undefined) {
                 if (inventory[clicked_slot] != undefined) {
