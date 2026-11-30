@@ -52,13 +52,25 @@ building_objects[$ "esteira"] = obj_esteira;
 building_sizes[$ "esteira"] = { w: 1, h: 1 };
 
 
+item_sprites[$ "esteira_direita"] = spr_esteira;
+item_names[$ "esteira_direita"] = "Esteira à direita";
+building_objects[$ "esteira_direita"] = obj_esteira_direita;
+building_sizes[$ "esteira_direita"] = { w: 1, h: 1 };
+
+item_sprites[$ "esteira_esquerda"] = spr_esteira;
+item_names[$ "esteira_esquerda"] = "Esteira à esquerda";
+building_objects[$ "esteira_esquerda"] = obj_esteira_esquerda;
+building_sizes[$ "esteira_esquerda"] = { w: 1, h: 1 };
+
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
     { result: "deposito", name: "Depósito", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
     { result: "serraria", name: "Serraria", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
-    { result: "esteira", name: "Esteira", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] }
+    { result: "esteira", name: "Esteira", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_direita", name: "Esteira à direita", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] }
 ];
 craft_categories = [
     { id: "tools", name: "Componentes" },
@@ -529,7 +541,7 @@ write_slot = function(_slot, _value) {
 accept_slot = function(_slot, _type) {
     if (_slot < 1000) return true;
     if (!instance_exists(industrial_target) || _slot >= 2000) return false;
-    if (industrial_target.item_type == "esteira") return industrial_target.is_fuel(_type);
+    if (industrial_target.is_belt) return industrial_target.is_fuel(_type);
     return industrial_target.item_type != "serraria" || _type == "log";
 };
 
@@ -543,4 +555,14 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
     var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
     var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
     draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
+    if (_type == "esteira_direita" || _type == "esteira_esquerda") {
+        var turn = 1;
+        if (_type == "esteira_esquerda") turn = -1;
+        draw_set_color(c_yellow);
+        draw_set_alpha(_alpha);
+        draw_line(_x-8, _y, _x, _y);
+        draw_arrow(_x, _y, _x, _y+turn*9, 4);
+        draw_set_alpha(1);
+        draw_set_color(c_white);
+    }
 };

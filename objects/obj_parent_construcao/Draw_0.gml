@@ -64,11 +64,16 @@ if (is_built) {
     var exit_port = get_port(true);
     draw_set_color(c_lime);
     draw_arrow(entry_port.x-lengthdir_x(14,port_angle),entry_port.y-lengthdir_y(14,port_angle),entry_port.x,entry_port.y,5);
-    draw_set_color(c_yellow);
-    draw_arrow(exit_port.x,exit_port.y,exit_port.x+lengthdir_x(14,port_angle),exit_port.y+lengthdir_y(14,port_angle),5);
+    var out_angle = get_port_angle(true);
+    if (item_type != "deposito") {
+        draw_set_color(c_yellow);
+        draw_arrow(exit_port.x,exit_port.y,exit_port.x+lengthdir_x(14,out_angle),exit_port.y+lengthdir_y(14,out_angle),5);
+    }
     draw_set_color(c_white);
     if (belt_item != "" && instance_exists(obj_draw_GUI)) {
         var offset = (belt_progress-0.5)*32;
-        draw_sprite(obj_draw_GUI.item_sprites[$ belt_item],0,x+lengthdir_x(offset,port_angle),y+lengthdir_y(offset,port_angle));
+        var dir = port_angle;
+        if (offset >= 0) dir = out_angle;
+        draw_sprite(obj_draw_GUI.item_sprites[$ belt_item],0,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir));
     }
 }

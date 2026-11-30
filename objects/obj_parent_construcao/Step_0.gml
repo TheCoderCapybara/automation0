@@ -123,7 +123,7 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
 }
 
 // Esteiras transportam uma unidade por célula, com bloqueio na saída
-if (item_type == "esteira") {
+if (is_belt) {
     if (fuel_timer > 0) fuel_timer = max(0, fuel_timer - 1);
     if (fuel_timer <= 0 && input_slots[0] != undefined && is_fuel(input_slots[0].type)) {
         input_slots[0].qty -= 1;
@@ -133,16 +133,15 @@ if (item_type == "esteira") {
     if (fuel_timer <= 0) exit;
     if (belt_item == "") {
         var source = get_connection(false);
-        if (source != noone && source.item_type != "esteira" && source.output_timer <= 0) {
+        if (source != noone && !source.is_belt && source.item_type != "deposito" && source.output_timer <= 0) {
             var slots = source.output_slots;
-            if (source.item_type == "deposito") slots = source.input_slots;
             for (var i = 0; i < array_length(slots); i++) {
                 if (slots[i] == undefined) continue;
                 belt_item = slots[i].type;
-                if (source.item_type != "deposito") source.output_timer = source.output_interval;
+                source.output_timer = source.output_interval;
                 slots[i].qty -= 1;
                 if (slots[i].qty <= 0) slots[i] = undefined;
-                if (source.item_type == "deposito") source.input_slots = slots; else source.output_slots = slots;
+                source.output_slots = slots;
                 belt_progress = 0;
                 break;
             }
@@ -153,7 +152,7 @@ if (item_type == "esteira") {
             var target = get_connection(true);
             if (target != noone) {
                 var moved = false;
-                if (target.item_type == "esteira") {
+                if (target.is_belt) {
                     if (target.belt_item == "") {
                         target.belt_item = belt_item;
                         target.belt_progress = 0;

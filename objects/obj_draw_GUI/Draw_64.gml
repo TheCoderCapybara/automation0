@@ -39,7 +39,7 @@ if (instance_exists(industrial_target)) {
     var machine = industrial_target;
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    if (machine.item_type == "esteira") {
+    if (machine.is_belt) {
         draw_text(craft_x, craft_y, "Esteira - Combustível");
         draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
     } else {

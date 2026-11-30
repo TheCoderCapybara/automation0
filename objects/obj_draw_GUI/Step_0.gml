@@ -199,7 +199,7 @@ if (left_pick && !mouse_check_button(mb_left)) {
             var belt = noone;
             if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
                 with (obj_parent_construcao) {
-                    if (item_type == "esteira" && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) belt = id;
+                    if (is_belt && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) belt = id;
                 }
             }
             if (belt != noone) {

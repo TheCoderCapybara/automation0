@@ -41,6 +41,11 @@ var ox = placing_x + px*dcos(placing_angle) + py*dsin(placing_angle);
 var oy = placing_y - px*dsin(placing_angle) + py*dcos(placing_angle);
 draw_set_color(c_lime);
 draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
-draw_set_color(c_yellow);
-draw_arrow(ox,oy,ox+lengthdir_x(14,placing_angle),oy+lengthdir_y(14,placing_angle),5);
+var out_angle = placing_angle;
+if (placing_type == "esteira_direita") out_angle -= 90;
+if (placing_type == "esteira_esquerda") out_angle += 90;
+if (placing_type != "deposito") {
+    draw_set_color(c_yellow);
+    draw_arrow(ox,oy,ox+lengthdir_x(14,out_angle),oy+lengthdir_y(14,out_angle),5);
+}
 draw_set_color(c_white);

@@ -246,7 +246,7 @@ function save_apply(_data) {
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
-            if (building.item_type == "esteira" && array_length(building.input_slots) == 0) building.input_slots = array_create(1, undefined);
+            if (building.is_belt && array_length(building.input_slots) == 0) building.input_slots = array_create(1, undefined);
             // Saves anteriores reservavam o tronco no início do ciclo
             if (building.item_type == "serraria" && building.machine_timer > 0 && !variable_struct_exists(saved_building, "consume_on_finish")) {
                 if (!building.put_item("log", false)) {

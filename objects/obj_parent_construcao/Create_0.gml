@@ -24,7 +24,11 @@ select_start = -1;
 // Estado industrial
 input_slots = array_create(0);
 output_slots = array_create(0);
-if (item_type == "esteira") input_slots = array_create(1, undefined);
+is_belt = string_pos("esteira", item_type) == 1;
+belt_turn = 0;
+if (item_type == "esteira_direita") belt_turn = -90;
+if (item_type == "esteira_esquerda") belt_turn = 90;
+if (is_belt) input_slots = array_create(1, undefined);
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
     input_slots = array_create(2, undefined);
@@ -48,7 +52,7 @@ is_fuel = function(_type) {
 
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
-    if (!_output && item_type == "esteira" && !is_fuel(_type)) return false;
+    if (!_output && is_belt && !is_fuel(_type)) return false;
     var slots = input_slots;
     if (_output) slots = output_slots;
     if (!_output && item_type == "serraria" && _type != "log") return false;
@@ -85,17 +89,24 @@ get_port = function(_output) {
     };
 };
 
-// Só conecta portas vizinhas e voltadas na mesma direção
+// A direção de saída pode diferir da entrada nas curvas
+get_port_angle = function(_output) {
+    if (_output) return (port_angle + belt_turn + 360) mod 360;
+    return port_angle;
+};
+
+// Só conecta portas vizinhas, com direção compatível
 get_connection = function(_output) {
+    if (_output && item_type == "deposito") return noone;
     var port = get_port(_output);
-    var dir = port_angle;
-    var distance = 32;
-    if (!_output) distance = -32;
-    var tx = round(port.x + lengthdir_x(distance, dir));
-    var ty = round(port.y + lengthdir_y(distance, dir));
+    var dir = get_port_angle(_output);
+    var dist = 32;
+    if (!_output) dist = -32;
+    var tx = round(port.x + lengthdir_x(dist, dir));
+    var ty = round(port.y + lengthdir_y(dist, dir));
     var found = noone;
     with (obj_parent_construcao) {
-        if (id != other.id && is_built && port_angle == dir) {
+        if (id != other.id && is_built && (_output || item_type != "deposito") && get_port_angle(!_output) == dir) {
             var candidate = get_port(!_output);
             if (candidate.x == tx && candidate.y == ty) found = id;
         }

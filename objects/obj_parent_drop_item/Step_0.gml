@@ -1,7 +1,7 @@
 // Uma esteira livre recolhe o item que cair sobre sua célula
 var belt = noone;
 with (obj_parent_construcao) {
-    if (item_type == "esteira" && is_built && belt_item == "" && abs(other.x-x)<16 && abs(other.y-y)<16) belt = id;
+    if (is_belt && is_built && belt_item == "" && abs(other.x-x)<16 && abs(other.y-y)<16) belt = id;
 }
 if (belt != noone) {
     belt.belt_item = item_type;
