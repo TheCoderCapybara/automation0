@@ -30,6 +30,10 @@ if (item_type == "serraria") {
     output_slots = array_create(2, undefined);
 }
 machine_timer = 0;
+output_timer = 0;
+production_time = 2 * game_get_speed(gamespeed_fps);
+production_qty = 2;
+output_interval = max(1, production_time / (production_qty * 2));
 belt_item = "";
 belt_progress = 0;
 port_angle = 0;

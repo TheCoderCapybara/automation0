@@ -83,7 +83,7 @@ if (item_type == "serraria") {
     if (log_slot == -1) {
         machine_timer = 0;
     } else if (machine_timer == 0) {
-        machine_timer = 2 * game_get_speed(gamespeed_fps);
+        machine_timer = production_time;
     } else if (machine_timer > 1) {
         machine_timer -= 1;
     } else {
@@ -102,14 +102,18 @@ if (item_type == "serraria") {
     }
 }
 
+// Limita a saída ao dobro da taxa de produção
+if (output_timer > 0) output_timer = max(0, output_timer - 1);
+
 // Saída de máquina diretamente para um depósito conectado
-if (array_length(output_slots) > 0) {
+if (array_length(output_slots) > 0 && output_timer <= 0) {
     var target = get_connection(true);
     if (target != noone && target.item_type == "deposito") {
         for (var i = 0; i < array_length(output_slots); i++) {
             var entry = output_slots[i];
             if (entry == undefined) continue;
             if (target.put_item(entry.type, false)) {
+                output_timer = output_interval;
                 entry.qty -= 1;
                 if (entry.qty <= 0) output_slots[i] = undefined;
             }
@@ -122,12 +126,13 @@ if (array_length(output_slots) > 0) {
 if (item_type == "esteira") {
     if (belt_item == "") {
         var source = get_connection(false);
-        if (source != noone && source.item_type != "esteira") {
+        if (source != noone && source.item_type != "esteira" && source.output_timer <= 0) {
             var slots = source.output_slots;
             if (source.item_type == "deposito") slots = source.input_slots;
             for (var i = 0; i < array_length(slots); i++) {
                 if (slots[i] == undefined) continue;
                 belt_item = slots[i].type;
+                if (source.item_type != "deposito") source.output_timer = source.output_interval;
                 slots[i].qty -= 1;
                 if (slots[i].qty <= 0) slots[i] = undefined;
                 if (source.item_type == "deposito") source.input_slots = slots; else source.output_slots = slots;
