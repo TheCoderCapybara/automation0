@@ -47,15 +47,18 @@ if (total_spd > spd) {
     vspd *= spd / total_spd;
 }
 
-// Não pisa no mar: a máscara de colisão inteira precisa ficar sobre grama.
-// Cada eixo é testado separado, então o jogador desliza pela borda da ilha em vez de travar
-if (is_on_land(x + hspd, y)) {
+// Não sai da ilha (a máscara inteira fica sobre grama) e não atravessa construções nem a caixa de venda.
+// Cada eixo é testado separado, então o jogador desliza pela borda e pelas paredes em vez de travar.
+// Se algo foi colocado em cima do jogador, ele pode sair de dentro dele
+var inside_building = is_blocked(x, y);
+
+if (is_on_land(x + hspd, y) && (inside_building || !is_blocked(x + hspd, y))) {
     x += hspd;
 } else {
     hspd = 0;
 }
 
-if (is_on_land(x, y + vspd)) {
+if (is_on_land(x, y + vspd) && (inside_building || !is_blocked(x, y + vspd))) {
     y += vspd;
 } else {
     vspd = 0;
