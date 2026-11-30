@@ -1,4 +1,7 @@
-event_inherited();
+// Construções usam a grade de 16x16; não centraliza no tile de terreno de 64x64
+// O posicionamento já passa o centro da área ocupada e suas dimensões
+if (!variable_instance_exists(id, "grid_w")) grid_w = 1;
+if (!variable_instance_exists(id, "grid_h")) grid_h = 1;
 
 // Construção: depois de posicionada no mapa, o jogador a constrói segurando a tecla de interação ao lado dela.
 // As construções de verdade (replantadora etc.) são filhas deste objeto e só definem o sprite e o que fazem pronta.
