@@ -124,6 +124,7 @@ function save_game() {
             produced_total: building.produced_total,
             industrial_frames: building.industrial_frames,
             fuel_timer: building.fuel_timer,
+            fuel_duration: building.fuel_duration,
             belt_progress: building.belt_progress,
             port_angle: building.port_angle
         });
@@ -278,7 +279,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","active_recipe","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }

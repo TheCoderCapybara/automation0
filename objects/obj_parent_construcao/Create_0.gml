@@ -77,6 +77,13 @@ belt_item = "";
 belt_progress = 0;
 fuel_timer = 0;
 fuel_duration = 10 * game_get_speed(gamespeed_fps);
+
+// Madeira dura 10 segundos; carvão fornece o dobro da energia.
+get_fuel_duration = function(_type) {
+    var seconds = 10;
+    if (_type == "ore_coal") seconds = 20;
+    return seconds * game_get_speed(gamespeed_fps);
+};
 port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 

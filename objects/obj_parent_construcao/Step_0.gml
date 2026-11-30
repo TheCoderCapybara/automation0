@@ -108,6 +108,7 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
 if (is_belt) {
     if (fuel_timer > 0) fuel_timer = max(0,fuel_timer-1);
     if (fuel_timer <= 0 && input_slots[0] != undefined && is_fuel(input_slots[0].type)) {
+        fuel_duration = get_fuel_duration(input_slots[0].type);
         input_slots[0].qty -= 1;
         if (input_slots[0].qty <= 0) input_slots[0] = undefined;
         fuel_timer = fuel_duration;
