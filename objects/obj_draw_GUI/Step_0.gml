@@ -25,8 +25,18 @@ if (!show_inventory) {
 }
 
 if (!show_inventory) industrial_target = noone;
-if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 90) mod 360;
+if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
+    // A caixa de venda usa o mesmo clique de abertura das construções
+    var box = instance_position(mouse_x, mouse_y, obj_sell_box);
+    if (box != noone && point_distance(obj_player.x, obj_player.y, box.x, box.y) <= box.interact_range) {
+        sell_open = true;
+        show_inventory = true;
+        industrial_target = noone;
+        other_slots = undefined;
+        exit;
+    }
+
     with (obj_parent_construcao) {
         if (is_built && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
             other.industrial_target = id;
