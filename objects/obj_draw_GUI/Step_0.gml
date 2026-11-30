@@ -98,15 +98,18 @@ if (placing_type != "") {
         }
     }
 
+    // Aguarda soltar o clique de seleção antes de permitir qualquer colocação.
+    if (placing_wait_release && !mouse_check_button(mb_left)) placing_wait_release = false;
+
     // Esquerdo: constrói no tile (ou cancela, se clicou no botão). Direito: cancela. (Esc cancela no obj_game)
-    if (mouse_check_button_pressed(mb_left)) {
+    if (!placing_wait_release && mouse_check_button_pressed(mb_left)) {
         if (point_in_rectangle(mx, my, cancel_x, cancel_y, cancel_x + cancel_w, cancel_y + cancel_h)) {
             stop_placing();
         } else if (placing_valid) {
             place_building();
         }
     }
-    if (placing_type != "" && mouse_check_button(mb_left) && !mouse_check_button_pressed(mb_left) && placing_valid
+    if (placing_type != "" && !placing_wait_release && mouse_check_button(mb_left) && !mouse_check_button_pressed(mb_left) && placing_valid
         && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador")
         && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
         place_building();

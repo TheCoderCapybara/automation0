@@ -54,6 +54,7 @@ placing_angle = 0;
 // O ícone da construção no inventário e no crafting vem de item_sprites, como os outros itens
 building_objects = {};
 placing_type = "";       // Tipo da construção sendo posicionada ("" = não está posicionando)
+placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
@@ -537,6 +538,7 @@ build_craft_buttons = function() {
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
     placing_type = _type;
+    placing_wait_release = mouse_check_button(mb_left);
     placing_angle = 0;
     var size = variable_struct_exists(building_sizes, _type) ? building_sizes[$ _type] : { w: 1, h: 1 };
     placing_w = size.w;
@@ -547,6 +549,7 @@ start_placing = function(_type) {
 /// Cancela o posicionamento
 stop_placing = function() {
     placing_type = "";
+    placing_wait_release = false;
 };
 
 /// Coloca a construção no tile escolhido, gasta 1 item e continua posicionando se ainda houver mais
