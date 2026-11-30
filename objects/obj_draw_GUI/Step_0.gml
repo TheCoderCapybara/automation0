@@ -23,16 +23,37 @@ var my = device_mouse_y_to_gui(0);
 
 // Posicionando uma construção: o tile sob o mouse (no mapa) é o escolhido
 if (placing_type != "") {
-    placing_x = floor(mouse_x / placing_tile) * placing_tile + placing_tile / 2;
-    placing_y = floor(mouse_y / placing_tile) * placing_tile + placing_tile / 2;
+    var left = floor(mouse_x / placing_tile) * placing_tile;
+    var top = floor(mouse_y / placing_tile) * placing_tile;
+    var right = left + placing_w * placing_tile;
+    var bottom = top + placing_h * placing_tile;
+    placing_x = (left + right) / 2;
+    placing_y = (top + bottom) / 2;
 
-    // Só dá para construir em grama livre e ao alcance do jogador
+    // Toda a área precisa estar dentro da sala, em grama livre e ao alcance do jogador
     placing_valid = instance_exists(obj_player)
-        && instance_position(placing_x, placing_y, obj_chao_grama) != noone
-        && instance_position(placing_x, placing_y, obj_parent_breakable) == noone
-        && instance_position(placing_x, placing_y, obj_parent_construcao) == noone
-        && instance_position(placing_x, placing_y, obj_sell_box) == noone
-        && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range;
+        && left >= 0 && top >= 0 && right <= room_width && bottom <= room_height
+        && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range
+        && collision_rectangle(left, top, right - 1, bottom - 1, obj_parent_breakable, false, true) == noone
+        && collision_rectangle(left, top, right - 1, bottom - 1, obj_sell_box, false, true) == noone;
+
+    // Confere o terreno de cada célula (os tiles de grama continuam com 64x64)
+    for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
+        for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
+            placing_valid = instance_position(gx + placing_tile / 2, gy + placing_tile / 2, obj_chao_grama) != noone;
+        }
+    }
+
+    // Usa a área ocupada pela construção, não a máscara de colisão do sprite
+    if (placing_valid) {
+        with (obj_parent_construcao) {
+            var half_w = grid_w * other.placing_tile / 2;
+            var half_h = grid_h * other.placing_tile / 2;
+            if (left < x + half_w && right > x - half_w && top < y + half_h && bottom > y - half_h) {
+                other.placing_valid = false;
+            }
+        }
+    }
 
     // Esquerdo: constrói no tile (ou cancela, se clicou no botão). Direito: cancela. (Esc cancela no obj_game)
     if (mouse_check_button_pressed(mb_left)) {
