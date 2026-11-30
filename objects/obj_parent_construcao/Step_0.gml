@@ -27,7 +27,6 @@ if (hp <= 0) {
     }
     // Recupera também o conteúdo industrial
     var contents = array_concat(input_slots, output_slots);
-    if (machine_timer > 0) array_push(contents, {type: "log", qty: 1});
     if (belt_item != "") array_push(contents, {type: belt_item, qty: 1});
     for (var k = 0; k < array_length(contents); k++) {
         var entry = contents[k];
@@ -71,17 +70,20 @@ if (!is_built && player_near && keyboard_check(global.settings.controls.interact
 
 if (!is_built) exit;
 
-// Serraria: reserva um tronco, processa e aguarda espaço para duas tábuas
+// Serraria: mantém o ingrediente na entrada até concluir a produção
 if (item_type == "serraria") {
-    if (machine_timer == 0) {
-        for (var i = 0; i < array_length(input_slots); i++) {
-            if (input_slots[i] != undefined && input_slots[i].type == "log") {
-                input_slots[i].qty -= 1;
-                if (input_slots[i].qty <= 0) input_slots[i] = undefined;
-                machine_timer = 2 * game_get_speed(gamespeed_fps);
-                break;
-            }
+    var log_slot = -1;
+    for (var i = 0; i < array_length(input_slots); i++) {
+        if (input_slots[i] != undefined && input_slots[i].type == "log" && input_slots[i].qty > 0) {
+            log_slot = i;
+            break;
         }
+    }
+
+    if (log_slot == -1) {
+        machine_timer = 0;
+    } else if (machine_timer == 0) {
+        machine_timer = 2 * game_get_speed(gamespeed_fps);
     } else if (machine_timer > 1) {
         machine_timer -= 1;
     } else {
@@ -91,6 +93,8 @@ if (item_type == "serraria") {
             else if (output_slots[i].type == "plank") space += 50 - output_slots[i].qty;
         }
         if (space >= 2) {
+            input_slots[log_slot].qty -= 1;
+            if (input_slots[log_slot].qty <= 0) input_slots[log_slot] = undefined;
             put_item("plank", true);
             put_item("plank", true);
             machine_timer = 0;

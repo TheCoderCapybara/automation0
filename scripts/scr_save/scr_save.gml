@@ -105,6 +105,7 @@ function save_game() {
             input_slots: building.input_slots,
             output_slots: building.output_slots,
             machine_timer: building.machine_timer,
+            consume_on_finish: true,
             belt_item: building.belt_item,
             belt_progress: building.belt_progress,
             port_angle: building.port_angle
@@ -242,6 +243,13 @@ function save_apply(_data) {
             var fields = ["input_slots","output_slots","machine_timer","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
+            }
+            // Saves anteriores reservavam o tronco no início do ciclo
+            if (building.item_type == "serraria" && building.machine_timer > 0 && !variable_struct_exists(saved_building, "consume_on_finish")) {
+                if (!building.put_item("log", false)) {
+                    if (!scr_add_to_inventory("log")) instance_create_layer(building.x, building.y, "Instances", obj_log);
+                    building.machine_timer = 0;
+                }
             }
         }
     }

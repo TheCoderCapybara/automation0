@@ -531,3 +531,15 @@ accept_slot = function(_slot, _type) {
     if (!instance_exists(industrial_target) || _slot >= 2000) return false;
     return industrial_target.item_type != "serraria" || _type == "log";
 };
+
+/// Desenha o ícone centralizado, preservando a proporção e a resolução nativa dos sprites pequenos
+draw_item_icon = function(_type, _x, _y, _size, _alpha) {
+    var spr = item_sprites[$ _type];
+    if (spr == undefined) return;
+    var w = sprite_get_width(spr);
+    var h = sprite_get_height(spr);
+    var scale = min(1, (_size - 4) / max(w, h));
+    var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
+    var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
+    draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
+};

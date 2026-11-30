@@ -46,7 +46,7 @@ if (instance_exists(industrial_target)) {
         draw_sprite(spr_inventory,0,sx,sy);
         var entry = machine.input_slots[i];
         if (entry != undefined) {
-            draw_sprite(item_sprites[$ entry.type],0,sx+16,sy+16);
+            draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
             draw_text(sx+16,sy+16,string(entry.qty));
         }
     }
@@ -58,7 +58,7 @@ if (instance_exists(industrial_target)) {
             draw_sprite(spr_inventory,0,sx,sy);
             var entry = machine.output_slots[i];
             if (entry != undefined) {
-                draw_sprite(item_sprites[$ entry.type],0,sx+16,sy+16);
+                draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
                 draw_text(sx+16,sy+16,string(entry.qty));
             }
         }
@@ -79,9 +79,7 @@ for (var i = 0; i < array_length(craft_buttons); i++) {
         draw_set_color(c_white);
     } else {
         // Receita: o ícone do item, o mesmo do inventário
-        draw_set_alpha(craft_button.enabled ? 1 : 0.4);
-        draw_sprite(item_sprites[$ craft_button.recipe.result], 0, craft_button.x + craft_cell / 2, craft_button.y + craft_cell / 2);
-        draw_set_alpha(1);
+        draw_item_icon(craft_button.recipe.result, craft_button.x + craft_cell / 2, craft_button.y + craft_cell / 2, craft_cell, craft_button.enabled ? 1 : 0.4);
     }
 }
 
@@ -122,7 +120,7 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
     if (slot == undefined) continue;
 
     // Os sprites dos itens têm origem no centro
-    draw_sprite(item_sprites[$ slot.type], 0, slot_x + 16, slot_y + 16);
+    draw_item_icon(slot.type, slot_x + slot_size / 2, slot_y + slot_size / 2, slot_size, 1);
 
     if (slot.qty > 1) {
         draw_text_transformed(slot_x + 30, slot_y + 31, string(slot.qty), 0.8, 0.8, 0);
@@ -134,7 +132,7 @@ if (held != undefined) {
     var held_x = device_mouse_x_to_gui(0);
     var held_y = device_mouse_y_to_gui(0);
 
-    draw_sprite(item_sprites[$ held.type], 0, held_x, held_y);
+    draw_item_icon(held.type, held_x, held_y, slot_size, 1);
     if (held.qty > 1) {
         draw_text_transformed(held_x + 14, held_y + 15, string(held.qty), 0.8, 0.8, 0);
     }
