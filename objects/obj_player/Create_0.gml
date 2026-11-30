@@ -6,6 +6,20 @@ dec_v = 0.5;   // Desaceleração vertical ao soltar as teclas (1 * acc)
 hspd = 0;      // Velocidade horizontal atual
 vspd = 0;      // Velocidade vertical atual
 
+// Corpo: área, em volta da origem, que precisa ficar toda sobre a grama (o jogador não pisa no mar).
+// Não usa a máscara de colisão, que é maior e fica deslocada em relação ao corpo desenhado
+body_half_width = 10;  // Metade da largura do corpo
+body_top = -26;        // Topo do corpo (acima da origem)
+body_bottom = 25;      // Base do corpo (abaixo da origem)
+
+/// Diz se o corpo, com a origem em (_x, _y), está todo sobre a grama (testa os 4 cantos do corpo)
+is_on_land = function(_x, _y) {
+    return position_meeting(_x - body_half_width, _y + body_top, obj_chao_grama)
+        && position_meeting(_x + body_half_width, _y + body_top, obj_chao_grama)
+        && position_meeting(_x - body_half_width, _y + body_bottom, obj_chao_grama)
+        && position_meeting(_x + body_half_width, _y + body_bottom, obj_chao_grama);
+};
+
 // Combate (usado por obj_mouse)
 dmg = 20;              // Dano por golpe
 range = 224;           // Alcance do golpe em pixels

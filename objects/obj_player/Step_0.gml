@@ -47,18 +47,15 @@ if (total_spd > spd) {
     vspd *= spd / total_spd;
 }
 
-// Não pisa no mar: o ponto dos pés (centro da base da máscara) precisa ficar sobre grama.
+// Não pisa no mar: o corpo inteiro precisa ficar sobre grama.
 // Cada eixo é testado separado, então o jogador desliza pela borda da ilha em vez de travar
-var feet_offset_x = (bbox_left + bbox_right) / 2 - x;
-var feet_offset_y = bbox_bottom - 4 - y;
-
-if (position_meeting(x + hspd + feet_offset_x, y + feet_offset_y, obj_chao_grama)) {
+if (is_on_land(x + hspd, y)) {
     x += hspd;
 } else {
     hspd = 0;
 }
 
-if (position_meeting(x + feet_offset_x, y + vspd + feet_offset_y, obj_chao_grama)) {
+if (is_on_land(x, y + vspd)) {
     y += vspd;
 } else {
     vspd = 0;
