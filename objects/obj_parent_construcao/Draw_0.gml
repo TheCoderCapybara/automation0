@@ -28,3 +28,32 @@ if (is_built) {
         draw_set_valign(fa_top);
     }
 }
+
+// Destaca a área ocupada quando o cursor está sobre a construção
+if (instance_exists(obj_player)
+    && mouse_x >= x - grid_w * 8 && mouse_x < x + grid_w * 8
+    && mouse_y >= y - grid_h * 8 && mouse_y < y + grid_h * 8
+    && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
+    if (select_start == -1) select_start = current_time;
+    var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
+    draw_sprite_ext(spr_select, 0, x, y, grid_w / 4, grid_h / 4, 0, c_white, blink_alpha);
+} else {
+    select_start = -1;
+}
+
+// Barra de vida, visível enquanto o alarm[0] estiver ativo
+if (alarm[0] > 0) {
+    var bar_w = sprite_get_width(spr_health_bar);
+    var bar_h = sprite_get_height(spr_health_bar);
+    var fill_h = sprite_get_height(spr_health);
+
+    // Centralizada acima do sprite
+    var bar_x = x - sprite_xoffset + sprite_width / 2 - bar_w / 2;
+    var bar_y = y - sprite_yoffset - 6;
+
+    draw_sprite(spr_health_bar, 0, bar_x, bar_y);
+
+    // Preenchimento proporcional à vida, centralizado verticalmente na borda
+    var fill_w = clamp(hp / hp_max, 0, 1) * bar_w;
+    draw_sprite_stretched(spr_health, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
+}

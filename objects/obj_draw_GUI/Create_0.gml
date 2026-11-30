@@ -33,10 +33,29 @@ building_sizes = {};     // Tipo -> { w, h }, em células. Sem configuração, o
 placing_w = 1;
 placing_h = 1;
 
+// Construções iniciais
+item_sprites[$ "deposito"] = spr_deposito;
+item_names[$ "deposito"] = "Depósito";
+building_objects[$ "deposito"] = obj_deposito;
+building_sizes[$ "deposito"] = { w: 1, h: 1 };
+item_sprites[$ "serraria"] = spr_serraria;
+item_names[$ "serraria"] = "Serraria";
+building_objects[$ "serraria"] = obj_serraria;
+building_sizes[$ "serraria"] = { w: 2, h: 2 };
+item_sprites[$ "esteira"] = spr_esteira;
+item_names[$ "esteira"] = "Esteira";
+building_objects[$ "esteira"] = obj_esteira;
+building_sizes[$ "esteira"] = { w: 1, h: 1 };
+
+
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
-//   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Ainda não há nenhuma receita
-recipes = [];
+//   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
+recipes = [
+    { result: "deposito", name: "Depósito", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
+    { result: "serraria", name: "Serraria", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
+    { result: "esteira", name: "Esteira", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] }
+];
 craft_categories = [
     { id: "tools", name: "Componentes" },
     { id: "buildings", name: "Construções" },

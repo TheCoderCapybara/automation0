@@ -100,7 +100,8 @@ function save_game() {
             x: building.x,
             y: building.y,
             progress: building.build_progress,
-            built: building.is_built
+            built: building.is_built,
+            hp: building.hp
         });
     }
 
@@ -230,6 +231,7 @@ function save_apply(_data) {
             var building = instance_create_layer(saved_building.x, saved_building.y, "Instances", building_object);
             building.build_progress = saved_building.progress;
             building.is_built = saved_building.built;
+            if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
         }
     }
 

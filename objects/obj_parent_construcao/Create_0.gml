@@ -14,3 +14,9 @@ build_progress = 0;      // Frames de construção já feitos
 is_built = false;        // true quando a construção termina
 build_range = 96;        // Distância máxima do jogador para construir (o tile ao lado, contando a diagonal)
 player_near = false;     // true enquanto o jogador está ao alcance
+
+// Vida da construção
+hp_max = 100;
+hp = hp_max;
+health_bar_duration = 120;
+select_start = -1;
