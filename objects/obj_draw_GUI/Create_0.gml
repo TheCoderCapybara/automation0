@@ -1,5 +1,5 @@
 // Inventário
-depth = -20000;          // O ghost da construção (Draw) aparece na frente de tudo no mundo (que usa depth = -y)
+depth = -10000;          // O ghost da construção (Draw) aparece na frente de tudo no mundo (que usa depth = -y)
 show_inventory = false;  // Visibilidade do inventário
 slot_size = 32;          // Cada slot tem 32x32 pixels
 inventory_cols = 10;
