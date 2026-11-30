@@ -89,13 +89,9 @@ if (show_inventory) {
 
 // Botão esquerdo: pega a pilha inteira ou, com itens na mão, solta no slot clicado
 if (show_inventory && mouse_check_button_pressed(mb_left)) {
-    // Fecha o inventário ao clicar no botão de fechar
-    if (point_in_rectangle(mx, my, close_x, close_y, close_x + close_w, close_y + close_h)) {
-        show_inventory = false;
-    } else {
-        var clicked_slot = get_slot_at(mx, my);
+    var clicked_slot = get_slot_at(mx, my);
 
-        if (is_over_sell_slot(mx, my)) {
+    if (is_over_sell_slot(mx, my)) {
             // Clicar no espaço de venda com itens na mão vende a pilha toda
             sell_held(held == undefined ? 0 : held.qty);
         } else if (clicked_slot != -1) {
@@ -126,7 +122,6 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
             } else {
                 place_held_at(clicked_slot);
             }
-        }
     }
 }
 
