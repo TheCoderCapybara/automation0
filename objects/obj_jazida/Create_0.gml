@@ -2,7 +2,7 @@ event_inherited();
 // Jazidas duráveis: duas vagas no limite de recursos; desbloqueio diário futuro.
 hp_max = 200;
 hp = hp_max;
-reserve_max = 24;
+reserve_max = 150;
 reserve = reserve_max;
 // Sorteia uma única vez por jazida. Todos os blocos preservam esse tipo oculto.
 block_type = choose("block_iron","block_copper","block_coal");
