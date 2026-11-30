@@ -84,7 +84,6 @@
     {"id":{"name":"spr_build_progress","path":"sprites/spr_build_progress/spr_build_progress.yy",},},
     {"id":{"name":"spr_chao_grama","path":"sprites/spr_chao_grama/spr_chao_grama.yy",},},
     {"id":{"name":"spr_chao_jangada","path":"sprites/spr_chao_jangada/spr_chao_jangada.yy",},},
-    {"id":{"name":"spr_close_button","path":"sprites/spr_close_button/spr_close_button.yy",},},
     {"id":{"name":"spr_health_bar","path":"sprites/spr_health_bar/spr_health_bar.yy",},},
     {"id":{"name":"spr_health","path":"sprites/spr_health/spr_health.yy",},},
     {"id":{"name":"spr_inventory","path":"sprites/spr_inventory/spr_inventory.yy",},},
