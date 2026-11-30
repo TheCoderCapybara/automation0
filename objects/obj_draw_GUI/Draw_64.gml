@@ -54,7 +54,7 @@ if (instance_exists(industrial_target)) {
             if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
         }
         draw_text(craft_x,craft_y+56,status);
-        draw_text(craft_x,craft_y+80,"Capacidade: 20 blocos/min");
+        draw_text(craft_x,craft_y+80,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min");
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
     }

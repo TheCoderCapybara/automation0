@@ -151,7 +151,7 @@ function save_game() {
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         game: { day: game.day, day_timer: game.day_timer, money: game.money },
-        spawner: { spawn_timer: spawner.spawn_timer },
+        spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled },
         inventory: inventory,
         resources: resources,
         buildings: buildings,
@@ -209,6 +209,8 @@ function save_apply(_data) {
     var spawner = instance_find(obj_spawner, 0);
     if (spawner != noone) {
         spawner.spawn_timer = _data.spawner.spawn_timer;
+        // A evolução diária poderá liberar jazidas sem perder a escolha ao carregar.
+        if (variable_struct_exists(_data.spawner,"jazidas_enabled")) spawner.jazidas_enabled = _data.spawner.jazidas_enabled;
     }
 
     // Inventário: esvazia todos os slots e preenche os salvos

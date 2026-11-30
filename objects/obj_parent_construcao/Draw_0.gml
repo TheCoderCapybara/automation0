@@ -29,11 +29,18 @@ if (is_built) {
     }
 }
 
-// Destaca a área ocupada quando o cursor está sobre a construção
+// A seleção de construções prontas acompanha a célula de acesso de 16x16.
+var tile_left = floor(mouse_x/16)*16;
+var tile_top = floor(mouse_y/16)*16;
+var select_range = build_range;
+if (instance_exists(obj_player)) {
+    select_range = obj_player.range;
+    if (is_built) select_range = max(access_range,select_range);
+}
 if (instance_exists(obj_player)
-    && mouse_x >= x - grid_w * 16 && mouse_x < x + grid_w * 16
-    && mouse_y >= y - grid_h * 16 && mouse_y < y + grid_h * 16
-    && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
+    && tile_left < x + grid_w*16 && tile_left+16 > x-grid_w*16
+    && tile_top < y + grid_h*16 && tile_top+16 > y-grid_h*16
+    && point_distance(obj_player.x,obj_player.y,x,y) <= select_range) {
     if (select_start == -1) select_start = current_time;
     var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
     draw_sprite_ext(spr_select, 0, x, y, grid_w / 2, grid_h / 2, 0, c_white, blink_alpha);

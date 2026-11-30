@@ -9,6 +9,10 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
     var tile_center_x = floor(x / 64) * 64 + 32;
     var tile_center_y = floor(y / 64) * 64 + 32;
     var target = instance_position(tile_center_x, tile_center_y, obj_parent_breakable);
+    // A jazida ocupa o tile inteiro, independentemente da máscara provisória.
+    with (obj_jazida) {
+        if (x == tile_center_x && y == tile_center_y && reserve > 0) target = id;
+    }
 
     // Construções usam a grade de 32x32
     var building = noone;

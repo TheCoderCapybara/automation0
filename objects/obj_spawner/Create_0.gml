@@ -119,6 +119,13 @@ is_on_grass = function(_instance) {
 
 /// Cria um recurso (_object) em um tile de grama livre. Retorna true se conseguiu
 spawn_resource = function(_object) {
+    // A regra de duas vagas também vale para chamadas diretas ao gerador.
+    var weight = 1;
+    if (_object == obj_jazida) {
+        if (!jazidas_enabled) return false;
+        weight = 2;
+    }
+    if (get_resource_count() + weight > resource_max) return false;
     var grass_count = instance_number(obj_chao_grama);
     if (grass_count == 0) {
         return false;

@@ -271,7 +271,10 @@ finish_transfer = function(_index) {
 
 // O centro é fixo; uma jazida esgotada não renasce sob o extrator
 find_deposit = function() {
-    if (instance_exists(deposit_target)) return deposit_target;
+    if (instance_exists(deposit_target)) {
+        if (deposit_target.object_index == obj_jazida && deposit_target.x == x && deposit_target.y == y && deposit_target.reserve > 0) return deposit_target;
+        deposit_target = noone;
+    }
     if (deposit_checked) return noone;
     deposit_checked = true;
     // A jazida ocupa 64x64 mesmo se o sprite ou a máscara forem menores.
