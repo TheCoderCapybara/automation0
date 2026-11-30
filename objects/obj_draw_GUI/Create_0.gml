@@ -35,7 +35,7 @@ placing_tile = 64;       // Tamanho de um tile do mapa
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Ainda não há nenhuma receita
 recipes = [];
 craft_categories = [
-    { id: "tools", name: "Ferramentas" },
+    { id: "tools", name: "Componentes" },
     { id: "buildings", name: "Construções" },
     { id: "utilities", name: "Utilitários" }
 ];
