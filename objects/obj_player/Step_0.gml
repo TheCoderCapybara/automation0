@@ -67,3 +67,6 @@ if (is_on_land(x, y + vspd) && (inside_building || !is_blocked(x, y + vspd))) {
 // Mantém o jogador dentro da sala
 x = clamp(x, 0, room_width);
 y = clamp(y, 0, room_height);
+
+// Ordem de desenho pela base: quanto mais embaixo na tela, mais na frente (depth = -base da máscara)
+depth = -bbox_bottom;

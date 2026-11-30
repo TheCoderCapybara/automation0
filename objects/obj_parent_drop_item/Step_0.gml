@@ -26,3 +26,6 @@ if (place_meeting(x, y, obj_player)) {
         speed = 0;
     }
 }
+
+// O item se move: a ordem de desenho acompanha
+depth = -bbox_bottom;

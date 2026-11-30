@@ -244,4 +244,5 @@ place_sell_box = function() {
 
     box.x = best_x;
     box.y = best_y;
+    box.depth = -box.bbox_bottom;  // A ordem de desenho acompanha a nova posição
 };

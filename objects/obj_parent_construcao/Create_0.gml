@@ -2,7 +2,8 @@ event_inherited();
 
 // Construção: depois de posicionada no mapa, o jogador a constrói segurando a tecla de interação ao lado dela.
 // As construções de verdade (replantadora etc.) são filhas deste objeto e só definem o sprite e o que fazem pronta.
-depth = 10;
+// Ordem de desenho pela base: quanto mais embaixo na tela, mais na frente (depth = -base da máscara)
+depth = -bbox_bottom;
 
 // Construção
 build_time = 5 * game_get_speed(gamespeed_fps);  // Tempo para construir: 5 segundos, em frames

@@ -11,3 +11,6 @@ phase = "away";
 attraction = true;  // false: o item fica parado no chão (ex.: inventário cheio)
 
 item_type = "noone";  // Definido pelos objetos filhos
+
+// Ordem de desenho pela base: quanto mais embaixo na tela, mais na frente (depth = -base da máscara)
+depth = -bbox_bottom;
