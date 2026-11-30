@@ -23,9 +23,11 @@ is_on_land = function(_x, _y) {
         && position_meeting(_x + right, _y + bottom, obj_chao_grama);
 };
 
-/// Diz se a máscara de colisão, com a origem em (_x, _y), bate em uma construção ou na caixa de venda
+/// Diz se a máscara de colisão, com a origem em (_x, _y), bate em uma construção, na caixa de venda ou em um recurso
 is_blocked = function(_x, _y) {
-    return place_meeting(_x, _y, obj_parent_construcao) || place_meeting(_x, _y, obj_sell_box);
+    return place_meeting(_x, _y, obj_parent_construcao)
+        || place_meeting(_x, _y, obj_sell_box)
+        || place_meeting(_x, _y, obj_parent_breakable);
 };
 
 // Combate (usado por obj_mouse)

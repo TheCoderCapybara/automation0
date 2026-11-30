@@ -47,7 +47,7 @@ if (total_spd > spd) {
     vspd *= spd / total_spd;
 }
 
-// Não sai da ilha (a máscara inteira fica sobre grama) e não atravessa construções nem a caixa de venda.
+// Não sai da ilha (a máscara inteira fica sobre grama) e não atravessa construções, a caixa de venda nem recursos.
 // Cada eixo é testado separado, então o jogador desliza pela borda e pelas paredes em vez de travar.
 // Se algo foi colocado em cima do jogador, ele pode sair de dentro dele
 var inside_building = is_blocked(x, y);
