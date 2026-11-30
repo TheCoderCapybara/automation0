@@ -11,7 +11,7 @@ if (is_built) {
     var bar_h = sprite_get_height(spr_health_bar);
     var fill_h = sprite_get_height(spr_build_progress);
     var bar_x = x - bar_w / 2;
-    var bar_y = y - sprite_yoffset - 6;
+    var bar_y = y - grid_h * 16 - 6;
 
     draw_sprite(spr_health_bar, 0, bar_x, bar_y);
 
@@ -31,12 +31,12 @@ if (is_built) {
 
 // Destaca a área ocupada quando o cursor está sobre a construção
 if (instance_exists(obj_player)
-    && mouse_x >= x - grid_w * 8 && mouse_x < x + grid_w * 8
-    && mouse_y >= y - grid_h * 8 && mouse_y < y + grid_h * 8
+    && mouse_x >= x - grid_w * 16 && mouse_x < x + grid_w * 16
+    && mouse_y >= y - grid_h * 16 && mouse_y < y + grid_h * 16
     && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
     if (select_start == -1) select_start = current_time;
     var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
-    draw_sprite_ext(spr_select, 0, x, y, grid_w / 4, grid_h / 4, 0, c_white, blink_alpha);
+    draw_sprite_ext(spr_select, 0, x, y, grid_w / 2, grid_h / 2, 0, c_white, blink_alpha);
 } else {
     select_start = -1;
 }
@@ -48,8 +48,8 @@ if (is_built && alarm[0] > 0) {
     var fill_h = sprite_get_height(spr_health);
 
     // Centralizada acima do sprite
-    var bar_x = x - sprite_xoffset + sprite_width / 2 - bar_w / 2;
-    var bar_y = y - sprite_yoffset - 6;
+    var bar_x = x - bar_w / 2;
+    var bar_y = y - grid_h * 16 - 6;
 
     draw_sprite(spr_health_bar, 0, bar_x, bar_y);
 

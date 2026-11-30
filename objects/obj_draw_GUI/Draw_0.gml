@@ -22,7 +22,7 @@ var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
     draw_set_alpha(0.6);
     draw_set_color(c_white);
-    draw_sprite(building_sprite, 0, placing_x, placing_y);
+    draw_sprite_ext(building_sprite, 0, placing_x, placing_y, placing_w * placing_tile / sprite_get_width(building_sprite), placing_h * placing_tile / sprite_get_height(building_sprite), 0, c_white, 1);
 }
 
 draw_set_alpha(1);

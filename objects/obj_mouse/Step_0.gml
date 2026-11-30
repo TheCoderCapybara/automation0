@@ -10,7 +10,7 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
     var tile_center_y = floor(y / 64) * 64 + 32;
     var target = instance_position(tile_center_x, tile_center_y, obj_parent_breakable);
 
-    // Construções usam a grade de 16x16
+    // Construções usam a grade de 32x32
     var building = instance_position(x, y, obj_parent_construcao);
     if (building != noone) {
         // Construções em obra não recebem dano

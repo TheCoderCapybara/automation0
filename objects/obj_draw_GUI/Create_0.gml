@@ -28,7 +28,7 @@ placing_type = "";       // Tipo da construção sendo posicionada ("" = não es
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
-placing_tile = 16;       // Tamanho de uma célula de construção (independente do terreno)
+placing_tile = 32;       // Tamanho de uma célula de construção (independente do terreno)
 building_sizes = {};     // Tipo -> { w, h }, em células. Sem configuração, ocupa 1x1
 placing_w = 1;
 placing_h = 1;
