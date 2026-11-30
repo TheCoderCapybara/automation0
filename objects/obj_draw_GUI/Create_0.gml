@@ -28,7 +28,10 @@ placing_type = "";       // Tipo da construção sendo posicionada ("" = não es
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
-placing_tile = 64;       // Tamanho de um tile do mapa
+placing_tile = 16;       // Tamanho de uma célula de construção (independente do terreno)
+building_sizes = {};     // Tipo -> { w, h }, em células. Sem configuração, ocupa 1x1
+placing_w = 1;
+placing_h = 1;
 
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
@@ -419,6 +422,9 @@ build_craft_buttons = function() {
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
     placing_type = _type;
+    var size = variable_struct_exists(building_sizes, _type) ? building_sizes[$ _type] : { w: 1, h: 1 };
+    placing_w = size.w;
+    placing_h = size.h;
     show_inventory = false;
     sell_open = false;
 };
@@ -438,7 +444,7 @@ place_building = function() {
     remove_item(placing_type, 1);
 
     // A construção nasce em obra: o jogador precisa construí-la (ver obj_parent_construcao)
-    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type]);
+    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h });
 
     if (count_item(placing_type) < 1) {
         stop_placing();
