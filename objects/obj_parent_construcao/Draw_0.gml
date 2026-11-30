@@ -86,6 +86,6 @@ if (is_built) {
         var offset = (belt_progress-0.5)*32;
         var dir = route_angle(false,route_input);
         if (offset >= 0) dir = route_angle(true,route_output);
-        draw_sprite(obj_draw_GUI.item_sprites[$ belt_item],0,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir));
+        obj_draw_GUI.draw_item_icon(belt_item,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir),32,1);
     }
 }

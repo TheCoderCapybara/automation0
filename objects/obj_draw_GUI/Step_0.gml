@@ -24,7 +24,10 @@ if (!show_inventory) {
     return_held();
 }
 
-if (!show_inventory) industrial_target = noone;
+if (!show_inventory) {
+    if (held != undefined && held_from >= 1000) held_from = -1;
+    industrial_target = noone;
+}
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
@@ -83,7 +86,10 @@ if (placing_type != "") {
 
     // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
     if (placing_type == "extrator_mineral") {
-        var deposit = instance_position(placing_x,placing_y,obj_jazida);
+        var deposit = noone;
+        with (obj_jazida) {
+            if (x == other.placing_x && y == other.placing_y && reserve > 0) deposit = id;
+        }
         if (deposit == noone) placing_valid = false;
         else if (deposit.reserve <= 0) placing_valid = false;
     } else {
@@ -227,9 +233,8 @@ if (left_pick && !mouse_check_button(mb_left)) {
             // Arrastar até uma esteira no mundo deposita uma unidade de carga
             var belt = noone;
             if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
-                with (obj_parent_construcao) {
-                    if (is_belt && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=access_range) belt = id;
-                }
+                var candidate = get_belt_at(mouse_x,mouse_y);
+                if (candidate != noone && candidate.belt_item == "" && point_distance(candidate.x,candidate.y,obj_player.x,obj_player.y)<=candidate.access_range) belt = candidate;
             }
             if (belt != noone) {
                 belt.belt_item = held.type;

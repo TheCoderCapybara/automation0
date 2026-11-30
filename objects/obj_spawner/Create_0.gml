@@ -13,6 +13,7 @@ retry_delay = 1;      // Segundos para tentar de novo quando não há tile livre
 resource_max = 8;     // Máximo de recursos na ilha ao mesmo tempo
 min_interval = 8;     // Segundos até o próximo recurso com a ilha vazia
 max_interval = 24;    // Segundos até o próximo recurso com a ilha cheia (a curva é linear)
+jazidas_enabled = true; // Futuro: liberar pela evolução diária, sem alterar a geração
 spawn_timer = 0;      // Frames desde o último recurso gerado
 
 // Tipos de recurso
@@ -23,14 +24,10 @@ resource_types = [
     { resource_object: obj_jazida, quality: 4 }
 ];
 
-// Calcula a chance (%) de cada tipo, proporcional a 1 / qualidade
-var total_weight = 0;
-for (var i = 0; i < array_length(resource_types); i++) {
-    total_weight += 1 / resource_types[i].quality;
-}
-for (var i = 0; i < array_length(resource_types); i++) {
-    resource_types[i].chance = (1 / resource_types[i].quality) / total_weight * 100;
-}
+// Jazidas herdam obj_parent_breakable: a segunda contagem representa a vaga extra.
+get_resource_count = function() {
+    return instance_number(obj_parent_breakable) + instance_number(obj_jazida);
+};
 
 /// Segundos até o próximo recurso, de acordo com quantos já existem
 /// Quanto mais cheia a ilha, mais devagar nasce o próximo
@@ -44,24 +41,22 @@ get_spawn_interval = function(_resource_count) {
 
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
 pick_resource_object = function() {
-    // Jazidas ocupam duas vagas; não nascem quando só resta uma.
-    if (instance_number(obj_parent_breakable)+instance_number(obj_jazida) >= resource_max-1) {
-        if (random(3)<2) return obj_tree;
-        return obj_rock;
-    }
-    var roll = random(100);
-    var accumulated = 0;
-
-    // Soma as chances até passar do número sorteado
+    var remaining = resource_max - get_resource_count();
+    var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
-        accumulated += resource_types[i].chance;
-        if (roll < accumulated) {
-            return resource_types[i].resource_object;
-        }
+        var resource = resource_types[i];
+        if (resource.resource_object == obj_jazida && (!jazidas_enabled || remaining < 2)) continue;
+        total_weight += 1 / resource.quality;
     }
-
-    // Segurança contra arredondamento: devolve o último tipo
-    return resource_types[array_length(resource_types) - 1].resource_object;
+    var roll = random(total_weight);
+    var accumulated = 0;
+    for (var i = 0; i < array_length(resource_types); i++) {
+        var resource = resource_types[i];
+        if (resource.resource_object == obj_jazida && (!jazidas_enabled || remaining < 2)) continue;
+        accumulated += 1 / resource.quality;
+        if (roll < accumulated) return resource.resource_object;
+    }
+    return obj_tree;
 };
 
 /// Verifica se o tile centrado em (_x, _y) ainda não tem recurso nem caixa de venda, nem está colado nela

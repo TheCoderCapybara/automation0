@@ -140,8 +140,8 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
                 output_timer = output_interval;
                 entry.qty -= 1;
                 if (entry.qty <= 0) output_slots[i] = undefined;
+                break;
             }
-            break;
         }
     }
 }

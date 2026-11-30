@@ -1,4 +1,5 @@
 port_index = {};
+belt_index = {};
 // Inventário
 depth = -10000;          // O ghost da construção (Draw) aparece na frente de tudo no mundo (que usa depth = -y)
 show_inventory = false;  // Visibilidade do inventário
@@ -264,7 +265,18 @@ return_held = function() {
     // Slot de origem (se estiver vazio ou com o mesmo item)
     if (held_from >= 0 && (held_from < array_length(inventory) || (held_from >= 1000 && instance_exists(industrial_target)))) {
         var origin = read_slot(held_from);
-        if (accept_slot(held_from, held.type) && (origin == undefined || origin.type == held.type)) {
+        // Devolver uma pilha retirada da saída não equivale a inserir itens nela.
+        if (held_from >= 2000 && instance_exists(industrial_target) && held_from-2000 < array_length(industrial_target.output_slots)) {
+            if (origin == undefined) {
+                write_slot(held_from,held);
+                held = undefined;
+            } else if (origin.type == held.type) {
+                var amount = min(pack_size-origin.qty,held.qty);
+                origin.qty += amount;
+                held.qty -= amount;
+                if (held.qty <= 0) held = undefined;
+            }
+        } else if (accept_slot(held_from, held.type) && (origin == undefined || origin.type == held.type)) {
             place_held_at(held_from);
         }
     }
@@ -591,21 +603,32 @@ place_building = function() {
 // Acesso comum aos slots do jogador e das máquinas
 read_slot = function(_slot) {
     if (_slot < 0) return undefined;
-    if (_slot < 1000) return inventory[_slot];
+    if (_slot < 1000) {
+        if (_slot >= array_length(inventory)) return undefined;
+        return inventory[_slot];
+    }
     if (!instance_exists(industrial_target)) return undefined;
-    if (_slot >= 2000) return industrial_target.output_slots[_slot-2000];
+    if (_slot >= 2000) {
+        if (_slot-2000 >= array_length(industrial_target.output_slots)) return undefined;
+        return industrial_target.output_slots[_slot-2000];
+    }
+    if (_slot-1000 >= array_length(industrial_target.input_slots)) return undefined;
     return industrial_target.input_slots[_slot-1000];
 };
 write_slot = function(_slot, _value) {
-    if (_slot < 1000) inventory[_slot] = _value;
-    else if (instance_exists(industrial_target)) {
-        if (_slot >= 2000) industrial_target.output_slots[_slot-2000] = _value;
-        else industrial_target.input_slots[_slot-1000] = _value;
+    if (_slot < 0) return;
+    if (_slot < 1000) {
+        if (_slot < array_length(inventory)) inventory[_slot] = _value;
+    } else if (instance_exists(industrial_target)) {
+        if (_slot >= 2000) {
+            if (_slot-2000 < array_length(industrial_target.output_slots)) industrial_target.output_slots[_slot-2000] = _value;
+        } else if (_slot-1000 < array_length(industrial_target.input_slots)) industrial_target.input_slots[_slot-1000] = _value;
     }
 };
 accept_slot = function(_slot, _type) {
-    if (_slot < 1000) return true;
-    if (!instance_exists(industrial_target) || _slot >= 2000) return false;
+    if (_slot < 0) return false;
+    if (_slot < 1000) return _slot < array_length(inventory);
+    if (!instance_exists(industrial_target) || _slot >= 2000 || _slot-1000 >= array_length(industrial_target.input_slots)) return false;
     if (industrial_target.is_belt) return industrial_target.is_fuel(_type);
     return industrial_target.accept_input(_type);
 };
@@ -645,4 +668,15 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
         draw_set_alpha(1);
         draw_set_color(c_white);
     }
+};
+
+// Consulta a esteira pela célula de 32x32, sem depender da máscara do sprite
+get_belt_at = function(_x,_y) {
+    var cx = floor(_x/32)*32+16;
+    var cy = floor(_y/32)*32+16;
+    var key = string(cx)+":"+string(cy);
+    var target = belt_index[$ key];
+    if (target == undefined || !instance_exists(target)) return noone;
+    if (!target.is_belt || !target.is_built || target.hp <= 0 || target.x != cx || target.y != cy) return noone;
+    return target;
 };

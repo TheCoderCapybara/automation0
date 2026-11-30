@@ -1,10 +1,9 @@
 // Uma esteira livre recolhe o item que cair sobre sua célula
 var belt = noone;
-var cell_x = floor(x/32)*32+16;
-var cell_y = floor(y/32)*32+16;
-var candidate = instance_position(cell_x,cell_y,obj_parent_construcao);
-if (candidate != noone && candidate.is_belt && candidate.is_built && candidate.belt_item == ""
-    && candidate.x == cell_x && candidate.y == cell_y) belt = candidate;
+if (instance_exists(obj_draw_GUI)) {
+    var candidate = obj_draw_GUI.get_belt_at(x,y);
+    if (candidate != noone && candidate.belt_item == "") belt = candidate;
+}
 if (belt != noone) {
     belt.belt_item = item_type;
     belt.belt_progress = 0;

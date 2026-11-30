@@ -147,9 +147,11 @@ port_key = function(_output, _x, _y, _dir) {
 
 // Registra apenas quando a construção fica pronta ou o controlador muda
 register_ports = function() {
+    if (instance_exists(port_owner)) return;
     var gui = instance_find(obj_draw_GUI,0);
-    if (gui == noone || port_owner == gui) return;
+    if (gui == noone) return;
     port_owner = gui;
+    if (is_belt) gui.belt_index[$ string(round(x))+":"+string(round(y))] = id;
     for (var side = 0; side < 2; side++) {
         var out = side == 1;
         var port = get_port(out);
@@ -161,6 +163,10 @@ register_ports = function() {
 };
 unregister_ports = function() {
     if (!instance_exists(port_owner)) return;
+    if (is_belt) {
+        var key = string(round(x))+":"+string(round(y));
+        if (port_owner.belt_index[$ key] == id) variable_struct_remove(port_owner.belt_index,key);
+    }
     for (var side = 0; side < 2; side++) {
         var out = side == 1;
         var port = get_port(out);
@@ -268,6 +274,11 @@ find_deposit = function() {
     if (instance_exists(deposit_target)) return deposit_target;
     if (deposit_checked) return noone;
     deposit_checked = true;
-    deposit_target = instance_position(x,y,obj_jazida);
+    // A jazida ocupa 64x64 mesmo se o sprite ou a máscara forem menores.
+    var cx = x;
+    var cy = y;
+    with (obj_jazida) {
+        if (x == cx && y == cy && reserve > 0) other.deposit_target = id;
+    }
     return deposit_target;
 };
