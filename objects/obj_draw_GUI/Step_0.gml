@@ -20,7 +20,7 @@ if (!show_inventory) {
 
 if (!show_inventory) industrial_target = noone;
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 90) mod 360;
-if (!show_inventory && placing_type == "" && keyboard_check_pressed(global.settings.controls.interact) && instance_exists(obj_player)) {
+if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     with (obj_parent_construcao) {
         if (is_built && item_type != "esteira" && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
             other.industrial_target = id;
