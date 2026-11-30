@@ -12,7 +12,11 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
 
     // Construções usam a grade de 16x16
     var building = instance_position(x, y, obj_parent_construcao);
-    if (building != noone) target = building;
+    if (building != noone) {
+        // Construções em obra não recebem dano
+        if (!building.is_built) exit;
+        target = building;
+    }
 
     if (target != noone && point_distance(obj_player.x, obj_player.y, target.x, target.y) <= obj_player.range) {
         target.hp -= obj_player.dmg;
