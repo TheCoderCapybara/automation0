@@ -50,6 +50,7 @@ if (hp <= 0) {
             }
         }
     }
+    unregister_ports();
     instance_destroy();
     exit;
 }
@@ -70,34 +71,39 @@ if (!is_built && player_near && keyboard_check(global.settings.controls.interact
 
 if (!is_built) exit;
 
-// Serraria: mantém o ingrediente na entrada até concluir a produção
-if (item_type == "serraria") {
-    var log_slot = -1;
-    for (var i = 0; i < array_length(input_slots); i++) {
-        if (input_slots[i] != undefined && input_slots[i].type == "log" && input_slots[i].qty > 0) {
-            log_slot = i;
-            break;
-        }
-    }
+// A consulta de conexões usa o índice de portas, sem busca global
+register_ports();
 
-    if (log_slot == -1) {
-        machine_timer = 0;
-    } else if (machine_timer == 0) {
-        machine_timer = production_time;
-    } else if (machine_timer > 1) {
-        machine_timer -= 1;
-    } else {
-        var space = 0;
-        for (var i = 0; i < array_length(output_slots); i++) {
-            if (output_slots[i] == undefined) space += 50;
-            else if (output_slots[i].type == "plank") space += 50 - output_slots[i].qty;
+// Receita mais complexa executável; ingredientes consumidos somente na conclusão
+if (array_length(industrial_recipes) > 0) {
+    industrial_frames += 1;
+    if (active_recipe >= array_length(industrial_recipes)) active_recipe = -1;
+    if (active_recipe < 0) {
+        var best = -1;
+        for (var i = 0; i < array_length(industrial_recipes); i++) {
+            var recipe = industrial_recipes[i];
+            if (!has_ingredients(recipe)) continue;
+            if (best < 0) best = i;
+            else if (recipe.complexity > industrial_recipes[best].complexity) best = i;
         }
-        if (space >= 2) {
-            input_slots[log_slot].qty -= 1;
-            if (input_slots[log_slot].qty <= 0) input_slots[log_slot] = undefined;
-            put_item("plank", true);
-            put_item("plank", true);
+        if (best >= 0) {
+            active_recipe = best;
+            var recipe = industrial_recipes[best];
+            production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
+            production_qty = recipe.qty;
+            output_interval = max(1,production_time/(production_qty*2));
+            if (machine_timer <= 0) machine_timer = production_time;
+        } else machine_timer = 0;
+    } else {
+        var recipe = industrial_recipes[active_recipe];
+        if (!has_ingredients(recipe)) {
+            active_recipe = -1;
             machine_timer = 0;
+        } else if (machine_timer > 1) machine_timer -= 1;
+        else if (output_space(recipe.product) >= recipe.qty) {
+            consume_recipe(recipe);
+            machine_timer = 0;
+            active_recipe = -1;
         }
     }
 }
@@ -122,9 +128,9 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
     }
 }
 
-// Esteiras transportam uma unidade por célula, com bloqueio na saída
+// Esteiras e junções: a célula de destino puxa a carga; unificador alterna entradas
 if (is_belt) {
-    if (fuel_timer > 0) fuel_timer = max(0, fuel_timer - 1);
+    if (fuel_timer > 0) fuel_timer = max(0,fuel_timer-1);
     if (fuel_timer <= 0 && input_slots[0] != undefined && is_fuel(input_slots[0].type)) {
         input_slots[0].qty -= 1;
         if (input_slots[0].qty <= 0) input_slots[0] = undefined;
@@ -132,36 +138,46 @@ if (is_belt) {
     }
     if (fuel_timer <= 0) exit;
     if (belt_item == "") {
-        var source = get_connection(false);
-        if (source != noone && !source.is_belt && source.item_type != "deposito" && source.output_timer <= 0) {
-            var slots = source.output_slots;
-            for (var i = 0; i < array_length(slots); i++) {
-                if (slots[i] == undefined) continue;
-                belt_item = slots[i].type;
-                source.output_timer = source.output_interval;
-                slots[i].qty -= 1;
-                if (slots[i].qty <= 0) slots[i] = undefined;
-                source.output_slots = slots;
+        var count = port_count(false);
+        for (var k = 0; k < count; k++) {
+            var idx = (route_next+k) mod count;
+            var source = get_route(false,idx);
+            if (source == noone || source.item_type == "deposito") continue;
+            if (source.is_belt) {
+                if (source.belt_item == "" || source.belt_progress < 1 || source.fuel_timer <= 0) continue;
+                var chosen = source.choose_route();
+                if (chosen < 0 || source.get_route(true,chosen) != id) continue;
+                belt_item = source.belt_item;
+                source.finish_transfer(chosen);
+            } else {
+                if (source.output_timer > 0) continue;
+                for (var i = 0; i < array_length(source.output_slots); i++) {
+                    var entry = source.output_slots[i];
+                    if (entry == undefined) continue;
+                    belt_item = entry.type;
+                    entry.qty -= 1;
+                    if (entry.qty <= 0) source.output_slots[i] = undefined;
+                    source.output_timer = source.output_interval;
+                    break;
+                }
+            }
+            if (belt_item != "") {
+                route_input = idx;
+                route_output = 0;
                 belt_progress = 0;
+                if (item_type == "unificador") route_next = (idx+1) mod count;
                 break;
             }
         }
     } else {
-        belt_progress = min(1, belt_progress + 1 / game_get_speed(gamespeed_fps));
-        if (belt_progress >= 1) {
-            var target = get_connection(true);
-            if (target != noone) {
-                var moved = false;
-                if (target.is_belt) {
-                    if (target.belt_item == "") {
-                        target.belt_item = belt_item;
-                        target.belt_progress = 0;
-                        moved = true;
-                    }
-                } else {
-                    moved = target.put_item(belt_item, false);
-                }
-                if (moved) { belt_item = ""; belt_progress = 0; }
+        belt_progress = min(1,belt_progress+1/game_get_speed(gamespeed_fps));
+        if (belt_progress >= 0.5) {
+            var chosen = choose_route();
+            if (chosen >= 0) route_output = chosen;
+            if (belt_progress >= 1 && chosen >= 0) {
+                var target = get_route(true,chosen);
+                // A máquina/depósito recebe diretamente; outra esteira puxa em seu Step
+                if (target != noone && !target.is_belt && target.put_item(belt_item,false)) finish_transfer(chosen);
             }
         }
     }

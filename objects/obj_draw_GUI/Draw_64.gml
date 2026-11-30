@@ -40,7 +40,7 @@ if (instance_exists(industrial_target)) {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     if (machine.is_belt) {
-        draw_text(craft_x, craft_y, "Esteira - Combustível");
+        draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Combustível");
         draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
@@ -55,7 +55,7 @@ if (instance_exists(industrial_target)) {
             draw_text(sx+16,sy+16,string(entry.qty));
         }
     }
-    if (machine.item_type == "serraria") {
+    if (array_length(machine.output_slots) > 0) {
         draw_text(craft_x,craft_y+108,"Saída");
         for (var i = 0; i < array_length(machine.output_slots); i++) {
             var sx = craft_x+i*slot_size;
@@ -65,6 +65,57 @@ if (instance_exists(industrial_target)) {
             if (entry != undefined) {
                 draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
                 draw_text(sx+16,sy+16,string(entry.qty));
+            }
+        }
+    }
+    if (machine.is_belt) {
+        var status = "Sem combustível";
+        if (machine.fuel_timer > 0) {
+            status = "Aguardando carga";
+            if (machine.belt_item != "") {
+                status = "Transportando";
+                if (machine.belt_progress >= 1) status = "Aguardando saída";
+            }
+        }
+        draw_text(craft_x,craft_y+94,status);
+        draw_set_color(c_gray);
+        draw_rectangle(craft_x,craft_y+116,craft_x+160,craft_y+123,false);
+        draw_set_color(c_lime);
+        draw_rectangle(craft_x,craft_y+116,craft_x+160*clamp(machine.fuel_timer/machine.fuel_duration,0,1),craft_y+123,false);
+        draw_set_color(c_white);
+    }
+    if (array_length(machine.industrial_recipes) > 0) {
+        var idx = clamp(machine.active_recipe,0,array_length(machine.industrial_recipes)-1);
+        var recipe = machine.industrial_recipes[idx];
+        var status = "Aguardando ingredientes";
+        var progress = 0;
+        if (machine.active_recipe >= 0) {
+            status = "Produzindo";
+            progress = clamp(1-machine.machine_timer/machine.production_time,0,1);
+            if (machine.machine_timer <= 1 && machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
+        }
+        draw_text_transformed(craft_x,craft_y+164,recipe.name + " - " + status,0.8,0.8,0);
+        draw_set_color(c_gray);
+        draw_rectangle(craft_x,craft_y+184,craft_x+craft_w-8,craft_y+192,false);
+        draw_set_color(c_lime);
+        draw_rectangle(craft_x,craft_y+184,craft_x+(craft_w-8)*progress,craft_y+192,false);
+        draw_set_color(c_white);
+        var rate = recipe.qty*60/recipe.seconds;
+        var actual = machine.produced_total*60*game_get_speed(gamespeed_fps)/max(1,machine.industrial_frames);
+        draw_text_transformed(craft_x,craft_y+198,"Capacidade: " + string_format(rate,0,1) + " | Média: " + string_format(actual,0,1) + " un/min",0.75,0.75,0);
+        if (instance_exists(obj_game)) {
+            var price = obj_game.item_prices[$ recipe.product];
+            if (price != undefined) {
+                var cost = 0;
+                var known = true;
+                for (var i = 0; i < array_length(recipe.ingredients); i++) {
+                    var ingredient = recipe.ingredients[i];
+                    var value = obj_game.item_prices[$ ingredient.type];
+                    if (value == undefined) known = false;
+                    else cost += value*ingredient.qty;
+                }
+                draw_text_transformed(craft_x,craft_y+216,"Venda: " + string(price) + "/un | Bruto: " + string_format(rate*price,0,1) + "/min",0.75,0.75,0);
+                if (known) draw_text_transformed(craft_x,craft_y+234,"Margem teórica: " + string_format((price*recipe.qty-cost)*60/recipe.seconds,0,1) + "/min",0.75,0.75,0);
             }
         }
     }
@@ -145,3 +196,30 @@ if (held != undefined) {
 
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
+
+// Tooltip de item: inventário, entradas/saídas industriais e receitas
+var hover_x = device_mouse_x_to_gui(0);
+var hover_y = device_mouse_y_to_gui(0);
+var hover_slot = get_slot_at(hover_x,hover_y);
+var hover_item = read_slot(hover_slot);
+var hover_type = "";
+if (hover_item != undefined) hover_type = hover_item.type;
+else if (!instance_exists(industrial_target) && craft_hover >= 0 && craft_hover < array_length(craft_buttons)) {
+    var button = craft_buttons[craft_hover];
+    if (button.recipe != undefined && point_in_rectangle(hover_x,hover_y,button.x,button.y,button.x+button.w,button.y+button.h)) hover_type = button.recipe.result;
+}
+if (hover_type != "") {
+    var name = item_names[$ hover_type];
+    if (name == undefined) name = hover_type;
+    var tip_w = string_width(name)+16;
+    var tip_h = string_height(name)+10;
+    var tip_x = clamp(hover_x+14,0,max(0,gui_w-tip_w));
+    var tip_y = clamp(hover_y+18,0,max(0,gui_h-tip_h));
+    draw_set_color(c_black);
+    draw_set_alpha(0.92);
+    draw_rectangle(tip_x,tip_y,tip_x+tip_w,tip_y+tip_h,false);
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_rectangle(tip_x,tip_y,tip_x+tip_w,tip_y+tip_h,true);
+    draw_text(tip_x+8,tip_y+5,name);
+}

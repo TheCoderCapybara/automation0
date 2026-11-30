@@ -25,7 +25,20 @@ select_start = -1;
 // Estado industrial
 input_slots = array_create(0);
 output_slots = array_create(0);
-is_belt = string_pos("esteira", item_type) == 1;
+is_belt = string_pos("esteira", item_type) == 1 || item_type == "divisor" || item_type == "unificador";
+route_next = 0;
+route_input = 0;
+route_output = 0;
+port_owner = noone;
+active_recipe = -1;
+produced_total = 0;
+industrial_frames = 0;
+
+// Receitas: ingredientes de tipos distintos, produto único e complexidade
+industrial_recipes = [];
+if (item_type == "serraria") {
+    array_push(industrial_recipes, { name: "Tábuas", ingredients: [{type:"log",qty:1}], product:"plank", qty:2, seconds:2, complexity:1 });
+}
 belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
@@ -56,7 +69,7 @@ put_item = function(_type, _output) {
     if (!_output && is_belt && !is_fuel(_type)) return false;
     var slots = input_slots;
     if (_output) slots = output_slots;
-    if (!_output && item_type == "serraria" && _type != "log") return false;
+    if (!_output && !accept_input(_type)) return false;
     for (var i = 0; i < array_length(slots); i++) {
         if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < 50) {
             slots[i].qty += 1;
@@ -96,21 +109,138 @@ get_port_angle = function(_output) {
     return port_angle;
 };
 
-// Só conecta portas vizinhas, com direção compatível
-get_connection = function(_output) {
-    if (_output && item_type == "deposito") return noone;
-    var port = get_port(_output);
+// Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
+port_count = function(_output) {
+    if (_output && item_type == "deposito") return 0;
+    if (_output && item_type == "divisor") return 2;
+    if (!_output && item_type == "unificador") return 2;
+    return 1;
+};
+route_angle = function(_output, _index) {
     var dir = get_port_angle(_output);
-    var dist = 32;
-    if (!_output) dist = -32;
-    var tx = round(port.x + lengthdir_x(dist, dir));
-    var ty = round(port.y + lengthdir_y(dist, dir));
-    var found = noone;
-    with (obj_parent_construcao) {
-        if (id != other.id && is_built && (_output || item_type != "deposito") && get_port_angle(!_output) == dir) {
-            var candidate = get_port(!_output);
-            if (candidate.x == tx && candidate.y == ty) found = id;
+    if (_index == 1) {
+        if (_output) dir -= 90;
+        else dir += 90;
+    }
+    return (dir + 360) mod 360;
+};
+port_key = function(_output, _x, _y, _dir) {
+    return string(_output) + ":" + string(round(_x)) + ":" + string(round(_y)) + ":" + string(_dir);
+};
+
+// Registra apenas quando a construção fica pronta ou o controlador muda
+register_ports = function() {
+    var gui = instance_find(obj_draw_GUI,0);
+    if (gui == noone || port_owner == gui) return;
+    port_owner = gui;
+    for (var side = 0; side < 2; side++) {
+        var out = side == 1;
+        var port = get_port(out);
+        for (var i = 0; i < port_count(out); i++) {
+            var key = port_key(out,port.x,port.y,route_angle(out,i));
+            gui.port_index[$ key] = id;
         }
     }
-    return found;
+};
+unregister_ports = function() {
+    if (!instance_exists(port_owner)) return;
+    for (var side = 0; side < 2; side++) {
+        var out = side == 1;
+        var port = get_port(out);
+        for (var i = 0; i < port_count(out); i++) {
+            var key = port_key(out,port.x,port.y,route_angle(out,i));
+            if (port_owner.port_index[$ key] == id) variable_struct_remove(port_owner.port_index,key);
+        }
+    }
+    port_owner = noone;
+};
+get_route = function(_output, _index) {
+    if (_index >= port_count(_output) || !instance_exists(port_owner)) return noone;
+    var port = get_port(_output);
+    var dir = route_angle(_output,_index);
+    var dist = 32;
+    if (!_output) dist = -32;
+    var tx = round(port.x + lengthdir_x(dist,dir));
+    var ty = round(port.y + lengthdir_y(dist,dir));
+    var key = port_key(!_output,tx,ty,dir);
+    var target = port_owner.port_index[$ key];
+    if (target == undefined || !instance_exists(target)) return noone;
+    if (!target.is_built || target.hp <= 0 || target == id) return noone;
+    var candidate = target.get_port(!_output);
+    if (candidate.x != tx || candidate.y != ty) return noone;
+    for (var i = 0; i < target.port_count(!_output); i++) {
+        if (target.route_angle(!_output,i) == dir) return target;
+    }
+    return noone;
+};
+get_connection = function(_output) { return get_route(_output,0); };
+
+accept_input = function(_type) {
+    if (is_belt) return is_fuel(_type);
+    if (item_type == "deposito") return true;
+    for (var i = 0; i < array_length(industrial_recipes); i++) {
+        var ingredients = industrial_recipes[i].ingredients;
+        for (var j = 0; j < array_length(ingredients); j++) {
+            if (ingredients[j].type == _type) return true;
+        }
+    }
+    return false;
+};
+has_ingredients = function(_recipe) {
+    for (var i = 0; i < array_length(_recipe.ingredients); i++) {
+        var ingredient = _recipe.ingredients[i];
+        var qty = 0;
+        for (var j = 0; j < array_length(input_slots); j++) {
+            var entry = input_slots[j];
+            if (entry != undefined && entry.type == ingredient.type) qty += entry.qty;
+        }
+        if (qty < ingredient.qty) return false;
+    }
+    return true;
+};
+slot_space = function(_slots, _type) {
+    var space = 0;
+    for (var i = 0; i < array_length(_slots); i++) {
+        var entry = _slots[i];
+        if (entry == undefined) space += 50;
+        else if (entry.type == _type) space += 50 - entry.qty;
+    }
+    return space;
+};
+output_space = function(_type) { return slot_space(output_slots,_type); };
+consume_recipe = function(_recipe) {
+    for (var i = 0; i < array_length(_recipe.ingredients); i++) {
+        var ingredient = _recipe.ingredients[i];
+        var left = ingredient.qty;
+        for (var j = 0; j < array_length(input_slots) && left > 0; j++) {
+            var entry = input_slots[j];
+            if (entry == undefined || entry.type != ingredient.type) continue;
+            var amount = min(left,entry.qty);
+            entry.qty -= amount;
+            left -= amount;
+            if (entry.qty <= 0) input_slots[j] = undefined;
+        }
+    }
+    repeat (_recipe.qty) put_item(_recipe.product,true);
+    produced_total += _recipe.qty;
+};
+can_receive_cargo = function(_type) {
+    if (is_belt) return belt_item == "" && fuel_timer > 0;
+    return accept_input(_type) && slot_space(input_slots,_type) > 0;
+};
+choose_route = function() {
+    var count = port_count(true);
+    for (var k = 0; k < count; k++) {
+        var idx = (route_next+k) mod count;
+        var target = get_route(true,idx);
+        if (target != noone && target.can_receive_cargo(belt_item)) return idx;
+    }
+    return -1;
+};
+finish_transfer = function(_index) {
+    belt_item = "";
+    belt_progress = 0;
+    route_input = 0;
+    route_output = 0;
+    if (item_type == "divisor") route_next = (_index+1) mod port_count(true);
 };

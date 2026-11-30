@@ -49,3 +49,13 @@ if (placing_type != "deposito") {
     draw_arrow(ox,oy,ox+lengthdir_x(14,out_angle),oy+lengthdir_y(14,out_angle),5);
 }
 draw_set_color(c_white);
+
+if (placing_type == "divisor") {
+    draw_set_color(c_yellow);
+    draw_arrow(ox,oy,ox+lengthdir_x(14,placing_angle-90),oy+lengthdir_y(14,placing_angle-90),5);
+}
+if (placing_type == "unificador") {
+    draw_set_color(c_lime);
+    draw_arrow(ix-lengthdir_x(14,placing_angle+90),iy-lengthdir_y(14,placing_angle+90),ix,iy,5);
+}
+draw_set_color(c_white);

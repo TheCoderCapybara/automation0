@@ -104,6 +104,11 @@ if (placing_type != "") {
             place_building();
         }
     }
+    if (placing_type != "" && mouse_check_button(mb_left) && !mouse_check_button_pressed(mb_left) && placing_valid
+        && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador")
+        && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
+        place_building();
+    }
     if (mouse_check_button_pressed(mb_right)) {
         stop_placing();
     }
