@@ -39,5 +39,5 @@
     "path":"sprites/spr_jazida/spr_jazida.yy",
   },
   "spriteMaskId":null,
-  "visible":false,
+  "visible":true,
 }
