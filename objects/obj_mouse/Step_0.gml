@@ -11,7 +11,11 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
     var target = instance_position(tile_center_x, tile_center_y, obj_parent_breakable);
 
     // Construções usam a grade de 32x32
-    var building = instance_position(x, y, obj_parent_construcao);
+    var building = noone;
+    with (obj_parent_construcao) {
+        if (mouse_x >= x-grid_w*16 && mouse_x < x+grid_w*16
+            && mouse_y >= y-grid_h*16 && mouse_y < y+grid_h*16) building = id;
+    }
     if (building != noone) {
         // Construções em obra não recebem dano
         if (!building.is_built) exit;

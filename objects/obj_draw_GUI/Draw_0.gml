@@ -39,8 +39,10 @@ var ix = placing_x - px*dcos(placing_angle) + py*dsin(placing_angle);
 var iy = placing_y + px*dsin(placing_angle) + py*dcos(placing_angle);
 var ox = placing_x + px*dcos(placing_angle) + py*dsin(placing_angle);
 var oy = placing_y - px*dsin(placing_angle) + py*dcos(placing_angle);
-draw_set_color(c_lime);
-draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
+if (placing_type != "extrator_mineral") {
+    draw_set_color(c_lime);
+    draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
+}
 var out_angle = placing_angle;
 if (placing_type == "esteira_direita") out_angle -= 90;
 if (placing_type == "esteira_esquerda") out_angle += 90;

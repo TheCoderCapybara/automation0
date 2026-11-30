@@ -1,0 +1,12 @@
+event_inherited();
+// Jazidas duráveis: duas vagas no limite de recursos; desbloqueio diário futuro.
+hp_max = 200;
+hp = hp_max;
+reserve_max = 24;
+reserve = reserve_max;
+block_type = choose("block_iron","block_copper","block_coal");
+extract_block = function() {
+    if (reserve <= 0) return "";
+    reserve -= 1;
+    return block_type;
+};

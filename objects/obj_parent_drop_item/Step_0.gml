@@ -1,8 +1,10 @@
 // Uma esteira livre recolhe o item que cair sobre sua célula
 var belt = noone;
-with (obj_parent_construcao) {
-    if (is_belt && is_built && belt_item == "" && abs(other.x-x)<16 && abs(other.y-y)<16) belt = id;
-}
+var cell_x = floor(x/32)*32+16;
+var cell_y = floor(y/32)*32+16;
+var candidate = instance_position(cell_x,cell_y,obj_parent_construcao);
+if (candidate != noone && candidate.is_belt && candidate.is_built && candidate.belt_item == ""
+    && candidate.x == cell_x && candidate.y == cell_y) belt = candidate;
 if (belt != noone) {
     belt.belt_item = item_type;
     belt.belt_progress = 0;

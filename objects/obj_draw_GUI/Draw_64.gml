@@ -42,6 +42,19 @@ if (instance_exists(industrial_target)) {
     if (machine.is_belt) {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Combustível");
         draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
+    } else if (machine.is_extractor) {
+        draw_text(craft_x,craft_y,"Extrator mineral");
+        var deposit = machine.find_deposit();
+        var reserve = 0;
+        if (deposit != noone) reserve = deposit.reserve;
+        draw_text(craft_x,craft_y+32,"Reserva: "+string(reserve));
+        var status = "Jazida esgotada";
+        if (reserve > 0) {
+            status = "Extraindo";
+            if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
+        }
+        draw_text(craft_x,craft_y+56,status);
+        draw_text(craft_x,craft_y+80,"Capacidade: 20 blocos/min");
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
     }
@@ -67,6 +80,16 @@ if (instance_exists(industrial_target)) {
                 draw_text(sx+16,sy+16,string(entry.qty));
             }
         }
+    }
+    if (machine.is_extractor) {
+        var progress = 0;
+        if (machine.machine_timer > 0) progress = clamp(1-machine.machine_timer/machine.extraction_time,0,1);
+        draw_set_color(c_gray);
+        draw_rectangle(craft_x,craft_y+184,craft_x+craft_w-8,craft_y+192,false);
+        draw_set_color(c_lime);
+        draw_rectangle(craft_x,craft_y+184,craft_x+(craft_w-8)*progress,craft_y+192,false);
+        draw_set_color(c_white);
+        draw_text(craft_x,craft_y+200,"Extraídos: "+string(machine.produced_total));
     }
     if (machine.is_belt) {
         var status = "Sem combustível";

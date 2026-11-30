@@ -39,6 +39,18 @@ industrial_recipes = [];
 if (item_type == "serraria") {
     array_push(industrial_recipes, { name: "Tábuas", ingredients: [{type:"log",qty:1}], product:"plank", qty:2, seconds:2, complexity:1 });
 }
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_iron","qty":1}], product:"ore_iron", qty:2, seconds:3, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de ferro", ingredients:[{"type":"ore_iron","qty":2},{"type":"ore_coal","qty":1}], product:"bar_iron", qty:1, seconds:4, complexity:1});
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_copper","qty":1}], product:"ore_copper", qty:2, seconds:3, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de cobre", ingredients:[{"type":"ore_copper","qty":2},{"type":"ore_coal","qty":1}], product:"bar_copper", qty:1, seconds:4, complexity:1});
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_coal","qty":1}], product:"ore_coal", qty:2, seconds:3, complexity:1});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de ferro", ingredients:[{"type":"bar_iron","qty":1}], product:"iron_plate", qty:2, seconds:3, complexity:1});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de cobre", ingredients:[{"type":"bar_copper","qty":1}], product:"copper_wire", qty:2, seconds:3, complexity:1});
+if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{"type":"iron_plate","qty":1},{"type":"copper_wire","qty":1}], product:"component", qty:1, seconds:5, complexity:2});
+is_extractor = item_type == "extrator_mineral";
+deposit_target = noone;
+deposit_checked = false;
+extraction_time = 3 * game_get_speed(gamespeed_fps);
 belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
@@ -47,7 +59,11 @@ if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
     input_slots = array_create(2, undefined);
     output_slots = array_create(2, undefined);
+} else if (array_length(industrial_recipes) > 0) {
+    input_slots = array_create(5, undefined);
+    output_slots = array_create(5, undefined);
 }
+if (is_extractor) output_slots = array_create(5, undefined);
 machine_timer = 0;
 output_timer = 0;
 production_time = 2 * game_get_speed(gamespeed_fps);
@@ -112,6 +128,7 @@ get_port_angle = function(_output) {
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
     if (_output && item_type == "deposito") return 0;
+    if (!_output && is_extractor) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
     return 1;
@@ -177,6 +194,7 @@ get_connection = function(_output) { return get_route(_output,0); };
 
 accept_input = function(_type) {
     if (is_belt) return is_fuel(_type);
+    if (is_extractor) return false;
     if (item_type == "deposito") return true;
     for (var i = 0; i < array_length(industrial_recipes); i++) {
         var ingredients = industrial_recipes[i].ingredients;
@@ -243,4 +261,13 @@ finish_transfer = function(_index) {
     route_input = 0;
     route_output = 0;
     if (item_type == "divisor") route_next = (_index+1) mod port_count(true);
+};
+
+// O centro é fixo; uma jazida esgotada não renasce sob o extrator
+find_deposit = function() {
+    if (instance_exists(deposit_target)) return deposit_target;
+    if (deposit_checked) return noone;
+    deposit_checked = true;
+    deposit_target = instance_position(x,y,obj_jazida);
+    return deposit_target;
 };

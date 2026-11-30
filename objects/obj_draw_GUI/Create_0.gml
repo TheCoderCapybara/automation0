@@ -22,6 +22,28 @@ item_names[$ "log"] = "Tronco";
 item_names[$ "stone"] = "Pedra";
 item_names[$ "plank"] = "Tábua";
 item_sprites[$ "plank"] = spr_log;
+item_names[$ "component"] = "Componente industrial";
+item_sprites[$ "component"] = spr_stone;
+item_names[$ "copper_wire"] = "Fio de cobre";
+item_sprites[$ "copper_wire"] = spr_stone;
+item_names[$ "iron_plate"] = "Chapa de ferro";
+item_sprites[$ "iron_plate"] = spr_stone;
+item_names[$ "block_iron"] = "Bloco de pedra";
+item_sprites[$ "block_iron"] = spr_rock;
+item_names[$ "ore_iron"] = "Minério de ferro";
+item_sprites[$ "ore_iron"] = spr_stone;
+item_names[$ "bar_iron"] = "Barra de ferro";
+item_sprites[$ "bar_iron"] = spr_stone;
+item_names[$ "block_copper"] = "Bloco de pedra";
+item_sprites[$ "block_copper"] = spr_rock;
+item_names[$ "ore_copper"] = "Minério de cobre";
+item_sprites[$ "ore_copper"] = spr_stone;
+item_names[$ "bar_copper"] = "Barra de cobre";
+item_sprites[$ "bar_copper"] = spr_stone;
+item_names[$ "block_coal"] = "Bloco de pedra";
+item_sprites[$ "block_coal"] = spr_rock;
+item_names[$ "ore_coal"] = "Carvão";
+item_sprites[$ "ore_coal"] = spr_stone;
 industrial_target = noone;
 placing_angle = 0;
 
@@ -73,6 +95,31 @@ item_names[$ "unificador"] = "Unificador";
 building_objects[$ "unificador"] = obj_unificador;
 building_sizes[$ "unificador"] = { w: 1, h: 1 };
 
+item_sprites[$ "extrator_mineral"] = spr_serraria;
+item_names[$ "extrator_mineral"] = "Extrator mineral";
+building_objects[$ "extrator_mineral"] = obj_extrator_mineral;
+building_sizes[$ "extrator_mineral"] = { w: 2, h: 2 };
+
+item_sprites[$ "triturador"] = spr_serraria;
+item_names[$ "triturador"] = "Triturador";
+building_objects[$ "triturador"] = obj_triturador;
+building_sizes[$ "triturador"] = { w: 2, h: 2 };
+
+item_sprites[$ "fundicao"] = spr_serraria;
+item_names[$ "fundicao"] = "Fundição";
+building_objects[$ "fundicao"] = obj_fundicao;
+building_sizes[$ "fundicao"] = { w: 2, h: 2 };
+
+item_sprites[$ "prensa"] = spr_serraria;
+item_names[$ "prensa"] = "Prensa";
+building_objects[$ "prensa"] = obj_prensa;
+building_sizes[$ "prensa"] = { w: 2, h: 2 };
+
+item_sprites[$ "fabrica"] = spr_serraria;
+item_names[$ "fabrica"] = "Fábrica";
+building_objects[$ "fabrica"] = obj_fabrica;
+building_sizes[$ "fabrica"] = { w: 2, h: 2 };
+
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
@@ -83,7 +130,12 @@ recipes = [
     { result: "esteira_direita", name: "Esteira à direita", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "divisor", name: "Divisor", description: "Junção logística", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
-    { result: "unificador", name: "Unificador", description: "Junção logística", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] }
+    { result: "unificador", name: "Unificador", description: "Junção logística", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
+    { result: "extrator_mineral", name: "Extrator mineral", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
+    { result: "triturador", name: "Triturador", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
+    { result: "fundicao", name: "Fundição", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
+    { result: "prensa", name: "Prensa", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
+    { result: "fabrica", name: "Fábrica", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
 ];
 craft_categories = [
     { id: "tools", name: "Componentes" },
@@ -567,7 +619,13 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
     var scale = min(1, (_size - 4) / max(w, h));
     var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
     var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
-    draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
+    var tint = c_white;
+    if (string_pos("block_",_type) != 1) {
+        if (string_pos("copper",_type) > 0) tint = make_color_rgb(220,135,75);
+        if (_type == "ore_coal") tint = make_color_rgb(75,75,75);
+        if (_type == "component") tint = make_color_rgb(105,180,125);
+    }
+    draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, tint, _alpha);
     if (_type == "divisor" || _type == "unificador") {
         draw_set_color(c_yellow);
         draw_set_alpha(_alpha);

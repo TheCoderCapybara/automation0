@@ -19,7 +19,8 @@ spawn_timer = 0;      // Frames desde o último recurso gerado
 // Quanto maior a qualidade, melhor é o recurso e menor a chance de ele nascer
 resource_types = [
     { resource_object: obj_tree, quality: 1 },
-    { resource_object: obj_rock, quality: 2 }
+    { resource_object: obj_rock, quality: 2 },
+    { resource_object: obj_jazida, quality: 4 }
 ];
 
 // Calcula a chance (%) de cada tipo, proporcional a 1 / qualidade
@@ -43,6 +44,11 @@ get_spawn_interval = function(_resource_count) {
 
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
 pick_resource_object = function() {
+    // Jazidas ocupam duas vagas; não nascem quando só resta uma.
+    if (instance_number(obj_parent_breakable)+instance_number(obj_jazida) >= resource_max-1) {
+        if (random(3)<2) return obj_tree;
+        return obj_rock;
+    }
     var roll = random(100);
     var accumulated = 0;
 
@@ -86,6 +92,11 @@ is_on_grass = function(_instance) {
     var top = _instance.y - _instance.sprite_yoffset * _instance.image_yscale;
     var right = left + _instance.sprite_width - 1;
     var bottom = top + _instance.sprite_height - 1;
+
+    if (_instance.object_index == obj_jazida) {
+        left = _instance.x-32; top = _instance.y-32;
+        right = _instance.x+31; bottom = _instance.y+31;
+    }
 
     // Testa pontos a cada 16 pixels, incluindo as bordas
     var step = 16;

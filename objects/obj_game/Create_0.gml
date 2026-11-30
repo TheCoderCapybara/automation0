@@ -15,6 +15,17 @@ item_prices = {};
 item_prices[$ "log"] = 1;
 item_prices[$ "stone"] = 2;
 item_prices[$ "plank"] = 1;
+item_prices[$ "component"] = 32;
+item_prices[$ "copper_wire"] = 5;
+item_prices[$ "iron_plate"] = 5;
+item_prices[$ "block_iron"] = 2;
+item_prices[$ "ore_iron"] = 3;
+item_prices[$ "bar_iron"] = 10;
+item_prices[$ "block_copper"] = 2;
+item_prices[$ "ore_copper"] = 3;
+item_prices[$ "bar_copper"] = 10;
+item_prices[$ "block_coal"] = 2;
+item_prices[$ "ore_coal"] = 3;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"

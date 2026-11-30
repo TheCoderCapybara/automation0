@@ -1,5 +1,5 @@
 // Quantos recursos existem agora (todos os tipos juntos)
-var resource_count = instance_number(obj_parent_breakable);
+var resource_count = instance_number(obj_parent_breakable) + instance_number(obj_jazida);
 
 if (resource_count < resource_max) {
     // Conta o tempo desde o último recurso gerado

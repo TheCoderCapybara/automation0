@@ -66,6 +66,10 @@ var my = device_mouse_y_to_gui(0);
 if (placing_type != "") {
     var left = floor(mouse_x / placing_tile) * placing_tile;
     var top = floor(mouse_y / placing_tile) * placing_tile;
+    if (placing_type == "extrator_mineral") {
+        left = floor(mouse_x/64)*64;
+        top = floor(mouse_y/64)*64;
+    }
     var right = left + placing_w * placing_tile;
     var bottom = top + placing_h * placing_tile;
     placing_x = (left + right) / 2;
@@ -75,8 +79,21 @@ if (placing_type != "") {
     placing_valid = instance_exists(obj_player)
         && left >= 0 && top >= 0 && right <= room_width && bottom <= room_height
         && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range
-        && collision_rectangle(left, top, right - 1, bottom - 1, obj_parent_breakable, false, true) == noone
         && collision_rectangle(left, top, right - 1, bottom - 1, obj_sell_box, false, true) == noone;
+
+    // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
+    if (placing_type == "extrator_mineral") {
+        var deposit = instance_position(placing_x,placing_y,obj_jazida);
+        if (deposit == noone) placing_valid = false;
+        else if (deposit.reserve <= 0) placing_valid = false;
+    } else {
+        placing_valid = placing_valid && collision_rectangle(left,top,right-1,bottom-1,obj_parent_breakable,false,true) == noone;
+        if (placing_valid) {
+            with (obj_jazida) {
+                if (left < x+32 && right > x-32 && top < y+32 && bottom > y-32) other.placing_valid = false;
+            }
+        }
+    }
 
     // Confere o terreno de cada célula (os tiles de grama continuam com 64x64)
     for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {

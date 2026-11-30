@@ -82,12 +82,20 @@ function save_game() {
     var resources = [];
     for (var i = 0; i < instance_number(obj_parent_breakable); i++) {
         var resource = instance_find(obj_parent_breakable, i);
+        var reserve = 0;
+        var block_type = "";
+        if (resource.object_index == obj_jazida) {
+            reserve = resource.reserve;
+            block_type = resource.block_type;
+        }
         array_push(resources, {
             kind: object_get_name(resource.object_index),
             x: resource.x,
             y: resource.y,
             hp: resource.hp,
-            frame: resource.image_index
+            frame: resource.image_index,
+            reserve: reserve,
+            block_type: block_type
         });
     }
 
@@ -229,6 +237,10 @@ function save_apply(_data) {
 
         var resource = instance_create_layer(saved_resource.x, saved_resource.y, "Instances", resource_object);
         resource.hp = saved_resource.hp;
+        if (resource.object_index == obj_jazida) {
+            if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;
+            if (variable_struct_exists(saved_resource,"block_type")) resource.block_type = saved_resource.block_type;
+        }
 
         // Mesmo visual de antes (saves antigos não têm o frame: ficam com o sorteio novo)
         if (variable_struct_exists(saved_resource, "frame")) {

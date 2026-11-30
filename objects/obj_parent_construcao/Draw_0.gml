@@ -62,8 +62,10 @@ if (is_built) {
     draw_set_color(c_white);
     var entry_port = get_port(false);
     var exit_port = get_port(true);
-    draw_set_color(c_lime);
-    draw_arrow(entry_port.x-lengthdir_x(14,port_angle),entry_port.y-lengthdir_y(14,port_angle),entry_port.x,entry_port.y,5);
+    if (!is_extractor) {
+        draw_set_color(c_lime);
+        draw_arrow(entry_port.x-lengthdir_x(14,port_angle),entry_port.y-lengthdir_y(14,port_angle),entry_port.x,entry_port.y,5);
+    }
     var out_angle = get_port_angle(true);
     if (item_type != "deposito") {
         draw_set_color(c_yellow);

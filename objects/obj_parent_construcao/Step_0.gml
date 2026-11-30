@@ -41,7 +41,7 @@ if (hp <= 0) {
                     default:
                         if (instance_exists(obj_draw_GUI) && variable_struct_exists(obj_draw_GUI.building_objects, entry.type)) {
                             drop_kind = asset_get_index("obj_drop_" + entry.type);
-                        }
+                        } else drop_kind = obj_stone;
                 }
                 if (drop_kind != noone && drop_kind != -1) {
                     var dropped = instance_create_layer(x, y, "Instances", drop_kind);
@@ -73,6 +73,24 @@ if (!is_built) exit;
 
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
+
+// Extrator opera exclusivamente sobre uma jazida com reserva disponível
+if (is_extractor) {
+    industrial_frames += 1;
+    var deposit = find_deposit();
+    if (deposit == noone) machine_timer = 0;
+    else if (deposit.reserve <= 0) machine_timer = 0;
+    else if (output_space(deposit.block_type) > 0) {
+        if (machine_timer <= 0) machine_timer = extraction_time;
+        else if (machine_timer > 1) machine_timer -= 1;
+        else if (put_item(deposit.block_type,true)) {
+            deposit.extract_block();
+            produced_total += 1;
+            machine_timer = 0;
+        }
+    }
+    output_interval = max(1,extraction_time/2);
+}
 
 // Receita mais complexa executável; ingredientes consumidos somente na conclusão
 if (array_length(industrial_recipes) > 0) {
