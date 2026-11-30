@@ -5,7 +5,10 @@ y = mouse_y;
 var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "");
 
 if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
-    var target = instance_position(x, y, obj_parent_breakable);
+    // O alvo é o recurso do tile sob o cursor (não importa a hitbox): testa o centro desse tile
+    var tile_center_x = floor(x / 64) * 64 + 32;
+    var tile_center_y = floor(y / 64) * 64 + 32;
+    var target = instance_position(tile_center_x, tile_center_y, obj_parent_breakable);
 
     if (target != noone && point_distance(obj_player.x, obj_player.y, target.x, target.y) <= obj_player.range) {
         target.hp -= obj_player.dmg;

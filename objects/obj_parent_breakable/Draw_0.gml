@@ -1,9 +1,10 @@
 draw_self();
 
-// Destaca o objeto sob o cursor quando o jogador está ao alcance
-// (x e y já estão centralizados no tile, ver obj_parent_centralize)
+// Destaca o objeto cujo tile está sob o cursor (não importa a hitbox) quando o jogador está ao alcance
+// (x e y já estão centralizados no tile de 64x64, ver obj_parent_centralize)
 if (instance_exists(obj_player)
-    && point_in_rectangle(mouse_x, mouse_y, bbox_left, bbox_top, bbox_right, bbox_bottom)
+    && floor(mouse_x / 64) == floor(x / 64)
+    && floor(mouse_y / 64) == floor(y / 64)
     && point_distance(obj_player.x, obj_player.y, x, y) <= obj_player.range) {
     // Ao virar o alvo, marca o início da seleção para a piscada recomeçar
     if (select_start == -1) {
