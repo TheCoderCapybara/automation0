@@ -18,6 +18,22 @@ if (!show_inventory) {
     return_held();
 }
 
+if (!show_inventory) industrial_target = noone;
+if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 90) mod 360;
+if (!show_inventory && placing_type == "" && keyboard_check_pressed(global.settings.controls.interact) && instance_exists(obj_player)) {
+    with (obj_parent_construcao) {
+        if (is_built && item_type != "esteira" && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
+            other.industrial_target = id;
+            other.show_inventory = true;
+            other.sell_open = false;
+        }
+    }
+}
+if (instance_exists(industrial_target)) {
+    if (!show_inventory || sell_open) industrial_target = noone;
+    else other_slots = industrial_target.input_slots;
+} else other_slots = undefined;
+
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
@@ -68,8 +84,43 @@ if (placing_type != "") {
     }
 }
 
+// Painel industrial ocupa a área de crafting
+if (show_inventory && instance_exists(industrial_target)) {
+    var machine = industrial_target;
+    var col = floor((mx-craft_x)/slot_size);
+    var row = floor((my-craft_y-32)/slot_size);
+    if (col >= 0 && col < 5 && row >= 0 && row < 4 && (mouse_check_button_pressed(mb_left) || mouse_check_button_pressed(mb_right))) {
+        var output = row >= 3;
+        var index = col + row*5;
+        if (output) index = col;
+        var slots = machine.input_slots;
+        if (output) slots = machine.output_slots;
+        if (index < array_length(slots)) {
+            var entry = slots[index];
+            if (held != undefined && !output) {
+                var amount = held.qty;
+                if (mouse_check_button_pressed(mb_right)) amount = 1;
+                repeat (amount) {
+                    if (!machine.put_item(held.type, false)) break;
+                    held.qty -= 1;
+                }
+                if (held.qty <= 0) held = undefined;
+            } else if (held == undefined && entry != undefined) {
+                var amount = entry.qty;
+                if (mouse_check_button_pressed(mb_right)) amount = ceil(amount/2);
+                repeat (amount) {
+                    if (!scr_add_to_inventory(entry.type)) break;
+                    entry.qty -= 1;
+                }
+                if (entry.qty <= 0) slots[index] = undefined;
+                if (output) machine.output_slots = slots; else machine.input_slots = slots;
+            }
+        }
+    }
+}
+
 // Crafting: abas, receitas e rolagem da lista
-if (show_inventory) {
+if (show_inventory && !instance_exists(industrial_target)) {
     craft_buttons = build_craft_buttons();
     craft_hover = -1;
     for (var i = 0; i < array_length(craft_buttons); i++) {

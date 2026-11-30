@@ -35,6 +35,35 @@ if (sell_open) {
     draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 88, "Solte aqui", 0.8, 0.8, 0);
 }
 
+if (instance_exists(industrial_target)) {
+    var machine = industrial_target;
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
+    for (var i = 0; i < array_length(machine.input_slots); i++) {
+        var sx = craft_x + (i mod 5)*slot_size;
+        var sy = craft_y + 32 + (i div 5)*slot_size;
+        draw_sprite(spr_inventory,0,sx,sy);
+        var entry = machine.input_slots[i];
+        if (entry != undefined) {
+            draw_sprite(item_sprites[$ entry.type],0,sx+16,sy+16);
+            draw_text(sx+16,sy+16,string(entry.qty));
+        }
+    }
+    if (machine.item_type == "serraria") {
+        draw_text(craft_x,craft_y+108,"Saída");
+        for (var i = 0; i < array_length(machine.output_slots); i++) {
+            var sx = craft_x+i*slot_size;
+            var sy = craft_y+128;
+            draw_sprite(spr_inventory,0,sx,sy);
+            var entry = machine.output_slots[i];
+            if (entry != undefined) {
+                draw_sprite(item_sprites[$ entry.type],0,sx+16,sy+16);
+                draw_text(sx+16,sy+16,string(entry.qty));
+            }
+        }
+    }
+} else {
 // Crafting (na parte vazia do painel): abas, grade de receitas e detalhes da receita sob o mouse
 
 draw_set_halign(fa_center);
@@ -76,6 +105,8 @@ if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
     draw_text_transformed(detail_x, craft_detail_y + 90, "Esq: 1   Dir: 5   Shift: máximo", 0.8, 0.8, 0);
 } else if (array_length(get_craft_recipes()) == 0) {
     draw_text_transformed(detail_x, craft_detail_y, "Nenhuma receita ainda", 0.8, 0.8, 0);
+}
+
 }
 
 // Quantidades alinhadas ao canto inferior direito do slot

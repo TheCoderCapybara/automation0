@@ -57,3 +57,12 @@ if (is_built && alarm[0] > 0) {
     var fill_w = clamp(hp / hp_max, 0, 1) * bar_w;
     draw_sprite_stretched(spr_health, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
 }
+
+if (is_built) {
+    draw_set_color(c_white);
+    draw_arrow(x,y,x+lengthdir_x(14,port_angle),y+lengthdir_y(14,port_angle),5);
+    if (belt_item != "" && instance_exists(obj_draw_GUI)) {
+        var offset = (belt_progress-0.5)*32;
+        draw_sprite(obj_draw_GUI.item_sprites[$ belt_item],0,x+lengthdir_x(offset,port_angle),y+lengthdir_y(offset,port_angle));
+    }
+}

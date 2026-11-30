@@ -25,6 +25,32 @@ if (hp <= 0) {
             break;
         }
     }
+    // Recupera também o conteúdo industrial
+    var contents = array_concat(input_slots, output_slots);
+    if (machine_timer > 0) array_push(contents, {type: "log", qty: 1});
+    if (belt_item != "") array_push(contents, {type: belt_item, qty: 1});
+    for (var k = 0; k < array_length(contents); k++) {
+        var entry = contents[k];
+        if (entry == undefined) continue;
+        repeat (entry.qty) {
+            if (!scr_add_to_inventory(entry.type)) {
+                var drop_kind = noone;
+                switch (entry.type) {
+                    case "log": drop_kind = obj_log; break;
+                    case "stone": drop_kind = obj_stone; break;
+                    case "plank": drop_kind = obj_log; break;
+                    default:
+                        if (instance_exists(obj_draw_GUI) && variable_struct_exists(obj_draw_GUI.building_objects, entry.type)) {
+                            drop_kind = asset_get_index("obj_drop_" + entry.type);
+                        }
+                }
+                if (drop_kind != noone && drop_kind != -1) {
+                    var dropped = instance_create_layer(x, y, "Instances", drop_kind);
+                    dropped.item_type = entry.type;
+                }
+            }
+        }
+    }
     instance_destroy();
     exit;
 }
@@ -40,5 +66,82 @@ if (!is_built && player_near && keyboard_check(global.settings.controls.interact
     if (build_progress >= build_time) {
         build_progress = build_time;
         is_built = true;
+    }
+}
+
+if (!is_built) exit;
+
+// Serraria: reserva um tronco, processa e aguarda espaço para duas tábuas
+if (item_type == "serraria") {
+    if (machine_timer == 0) {
+        for (var i = 0; i < array_length(input_slots); i++) {
+            if (input_slots[i] != undefined && input_slots[i].type == "log") {
+                input_slots[i].qty -= 1;
+                if (input_slots[i].qty <= 0) input_slots[i] = undefined;
+                machine_timer = 2 * game_get_speed(gamespeed_fps);
+                break;
+            }
+        }
+    } else if (machine_timer > 1) {
+        machine_timer -= 1;
+    } else {
+        var space = 0;
+        for (var i = 0; i < array_length(output_slots); i++) {
+            if (output_slots[i] == undefined) space += 50;
+            else if (output_slots[i].type == "plank") space += 50 - output_slots[i].qty;
+        }
+        if (space >= 2) {
+            put_item("plank", true);
+            put_item("plank", true);
+            machine_timer = 0;
+        }
+    }
+}
+
+// Esteiras transportam uma unidade por célula, com bloqueio na saída
+if (item_type == "esteira") {
+    if (belt_item == "") {
+        var sx = x - lengthdir_x(32, port_angle);
+        var sy = y - lengthdir_y(32, port_angle);
+        var source = noone;
+        with (obj_parent_construcao) {
+            if (is_built && item_type != "esteira" && abs(sx-x) < grid_w*16 && abs(sy-y) < grid_h*16 && port_angle == other.port_angle) source = id;
+        }
+        if (source != noone) {
+            var slots = source.output_slots;
+            if (source.item_type == "deposito") slots = source.input_slots;
+            for (var i = 0; i < array_length(slots); i++) {
+                if (slots[i] == undefined) continue;
+                belt_item = slots[i].type;
+                slots[i].qty -= 1;
+                if (slots[i].qty <= 0) slots[i] = undefined;
+                if (source.item_type == "deposito") source.input_slots = slots; else source.output_slots = slots;
+                belt_progress = 0;
+                break;
+            }
+        }
+    } else {
+        belt_progress = min(1, belt_progress + 1 / game_get_speed(gamespeed_fps));
+        if (belt_progress >= 1) {
+            var tx = x + lengthdir_x(32, port_angle);
+            var ty = y + lengthdir_y(32, port_angle);
+            var target = noone;
+            with (obj_parent_construcao) {
+                if (is_built && abs(tx-x) < grid_w*16 && abs(ty-y) < grid_h*16 && port_angle == other.port_angle) target = id;
+            }
+            if (target != noone) {
+                var moved = false;
+                if (target.item_type == "esteira") {
+                    if (target.belt_item == "") {
+                        target.belt_item = belt_item;
+                        target.belt_progress = 0;
+                        moved = true;
+                    }
+                } else {
+                    moved = target.put_item(belt_item, false);
+                }
+                if (moved) { belt_item = ""; belt_progress = 0; }
+            }
+        }
     }
 }

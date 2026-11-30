@@ -19,6 +19,10 @@ item_sprites[$ "stone"] = spr_stone;
 item_names = {};
 item_names[$ "log"] = "Tronco";
 item_names[$ "stone"] = "Pedra";
+item_names[$ "plank"] = "Tábua";
+item_sprites[$ "plank"] = spr_log;
+industrial_target = noone;
+placing_angle = 0;
 
 // Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
 // Tipo do item -> objeto (filho de obj_parent_construcao) que é colocado. Ex.: building_objects[$ "replantadora"] = obj_replantadora;
@@ -235,6 +239,15 @@ quick_transfer = function(_slot, _amount) {
         return;
     }
 
+    if (instance_exists(industrial_target)) {
+        repeat (amount) {
+            if (!industrial_target.put_item(item.type, false)) break;
+            item.qty -= 1;
+        }
+        if (item.qty <= 0) inventory[_slot] = undefined;
+        return;
+    }
+
     // Outra janela com slots
     var left = amount;
 
@@ -441,6 +454,7 @@ build_craft_buttons = function() {
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
     placing_type = _type;
+    placing_angle = 0;
     var size = variable_struct_exists(building_sizes, _type) ? building_sizes[$ _type] : { w: 1, h: 1 };
     placing_w = size.w;
     placing_h = size.h;
@@ -463,7 +477,7 @@ place_building = function() {
     remove_item(placing_type, 1);
 
     // A construção nasce em obra: o jogador precisa construí-la (ver obj_parent_construcao)
-    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h });
+    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h, initial_angle: placing_angle });
 
     if (count_item(placing_type) < 1) {
         stop_placing();

@@ -20,3 +20,38 @@ hp_max = 100;
 hp = hp_max;
 health_bar_duration = 120;
 select_start = -1;
+
+// Estado industrial
+input_slots = array_create(0);
+output_slots = array_create(0);
+if (item_type == "deposito") input_slots = array_create(10, undefined);
+if (item_type == "serraria") {
+    input_slots = array_create(2, undefined);
+    output_slots = array_create(2, undefined);
+}
+machine_timer = 0;
+belt_item = "";
+belt_progress = 0;
+port_angle = 0;
+if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
+
+// Insere uma unidade em um inventário industrial
+put_item = function(_type, _output) {
+    var slots = input_slots;
+    if (_output) slots = output_slots;
+    if (!_output && item_type == "serraria" && _type != "log") return false;
+    for (var i = 0; i < array_length(slots); i++) {
+        if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < 50) {
+            slots[i].qty += 1;
+            return true;
+        }
+    }
+    for (var i = 0; i < array_length(slots); i++) {
+        if (slots[i] == undefined) {
+            slots[i] = { type: _type, qty: 1 };
+            if (_output) output_slots = slots; else input_slots = slots;
+            return true;
+        }
+    }
+    return false;
+};

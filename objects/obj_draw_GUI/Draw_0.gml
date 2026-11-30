@@ -27,3 +27,6 @@ if (building_sprite != -1) {
 
 draw_set_alpha(1);
 draw_set_color(c_white);
+
+// Direção das portas durante o posicionamento (R)
+draw_arrow(placing_x,placing_y,placing_x+lengthdir_x(14,placing_angle),placing_y+lengthdir_y(14,placing_angle),5);

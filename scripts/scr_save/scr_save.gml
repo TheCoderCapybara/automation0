@@ -101,7 +101,13 @@ function save_game() {
             y: building.y,
             progress: building.build_progress,
             built: building.is_built,
-            hp: building.hp
+            hp: building.hp,
+            input_slots: building.input_slots,
+            output_slots: building.output_slots,
+            machine_timer: building.machine_timer,
+            belt_item: building.belt_item,
+            belt_progress: building.belt_progress,
+            port_angle: building.port_angle
         });
     }
 
@@ -113,7 +119,8 @@ function save_game() {
             kind: object_get_name(drop.object_index),
             x: drop.x,
             y: drop.y,
-            attraction: drop.attraction
+            attraction: drop.attraction,
+            item_type: drop.item_type
         });
     }
 
@@ -232,6 +239,10 @@ function save_apply(_data) {
             building.build_progress = saved_building.progress;
             building.is_built = saved_building.built;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
+            var fields = ["input_slots","output_slots","machine_timer","belt_item","belt_progress","port_angle"];
+            for (var j = 0; j < array_length(fields); j++) {
+                if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
+            }
         }
     }
 
@@ -246,6 +257,7 @@ function save_apply(_data) {
         }
 
         var drop = instance_create_layer(saved_drop.x, saved_drop.y, "Instances", drop_object);
+        if (variable_struct_exists(saved_drop, "item_type")) drop.item_type = saved_drop.item_type;
         drop.phase = "towards";                  // Pula a fase de ser lançado e já volta para o jogador
         drop.timer = 40;
         drop.attraction = saved_drop.attraction; // false = inventário estava cheio (fica parado)
