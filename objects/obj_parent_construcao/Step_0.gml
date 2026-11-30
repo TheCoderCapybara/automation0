@@ -1,6 +1,6 @@
 // Destruir devolve uma unidade da própria construção
 if (hp <= 0) {
-    if (!scr_add_to_inventory(object_get_name(object_index) == "obj_deposito" ? "deposito" : object_get_name(object_index) == "obj_serraria" ? "serraria" : "esteira")) {
+    if (!scr_add_to_inventory(item_type)) {
         instance_create_layer(x, y, "Instances", drop_object);
     }
     instance_destroy();
