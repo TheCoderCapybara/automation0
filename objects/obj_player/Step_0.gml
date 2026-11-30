@@ -47,7 +47,7 @@ if (total_spd > spd) {
     vspd *= spd / total_spd;
 }
 
-// Não pisa no mar: o corpo inteiro precisa ficar sobre grama.
+// Não pisa no mar: a máscara de colisão inteira precisa ficar sobre grama.
 // Cada eixo é testado separado, então o jogador desliza pela borda da ilha em vez de travar
 if (is_on_land(x + hspd, y)) {
     x += hspd;
