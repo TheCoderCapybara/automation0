@@ -28,7 +28,12 @@ if (!show_inventory) industrial_target = noone;
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
-    var box = instance_position(mouse_x, mouse_y, obj_sell_box);
+    // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
+    var tile_left = floor(mouse_x / 16) * 16;
+    var tile_top = floor(mouse_y / 16) * 16;
+    var tile_right = tile_left + 16;
+    var tile_bottom = tile_top + 16;
+    var box = collision_rectangle(tile_left, tile_top, tile_right - 1, tile_bottom - 1, obj_sell_box, false, true);
     if (box != noone && point_distance(obj_player.x, obj_player.y, box.x, box.y) <= box.interact_range) {
         sell_open = true;
         show_inventory = true;
@@ -38,7 +43,9 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
     }
 
     with (obj_parent_construcao) {
-        if (is_built && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
+        if (is_built
+            && tile_left < x + grid_w * 16 && tile_right > x - grid_w * 16
+            && tile_top < y + grid_h * 16 && tile_bottom > y - grid_h * 16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
             other.industrial_target = id;
             other.show_inventory = true;
             other.sell_open = false;
