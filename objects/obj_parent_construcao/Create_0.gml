@@ -127,6 +127,7 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
+    if (item_type == "serraria") return 0;
     if (_output && item_type == "deposito") return 0;
     if (!_output && is_extractor) return 0;
     if (_output && item_type == "divisor") return 2;

@@ -87,10 +87,10 @@ if (array_length(industrial_recipes) > 0) {
 // Limita a saída ao dobro da taxa de produção
 if (output_timer > 0) output_timer = max(0, output_timer - 1);
 
-// Saída de máquina diretamente para um depósito conectado
+// Saída de máquina diretamente para qualquer entrada industrial compatível
 if (array_length(output_slots) > 0 && output_timer <= 0) {
     var target = get_connection(true);
-    if (target != noone && target.item_type == "deposito") {
+    if (target != noone && !target.is_belt) {
         for (var i = 0; i < array_length(output_slots); i++) {
             var entry = output_slots[i];
             if (entry == undefined) continue;

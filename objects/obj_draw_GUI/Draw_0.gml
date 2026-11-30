@@ -29,6 +29,7 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 
 // Direção das portas durante o posicionamento (R)
+if (placing_type == "serraria") exit;
 var px = 0;
 var py = 0;
 if (placing_w == 2 && placing_h == 2) {
