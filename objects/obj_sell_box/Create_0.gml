@@ -4,3 +4,5 @@ depth = -bbox_bottom;
 
 interact_range = 384;  // Distância máxima do jogador para vender
 player_near = false;
+
+select_start = -1;
