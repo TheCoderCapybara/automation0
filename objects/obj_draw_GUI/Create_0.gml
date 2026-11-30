@@ -140,7 +140,7 @@ recipes = [
     { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
     { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
     { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
-    { result: "fundicao", name: "Fundição", description: "Produz barras usando minério e carvão.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
+    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
     { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
 ];
@@ -230,6 +230,7 @@ get_slot_at = function(_x, _y) {
 
     if (col < 0 || col >= inventory_cols || row < 0 || row >= inventory_rows) {
         if (instance_exists(industrial_target)) {
+            if (industrial_target.has_fuel_slot && point_in_rectangle(_x,_y,craft_x+176,craft_y+32,craft_x+207,craft_y+63)) return 3000;
             var mc = floor((_x-craft_x)/slot_size);
             var mr = floor((_y-craft_y-32)/slot_size);
             if (mc >= 0 && mc < 5 && mr >= 0) {
@@ -399,6 +400,7 @@ gather_into_held = function() {
     if (instance_exists(industrial_target)) {
         for (var i = 0; i < array_length(industrial_target.input_slots); i++) array_push(indices,1000+i);
         for (var i = 0; i < array_length(industrial_target.output_slots); i++) array_push(indices,2000+i);
+        if (industrial_target.has_fuel_slot) array_push(indices,3000);
     }
     for (var j = 0; j < array_length(indices); j++) {
         var i = indices[j];
@@ -596,6 +598,10 @@ read_slot = function(_slot) {
         return inventory[_slot];
     }
     if (!instance_exists(industrial_target)) return undefined;
+    if (_slot == 3000) {
+        if (industrial_target.has_fuel_slot) return industrial_target.fuel_slot;
+        return undefined;
+    }
     if (_slot >= 2000) {
         if (_slot-2000 >= array_length(industrial_target.output_slots)) return undefined;
         return industrial_target.output_slots[_slot-2000];
@@ -608,7 +614,9 @@ write_slot = function(_slot, _value) {
     if (_slot < 1000) {
         if (_slot < array_length(inventory)) inventory[_slot] = _value;
     } else if (instance_exists(industrial_target)) {
-        if (_slot >= 2000) {
+        if (_slot == 3000) {
+            if (industrial_target.has_fuel_slot) industrial_target.fuel_slot = _value;
+        } else if (_slot >= 2000) {
             if (_slot-2000 < array_length(industrial_target.output_slots)) industrial_target.output_slots[_slot-2000] = _value;
         } else if (_slot-1000 < array_length(industrial_target.input_slots)) industrial_target.input_slots[_slot-1000] = _value;
     }
@@ -616,8 +624,9 @@ write_slot = function(_slot, _value) {
 accept_slot = function(_slot, _type) {
     if (_slot < 0) return false;
     if (_slot < 1000) return _slot < array_length(inventory);
-    if (!instance_exists(industrial_target) || _slot >= 2000 || _slot-1000 >= array_length(industrial_target.input_slots)) return false;
-    if (industrial_target.is_belt) return industrial_target.is_fuel(_type);
+    if (!instance_exists(industrial_target)) return false;
+    if (_slot == 3000) return industrial_target.has_fuel_slot && industrial_target.is_fuel(_type);
+    if (_slot >= 2000 || _slot-1000 >= array_length(industrial_target.input_slots)) return false;
     return industrial_target.accept_input(_type);
 };
 

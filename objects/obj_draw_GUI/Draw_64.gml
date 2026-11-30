@@ -40,8 +40,7 @@ if (instance_exists(industrial_target)) {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     if (machine.is_belt) {
-        draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Combustível");
-        draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
+        draw_text(craft_x, craft_y, item_names[$ machine.item_type]);
     } else if (machine.is_extractor) {
         draw_text(craft_x,craft_y,"Extrator mineral");
         var deposit = machine.deposit_target;
@@ -53,11 +52,34 @@ if (instance_exists(industrial_target)) {
         if (reserve > 0) {
             status = "Extraindo";
             if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
+            else if (machine.fuel_timer <= 0) status = "Sem combustível";
         }
         draw_text(craft_x,craft_y+56,status);
         draw_text(craft_x,craft_y+80,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min");
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
+    }
+    if (machine.has_fuel_slot) {
+        var fx = craft_x + 176;
+        var fy = craft_y + 32;
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        draw_text_transformed(fx, fy-18, "Combustível", 0.8, 0.8, 0);
+        draw_sprite(spr_inventory,0,fx,fy);
+        if (machine.fuel_slot != undefined) {
+            draw_item_icon(machine.fuel_slot.type,fx+16,fy+16,32,1);
+            draw_set_halign(fa_right);
+            draw_set_valign(fa_bottom);
+            draw_text_transformed(fx+30,fy+31,string(machine.fuel_slot.qty),0.8,0.8,0);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
+        }
+        draw_text_transformed(fx,fy+36,string_format(machine.fuel_timer/game_get_speed(gamespeed_fps),0,1)+" s",0.8,0.8,0);
+        draw_set_color(c_gray);
+        draw_rectangle(fx,fy+52,fx+96,fy+58,false);
+        draw_set_color(c_lime);
+        draw_rectangle(fx,fy+52,fx+96*clamp(machine.fuel_timer/max(1,machine.fuel_duration),0,1),fy+58,false);
+        draw_set_color(c_white);
     }
     for (var i = 0; i < array_length(machine.input_slots); i++) {
         var sx = craft_x + (i mod 5)*slot_size;
@@ -127,6 +149,7 @@ if (instance_exists(industrial_target)) {
             progress = clamp(1-machine.machine_timer/machine.production_time,0,1);
             if (machine.machine_timer <= 1 && machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
         }
+        if (machine.fuel_timer <= 0) status = "Sem combustível";
         draw_text_transformed(craft_x,craft_y+164,recipe.name + " - " + status,0.8,0.8,0);
         draw_set_color(c_gray);
         draw_rectangle(craft_x,craft_y+184,craft_x+craft_w-8,craft_y+192,false);

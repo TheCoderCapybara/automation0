@@ -124,6 +124,7 @@ function save_game() {
             produced_total: building.produced_total,
             industrial_frames: building.industrial_frames,
             fuel_timer: building.fuel_timer,
+            fuel_slot: building.fuel_slot,
             fuel_duration: building.fuel_duration,
             belt_progress: building.belt_progress,
             port_angle: building.port_angle
@@ -285,7 +286,29 @@ function save_apply(_data) {
             }
             building.register_footprint();
             if (building.is_built) building.register_ports();
-            if (building.is_belt && array_length(building.input_slots) == 0) building.input_slots = array_create(1, undefined);
+            // Migra combustível de saves anteriores sem perder itens.
+            if (variable_struct_exists(saved_building,"fuel_slot")) {
+                if (is_struct(saved_building.fuel_slot)) building.fuel_slot = saved_building.fuel_slot;
+            }
+            if (building.is_belt) {
+                for (var k = 0; k < array_length(building.input_slots); k++) {
+                    var old_fuel = building.input_slots[k];
+                    if (!is_struct(old_fuel)) continue;
+                    repeat (old_fuel.qty) {
+                        if (!building.put_fuel(old_fuel.type)) scr_refund_item(old_fuel.type,1,building.x,building.y);
+                    }
+                }
+                building.input_slots = [];
+            } else if (building.item_type == "fundicao") {
+                for (var k = 0; k < array_length(building.input_slots); k++) {
+                    var old_fuel = building.input_slots[k];
+                    if (!is_struct(old_fuel) || old_fuel.type != "ore_coal") continue;
+                    repeat (old_fuel.qty) {
+                        if (!building.put_fuel(old_fuel.type)) scr_refund_item(old_fuel.type,1,building.x,building.y);
+                    }
+                    building.input_slots[k] = undefined;
+                }
+            }
             // Saves anteriores reservavam o tronco no início do ciclo
             if (building.item_type == "serraria" && building.machine_timer > 0 && !variable_struct_exists(saved_building, "consume_on_finish")) {
                 if (!building.put_item("log", false)) {

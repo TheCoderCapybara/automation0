@@ -41,9 +41,9 @@ if (item_type == "serraria") {
     array_push(industrial_recipes, { name: "Tábuas", ingredients: [{type:"log",qty:1}], product:"plank", qty:2, seconds:2, complexity:1 });
 }
 if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_iron",qty:1}], product:"ore_iron", qty:2, seconds:3, complexity:1});
-if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de ferro", ingredients:[{type:"ore_iron",qty:2},{type:"ore_coal",qty:1}], product:"bar_iron", qty:1, seconds:4, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de ferro", ingredients:[{type:"ore_iron",qty:2}], product:"bar_iron", qty:1, seconds:4, complexity:1});
 if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_copper",qty:1}], product:"ore_copper", qty:2, seconds:3, complexity:1});
-if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de cobre", ingredients:[{type:"ore_copper",qty:2},{type:"ore_coal",qty:1}], product:"bar_copper", qty:1, seconds:4, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de cobre", ingredients:[{type:"ore_copper",qty:2}], product:"bar_copper", qty:1, seconds:4, complexity:1});
 if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_coal",qty:1}], product:"ore_coal", qty:2, seconds:3, complexity:1});
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de ferro", ingredients:[{type:"bar_iron",qty:1}], product:"iron_plate", qty:2, seconds:3, complexity:1});
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de cobre", ingredients:[{type:"bar_copper",qty:1}], product:"copper_wire", qty:2, seconds:3, complexity:1});
@@ -58,7 +58,9 @@ extraction_time = 3 * game_get_speed(gamespeed_fps);
 belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
-if (is_belt) input_slots = array_create(1, undefined);
+// Combustível separado dos ingredientes, inclusive nas esteiras.
+has_fuel_slot = item_type != "deposito";
+fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
     input_slots = array_create(2, undefined);
@@ -91,11 +93,25 @@ is_fuel = function(_type) {
     return _type == "log" || _type == "plank" || _type == "ore_coal";
 };
 
+// Combustível nunca participa dos ingredientes da receita.
+fuel_space = function(_type) {
+    if (!has_fuel_slot || !is_fuel(_type)) return 0;
+    if (fuel_slot == undefined) return ITEM_STACK_LIMIT;
+    if (fuel_slot.type != _type) return 0;
+    return max(0, ITEM_STACK_LIMIT - fuel_slot.qty);
+};
+put_fuel = function(_type) {
+    if (fuel_space(_type) <= 0) return false;
+    if (fuel_slot == undefined) fuel_slot = {type: _type, qty: 1};
+    else fuel_slot.qty += 1;
+    return true;
+};
+
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
     var slots = input_slots;
     if (_output) slots = output_slots;
-    if (!_output && !accept_input(_type)) return false;
+    if (!_output && !accept_input(_type)) return put_fuel(_type);
     for (var i = 0; i < array_length(slots); i++) {
         if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < ITEM_STACK_LIMIT) {
             slots[i].qty += 1;
@@ -210,7 +226,7 @@ get_route = function(_output, _index) {
 get_connection = function(_output) { return get_route(_output,0); };
 
 accept_input = function(_type) {
-    if (is_belt) return is_fuel(_type);
+    if (is_belt) return false;
     if (is_extractor) return false;
     if (item_type == "deposito") return true;
     for (var i = 0; i < array_length(industrial_recipes); i++) {
@@ -261,7 +277,8 @@ consume_recipe = function(_recipe) {
 };
 can_receive_cargo = function(_type) {
     if (is_belt) return belt_item == "" && fuel_timer > 0;
-    return accept_input(_type) && slot_space(input_slots,_type) > 0;
+    if (accept_input(_type)) return slot_space(input_slots,_type) > 0;
+    return fuel_space(_type) > 0;
 };
 choose_route = function() {
     var count = port_count(true);
