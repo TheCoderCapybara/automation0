@@ -1,9 +1,7 @@
-// Quatro rochas nativas, sem ampliar o sprite
-for (var dx = -16; dx <= 16; dx += 32) {
-    for (var dy = -16; dy <= 16; dy += 32) {
-        draw_sprite(sprite_index,image_index,x+dx,y+dy);
-    }
-}
+// Uma única jazida, centralizada no tile e sem ampliar o sprite
+var draw_x = x + sprite_get_xoffset(sprite_index) - sprite_get_width(sprite_index) / 2;
+var draw_y = y + sprite_get_yoffset(sprite_index) - sprite_get_height(sprite_index) / 2;
+draw_sprite(sprite_index, image_index, draw_x, draw_y);
 if (instance_exists(obj_player) && floor(mouse_x/64) == floor(x/64) && floor(mouse_y/64) == floor(y/64)
     && point_distance(x,y,obj_player.x,obj_player.y) <= obj_player.range) {
     if (select_start == -1) select_start = current_time;
