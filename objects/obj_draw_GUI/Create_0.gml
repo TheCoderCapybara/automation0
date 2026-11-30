@@ -30,6 +30,10 @@ item_names[$ "copper_wire"] = "Fio de cobre";
 item_sprites[$ "copper_wire"] = spr_stone;
 item_names[$ "iron_plate"] = "Chapa de ferro";
 item_sprites[$ "iron_plate"] = spr_stone;
+item_names[$ "copper_plate"] = "Chapa de cobre";
+item_sprites[$ "copper_plate"] = spr_stone;
+item_names[$ "iron_wire"] = "Fio de ferro";
+item_sprites[$ "iron_wire"] = spr_stone;
 item_names[$ "block_iron"] = "Bloco de pedra";
 item_sprites[$ "block_iron"] = spr_rock;
 item_names[$ "ore_iron"] = "Minério de ferro";
@@ -137,7 +141,7 @@ recipes = [
     { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
     { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
     { result: "fundicao", name: "Fundição", description: "Produz barras usando minério e carvão.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
-    { result: "prensa", name: "Prensa", description: "Produz chapas de ferro e fios de cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
+    { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
 ];
 craft_categories = [

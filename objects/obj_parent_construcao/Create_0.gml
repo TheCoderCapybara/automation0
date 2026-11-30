@@ -48,6 +48,9 @@ if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituraçã
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de ferro", ingredients:[{type:"bar_iron",qty:1}], product:"iron_plate", qty:2, seconds:3, complexity:1});
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de cobre", ingredients:[{type:"bar_copper",qty:1}], product:"copper_wire", qty:2, seconds:3, complexity:1});
 if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{type:"iron_plate",qty:1},{type:"copper_wire",qty:1}], product:"component", qty:1, seconds:5, complexity:2});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de cobre", ingredients:[{type:"bar_copper",qty:1}], product:"copper_plate", qty:2, seconds:3, complexity:1});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de ferro", ingredients:[{type:"bar_iron",qty:1}], product:"iron_wire", qty:2, seconds:3, complexity:1});
+if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{type:"copper_plate",qty:1},{type:"iron_wire",qty:1}], product:"component", qty:1, seconds:5, complexity:2});
 is_extractor = item_type == "extrator_mineral";
 deposit_target = noone;
 deposit_checked = false;
@@ -78,7 +81,7 @@ port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
 is_fuel = function(_type) {
-    return _type == "log" || _type == "plank";
+    return _type == "log" || _type == "plank" || _type == "ore_coal";
 };
 
 // Insere uma unidade em um inventário industrial

@@ -39,6 +39,11 @@ function scr_drop_item(_type, _x, _y, _stationary = false) {
     }
     var dropped = instance_create_layer(_x,_y,"Instances",drop_object);
     dropped.item_type = _type;
+    // Blocos extraídos mantêm o mesmo visual, sem revelar o mineral.
+    if (_type == "block_iron" || _type == "block_copper" || _type == "block_coal") {
+        dropped.sprite_index = spr_rock;
+        dropped.image_index = 0;
+    }
     if (_stationary) {
         dropped.attraction = false;
         dropped.speed = 0;

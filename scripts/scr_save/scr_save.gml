@@ -308,6 +308,10 @@ function save_apply(_data) {
 
         var drop = instance_create_layer(saved_drop.x, saved_drop.y, "Instances", drop_object);
         if (variable_struct_exists(saved_drop, "item_type")) drop.item_type = saved_drop.item_type;
+        if (drop.item_type == "block_iron" || drop.item_type == "block_copper" || drop.item_type == "block_coal") {
+            drop.sprite_index = spr_rock;
+            drop.image_index = 0;
+        }
         drop.phase = "towards";                  // Pula a fase de ser lançado e já volta para o jogador
         drop.timer = 40;
         drop.attraction = saved_drop.attraction; // false = inventário estava cheio (fica parado)
