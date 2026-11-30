@@ -3,10 +3,6 @@
 if (!variable_instance_exists(id, "grid_w")) grid_w = 1;
 if (!variable_instance_exists(id, "grid_h")) grid_h = 1;
 
-// Ajusta sprite e máscara de colisão à área da construção
-image_xscale = grid_w * 32 / sprite_width;
-image_yscale = grid_h * 32 / sprite_height;
-
 // Construção: depois de posicionada no mapa, o jogador a constrói segurando a tecla de interação ao lado dela.
 // As construções de verdade (replantadora etc.) são filhas deste objeto e só definem o sprite e o que fazem pronta.
 // Ordem de desenho pela base: quanto mais embaixo na tela, mais na frente (depth = -base da máscara)
