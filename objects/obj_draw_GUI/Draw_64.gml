@@ -23,7 +23,6 @@ if (placing_type != "") {
 if (!show_inventory) exit;
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
-draw_sprite(spr_close_button, 0, close_x, close_y);
 
 // Espaço de venda: painel à direita com 1 slot
 if (sell_open) {
