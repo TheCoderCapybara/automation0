@@ -41,8 +41,8 @@ if (instance_exists(obj_player)
     select_start = -1;
 }
 
-// Barra de vida, visível enquanto o alarm[0] estiver ativo
-if (alarm[0] > 0) {
+// Barra de vida, somente após concluir a construção e receber dano
+if (is_built && alarm[0] > 0) {
     var bar_w = sprite_get_width(spr_health_bar);
     var bar_h = sprite_get_height(spr_health_bar);
     var fill_h = sprite_get_height(spr_health);
