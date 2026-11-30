@@ -1,11 +1,11 @@
 {
   "$GMSprite":"v2",
   "%Name":"spr_sell_box",
-  "bboxMode":0,
+  "bboxMode":2,
   "bbox_bottom":62,
   "bbox_left":1,
   "bbox_right":62,
-  "bbox_top":1,
+  "bbox_top":33,
   "collisionKind":1,
   "collisionTolerance":0,
   "DynamicTexturePage":false,
