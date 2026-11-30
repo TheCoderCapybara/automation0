@@ -169,6 +169,9 @@ sell_panel_h = sprite_get_height(spr_back_venda);
 // Duplo clique: momento e slot do último clique esquerdo numa posição do inventário
 last_click_time = 0;
 last_click_slot = -1;
+last_build_click_slot = -1;
+last_build_click_type = "";
+last_build_click_time = 0;
 double_click_ms = 300;   // Intervalo máximo entre os dois cliques, em milissegundos
 
 // Distribuir com o botão direito apertado: slots já visitados nesse arrasto
@@ -679,6 +682,9 @@ close_inventory = function() {
     right_visited = [];
     last_click_slot = -1;
     last_click_time = 0;
+    last_build_click_slot = -1;
+    last_build_click_type = "";
+    last_build_click_time = 0;
     show_inventory = false;
     sell_open = false;
     industrial_target = noone;

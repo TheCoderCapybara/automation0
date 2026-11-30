@@ -165,6 +165,13 @@ if (show_inventory && !instance_exists(industrial_target)) {
 // Botão esquerdo: pega a pilha inteira ou, com itens na mão, solta no slot clicado
 if (show_inventory && mouse_check_button_pressed(mb_left)) {
     var clicked_slot = get_slot_at(mx, my);
+    var clicked_item = read_slot(clicked_slot);
+    var build_click = clicked_slot >= 0 && clicked_slot < 1000 && held == undefined && clicked_item != undefined;
+    if (build_click) build_click = variable_struct_exists(building_objects, clicked_item.type) && !(keyboard_check(vk_shift) && has_other_window());
+    if (!build_click) {
+        last_build_click_slot = -1;
+        last_build_click_type = "";
+    }
 
     if (is_over_sell_slot(mx, my)) {
             // Clicar no espaço de venda com itens na mão vende a pilha toda
@@ -184,8 +191,18 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
                         // Shift + clique: move a pilha inteira para a outra janela
                         quick_transfer(clicked_slot, read_slot(clicked_slot).qty);
                     } else if (clicked_slot < 1000 && variable_struct_exists(building_objects, read_slot(clicked_slot).type)) {
-                        // Construção: clicar abre o posicionamento no mapa (para mover a pilha, use o botão direito)
-                        start_placing(read_slot(clicked_slot).type);
+                        // Apenas dois cliques consecutivos no mesmo item abrem o posicionamento.
+                        var build_type = clicked_item.type;
+                        if (last_build_click_slot == clicked_slot && last_build_click_type == build_type
+                            && current_time - last_build_click_time < double_click_ms) {
+                            last_build_click_slot = -1;
+                            last_build_click_type = "";
+                            start_placing(build_type);
+                        } else {
+                            last_build_click_slot = clicked_slot;
+                            last_build_click_type = build_type;
+                            last_build_click_time = current_time;
+                        }
                     } else {
                         // Pega a pilha inteira (segurar e arrastar também funciona: ver abaixo)
                         held = read_slot(clicked_slot);
@@ -236,6 +253,8 @@ if (left_pick && !mouse_check_button(mb_left)) {
 
 // Botão direito: sem nada na mão pega metade da pilha; com itens na mão passa 1 para o slot clicado
 if (show_inventory && mouse_check_button_pressed(mb_right)) {
+    last_build_click_slot = -1;
+    last_build_click_type = "";
     var right_slot = get_slot_at(mx, my);
 
     if (is_over_sell_slot(mx, my)) {
