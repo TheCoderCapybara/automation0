@@ -529,6 +529,7 @@ write_slot = function(_slot, _value) {
 accept_slot = function(_slot, _type) {
     if (_slot < 1000) return true;
     if (!instance_exists(industrial_target) || _slot >= 2000) return false;
+    if (industrial_target.item_type == "esteira") return industrial_target.is_fuel(_type);
     return industrial_target.item_type != "serraria" || _type == "log";
 };
 

@@ -124,6 +124,13 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
 
 // Esteiras transportam uma unidade por célula, com bloqueio na saída
 if (item_type == "esteira") {
+    if (fuel_timer > 0) fuel_timer = max(0, fuel_timer - 1);
+    if (fuel_timer <= 0 && input_slots[0] != undefined && is_fuel(input_slots[0].type)) {
+        input_slots[0].qty -= 1;
+        if (input_slots[0].qty <= 0) input_slots[0] = undefined;
+        fuel_timer = fuel_duration;
+    }
+    if (fuel_timer <= 0) exit;
     if (belt_item == "") {
         var source = get_connection(false);
         if (source != noone && source.item_type != "esteira" && source.output_timer <= 0) {

@@ -108,6 +108,7 @@ function save_game() {
             output_timer: building.output_timer,
             consume_on_finish: true,
             belt_item: building.belt_item,
+            fuel_timer: building.fuel_timer,
             belt_progress: building.belt_progress,
             port_angle: building.port_angle
         });
@@ -241,10 +242,11 @@ function save_apply(_data) {
             building.build_progress = saved_building.progress;
             building.is_built = saved_building.built;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
+            if (building.item_type == "esteira" && array_length(building.input_slots) == 0) building.input_slots = array_create(1, undefined);
             // Saves anteriores reservavam o tronco no início do ciclo
             if (building.item_type == "serraria" && building.machine_timer > 0 && !variable_struct_exists(saved_building, "consume_on_finish")) {
                 if (!building.put_item("log", false)) {

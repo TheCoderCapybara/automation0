@@ -39,7 +39,12 @@ if (instance_exists(industrial_target)) {
     var machine = industrial_target;
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
+    if (machine.item_type == "esteira") {
+        draw_text(craft_x, craft_y, "Esteira - Combustível");
+        draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
+    } else {
+        draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
+    }
     for (var i = 0; i < array_length(machine.input_slots); i++) {
         var sx = craft_x + (i mod 5)*slot_size;
         var sy = craft_y + 32 + (i div 5)*slot_size;

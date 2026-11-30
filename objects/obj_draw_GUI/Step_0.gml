@@ -28,7 +28,7 @@ if (!show_inventory) industrial_target = noone;
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 90) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     with (obj_parent_construcao) {
-        if (is_built && item_type != "esteira" && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
+        if (is_built && abs(mouse_x-x)<grid_w*16 && abs(mouse_y-y)<grid_h*16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
             other.industrial_target = id;
             other.show_inventory = true;
             other.sell_open = false;
@@ -185,7 +185,19 @@ if (left_pick && !mouse_check_button(mb_left)) {
         } else if (release_slot != -1) {
             place_held_at(release_slot);
         } else {
-            // Solto fora da grade: a pilha volta ao lugar
+            // Arrastar até uma esteira no mundo deposita uma unidade de carga
+            var belt = noone;
+            if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
+                with (obj_parent_construcao) {
+                    if (item_type == "esteira" && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) belt = id;
+                }
+            }
+            if (belt != noone) {
+                belt.belt_item = held.type;
+                belt.belt_progress = 0;
+                held.qty -= 1;
+                if (held.qty <= 0) held = undefined;
+            }
             return_held();
         }
     }

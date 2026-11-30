@@ -24,6 +24,7 @@ select_start = -1;
 // Estado industrial
 input_slots = array_create(0);
 output_slots = array_create(0);
+if (item_type == "esteira") input_slots = array_create(1, undefined);
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
     input_slots = array_create(2, undefined);
@@ -36,11 +37,18 @@ production_qty = 2;
 output_interval = max(1, production_time / (production_qty * 2));
 belt_item = "";
 belt_progress = 0;
+fuel_timer = 0;
+fuel_duration = 10 * game_get_speed(gamespeed_fps);
 port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
+is_fuel = function(_type) {
+    return _type == "log" || _type == "plank";
+};
+
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
+    if (!_output && item_type == "esteira" && !is_fuel(_type)) return false;
     var slots = input_slots;
     if (_output) slots = output_slots;
     if (!_output && item_type == "serraria" && _type != "log") return false;
