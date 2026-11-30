@@ -30,7 +30,7 @@ if (placing_type != "") {
     placing_valid = instance_exists(obj_player)
         && instance_position(placing_x, placing_y, obj_chao_grama) != noone
         && instance_position(placing_x, placing_y, obj_parent_breakable) == noone
-        && instance_position(placing_x, placing_y, obj_construcao) == noone
+        && instance_position(placing_x, placing_y, obj_parent_construcao) == noone
         && instance_position(placing_x, placing_y, obj_sell_box) == noone
         && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range;
 

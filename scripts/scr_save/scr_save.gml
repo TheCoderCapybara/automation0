@@ -93,8 +93,8 @@ function save_game() {
 
     // Construções: tipo, posição, progresso da obra e se já terminaram
     var buildings = [];
-    for (var i = 0; i < instance_number(obj_construcao); i++) {
-        var building = instance_find(obj_construcao, i);
+    for (var i = 0; i < instance_number(obj_parent_construcao); i++) {
+        var building = instance_find(obj_parent_construcao, i);
         array_push(buildings, {
             kind: object_get_name(building.object_index),
             x: building.x,

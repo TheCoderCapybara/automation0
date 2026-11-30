@@ -21,7 +21,7 @@ item_names[$ "log"] = "Tronco";
 item_names[$ "stone"] = "Pedra";
 
 // Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
-// Tipo do item -> objeto (filho de obj_construcao) que é colocado. Ex.: building_objects[$ "replantadora"] = obj_replantadora;
+// Tipo do item -> objeto (filho de obj_parent_construcao) que é colocado. Ex.: building_objects[$ "replantadora"] = obj_replantadora;
 // O ícone da construção no inventário e no crafting vem de item_sprites, como os outros itens
 building_objects = {};
 placing_type = "";       // Tipo da construção sendo posicionada ("" = não está posicionando)
@@ -443,7 +443,7 @@ place_building = function() {
     }
     remove_item(placing_type, 1);
 
-    // A construção nasce em obra: o jogador precisa construí-la (ver obj_construcao)
+    // A construção nasce em obra: o jogador precisa construí-la (ver obj_parent_construcao)
     instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type]);
 
     if (count_item(placing_type) < 1) {

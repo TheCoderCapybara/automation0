@@ -10,8 +10,8 @@
   "name":"obj_sell_box",
   "overriddenProperties":[],
   "parent":{
-    "name":"estruturas",
-    "path":"folders/Objetos/estruturas.yy",
+    "name":"obj_construcoes",
+    "path":"folders/Objetos/estruturas/obj_construcoes.yy",
   },
   "parentObjectId":{
     "name":"obj_parent_centralize",

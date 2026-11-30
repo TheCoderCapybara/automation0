@@ -21,6 +21,11 @@ is_on_land = function(_x, _y) {
         && position_meeting(_x + right, _y + bottom, obj_chao_grama);
 };
 
+/// Diz se a máscara de colisão, com a origem em (_x, _y), bate em uma construção ou na caixa de venda
+is_blocked = function(_x, _y) {
+    return place_meeting(_x, _y, obj_parent_construcao) || place_meeting(_x, _y, obj_sell_box);
+};
+
 // Combate (usado por obj_mouse)
 dmg = 20;              // Dano por golpe
 range = 224;           // Alcance do golpe em pixels
