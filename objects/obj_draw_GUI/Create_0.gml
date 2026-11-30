@@ -76,8 +76,6 @@ left_pick = false;  // true enquanto o botão esquerdo que pegou a pilha ainda e
 // Painel do inventário centralizado na GUI e grade de slots, com a margem do painel
 panel_w = sprite_get_width(spr_back_inventory);
 panel_h = sprite_get_height(spr_back_inventory);
-close_w = sprite_get_width(spr_close_button);
-close_h = sprite_get_height(spr_close_button);
 
 /// Posiciona o painel, os slots e o botão de fechar no centro da GUI atual
 update_layout = function() {
@@ -101,7 +99,7 @@ update_layout = function() {
     craft_y = panel_y + 8;
     craft_w = panel_x + panel_w - 8 - craft_x;
     craft_h = panel_h - 16;
-    craft_tabs_w = craft_w - close_w - 4;  // As abas não passam do botão de fechar
+    craft_tabs_w = craft_w - 4;
     craft_grid_y = craft_y + 36;
     craft_detail_y = craft_grid_y + craft_rows * craft_step + 8;
 
@@ -110,10 +108,6 @@ update_layout = function() {
     cancel_h = 48;
     cancel_x = (gui_w - cancel_w) / 2;
     cancel_y = gui_h - cancel_h - 24;
-
-    // Botão de fechar, no canto superior direito do painel
-    close_x = panel_x + panel_w - close_w - 4;
-    close_y = panel_y + 4;
 };
 update_layout();
 
