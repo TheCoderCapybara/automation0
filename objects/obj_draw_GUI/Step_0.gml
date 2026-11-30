@@ -1,6 +1,9 @@
 // A resolução pode ter mudado: reposiciona o inventário
 update_layout();
 
+// A fabricação continua mesmo com o inventário fechado.
+update_craft_queue();
+
 // Alterna o inventário com a tecla configurada (padrão: Q)
 if (keyboard_check_pressed(global.settings.controls.inventory)) {
     show_inventory = !show_inventory;

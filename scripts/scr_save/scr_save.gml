@@ -151,6 +151,7 @@ function save_game() {
         game: { day: game.day, day_timer: game.day_timer, money: game.money },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled },
         inventory: inventory,
+        craft_queue: gui.craft_queue,
         held: gui.held,
         sell_box: undefined,
         resources: resources,
@@ -223,6 +224,12 @@ function save_apply(_data) {
         }
         gui.held = undefined;
         gui.held_from = -1;
+        gui.craft_queue = [];
+        gui.craft_queue_qty = 0;
+        if (variable_struct_exists(_data,"craft_queue") && is_array(_data.craft_queue)) {
+            gui.craft_queue = _data.craft_queue;
+            for (var j = 0; j < array_length(gui.craft_queue); j++) gui.craft_queue_qty += gui.craft_queue[j].qty;
+        }
         if (variable_struct_exists(_data,"held") && is_struct(_data.held)) gui.held = _data.held;
         for (var i = 0; i < array_length(_data.inventory); i++) {
             var saved_slot = _data.inventory[i];
@@ -267,8 +274,9 @@ function save_apply(_data) {
             }
 
             var building = instance_create_layer(saved_building.x, saved_building.y, "Instances", building_object);
-            building.build_progress = saved_building.progress;
-            building.is_built = saved_building.built;
+            // Construções antigas em obra passam a ficar prontas.
+            building.build_progress = building.build_time;
+            building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
             var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","active_recipe","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {

@@ -178,7 +178,7 @@ var detail_x = craft_x;
 if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
 
-    draw_text_transformed(detail_x, craft_detail_y, hovered_recipe.name, 1, 1, 0);
+    draw_text_transformed(detail_x, craft_detail_y, hovered_recipe.name + " (" + string(hovered_recipe.seconds) + " s)", 1, 1, 0);
     draw_text_transformed(detail_x, craft_detail_y + 20, hovered_recipe.description, 0.8, 0.8, 0);
 
     // Materiais: verde se tem o bastante, vermelho se falta
@@ -216,6 +216,40 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
     }
 }
 
+// Fila abaixo do painel, visível também nas interfaces industriais
+if (array_length(craft_queue) > 0) {
+    var queue_x = panel_x;
+    var queue_y = min(panel_y + panel_h + 8, gui_h - 58);
+    var job = craft_queue[0];
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_color(c_white);
+    var status = string_format(job.remaining / game_get_speed(gamespeed_fps), 0, 1) + " s";
+    if (job.remaining <= 0) status = "Inventário cheio";
+    draw_text(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status);
+    var visible_jobs = min(array_length(craft_queue), max(1, floor((gui_w - queue_x - 8) / 36)));
+    for (var i = 0; i < visible_jobs; i++) {
+        var queued = craft_queue[i];
+        var sx = queue_x + i * 36;
+        var sy = queue_y + 20;
+        draw_sprite(spr_inventory, 0, sx, sy);
+        draw_item_icon(queued.type, sx + 16, sy + 16, 32, 1);
+        draw_set_halign(fa_right);
+        draw_set_valign(fa_bottom);
+        draw_text_transformed(sx + 30, sy + 31, string(queued.qty), 0.8, 0.8, 0);
+        if (i == 0) {
+            var progress = clamp(1 - queued.remaining / queued.duration, 0, 1);
+            draw_set_color(c_gray);
+            draw_rectangle(sx, sy + 32, sx + 32, sy + 35, false);
+            draw_set_color(c_lime);
+            draw_rectangle(sx, sy + 32, sx + 32 * progress, sy + 35, false);
+            draw_set_color(c_white);
+        }
+    }
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_bottom);
+}
+
 // A pilha da mão acompanha o mouse, por cima de tudo
 if (held != undefined) {
     var held_x = device_mouse_x_to_gui(0);
@@ -236,15 +270,23 @@ var hover_y = device_mouse_y_to_gui(0);
 var hover_slot = get_slot_at(hover_x,hover_y);
 var hover_item = read_slot(hover_slot);
 var hover_type = "";
+var hover_seconds = 0;
 if (hover_item != undefined) hover_type = hover_item.type;
 else if (!instance_exists(industrial_target) && craft_hover >= 0 && craft_hover < array_length(craft_buttons)) {
     var button = craft_buttons[craft_hover];
-    if (button.recipe != undefined && point_in_rectangle(hover_x,hover_y,button.x,button.y,button.x+button.w,button.y+button.h)) hover_type = button.recipe.result;
+    if (button.recipe != undefined && point_in_rectangle(hover_x,hover_y,button.x,button.y,button.x+button.w,button.y+button.h)) {
+        hover_type = button.recipe.result;
+        hover_seconds = button.recipe.seconds;
+    }
 }
-if (held != undefined) hover_type = held.type;
+if (held != undefined) {
+    hover_type = held.type;
+    hover_seconds = 0;
+}
 if (hover_type != "") {
     var name = item_names[$ hover_type];
     if (name == undefined) name = hover_type;
+    if (hover_seconds > 0) name += " (" + string(hover_seconds) + " s)";
     var tip_w = string_width(name)+16;
     var tip_h = string_height(name)+10;
     var tip_x = clamp(hover_x+14,0,max(0,gui_w-tip_w));

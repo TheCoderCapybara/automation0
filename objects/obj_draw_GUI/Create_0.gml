@@ -127,18 +127,18 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
-    { result: "deposito", name: "Depósito", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
-    { result: "serraria", name: "Serraria", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
-    { result: "esteira", name: "Esteira", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_direita", name: "Esteira à direita", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Curva de 90 graus", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "divisor", name: "Divisor", description: "Junção logística", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
-    { result: "unificador", name: "Unificador", description: "Junção logística", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
-    { result: "extrator_mineral", name: "Extrator mineral", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
-    { result: "triturador", name: "Triturador", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
-    { result: "fundicao", name: "Fundição", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
-    { result: "prensa", name: "Prensa", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
-    { result: "fabrica", name: "Fábrica", description: "Construção industrial", category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
+    { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
+    { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
+    { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
+    { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
+    { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
+    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
+    { result: "fundicao", name: "Fundição", description: "Produz barras usando minério e carvão.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
+    { result: "prensa", name: "Prensa", description: "Produz chapas de ferro e fios de cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
+    { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
 ];
 craft_categories = [
     { id: "tools", name: "Componentes" },
@@ -153,6 +153,8 @@ craft_cell = 40;         // Tamanho de cada botão de receita
 craft_step = 44;         // Distância entre os botões (tamanho + espaço)
 craft_buttons = [];      // Botões do painel (refeitos todo frame)
 craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
+craft_queue = [];          // Pedidos em ordem de fabricação
+craft_queue_qty = 0;
 
 // Espaço de venda (da caixa de venda): 1 slot ao lado do inventário. O que é solto nele é vendido
 sell_open = false;
@@ -472,29 +474,39 @@ remove_item = function(_type, _qty) {
     }
 };
 
-/// Fabrica a receita até _times vezes (instantâneo): gasta os materiais e põe o resultado no inventário
+/// Adiciona pedidos à fila e reserva os materiais imediatamente
 craft = function(_recipe, _times) {
     var game = instance_find(obj_game, 0);
-    var crafted = 0;
-
-    for (var t = 0; t < _times; t++) {
-        if (get_max_craft(_recipe) < 1) {
-            if (crafted == 0 && game != noone) game.show_notice("Faltam materiais");
-            break;
-        }
-        if (get_free_space(_recipe.result) < _recipe.result_qty) {
-            if (game != noone) game.show_notice("Inventário cheio");
-            break;
-        }
-
-        for (var i = 0; i < array_length(_recipe.cost); i++) {
-            remove_item(_recipe.cost[i].type, _recipe.cost[i].qty);
-        }
-        for (var i = 0; i < _recipe.result_qty; i++) {
-            scr_add_to_inventory(_recipe.result);
-        }
-        crafted += 1;
+    var amount = min(_times, get_max_craft(_recipe));
+    if (amount <= 0) {
+        if (game != noone) game.show_notice("Faltam materiais");
+        return;
     }
+    for (var i = 0; i < array_length(_recipe.cost); i++) {
+        var cost = _recipe.cost[i];
+        remove_item(cost.type, cost.qty * amount);
+    }
+    var frames = max(1, round(_recipe.seconds * game_get_speed(gamespeed_fps)));
+    var last = array_length(craft_queue) - 1;
+    if (last >= 0 && craft_queue[last].type == _recipe.result) {
+        craft_queue[last].qty += amount;
+    } else {
+        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames});
+    }
+    craft_queue_qty += amount;
+};
+
+/// Fabrica uma unidade por vez; não perde resultados se o inventário estiver cheio
+update_craft_queue = function() {
+    if (array_length(craft_queue) == 0) return;
+    var job = craft_queue[0];
+    if (job.remaining > 0) job.remaining -= 1;
+    if (job.remaining > 0 || get_free_space(job.type) < job.result_qty) return;
+    repeat (job.result_qty) scr_add_to_inventory(job.type);
+    job.qty -= 1;
+    craft_queue_qty -= 1;
+    if (job.qty <= 0) array_delete(craft_queue, 0, 1);
+    else job.remaining = job.duration;
 };
 
 /// Receitas da categoria aberta
@@ -561,7 +573,7 @@ place_building = function() {
     }
     remove_item(placing_type, 1);
 
-    // A construção nasce em obra: o jogador precisa construí-la (ver obj_parent_construcao)
+    // O item já foi fabricado: a construção nasce pronta.
     instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h, initial_angle: placing_angle });
 
     if (count_item(placing_type) < 1) {
