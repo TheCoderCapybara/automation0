@@ -9,7 +9,7 @@ if (keyboard_check_pressed(global.settings.controls.inventory)) {
 // Fecha a interface industrial ao sair do alcance ou perder a construção
 if (industrial_target != noone) {
     if (!instance_exists(industrial_target) || !instance_exists(obj_player)) show_inventory = false;
-    else if (point_distance(obj_player.x,obj_player.y,industrial_target.x,industrial_target.y) > industrial_target.build_range) show_inventory = false;
+    else if (point_distance(obj_player.x,obj_player.y,industrial_target.x,industrial_target.y) > industrial_target.access_range) show_inventory = false;
 }
 
 // Abrir o inventário cancela o posicionamento de uma construção
@@ -45,7 +45,7 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
     with (obj_parent_construcao) {
         if (is_built
             && tile_left < x + grid_w * 16 && tile_right > x - grid_w * 16
-            && tile_top < y + grid_h * 16 && tile_bottom > y - grid_h * 16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) {
+            && tile_top < y + grid_h * 16 && tile_bottom > y - grid_h * 16 && point_distance(x,y,obj_player.x,obj_player.y)<=access_range) {
             other.industrial_target = id;
             other.show_inventory = true;
             other.sell_open = false;
@@ -206,7 +206,7 @@ if (left_pick && !mouse_check_button(mb_left)) {
             var belt = noone;
             if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
                 with (obj_parent_construcao) {
-                    if (is_belt && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=build_range) belt = id;
+                    if (is_belt && is_built && belt_item == "" && abs(mouse_x-x)<16 && abs(mouse_y-y)<16 && point_distance(x,y,obj_player.x,obj_player.y)<=access_range) belt = id;
                 }
             }
             if (belt != noone) {

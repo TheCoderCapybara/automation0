@@ -12,6 +12,7 @@ depth = -bbox_bottom;
 build_time = 5 * game_get_speed(gamespeed_fps);  // Tempo para construir: 5 segundos, em frames
 build_progress = 0;      // Frames de construção já feitos
 is_built = false;        // true quando a construção termina
+access_range = 384;      // Distância máxima para acessar o inventário
 build_range = 96;        // Distância máxima do jogador para construir (o tile ao lado, contando a diagonal)
 player_near = false;     // true enquanto o jogador está ao alcance
 
