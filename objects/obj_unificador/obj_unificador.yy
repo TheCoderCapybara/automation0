@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_esteira",
-    "path": "sprites/spr_esteira/spr_esteira.yy"
+    "name": "spr_unificador",
+    "path": "sprites/spr_unificador/spr_unificador.yy"
   },
   "spriteMaskId": null,
   "visible": true

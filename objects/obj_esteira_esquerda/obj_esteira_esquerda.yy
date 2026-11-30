@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_esteira",
-    "path": "sprites/spr_esteira/spr_esteira.yy"
+    "name": "spr_esteira_esquerda",
+    "path": "sprites/spr_esteira_esquerda/spr_esteira_esquerda.yy"
   },
   "spriteMaskId": null,
   "visible": true

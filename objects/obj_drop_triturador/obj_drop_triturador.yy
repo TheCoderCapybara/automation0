@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_serraria",
-    "path": "sprites/spr_serraria/spr_serraria.yy"
+    "name": "spr_triturador",
+    "path": "sprites/spr_triturador/spr_triturador.yy"
   },
   "spriteMaskId": null,
   "visible": true

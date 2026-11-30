@@ -77,47 +77,47 @@ building_objects[$ "esteira"] = obj_esteira;
 building_sizes[$ "esteira"] = { w: 1, h: 1 };
 
 
-item_sprites[$ "esteira_direita"] = spr_esteira;
+item_sprites[$ "esteira_direita"] = spr_esteira_direita;
 item_names[$ "esteira_direita"] = "Esteira à direita";
 building_objects[$ "esteira_direita"] = obj_esteira_direita;
 building_sizes[$ "esteira_direita"] = { w: 1, h: 1 };
 
-item_sprites[$ "esteira_esquerda"] = spr_esteira;
+item_sprites[$ "esteira_esquerda"] = spr_esteira_esquerda;
 item_names[$ "esteira_esquerda"] = "Esteira à esquerda";
 building_objects[$ "esteira_esquerda"] = obj_esteira_esquerda;
 building_sizes[$ "esteira_esquerda"] = { w: 1, h: 1 };
 
-item_sprites[$ "divisor"] = spr_esteira;
+item_sprites[$ "divisor"] = spr_divisor;
 item_names[$ "divisor"] = "Divisor";
 building_objects[$ "divisor"] = obj_divisor;
 building_sizes[$ "divisor"] = { w: 1, h: 1 };
 
-item_sprites[$ "unificador"] = spr_esteira;
+item_sprites[$ "unificador"] = spr_unificador;
 item_names[$ "unificador"] = "Unificador";
 building_objects[$ "unificador"] = obj_unificador;
 building_sizes[$ "unificador"] = { w: 1, h: 1 };
 
-item_sprites[$ "extrator_mineral"] = spr_serraria;
+item_sprites[$ "extrator_mineral"] = spr_extrator_mineral;
 item_names[$ "extrator_mineral"] = "Extrator mineral";
 building_objects[$ "extrator_mineral"] = obj_extrator_mineral;
 building_sizes[$ "extrator_mineral"] = { w: 2, h: 2 };
 
-item_sprites[$ "triturador"] = spr_serraria;
+item_sprites[$ "triturador"] = spr_triturador;
 item_names[$ "triturador"] = "Triturador";
 building_objects[$ "triturador"] = obj_triturador;
 building_sizes[$ "triturador"] = { w: 2, h: 2 };
 
-item_sprites[$ "fundicao"] = spr_serraria;
+item_sprites[$ "fundicao"] = spr_fundicao;
 item_names[$ "fundicao"] = "Fundição";
 building_objects[$ "fundicao"] = obj_fundicao;
 building_sizes[$ "fundicao"] = { w: 2, h: 2 };
 
-item_sprites[$ "prensa"] = spr_serraria;
+item_sprites[$ "prensa"] = spr_prensa;
 item_names[$ "prensa"] = "Prensa";
 building_objects[$ "prensa"] = obj_prensa;
 building_sizes[$ "prensa"] = { w: 2, h: 2 };
 
-item_sprites[$ "fabrica"] = spr_serraria;
+item_sprites[$ "fabrica"] = spr_fabrica;
 item_names[$ "fabrica"] = "Fábrica";
 building_objects[$ "fabrica"] = obj_fabrica;
 building_sizes[$ "fabrica"] = { w: 2, h: 2 };

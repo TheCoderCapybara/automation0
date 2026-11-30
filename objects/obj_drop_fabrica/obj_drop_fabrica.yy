@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_serraria",
-    "path": "sprites/spr_serraria/spr_serraria.yy"
+    "name": "spr_fabrica",
+    "path": "sprites/spr_fabrica/spr_fabrica.yy"
   },
   "spriteMaskId": null,
   "visible": true

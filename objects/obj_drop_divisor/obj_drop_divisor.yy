@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_esteira",
-    "path": "sprites/spr_esteira/spr_esteira.yy"
+    "name": "spr_divisor",
+    "path": "sprites/spr_divisor/spr_divisor.yy"
   },
   "spriteMaskId": null,
   "visible": true

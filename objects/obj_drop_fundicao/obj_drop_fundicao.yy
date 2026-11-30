@@ -43,8 +43,8 @@
   "resourceVersion": "2.0",
   "solid": false,
   "spriteId": {
-    "name": "spr_serraria",
-    "path": "sprites/spr_serraria/spr_serraria.yy"
+    "name": "spr_fundicao",
+    "path": "sprites/spr_fundicao/spr_fundicao.yy"
   },
   "spriteMaskId": null,
   "visible": true
