@@ -10,6 +10,10 @@ if (keyboard_check_pressed(vk_escape)) {
         gui.stop_placing();
         exit;
     }
+    if (gui != noone && gui.show_inventory) {
+        gui.show_inventory = false;
+        exit;
+    }
     pause_game();
     exit;
 }

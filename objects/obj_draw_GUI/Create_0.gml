@@ -143,6 +143,15 @@ get_slot_at = function(_x, _y) {
     var row = floor((_y - inventory_y) / slot_size);
 
     if (col < 0 || col >= inventory_cols || row < 0 || row >= inventory_rows) {
+        if (instance_exists(industrial_target)) {
+            var mc = floor((_x-craft_x)/slot_size);
+            var mr = floor((_y-craft_y-32)/slot_size);
+            if (mc >= 0 && mc < 5 && mr >= 0) {
+                var index = mc + mr*5;
+                if (mr < 2 && index < array_length(industrial_target.input_slots)) return 1000 + index;
+                if (mr == 3 && mc < array_length(industrial_target.output_slots)) return 2000 + mc;
+            }
+        }
         return -1;
     }
     return row * inventory_cols + col;
@@ -150,10 +159,11 @@ get_slot_at = function(_x, _y) {
 
 /// Solta a pilha da mão no slot: slot vazio recebe tudo, mesmo item soma (até o limite) e outro item troca de lugar
 place_held_at = function(_slot) {
-    var target = inventory[_slot];
+    if (!accept_slot(_slot, held.type)) return;
+    var target = read_slot(_slot);
 
     if (target == undefined) {
-        inventory[_slot] = held;
+        write_slot(_slot, held);
         held = undefined;
     } else if (target.type == held.type) {
         var moved_qty = min(pack_size - target.qty, held.qty);
@@ -164,7 +174,7 @@ place_held_at = function(_slot) {
         }
     } else {
         // Outro item: ele vai para a mão e a pilha anterior fica no slot
-        inventory[_slot] = held;
+        write_slot(_slot, held);
         held = target;
         held_from = _slot;
     }
@@ -175,9 +185,9 @@ return_held = function() {
     if (held == undefined) return;
 
     // Slot de origem (se estiver vazio ou com o mesmo item)
-    if (held_from >= 0 && held_from < array_length(inventory)) {
-        var origin = inventory[held_from];
-        if (origin == undefined || origin.type == held.type) {
+    if (held_from >= 0 && (held_from < array_length(inventory) || (held_from >= 1000 && instance_exists(industrial_target)))) {
+        var origin = read_slot(held_from);
+        if (accept_slot(held_from, held.type) && (origin == undefined || origin.type == held.type)) {
             place_held_at(held_from);
         }
     }
@@ -222,10 +232,19 @@ has_other_window = function() {
 /// Venda: vende direto. Outra janela com slots: completa pilhas do mesmo item, depois usa slots vazios,
 /// e o que não couber fica na mão do personagem
 quick_transfer = function(_slot, _amount) {
-    var item = inventory[_slot];
+    var item = read_slot(_slot);
     if (item == undefined) return;
 
     var amount = min(_amount, item.qty);
+
+    if (_slot >= 1000) {
+        repeat (amount) {
+            if (!scr_add_to_inventory(item.type)) break;
+            item.qty -= 1;
+        }
+        if (item.qty <= 0) write_slot(_slot, undefined);
+        return;
+    }
 
     // Janela de venda: vende a quantidade
     if (sell_open) {
@@ -285,11 +304,12 @@ quick_transfer = function(_slot, _amount) {
 place_one_at = function(_slot) {
     if (held == undefined) return;
 
-    var target = inventory[_slot];
+    if (!accept_slot(_slot, held.type)) return;
+    var target = read_slot(_slot);
     var placed = false;
 
     if (target == undefined) {
-        inventory[_slot] = { type: held.type, qty: 1 };
+        write_slot(_slot, { type: held.type, qty: 1 });
         placed = true;
     } else if (target.type == held.type && target.qty < pack_size) {
         target.qty += 1;
@@ -308,14 +328,21 @@ place_one_at = function(_slot) {
 gather_into_held = function() {
     if (held == undefined) return;
 
-    for (var i = 0; i < array_length(inventory); i++) {
-        var other_item = inventory[i];
+    var indices = [];
+    for (var i = 0; i < array_length(inventory); i++) array_push(indices,i);
+    if (instance_exists(industrial_target)) {
+        for (var i = 0; i < array_length(industrial_target.input_slots); i++) array_push(indices,1000+i);
+        for (var i = 0; i < array_length(industrial_target.output_slots); i++) array_push(indices,2000+i);
+    }
+    for (var j = 0; j < array_length(indices); j++) {
+        var i = indices[j];
+        var other_item = read_slot(i);
         if (other_item != undefined && other_item.type == held.type) {
             var moved_qty = min(pack_size - held.qty, other_item.qty);
             held.qty += moved_qty;
             other_item.qty -= moved_qty;
             if (other_item.qty <= 0) {
-                inventory[i] = undefined;
+                write_slot(i, undefined);
             }
         }
     }
@@ -482,4 +509,25 @@ place_building = function() {
     if (count_item(placing_type) < 1) {
         stop_placing();
     }
+};
+
+// Acesso comum aos slots do jogador e das máquinas
+read_slot = function(_slot) {
+    if (_slot < 0) return undefined;
+    if (_slot < 1000) return inventory[_slot];
+    if (!instance_exists(industrial_target)) return undefined;
+    if (_slot >= 2000) return industrial_target.output_slots[_slot-2000];
+    return industrial_target.input_slots[_slot-1000];
+};
+write_slot = function(_slot, _value) {
+    if (_slot < 1000) inventory[_slot] = _value;
+    else if (instance_exists(industrial_target)) {
+        if (_slot >= 2000) industrial_target.output_slots[_slot-2000] = _value;
+        else industrial_target.input_slots[_slot-1000] = _value;
+    }
+};
+accept_slot = function(_slot, _type) {
+    if (_slot < 1000) return true;
+    if (!instance_exists(industrial_target) || _slot >= 2000) return false;
+    return industrial_target.item_type != "serraria" || _type == "log";
 };

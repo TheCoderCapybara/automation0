@@ -102,6 +102,12 @@ is_on_grass = function(_instance) {
         }
     }
 
+    // Confere toda a área do recurso contra a grade reservada das construções
+    for (var i = 0; i < instance_number(obj_parent_construcao); i++) {
+        var building = instance_find(obj_parent_construcao, i);
+        if (left < building.x + building.grid_w*16 && right >= building.x - building.grid_w*16
+            && top < building.y + building.grid_h*16 && bottom >= building.y - building.grid_h*16) return false;
+    }
     return true;
 };
 

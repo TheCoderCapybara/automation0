@@ -14,6 +14,7 @@ starting_money = 0;
 item_prices = {};
 item_prices[$ "log"] = 1;
 item_prices[$ "stone"] = 2;
+item_prices[$ "plank"] = 1;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"

@@ -6,6 +6,12 @@ if (keyboard_check_pressed(global.settings.controls.inventory)) {
     show_inventory = !show_inventory;
 }
 
+// Fecha a interface industrial ao sair do alcance ou perder a construção
+if (industrial_target != noone) {
+    if (!instance_exists(industrial_target) || !instance_exists(obj_player)) show_inventory = false;
+    else if (point_distance(obj_player.x,obj_player.y,industrial_target.x,industrial_target.y) > industrial_target.build_range) show_inventory = false;
+}
+
 // Abrir o inventário cancela o posicionamento de uma construção
 if (show_inventory) {
     stop_placing();
@@ -28,6 +34,8 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
             other.sell_open = false;
         }
     }
+    // O clique de abertura não manipula slots no mesmo frame
+    if (instance_exists(industrial_target)) exit;
 }
 if (instance_exists(industrial_target)) {
     if (!show_inventory || sell_open) industrial_target = noone;
@@ -81,41 +89,6 @@ if (placing_type != "") {
     }
     if (mouse_check_button_pressed(mb_right)) {
         stop_placing();
-    }
-}
-
-// Painel industrial ocupa a área de crafting
-if (show_inventory && instance_exists(industrial_target)) {
-    var machine = industrial_target;
-    var col = floor((mx-craft_x)/slot_size);
-    var row = floor((my-craft_y-32)/slot_size);
-    if (col >= 0 && col < 5 && row >= 0 && row < 4 && (mouse_check_button_pressed(mb_left) || mouse_check_button_pressed(mb_right))) {
-        var output = row >= 3;
-        var index = col + row*5;
-        if (output) index = col;
-        var slots = machine.input_slots;
-        if (output) slots = machine.output_slots;
-        if (index < array_length(slots)) {
-            var entry = slots[index];
-            if (held != undefined && !output) {
-                var amount = held.qty;
-                if (mouse_check_button_pressed(mb_right)) amount = 1;
-                repeat (amount) {
-                    if (!machine.put_item(held.type, false)) break;
-                    held.qty -= 1;
-                }
-                if (held.qty <= 0) held = undefined;
-            } else if (held == undefined && entry != undefined) {
-                var amount = entry.qty;
-                if (mouse_check_button_pressed(mb_right)) amount = ceil(amount/2);
-                repeat (amount) {
-                    if (!scr_add_to_inventory(entry.type)) break;
-                    entry.qty -= 1;
-                }
-                if (entry.qty <= 0) slots[index] = undefined;
-                if (output) machine.output_slots = slots; else machine.input_slots = slots;
-            }
-        }
     }
 }
 
@@ -176,17 +149,17 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
                 gather_into_held();
                 last_click_slot = -1;
             } else if (held == undefined) {
-                if (inventory[clicked_slot] != undefined) {
+                if (read_slot(clicked_slot) != undefined) {
                     if (keyboard_check(vk_shift) && has_other_window()) {
                         // Shift + clique: move a pilha inteira para a outra janela
-                        quick_transfer(clicked_slot, inventory[clicked_slot].qty);
-                    } else if (variable_struct_exists(building_objects, inventory[clicked_slot].type)) {
+                        quick_transfer(clicked_slot, read_slot(clicked_slot).qty);
+                    } else if (clicked_slot < 1000 && variable_struct_exists(building_objects, read_slot(clicked_slot).type)) {
                         // Construção: clicar abre o posicionamento no mapa (para mover a pilha, use o botão direito)
-                        start_placing(inventory[clicked_slot].type);
+                        start_placing(read_slot(clicked_slot).type);
                     } else {
                         // Pega a pilha inteira (segurar e arrastar também funciona: ver abaixo)
-                        held = inventory[clicked_slot];
-                        inventory[clicked_slot] = undefined;
+                        held = read_slot(clicked_slot);
+                        write_slot(clicked_slot, undefined);
                         held_from = clicked_slot;
                         left_pick = true;
                     }
@@ -226,7 +199,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right)) {
         // No espaço de venda, o botão direito vende 1 item da mão
         sell_held(1);
     } else if (right_slot != -1) {
-        var right_item = inventory[right_slot];
+        var right_item = read_slot(right_slot);
 
         if (held == undefined) {
             if (right_item != undefined) {
@@ -241,7 +214,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right)) {
                     held_from = right_slot;
                     right_item.qty -= taken;
                     if (right_item.qty <= 0) {
-                        inventory[right_slot] = undefined;
+                        write_slot(right_slot, undefined);
                     }
                 }
             }
