@@ -30,6 +30,7 @@ route_next = 0;
 route_input = 0;
 route_output = 0;
 port_owner = noone;
+footprint_owner = noone;
 active_recipe = -1;
 produced_total = 0;
 industrial_frames = 0;
@@ -39,14 +40,14 @@ industrial_recipes = [];
 if (item_type == "serraria") {
     array_push(industrial_recipes, { name: "Tábuas", ingredients: [{type:"log",qty:1}], product:"plank", qty:2, seconds:2, complexity:1 });
 }
-if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_iron","qty":1}], product:"ore_iron", qty:2, seconds:3, complexity:1});
-if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de ferro", ingredients:[{"type":"ore_iron","qty":2},{"type":"ore_coal","qty":1}], product:"bar_iron", qty:1, seconds:4, complexity:1});
-if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_copper","qty":1}], product:"ore_copper", qty:2, seconds:3, complexity:1});
-if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de cobre", ingredients:[{"type":"ore_copper","qty":2},{"type":"ore_coal","qty":1}], product:"bar_copper", qty:1, seconds:4, complexity:1});
-if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{"type":"block_coal","qty":1}], product:"ore_coal", qty:2, seconds:3, complexity:1});
-if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de ferro", ingredients:[{"type":"bar_iron","qty":1}], product:"iron_plate", qty:2, seconds:3, complexity:1});
-if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de cobre", ingredients:[{"type":"bar_copper","qty":1}], product:"copper_wire", qty:2, seconds:3, complexity:1});
-if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{"type":"iron_plate","qty":1},{"type":"copper_wire","qty":1}], product:"component", qty:1, seconds:5, complexity:2});
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_iron",qty:1}], product:"ore_iron", qty:2, seconds:3, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de ferro", ingredients:[{type:"ore_iron",qty:2},{type:"ore_coal",qty:1}], product:"bar_iron", qty:1, seconds:4, complexity:1});
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_copper",qty:1}], product:"ore_copper", qty:2, seconds:3, complexity:1});
+if (item_type == "fundicao") array_push(industrial_recipes, {name:"Barra de cobre", ingredients:[{type:"ore_copper",qty:2},{type:"ore_coal",qty:1}], product:"bar_copper", qty:1, seconds:4, complexity:1});
+if (item_type == "triturador") array_push(industrial_recipes, {name:"Trituração", ingredients:[{type:"block_coal",qty:1}], product:"ore_coal", qty:2, seconds:3, complexity:1});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de ferro", ingredients:[{type:"bar_iron",qty:1}], product:"iron_plate", qty:2, seconds:3, complexity:1});
+if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de cobre", ingredients:[{type:"bar_copper",qty:1}], product:"copper_wire", qty:2, seconds:3, complexity:1});
+if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{type:"iron_plate",qty:1},{type:"copper_wire",qty:1}], product:"component", qty:1, seconds:5, complexity:2});
 is_extractor = item_type == "extrator_mineral";
 deposit_target = noone;
 deposit_checked = false;
@@ -82,12 +83,11 @@ is_fuel = function(_type) {
 
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
-    if (!_output && is_belt && !is_fuel(_type)) return false;
     var slots = input_slots;
     if (_output) slots = output_slots;
     if (!_output && !accept_input(_type)) return false;
     for (var i = 0; i < array_length(slots); i++) {
-        if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < 50) {
+        if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < ITEM_STACK_LIMIT) {
             slots[i].qty += 1;
             return true;
         }
@@ -226,8 +226,8 @@ slot_space = function(_slots, _type) {
     var space = 0;
     for (var i = 0; i < array_length(_slots); i++) {
         var entry = _slots[i];
-        if (entry == undefined) space += 50;
-        else if (entry.type == _type) space += 50 - entry.qty;
+        if (entry == undefined) space += ITEM_STACK_LIMIT;
+        else if (entry.type == _type) space += ITEM_STACK_LIMIT - entry.qty;
     }
     return space;
 };
@@ -285,3 +285,27 @@ find_deposit = function() {
     }
     return deposit_target;
 };
+
+// Índice da área ocupada, inclusive construções em obra.
+register_footprint = function() {
+    if (instance_exists(footprint_owner)) return;
+    var gui = instance_find(obj_draw_GUI,0);
+    if (gui == noone) return;
+    footprint_owner = gui;
+    for (var gy = y-grid_h*16; gy < y+grid_h*16; gy += 32) {
+        for (var gx = x-grid_w*16; gx < x+grid_w*16; gx += 32) {
+            gui.build_index[$ scr_build_cell_key(gx,gy)] = id;
+        }
+    }
+};
+unregister_footprint = function() {
+    if (!instance_exists(footprint_owner)) return;
+    for (var gy = y-grid_h*16; gy < y+grid_h*16; gy += 32) {
+        for (var gx = x-grid_w*16; gx < x+grid_w*16; gx += 32) {
+            var key = scr_build_cell_key(gx,gy);
+            if (footprint_owner.build_index[$ key] == id) variable_struct_remove(footprint_owner.build_index,key);
+        }
+    }
+    footprint_owner = noone;
+};
+register_footprint();

@@ -1,3 +1,5 @@
+#macro ITEM_STACK_LIMIT 50
+
 /// @desc Adiciona 1 item ao inventário: empilha num slot do mesmo tipo ou usa o primeiro slot vazio.
 /// @param {String} _item_type Tipo do item (ex.: "log", "stone")
 /// @returns {Bool} true se o item foi adicionado; false se o inventário está cheio
@@ -25,4 +27,34 @@ function scr_add_to_inventory(_item_type) {
     }
 
     return false;
+}
+
+// Cria um item no chão preservando seu tipo, inclusive os minérios ocultos.
+// Construções usam o drop específico; os demais itens reutilizam sprites existentes.
+function scr_drop_item(_type, _x, _y, _stationary = false) {
+    var drop_object = asset_get_index("obj_drop_" + _type);
+    if (drop_object == -1) {
+        drop_object = obj_stone;
+        if (_type == "log" || _type == "plank") drop_object = obj_log;
+    }
+    var dropped = instance_create_layer(_x,_y,"Instances",drop_object);
+    dropped.item_type = _type;
+    if (_stationary) {
+        dropped.attraction = false;
+        dropped.speed = 0;
+        dropped.phase = "towards";
+    }
+    return dropped;
+}
+
+// Devolve uma quantidade ao jogador; excesso permanece no mundo.
+function scr_refund_item(_type, _qty, _x, _y) {
+    repeat (_qty) {
+        if (!scr_add_to_inventory(_type)) scr_drop_item(_type,_x,_y,true);
+    }
+}
+
+// Chave única da célula de construção (32x32).
+function scr_build_cell_key(_x, _y) {
+    return string(floor(_x/32)) + ":" + string(floor(_y/32));
 }

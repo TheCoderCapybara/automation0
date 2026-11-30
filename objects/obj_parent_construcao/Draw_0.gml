@@ -35,7 +35,7 @@ var tile_top = floor(mouse_y/16)*16;
 var select_range = build_range;
 if (instance_exists(obj_player)) {
     select_range = obj_player.range;
-    if (is_built) select_range = max(access_range,select_range);
+    if (is_built) select_range = access_range;
 }
 if (instance_exists(obj_player)
     && tile_left < x + grid_w*16 && tile_left+16 > x-grid_w*16

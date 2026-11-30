@@ -54,10 +54,8 @@ function save_game() {
         return false;
     }
 
-    // Itens na mão (pegos com o botão direito) voltam ao inventário antes de salvar
-    with (gui) {
-        return_held();
-    }
+    // Devolve a pilha; eventual excesso é salvo explicitamente, sem alterar o mundo.
+    with (gui) return_held();
 
     // Tiles da ilha: x e y de cada tile de grama, um depois do outro, e o frame sorteado de cada um
     var tiles = [];
@@ -153,11 +151,15 @@ function save_game() {
         game: { day: game.day, day_timer: game.day_timer, money: game.money },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled },
         inventory: inventory,
+        held: gui.held,
+        sell_box: undefined,
         resources: resources,
         buildings: buildings,
         drops: drops
     };
 
+    var box = instance_find(obj_sell_box,0);
+    if (box != noone) data.sell_box = {x:box.x,y:box.y};
     return json_file_write(SAVE_FILE, data);
 }
 
@@ -219,6 +221,9 @@ function save_apply(_data) {
         for (var i = 0; i < array_length(gui.inventory); i++) {
             gui.inventory[i] = undefined;
         }
+        gui.held = undefined;
+        gui.held_from = -1;
+        if (variable_struct_exists(_data,"held") && is_struct(_data.held)) gui.held = _data.held;
         for (var i = 0; i < array_length(_data.inventory); i++) {
             var saved_slot = _data.inventory[i];
             if (saved_slot.slot >= 0 && saved_slot.slot < array_length(gui.inventory)) {
@@ -269,6 +274,7 @@ function save_apply(_data) {
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
+            building.register_footprint();
             if (building.is_built) building.register_ports();
             if (building.is_belt && array_length(building.input_slots) == 0) building.input_slots = array_create(1, undefined);
             // Saves anteriores reservavam o tronco no início do ciclo
@@ -278,6 +284,7 @@ function save_apply(_data) {
                     building.machine_timer = 0;
                 }
             }
+            if (!variable_struct_exists(saved_building,"active_recipe") && building.item_type == "serraria" && building.machine_timer > 0) building.active_recipe = 0;
         }
     }
 

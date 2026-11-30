@@ -17,17 +17,8 @@ if (show_inventory) {
     stop_placing();
 }
 
-// Fechar o inventário devolve o que está na mão e fecha o espaço de venda
-if (!show_inventory) {
-    sell_open = false;
-    left_pick = false;
-    return_held();
-}
-
-if (!show_inventory) {
-    if (held != undefined && held_from >= 1000) held_from = -1;
-    industrial_target = noone;
-}
+// Fecha a interface antes de trocar o alvo dos slots.
+if (!show_inventory && (industrial_target != noone || sell_open || held != undefined || left_pick || right_distribute)) close_inventory();
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
@@ -41,27 +32,19 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
         sell_open = true;
         show_inventory = true;
         industrial_target = noone;
-        other_slots = undefined;
         exit;
     }
 
-    with (obj_parent_construcao) {
-        if (is_built
-            && tile_left < x + grid_w * 16 && tile_right > x - grid_w * 16
-            && tile_top < y + grid_h * 16 && tile_bottom > y - grid_h * 16 && point_distance(x,y,obj_player.x,obj_player.y)<=access_range) {
-            other.industrial_target = id;
-            other.show_inventory = true;
-            other.sell_open = false;
-        }
+    var building = get_building_at(tile_left+8,tile_top+8);
+    if (building != noone && building.is_built && building.hp > 0
+        && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= building.access_range) {
+        industrial_target = building;
+        show_inventory = true;
+        sell_open = false;
     }
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
 }
-if (instance_exists(industrial_target)) {
-    if (!show_inventory || sell_open) industrial_target = noone;
-    else other_slots = industrial_target.input_slots;
-} else other_slots = undefined;
-
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
@@ -108,14 +91,10 @@ if (placing_type != "") {
         }
     }
 
-    // Usa a área ocupada pela construção, não a máscara de colisão do sprite
-    if (placing_valid) {
-        with (obj_parent_construcao) {
-            var half_w = grid_w * other.placing_tile / 2;
-            var half_h = grid_h * other.placing_tile / 2;
-            if (left < x + half_w && right > x - half_w && top < y + half_h && bottom > y - half_h) {
-                other.placing_valid = false;
-            }
+    // Cada célula já possui um índice de ocupação (inclusive em obra).
+    for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
+        for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
+            if (get_building_at(gx+16,gy+16) != noone) placing_valid = false;
         }
     }
 
@@ -239,6 +218,8 @@ if (left_pick && !mouse_check_button(mb_left)) {
             if (belt != noone) {
                 belt.belt_item = held.type;
                 belt.belt_progress = 0;
+                belt.route_input = 0;
+                belt.route_output = 0;
                 held.qty -= 1;
                 if (held.qty <= 0) held = undefined;
             }

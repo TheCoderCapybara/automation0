@@ -44,7 +44,8 @@ if (instance_exists(industrial_target)) {
         draw_text(craft_x, craft_y + 72, "Energia: " + string_format(machine.fuel_timer / game_get_speed(gamespeed_fps), 0, 1) + " s");
     } else if (machine.is_extractor) {
         draw_text(craft_x,craft_y,"Extrator mineral");
-        var deposit = machine.find_deposit();
+        var deposit = machine.deposit_target;
+        if (!instance_exists(deposit)) deposit = noone;
         var reserve = 0;
         if (deposit != noone) reserve = deposit.reserve;
         draw_text(craft_x,craft_y+32,"Reserva: "+string(reserve));
@@ -111,6 +112,15 @@ if (instance_exists(industrial_target)) {
         var idx = clamp(machine.active_recipe,0,array_length(machine.industrial_recipes)-1);
         var recipe = machine.industrial_recipes[idx];
         var status = "Aguardando ingredientes";
+        if (machine.active_recipe < 0) {
+            for (var i = 0; i < array_length(machine.industrial_recipes); i++) {
+                var candidate = machine.industrial_recipes[i];
+                if (machine.has_ingredients(candidate) && machine.output_space(candidate.product) < candidate.qty) {
+                    status = "Saída cheia";
+                    break;
+                }
+            }
+        }
         var progress = 0;
         if (machine.active_recipe >= 0) {
             status = "Produzindo";
@@ -231,6 +241,7 @@ else if (!instance_exists(industrial_target) && craft_hover >= 0 && craft_hover 
     var button = craft_buttons[craft_hover];
     if (button.recipe != undefined && point_in_rectangle(hover_x,hover_y,button.x,button.y,button.x+button.w,button.y+button.h)) hover_type = button.recipe.result;
 }
+if (held != undefined) hover_type = held.type;
 if (hover_type != "") {
     var name = item_names[$ hover_type];
     if (name == undefined) name = hover_type;

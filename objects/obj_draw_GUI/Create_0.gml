@@ -1,12 +1,13 @@
 port_index = {};
 belt_index = {};
+build_index = {};
 // Inventário
 depth = -10000;          // O ghost da construção (Draw) aparece na frente de tudo no mundo (que usa depth = -y)
 show_inventory = false;  // Visibilidade do inventário
 slot_size = 32;          // Cada slot tem 32x32 pixels
 inventory_cols = 10;
 inventory_rows = 8;
-pack_size = 50;          // Máximo de itens por slot
+pack_size = ITEM_STACK_LIMIT;          // Máximo de itens por slot
 
 // Slots em ordem de leitura (esquerda para direita, cima para baixo).
 // undefined = vazio; ocupado = { type: "log", qty: 3 }
@@ -143,7 +144,7 @@ craft_categories = [
     { id: "buildings", name: "Construções" },
     { id: "utilities", name: "Utilitários" }
 ];
-craft_tab = "tools";     // Categoria aberta
+craft_tab = "buildings";     // Categoria aberta
 craft_scroll = 0;        // Primeira linha de receitas visível
 craft_cols = 7;
 craft_rows = 3;
@@ -157,9 +158,6 @@ sell_open = false;
 sell_panel_w = sprite_get_width(spr_back_venda);
 sell_panel_h = sprite_get_height(spr_back_venda);
 
-// Outra janela com slots (baú, máquina...): array de slots como o inventário, ou undefined se não há.
-// Com ela aberta, Shift + clique move pilhas do inventário para lá (a janela de venda usa sell_open)
-other_slots = undefined;
 
 // Duplo clique: momento e slot do último clique esquerdo numa posição do inventário
 last_click_time = 0;
@@ -227,7 +225,7 @@ get_slot_at = function(_x, _y) {
             if (mc >= 0 && mc < 5 && mr >= 0) {
                 var index = mc + mr*5;
                 if (mr < 2 && index < array_length(industrial_target.input_slots)) return 1000 + index;
-                if (mr == 3 && mc < array_length(industrial_target.output_slots)) return 2000 + mc;
+                if (_y >= craft_y+128 && _y < craft_y+128+slot_size && mc < array_length(industrial_target.output_slots)) return 2000 + mc;
             }
         }
         return -1;
@@ -237,7 +235,7 @@ get_slot_at = function(_x, _y) {
 
 /// Solta a pilha da mão no slot: slot vazio recebe tudo, mesmo item soma (até o limite) e outro item troca de lugar
 place_held_at = function(_slot) {
-    if (!accept_slot(_slot, held.type)) return;
+    if (held == undefined || !accept_slot(_slot, held.type)) return;
     var target = read_slot(_slot);
 
     if (target == undefined) {
@@ -281,7 +279,7 @@ return_held = function() {
         }
     }
 
-    // O resto vai item a item para qualquer lugar com espaço (o que não couber continua na mão)
+    // O resto vai para qualquer slot do jogador com espaço
     while (held != undefined && held.qty > 0) {
         if (!scr_add_to_inventory(held.type)) break;
         held.qty -= 1;
@@ -314,7 +312,7 @@ sell_held = function(_amount) {
 
 /// Diz se há outra janela aberta para onde mover itens com Shift + clique
 has_other_window = function() {
-    return sell_open || other_slots != undefined;
+    return sell_open || instance_exists(industrial_target);
 };
 
 /// Move itens de um slot do inventário para a outra janela (Shift + clique)
@@ -356,37 +354,6 @@ quick_transfer = function(_slot, _amount) {
         return;
     }
 
-    // Outra janela com slots
-    var left = amount;
-
-    // 1) Completa as pilhas do mesmo item que ainda têm espaço
-    for (var i = 0; i < array_length(other_slots) && left > 0; i++) {
-        var other_item = other_slots[i];
-        if (other_item != undefined && other_item.type == item.type && other_item.qty < pack_size) {
-            var added_qty = min(pack_size - other_item.qty, left);
-            other_item.qty += added_qty;
-            left -= added_qty;
-        }
-    }
-
-    // 2) Usa os slots vazios
-    for (var i = 0; i < array_length(other_slots) && left > 0; i++) {
-        if (other_slots[i] == undefined) {
-            var new_qty = min(pack_size, left);
-            other_slots[i] = { type: item.type, qty: new_qty };
-            left -= new_qty;
-        }
-    }
-
-    // Tira do slot de origem tudo o que foi pedido; o que não coube fica na mão
-    item.qty -= amount;
-    if (item.qty <= 0) {
-        inventory[_slot] = undefined;
-    }
-    if (left > 0) {
-        held = { type: item.type, qty: left };
-        held_from = _slot;
-    }
 };
 
 /// Passa 1 item da mão para o slot: vazio começa uma pilha, do mesmo item (não cheio) soma 1
@@ -574,8 +541,7 @@ start_placing = function(_type) {
     var size = variable_struct_exists(building_sizes, _type) ? building_sizes[$ _type] : { w: 1, h: 1 };
     placing_w = size.w;
     placing_h = size.h;
-    show_inventory = false;
-    sell_open = false;
+    close_inventory();
 };
 
 /// Cancela o posicionamento
@@ -678,5 +644,32 @@ get_belt_at = function(_x,_y) {
     var target = belt_index[$ key];
     if (target == undefined || !instance_exists(target)) return noone;
     if (!target.is_belt || !target.is_built || target.hp <= 0 || target.x != cx || target.y != cy) return noone;
+    return target;
+};
+
+// Fecha uma interface sem deixar a pilha associada a outra máquina.
+close_inventory = function() {
+    return_held();
+    if (held != undefined && instance_exists(obj_player)) {
+        repeat (held.qty) scr_drop_item(held.type,obj_player.x,obj_player.y,true);
+        held = undefined;
+    }
+    held_from = -1;
+    left_pick = false;
+    right_distribute = false;
+    right_visited = [];
+    last_click_slot = -1;
+    last_click_time = 0;
+    show_inventory = false;
+    sell_open = false;
+    industrial_target = noone;
+};
+
+// Consulta a área ocupada sem percorrer todas as construções.
+get_building_at = function(_x,_y) {
+    var target = build_index[$ scr_build_cell_key(_x,_y)];
+    if (target == undefined || !instance_exists(target)) return noone;
+    if (_x < target.x-target.grid_w*16 || _x >= target.x+target.grid_w*16
+        || _y < target.y-target.grid_h*16 || _y >= target.y+target.grid_h*16) return noone;
     return target;
 };

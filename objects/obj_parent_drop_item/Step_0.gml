@@ -7,6 +7,8 @@ if (instance_exists(obj_draw_GUI)) {
 if (belt != noone) {
     belt.belt_item = item_type;
     belt.belt_progress = 0;
+    belt.route_input = 0;
+    belt.route_output = 0;
     instance_destroy();
     exit;
 }

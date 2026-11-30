@@ -33,7 +33,7 @@ get_resource_count = function() {
 /// Quanto mais cheia a ilha, mais devagar nasce o próximo
 get_spawn_interval = function(_resource_count) {
     // Proporção da ilha já ocupada (0 = vazia, 1 = cheia)
-    var fill = _resource_count / resource_max;
+    var fill = clamp(_resource_count / max(1,resource_max),0,1);
 
     // Vai do menor ao maior intervalo conforme a ilha enche
     return lerp(min_interval, max_interval, fill);
@@ -108,11 +108,19 @@ is_on_grass = function(_instance) {
         }
     }
 
-    // Confere toda a área do recurso contra a grade reservada das construções
-    for (var i = 0; i < instance_number(obj_parent_construcao); i++) {
-        var building = instance_find(obj_parent_construcao, i);
-        if (left < building.x + building.grid_w*16 && right >= building.x - building.grid_w*16
-            && top < building.y + building.grid_h*16 && bottom >= building.y - building.grid_h*16) return false;
+    // Consulta somente as células cobertas pela área do recurso.
+    if (instance_exists(obj_draw_GUI)) {
+        for (var gy = floor(top/32)*32; gy <= bottom; gy += 32) {
+            for (var gx = floor(left/32)*32; gx <= right; gx += 32) {
+                if (obj_draw_GUI.get_building_at(gx+16,gy+16) != noone) return false;
+            }
+        }
+    } else {
+        for (var i = 0; i < instance_number(obj_parent_construcao); i++) {
+            var building = instance_find(obj_parent_construcao,i);
+            if (left < building.x+building.grid_w*16 && right >= building.x-building.grid_w*16
+                && top < building.y+building.grid_h*16 && bottom >= building.y-building.grid_h*16) return false;
+        }
     }
     return true;
 };

@@ -1,59 +1,30 @@
-// Destruir devolve os materiais da receita de crafting
+// Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
-    var gui = instance_find(obj_draw_GUI, 0);
+    var gui = instance_find(obj_draw_GUI,0);
     if (gui != noone) {
+        if (gui.industrial_target == id) gui.close_inventory();
         for (var i = 0; i < array_length(gui.recipes); i++) {
             var recipe = gui.recipes[i];
             if (recipe.result != item_type) continue;
-
             for (var j = 0; j < array_length(recipe.cost); j++) {
                 var cost = recipe.cost[j];
-                repeat (cost.qty) {
-                    if (!scr_add_to_inventory(cost.type)) {
-                        // O que não couber no inventário fica no chão
-                        var resource_object = noone;
-                        switch (cost.type) {
-                            case "log": resource_object = obj_log; break;
-                            case "stone": resource_object = obj_stone; break;
-                        }
-                        if (resource_object != noone) {
-                            instance_create_layer(x, y, "Instances", resource_object);
-                        }
-                    }
-                }
+                scr_refund_item(cost.type,cost.qty,x,y);
             }
             break;
         }
     }
-    // Recupera também o conteúdo industrial
-    var contents = array_concat(input_slots, output_slots);
-    if (belt_item != "") array_push(contents, {type: belt_item, qty: 1});
-    for (var k = 0; k < array_length(contents); k++) {
-        var entry = contents[k];
-        if (entry == undefined) continue;
-        repeat (entry.qty) {
-            if (!scr_add_to_inventory(entry.type)) {
-                var drop_kind = noone;
-                switch (entry.type) {
-                    case "log": drop_kind = obj_log; break;
-                    case "stone": drop_kind = obj_stone; break;
-                    case "plank": drop_kind = obj_log; break;
-                    default:
-                        if (instance_exists(obj_draw_GUI) && variable_struct_exists(obj_draw_GUI.building_objects, entry.type)) {
-                            drop_kind = asset_get_index("obj_drop_" + entry.type);
-                        } else drop_kind = obj_stone;
-                }
-                if (drop_kind != noone && drop_kind != -1) {
-                    var dropped = instance_create_layer(x, y, "Instances", drop_kind);
-                    dropped.item_type = entry.type;
-                }
-            }
-        }
+    var contents = array_concat(input_slots,output_slots);
+    if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
+    for (var i = 0; i < array_length(contents); i++) {
+        var entry = contents[i];
+        if (entry != undefined) scr_refund_item(entry.type,entry.qty,x,y);
     }
     unregister_ports();
+    unregister_footprint();
     instance_destroy();
     exit;
 }
+register_footprint();
 
 // Jogador ao alcance para construir
 player_near = instance_exists(obj_player)
@@ -95,12 +66,15 @@ if (is_extractor) {
 // Receita mais complexa executável; ingredientes consumidos somente na conclusão
 if (array_length(industrial_recipes) > 0) {
     industrial_frames += 1;
-    if (active_recipe >= array_length(industrial_recipes)) active_recipe = -1;
+    if (active_recipe >= array_length(industrial_recipes)) {
+        active_recipe = -1;
+        machine_timer = 0;
+    }
     if (active_recipe < 0) {
         var best = -1;
         for (var i = 0; i < array_length(industrial_recipes); i++) {
             var recipe = industrial_recipes[i];
-            if (!has_ingredients(recipe)) continue;
+            if (!has_ingredients(recipe) || output_space(recipe.product) < recipe.qty) continue;
             if (best < 0) best = i;
             else if (recipe.complexity > industrial_recipes[best].complexity) best = i;
         }
@@ -110,7 +84,7 @@ if (array_length(industrial_recipes) > 0) {
             production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
             production_qty = recipe.qty;
             output_interval = max(1,production_time/(production_qty*2));
-            if (machine_timer <= 0) machine_timer = production_time;
+            machine_timer = production_time;
         } else machine_timer = 0;
     } else {
         var recipe = industrial_recipes[active_recipe];

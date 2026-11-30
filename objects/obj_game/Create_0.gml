@@ -63,16 +63,7 @@ go_to_menu = function() {
 /// Arredonda um imposto: de 0 a 5 (exclusive) vai para 5; de 5 a 10 (exclusive) vai para a dezena de cima
 round_tax = function(_raw_tax) {
     // Arredonda pelo último dígito: de 0 a 5 (exclusive) vai para 5; de 5 a 10 (exclusive) vai para a dezena de cima
-    var units = _raw_tax mod 10;
-    var tens = _raw_tax - units;
-
-    if (units == 0 || units == 5) {
-        return _raw_tax;
-    }
-    if (units < 5) {
-        return tens + 5;
-    }
-    return tens + 10;
+    return ceil(_raw_tax / 5) * 5;
 };
 
 /// Imposto cobrado no fim do dia informado
@@ -103,6 +94,7 @@ show_notice = function(_text) {
 
 /// Vende uma quantidade de um tipo de item (arrastado para o espaço da caixa de venda). Retorna o total ganho.
 sell_item = function(_type, _qty) {
+    if (_qty <= 0) return 0;
     var price = item_prices[$ _type];
 
     // Item sem preço não é vendido

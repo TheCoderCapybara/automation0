@@ -14,12 +14,9 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
         if (x == tile_center_x && y == tile_center_y && reserve > 0) target = id;
     }
 
-    // Construções usam a grade de 32x32
+    // Usa o mesmo índice da interface e do posicionamento.
     var building = noone;
-    with (obj_parent_construcao) {
-        if (mouse_x >= x-grid_w*16 && mouse_x < x+grid_w*16
-            && mouse_y >= y-grid_h*16 && mouse_y < y+grid_h*16) building = id;
-    }
+    if (instance_exists(obj_draw_GUI)) building = obj_draw_GUI.get_building_at(x,y);
     if (building != noone) {
         // Construções em obra não recebem dano
         if (!building.is_built) exit;
