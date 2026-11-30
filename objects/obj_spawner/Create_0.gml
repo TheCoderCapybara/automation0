@@ -58,7 +58,7 @@ pick_resource_object = function() {
     return resource_types[array_length(resource_types) - 1].resource_object;
 };
 
-/// Verifica se o tile centrado em (_x, _y) ainda não tem recurso nem caixa de venda
+/// Verifica se o tile centrado em (_x, _y) ainda não tem recurso nem caixa de venda, nem está colado nela
 is_tile_free = function(_x, _y) {
     // Verifica se já existe um recurso neste tile
     for (var i = 0; i < instance_number(obj_parent_breakable); i++) {
@@ -68,10 +68,10 @@ is_tile_free = function(_x, _y) {
         }
     }
 
-    // Verifica se a caixa de venda está neste tile
+    // Verifica se o tile é o da caixa de venda ou um dos 8 em volta dela (esses ficam livres, senão o jogador não chega nela)
     for (var i = 0; i < instance_number(obj_sell_box); i++) {
         var box = instance_find(obj_sell_box, i);
-        if (point_distance(_x, _y, box.x, box.y) < tile_size / 2) {
+        if (point_distance(_x, _y, box.x, box.y) < tile_size * 1.5) {
             return false;
         }
     }
