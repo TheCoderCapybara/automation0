@@ -1,3 +1,5 @@
+depth = 90;  // Prioridade de desenho muito baixa: fica atrás de tudo no mundo, só na frente do chão (depth 100)
+
 // Movimento
 spd = 5;       // Velocidade máxima (pixels por frame)
 acc = 0.5;     // Aceleração ao segurar uma direção (pixels por frame²)
