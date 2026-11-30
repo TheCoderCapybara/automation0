@@ -102,16 +102,27 @@ if (item_type == "serraria") {
     }
 }
 
+// Saída de máquina diretamente para um depósito conectado
+if (array_length(output_slots) > 0) {
+    var target = get_connection(true);
+    if (target != noone && target.item_type == "deposito") {
+        for (var i = 0; i < array_length(output_slots); i++) {
+            var entry = output_slots[i];
+            if (entry == undefined) continue;
+            if (target.put_item(entry.type, false)) {
+                entry.qty -= 1;
+                if (entry.qty <= 0) output_slots[i] = undefined;
+            }
+            break;
+        }
+    }
+}
+
 // Esteiras transportam uma unidade por célula, com bloqueio na saída
 if (item_type == "esteira") {
     if (belt_item == "") {
-        var sx = x - lengthdir_x(32, port_angle);
-        var sy = y - lengthdir_y(32, port_angle);
-        var source = noone;
-        with (obj_parent_construcao) {
-            if (is_built && item_type != "esteira" && abs(sx-x) < grid_w*16 && abs(sy-y) < grid_h*16 && port_angle == other.port_angle) source = id;
-        }
-        if (source != noone) {
+        var source = get_connection(false);
+        if (source != noone && source.item_type != "esteira") {
             var slots = source.output_slots;
             if (source.item_type == "deposito") slots = source.input_slots;
             for (var i = 0; i < array_length(slots); i++) {
@@ -127,12 +138,7 @@ if (item_type == "esteira") {
     } else {
         belt_progress = min(1, belt_progress + 1 / game_get_speed(gamespeed_fps));
         if (belt_progress >= 1) {
-            var tx = x + lengthdir_x(32, port_angle);
-            var ty = y + lengthdir_y(32, port_angle);
-            var target = noone;
-            with (obj_parent_construcao) {
-                if (is_built && abs(tx-x) < grid_w*16 && abs(ty-y) < grid_h*16 && port_angle == other.port_angle) target = id;
-            }
+            var target = get_connection(true);
             if (target != noone) {
                 var moved = false;
                 if (target.item_type == "esteira") {

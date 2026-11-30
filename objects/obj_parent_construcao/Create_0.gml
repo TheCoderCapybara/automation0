@@ -55,3 +55,38 @@ put_item = function(_type, _output) {
     }
     return false;
 };
+
+// Cada porta ocupa exatamente uma célula da grade.
+// Na direção inicial, a linha superior liga a entrada à saída.
+get_port = function(_output) {
+    var dir = port_angle;
+    var px = 0;
+    var py = 0;
+    if (grid_w == 2 && grid_h == 2) {
+        px = -16;
+        if (_output) px = 16;
+        py = -16;
+    }
+    return {
+        x: round(x + px * dcos(dir) + py * dsin(dir)),
+        y: round(y - px * dsin(dir) + py * dcos(dir))
+    };
+};
+
+// Só conecta portas vizinhas e voltadas na mesma direção
+get_connection = function(_output) {
+    var port = get_port(_output);
+    var dir = port_angle;
+    var distance = 32;
+    if (!_output) distance = -32;
+    var tx = round(port.x + lengthdir_x(distance, dir));
+    var ty = round(port.y + lengthdir_y(distance, dir));
+    var found = noone;
+    with (obj_parent_construcao) {
+        if (id != other.id && is_built && port_angle == dir) {
+            var candidate = get_port(!_output);
+            if (candidate.x == tx && candidate.y == ty) found = id;
+        }
+    }
+    return found;
+};

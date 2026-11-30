@@ -29,4 +29,18 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 
 // Direção das portas durante o posicionamento (R)
-draw_arrow(placing_x,placing_y,placing_x+lengthdir_x(14,placing_angle),placing_y+lengthdir_y(14,placing_angle),5);
+var px = 0;
+var py = 0;
+if (placing_w == 2 && placing_h == 2) {
+    px = 16;
+    py = -16;
+}
+var ix = placing_x - px*dcos(placing_angle) + py*dsin(placing_angle);
+var iy = placing_y + px*dsin(placing_angle) + py*dcos(placing_angle);
+var ox = placing_x + px*dcos(placing_angle) + py*dsin(placing_angle);
+var oy = placing_y - px*dsin(placing_angle) + py*dcos(placing_angle);
+draw_set_color(c_lime);
+draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
+draw_set_color(c_yellow);
+draw_arrow(ox,oy,ox+lengthdir_x(14,placing_angle),oy+lengthdir_y(14,placing_angle),5);
+draw_set_color(c_white);
