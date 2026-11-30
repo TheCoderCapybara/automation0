@@ -7,11 +7,6 @@ if (instance_exists(obj_player) && floor(mouse_x/64) == floor(x/64) && floor(mou
     if (select_start == -1) select_start = current_time;
     var blink_alpha = 0.5 + 0.5*cos((current_time-select_start)/1250*2*pi);
     draw_sprite_ext(spr_select,0,x,y,1,1,0,c_white,blink_alpha);
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_bottom);
-    draw_text(x,y-34,"Jazida: "+string(reserve)+"/"+string(reserve_max));
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
 } else select_start = -1;
 if (alarm[0] > 0) {
     var bw = sprite_get_width(spr_health_bar);
