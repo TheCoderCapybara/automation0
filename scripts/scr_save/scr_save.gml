@@ -248,6 +248,8 @@ function save_game() {
     var data = {
         version: SAVE_VERSION,
         seed: global.world_seed,
+        land_layout_version: 2,
+        land_owned_ids: game.land_owned_ids(),
         tiles: tiles,
         tile_frames: tile_frames,
         bridges: bridges,
