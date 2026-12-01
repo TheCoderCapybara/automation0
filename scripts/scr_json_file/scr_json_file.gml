@@ -1,52 +1,79 @@
-/// @desc Lê um arquivo JSON da pasta de dados do jogo.
-/// @param {String} _path Nome do arquivo (ex.: "save.json")
-/// @returns {Struct} O conteúdo do arquivo, ou undefined se ele não existe ou está inválido
-function json_file_read(_path) {
-    // Sem arquivo, não há o que ler
-    if (!file_exists(_path)) {
-        return undefined;
-    }
-
-    // Lê o texto do arquivo
-    var text = "";
+// Leitura com liberação do buffer mesmo quando a leitura falha.
+function json_file_read_text(_path) {
+    if (!file_exists(_path)) return undefined;
+    var _json_buffer = -1;
+    var _json_text = undefined;
     try {
-        var buff = buffer_load(_path);
-        text = buffer_read(buff, buffer_string);
-        buffer_delete(buff);
-    } catch (_error) {
-        return undefined;
+        _json_buffer = buffer_load(_path);
+        if (_json_buffer >= 0) _json_text = buffer_read(_json_buffer,buffer_string);
+    } catch (_json_error) {
+        _json_text = undefined;
     }
-
-    // Converte o texto em struct (um arquivo quebrado não pode derrubar o jogo)
-    var data = undefined;
-    try {
-        data = json_parse(text);
-    } catch (_error) {
-        return undefined;
-    }
-
-    // Só aceita um objeto JSON
-    if (!is_struct(data)) {
-        return undefined;
-    }
-
-    return data;
+    if (_json_buffer >= 0 && buffer_exists(_json_buffer)) buffer_delete(_json_buffer);
+    return _json_text;
 }
 
-/// @desc Grava uma struct como arquivo JSON na pasta de dados do jogo.
-/// @param {String} _path Nome do arquivo (ex.: "save.json")
-/// @param {Struct} _data O que será gravado
-/// @returns {Bool} true se gravou; false se deu erro
-function json_file_write(_path, _data) {
+function json_file_exists(_path) {
+    return file_exists(_path) || file_exists(_path+".bak");
+}
+
+function json_file_read(_path) {
+    // Recupera apenas uma troca interrompida. Arquivo principal inválido
+    // continua inválido, para não mascarar corrupção ou reverter progresso.
+    var _read_path = file_exists(_path) ? _path : _path+".bak";
+    var _json_text = json_file_read_text(_read_path);
+    if (!is_string(_json_text)) return undefined;
     try {
-        // Converte a struct em texto e grava num buffer do tamanho exato (texto + 1 byte final)
-        var text = json_stringify(_data);
-        var buff = buffer_create(string_byte_length(text) + 1, buffer_fixed, 1);
-        buffer_write(buff, buffer_string, text);
-        buffer_save(buff, _path);
-        buffer_delete(buff);
-        return true;
-    } catch (_error) {
-        return false;
+        var _parsed = json_parse(_json_text);
+        if (is_struct(_parsed)) return _parsed;
+    } catch (_json_error) {
+        return undefined;
     }
+    return undefined;
+}
+
+// Grava e verifica um temporário antes de tocar no arquivo principal.
+// Conserva a versão anterior em .bak; não usa sobrescrita de destino por rename.
+function json_file_write(_path,_data) {
+    var _temp = _path+".tmp";
+    var _backup = _path+".bak";
+    var _json_buffer = -1;
+    var _ok = false;
+    try {
+        var _json_text = json_stringify(_data);
+        if (file_exists(_temp)) file_delete(_temp);
+        _json_buffer = buffer_create(string_byte_length(_json_text)+1,buffer_fixed,1);
+        buffer_write(_json_buffer,buffer_string,_json_text);
+        buffer_save(_json_buffer,_temp);
+        buffer_delete(_json_buffer);
+        _json_buffer = -1;
+
+        if (json_file_read_text(_temp) == _json_text) {
+            if (file_exists(_path)) {
+                if (file_exists(_backup)) file_delete(_backup);
+                if (!file_exists(_backup)) file_rename(_path,_backup);
+            }
+            if (!file_exists(_path)) {
+                file_rename(_temp,_path);
+                _ok = json_file_read_text(_path) == _json_text;
+            }
+        }
+    } catch (_json_error) {
+        _ok = false;
+    }
+    if (_json_buffer >= 0 && buffer_exists(_json_buffer)) buffer_delete(_json_buffer);
+    if (!_ok && !file_exists(_path) && file_exists(_backup)) file_rename(_backup,_path);
+    if (file_exists(_temp)) file_delete(_temp);
+    return _ok;
+}
+
+// Apaga principal e cópia de recuperação, sem ressuscitar um mundo excluído.
+function json_file_delete(_path) {
+    var _backup = _path+".bak";
+    var _temp = _path+".tmp";
+    if (file_exists(_backup)) file_delete(_backup);
+    if (file_exists(_temp)) file_delete(_temp);
+    if (file_exists(_backup) || file_exists(_temp)) return false;
+    if (file_exists(_path)) file_delete(_path);
+    return !json_file_exists(_path);
 }
