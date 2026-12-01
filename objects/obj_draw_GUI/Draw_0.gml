@@ -1,15 +1,4 @@
 if (land_mode) exit;
-if (bridge_mode) {
-    var bx = floor(mouse_x/64)*64+32;
-    var by = floor(mouse_y/64)*64+32;
-    var valid = bridge_valid(mouse_x,mouse_y) && count_item("plank")>=BRIDGE_PLANK_COST;
-    draw_sprite_ext(spr_chao_jangada,0,bx,by,1,1,0,c_white,0.6);
-    draw_set_color(valid ? c_lime : c_red);
-    draw_rectangle(bx-32,by-32,bx+31,by+31,true);
-    draw_set_color(c_white);
-    exit;
-}
-
 // Posicionando uma construção: o tile escolhido e o sprite da construção, no mapa
 if (placing_type == "") exit;
 
@@ -59,7 +48,7 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 
 // Direção das portas durante o posicionamento (R)
-if (placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste" || placing_type == "painel_solar" || placing_type == "acumulador") exit;
+if (placing_type == "bridge" || placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste" || placing_type == "painel_solar" || placing_type == "acumulador") exit;
 var px = 0;
 var py = 0;
 if (placing_w == 2 && placing_h == 2) {
