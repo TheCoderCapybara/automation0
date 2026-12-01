@@ -45,7 +45,7 @@ var my = device_mouse_y_to_gui(0);
 if (placing_type != "") {
     var left = floor(mouse_x / placing_tile) * placing_tile;
     var top = floor(mouse_y / placing_tile) * placing_tile;
-    if (placing_type == "extrator_mineral") {
+    if (placing_type == "extrator_mineral" || placing_type == "replantadora") {
         left = floor(mouse_x/64)*64;
         top = floor(mouse_y/64)*64;
     }

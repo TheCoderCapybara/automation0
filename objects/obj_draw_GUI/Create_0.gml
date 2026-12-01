@@ -68,6 +68,10 @@ placing_w = 1;
 placing_h = 1;
 
 // Construções iniciais
+item_sprites[$ "replantadora"] = spr_replantadora;
+item_names[$ "replantadora"] = "Replantadora";
+building_objects[$ "replantadora"] = obj_replantadora;
+building_sizes[$ "replantadora"] = { w: 2, h: 2 };
 item_sprites[$ "sell_box"] = spr_sell_box;
 item_names[$ "sell_box"] = "Caixa de venda";
 building_objects[$ "sell_box"] = obj_sell_box;
@@ -135,19 +139,20 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 10 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "log", qty: 6 }, { type: "stone", qty: 6 } ] },
     { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
-    { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
+    { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },
     { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
-    { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
-    { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 3 }, { type: "stone", qty: 2 } ] },
-    { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 8 } ] },
-    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 8 } ] },
-    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 12 }, { type: "stone", qty: 10 } ] },
-    { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 15 }, { type: "stone", qty: 10 } ] },
-    { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 18 }, { type: "stone", qty: 12 } ] }
+    { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
+    { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
+    { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 8 }, { type: "plank", qty: 12 }, { type: "stone", qty: 10 } ] },
+    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 12 }, { type: "block_iron", qty: 2 }, { type: "block_copper", qty: 2 }, { type: "block_coal", qty: 2 } ] },
+    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 16 }, { type: "ore_iron", qty: 4 }, { type: "ore_copper", qty: 4 }, { type: "ore_coal", qty: 4 } ] },
+    { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 16 }, { type: "bar_iron", qty: 5 }, { type: "bar_copper", qty: 5 } ] },
+    { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 20 }, { type: "iron_plate", qty: 6 }, { type: "copper_plate", qty: 6 }, { type: "iron_wire", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 craft_categories = [
     { id: "tools", name: "Componentes" },

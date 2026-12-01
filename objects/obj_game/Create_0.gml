@@ -94,10 +94,31 @@ show_notice = function(_text) {
     notice_timer = 3 * game_get_speed(gamespeed_fps);
 };
 
+// Preço de construção = metade do valor dos materiais, arredondada para cima.
+get_item_price = function(_type) {
+    var price = item_prices[$ _type];
+    if (price != undefined) return price;
+    if (!instance_exists(obj_draw_GUI)) return undefined;
+    var recipes = obj_draw_GUI.recipes;
+    for (var i = 0; i < array_length(recipes); i++) {
+        var recipe = recipes[i];
+        if (recipe.result != _type) continue;
+        var total = 0;
+        for (var j = 0; j < array_length(recipe.cost); j++) {
+            var cost = recipe.cost[j];
+            var value = item_prices[$ cost.type];
+            if (value == undefined) return undefined;
+            total += value * cost.qty;
+        }
+        return ceil(total / (2 * recipe.result_qty));
+    }
+    return undefined;
+};
+
 /// Vende uma quantidade de um tipo de item (arrastado para o espaço da caixa de venda). Retorna o total ganho.
 sell_item = function(_type, _qty) {
     if (_qty <= 0) return 0;
-    var price = item_prices[$ _type];
+    var price = get_item_price(_type);
 
     // Item sem preço não é vendido
     if (price == undefined) {

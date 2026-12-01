@@ -30,6 +30,23 @@ register_footprint();
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
 
+// Uma árvore por replantadora, com crescimento de 10 segundos após a colheita.
+if (item_type == "replantadora") {
+    var tree = noone;
+    with (obj_tree) {
+        if (x == other.x && y == other.y) tree = id;
+    }
+    if (tree != noone) {
+        machine_timer = 0;
+    } else {
+        machine_timer += 1;
+        if (machine_timer >= 10 * game_get_speed(gamespeed_fps)) {
+            instance_create_layer(x,y,"Instances",obj_tree);
+            machine_timer = 0;
+        }
+    }
+}
+
 // Esteiras e junções consomem energia continuamente.
 var belt_powered = false;
 if (is_belt) belt_powered = use_fuel();
