@@ -685,7 +685,7 @@ remove_item = function(_type, _qty) {
 /// Adiciona pedidos à fila e reserva os materiais imediatamente
 craft = function(_recipe, _times) {
     var game = instance_find(obj_game, 0);
-    var amount = min(_times, get_max_craft(_recipe));
+    var amount = min(max(0,floor(_times)), get_max_craft(_recipe));
     if (amount <= 0) {
         if (game != noone) game.show_notice("Faltam materiais");
         return;
@@ -801,6 +801,7 @@ place_building = function() {
         stop_placing();
         return;
     }
+    if (!placing_valid || !variable_struct_exists(building_objects,placing_type)) return;
     placement_attack_blocked = true;
     remove_item(placing_type, 1);
 
@@ -898,8 +899,8 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
             if (_icon_uv[6]>0 && _icon_uv[7]>0 && _icon_uv[6]<=1 && _icon_uv[7]<=1) {
                 _icon_left = clamp(_icon_uv[4],0,_icon_w-1);
                 _icon_top = clamp(_icon_uv[5],0,_icon_h-1);
-                _icon_visible_w = clamp(ceil(_icon_w*_icon_uv[6]),1,_icon_w-_icon_left);
-                _icon_visible_h = clamp(ceil(_icon_h*_icon_uv[7]),1,_icon_h-_icon_top);
+                _icon_visible_w = clamp(round(_icon_w*_icon_uv[6]),1,_icon_w-_icon_left);
+                _icon_visible_h = clamp(round(_icon_h*_icon_uv[7]),1,_icon_h-_icon_top);
             }
         }
         _icon_box = {w:_icon_visible_w,h:_icon_visible_h,
@@ -1006,6 +1007,7 @@ bridge_valid = function(_x,_y) {
     if (!instance_exists(obj_player) || bx<32 || by<32 || bx>room_width-32 || by>room_height-32) return false;
     if (point_distance(obj_player.x,obj_player.y,bx,by)>obj_player.range) return false;
     if (position_meeting(bx,by,obj_chao_grama) || position_meeting(bx,by,obj_chao_jangada)) return false;
+    if (collision_rectangle(bx-32,by-32,bx+31,by+31,obj_parent_construcao,false,true) != noone) return false;
     var dirs = [[64,0],[-64,0],[0,64],[0,-64]];
     for (var i=0;i<4;i++) {
         var xx=bx+dirs[i][0]; var yy=by+dirs[i][1];
