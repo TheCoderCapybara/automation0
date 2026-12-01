@@ -243,7 +243,6 @@ if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
         draw_text_transformed(detail_x, craft_detail_y + 40 + i * 16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), 0.8, 0.8, 0);
     }
     draw_set_color(c_white);
-    draw_text_transformed(detail_x, craft_detail_y + 90, "Esq: 1   Dir: 5   Shift: máximo", 0.8, 0.8, 0);
 } else if (array_length(get_craft_recipes()) == 0) {
     draw_text_transformed(detail_x, craft_detail_y, "Nenhuma receita ainda", 0.8, 0.8, 0);
 }
