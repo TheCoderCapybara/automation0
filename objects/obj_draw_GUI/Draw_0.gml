@@ -1,13 +1,11 @@
-// Prévia da compra de território.
-if (land_mode && instance_exists(obj_game)) {
-    var plan = obj_game.get_land_plan(mouse_x,mouse_y);
-    draw_set_alpha(0.4);
-    draw_set_color(obj_game.money >= obj_game.land_price() ? c_lime : c_red);
-    for (var i = 0; i < array_length(plan); i++) {
-        var tile = plan[i];
-        draw_rectangle(tile.x,tile.y,tile.x+63,tile.y+63,false);
-    }
-    draw_set_alpha(1);
+if (land_mode) exit;
+if (bridge_mode) {
+    var bx = floor(mouse_x/64)*64+32;
+    var by = floor(mouse_y/64)*64+32;
+    var valid = bridge_valid(mouse_x,mouse_y) && count_item("plank")>=2;
+    draw_sprite_ext(spr_chao_jangada,0,bx,by,1,1,0,c_white,0.6);
+    draw_set_color(valid ? c_lime : c_red);
+    draw_rectangle(bx-32,by-32,bx+31,by+31,true);
     draw_set_color(c_white);
     exit;
 }
