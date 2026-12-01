@@ -1,6 +1,9 @@
 // A resolução pode ter mudado: reposiciona o inventário
 update_layout();
 
+// Só um novo clique pode atacar depois de posicionar uma estrutura.
+if (!mouse_check_button(mb_left)) placement_attack_blocked = false;
+
 // A fabricação continua mesmo com o inventário fechado.
 update_craft_queue();
 
@@ -22,6 +25,12 @@ if (show_inventory) {
 
 // Fecha a interface antes de trocar o alvo dos slots.
 if (!show_inventory && (industrial_target != noone || sell_open || held != undefined || left_pick || right_distribute)) close_inventory();
+// Cancelamento tem prioridade sobre colocar estruturas ou abrir uma interface.
+if (placing_type != "" && mouse_check_button_pressed(mb_right)) {
+    placement_attack_blocked = true;
+    stop_placing();
+    exit;
+}
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
@@ -106,9 +115,6 @@ if (placing_type != "") {
         && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador")
         && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
         place_building();
-    }
-    if (mouse_check_button_pressed(mb_right)) {
-        stop_placing();
     }
 }
 

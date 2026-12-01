@@ -2,7 +2,7 @@ x = mouse_x;
 y = mouse_y;
 
 // Com o inventário aberto (ou posicionando uma construção), o clique não ataca o que está por baixo
-var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "");
+var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "" || obj_draw_GUI.placement_attack_blocked);
 
 if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
     // O alvo é o recurso do tile sob o cursor (não importa a hitbox): testa o centro desse tile
@@ -20,7 +20,15 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
     if (building != noone) {
         // Construções em obra não recebem dano
         if (!building.is_built) exit;
+        // A árvore protege a replantadora inteira enquanto estiver viva.
         target = building;
+        if (building.item_type == "replantadora") {
+            var tree = building.find_planted_tree();
+            if (tree != noone) {
+                if (tree.hp <= 0) exit;
+                target = tree;
+            }
+        }
     }
 
     if (target != noone && point_distance(obj_player.x, obj_player.y, target.x, target.y) <= obj_player.range) {

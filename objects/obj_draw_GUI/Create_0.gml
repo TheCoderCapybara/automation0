@@ -59,6 +59,7 @@ placing_angle = 0;
 building_objects = {};
 placing_type = "";       // Tipo da construção sendo posicionada ("" = não está posicionando)
 placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
+placement_attack_blocked = false; // Bloqueia golpes até soltar o clique de construção.
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
@@ -569,6 +570,7 @@ build_craft_buttons = function() {
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
     placing_type = _type;
+    placement_attack_blocked = true;
     placing_wait_release = mouse_check_button(mb_left);
     placing_angle = 0;
     var size = variable_struct_exists(building_sizes, _type) ? building_sizes[$ _type] : { w: 1, h: 1 };
@@ -590,6 +592,7 @@ place_building = function() {
         stop_placing();
         return;
     }
+    placement_attack_blocked = true;
     remove_item(placing_type, 1);
 
     // O item já foi fabricado: a construção nasce pronta.
