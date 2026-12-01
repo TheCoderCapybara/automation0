@@ -238,13 +238,13 @@ if (placing_type != "") {
     if (!placing_wait_release && mouse_check_button_pressed(mb_left)) {
         if (point_in_rectangle(mx, my, cancel_x, cancel_y, cancel_x + cancel_w, cancel_y + cancel_h)) {
             stop_placing();
-        } else if (placing_valid) {
+        } else if (placing_valid && hud_hit(mx,my)<0) {
             place_building();
         }
     }
     if (placing_type != "" && !placing_wait_release && mouse_check_button(mb_left) && !mouse_check_button_pressed(mb_left) && placing_valid
         && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador")
-        && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
+        && hud_hit(mx,my)<0 && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
         place_building();
     }
 }
