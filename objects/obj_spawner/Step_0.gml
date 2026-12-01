@@ -2,8 +2,12 @@
 resource_max = 8;
 if (instance_exists(obj_game)) {
     if (!obj_game.world_ready) exit;
-    // A densidade de recursos acompanha a superfície realmente adquirida.
-    resource_max += floor(max(0,obj_game.land_total_area-obj_game.land_start_area)/16) + obj_game.upgrade_level("capacity")*2;
+    // Recalcula a área acessível apenas quando uma ilha ou ponte muda a topologia.
+    if (reachable_revision != obj_game.land_topology_revision) {
+        reachable_area = array_length(reachable_grass());
+        reachable_revision = obj_game.land_topology_revision;
+    }
+    resource_max += floor(max(0,reachable_area-obj_game.land_start_area)/16) + obj_game.upgrade_level("capacity")*2;
 }
 
 // Quantos recursos existem agora (todos os tipos juntos)
