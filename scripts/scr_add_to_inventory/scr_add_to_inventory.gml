@@ -125,5 +125,5 @@ function scr_industrial_recipes(_type) {
 
 // Rede elétrica contextual: mesmas exceções das máquinas com slot de combustível.
 function scr_uses_power(_type) {
-    return _type != "" && !array_contains(["deposito","sell_box","replantadora"],_type);
+    return _type != "" && !array_contains(["deposito","sell_box","replantadora","bridge"],_type);
 }
