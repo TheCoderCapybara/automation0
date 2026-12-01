@@ -54,6 +54,30 @@ if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente ind
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Chapa de cobre", ingredients:[{type:"bar_copper",qty:1}], product:"copper_plate", qty:2, seconds:3, complexity:1});
 if (item_type == "prensa") array_push(industrial_recipes, {name:"Fio de ferro", ingredients:[{type:"bar_iron",qty:1}], product:"iron_wire", qty:2, seconds:3, complexity:1});
 if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente industrial", ingredients:[{type:"copper_plate",qty:1},{type:"iron_wire",qty:1}], product:"component", qty:1, seconds:5, complexity:2});
+if (item_type == "carvoaria") array_push(industrial_recipes,{name:"Carvão vegetal",ingredients:[{type:"log",qty:2}],product:"charcoal",qty:1,seconds:3,complexity:1});
+if (item_type == "montadora") array_push(industrial_recipes,{name:"Motor",ingredients:[{type:"component",qty:1},{type:"bar_iron",qty:1},{type:"copper_wire",qty:2}],product:"motor",qty:1,seconds:5,complexity:3});
+if (item_type == "montadora") array_push(industrial_recipes,{name:"Circuito",ingredients:[{type:"component",qty:1},{type:"copper_plate",qty:2},{type:"iron_wire",qty:2}],product:"circuit",qty:1,seconds:5,complexity:3});
+is_harvester = item_type == "colhedora" || item_type == "pedreira";
+harvest_object = item_type == "colhedora" ? obj_tree : obj_rock;
+harvest_product = item_type == "colhedora" ? "log" : "stone";
+harvest_qty = item_type == "colhedora" ? 4 : 2;
+harvest_time = 4 * game_get_speed(gamespeed_fps);
+harvest_range = 112;
+harvest_target = noone;
+find_harvest_target = function() {
+    if (instance_exists(harvest_target) && harvest_target.hp > 0
+        && point_distance(x,y,harvest_target.x,harvest_target.y) <= harvest_range) return harvest_target;
+    harvest_target = noone;
+    var best = harvest_range;
+    with (harvest_object) {
+        var distance = point_distance(x,y,other.x,other.y);
+        if (hp > 0 && distance <= best) {
+            best = distance;
+            other.harvest_target = id;
+        }
+    }
+    return harvest_target;
+};
 is_extractor = item_type == "extrator_mineral";
 deposit_target = noone;
 deposit_checked = false;
@@ -72,7 +96,7 @@ if (item_type == "serraria") {
     input_slots = array_create(5, undefined);
     output_slots = array_create(5, undefined);
 }
-if (is_extractor) output_slots = array_create(5, undefined);
+if (is_extractor || is_harvester) output_slots = array_create(5, undefined);
 machine_timer = 0;
 find_planted_tree = function() {
     var tree = noone;
@@ -95,6 +119,7 @@ get_fuel_duration = function(_type) {
     var seconds = 10;
     if (_type == "plank") seconds = 5;
     if (_type == "ore_coal") seconds = 20;
+    if (_type == "charcoal") seconds = 15;
     if (instance_exists(obj_game)) seconds *= obj_game.upgrade_factor("fuel",0.15);
     return round(seconds * game_get_speed(gamespeed_fps));
 };
@@ -102,11 +127,12 @@ port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
 is_fuel = function(_type) {
-    return _type == "log" || _type == "plank" || _type == "ore_coal";
+    return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal";
 };
 
 // A prensa escolhe a família de produtos, não o metal.
 recipe_allowed = function(_recipe) {
+    if (item_type == "montadora") return _recipe.product == (recipe_mode == 0 ? "motor" : "circuit");
     if (item_type != "prensa") return true;
     if (recipe_mode == 1) return string_pos("_wire", _recipe.product) > 0;
     return string_pos("_plate", _recipe.product) > 0;
@@ -193,7 +219,7 @@ get_port_angle = function(_output) {
 port_count = function(_output) {
     if (item_type == "serraria" || item_type == "replantadora") return 0;
     if (_output && item_type == "sell_box") return 0;
-    if (!_output && is_extractor) return 0;
+    if (!_output && (is_extractor || is_harvester)) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
     return 1;
@@ -265,7 +291,7 @@ get_connection = function(_output) { return get_route(_output,0); };
 
 accept_input = function(_type) {
     if (is_belt) return false;
-    if (is_extractor) return false;
+    if (is_extractor || is_harvester) return false;
     if (item_type == "deposito") return true;
     for (var i = 0; i < array_length(industrial_recipes); i++) {
         var ingredients = industrial_recipes[i].ingredients;

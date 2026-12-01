@@ -76,6 +76,27 @@ if (is_extractor) {
     output_interval = max(1,extraction_time/2);
 }
 
+// Colheita automática de árvores e rochas existentes: sem gerar itens do nada.
+if (is_harvester) {
+    industrial_frames += 1;
+    var resource = find_harvest_target();
+    if (resource == noone) machine_timer = 0;
+    else if (output_space(harvest_product) >= harvest_qty && use_fuel()) {
+        if (machine_timer <= 0) machine_timer = harvest_time;
+        machine_timer = max(0,machine_timer-(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
+        if (machine_timer == 0 && instance_exists(resource) && resource.hp > 0) {
+            // O evento Destroy normal soltaria drops; a produção entra no buffer.
+            resource.hp = 0;
+            instance_destroy(resource,false);
+            repeat (harvest_qty) put_item(harvest_product,true);
+            produced_total += harvest_qty;
+            if (instance_exists(obj_game)) obj_game.record_production(harvest_product,harvest_qty);
+            harvest_target = noone;
+        }
+    }
+    output_interval = max(1,harvest_time/(harvest_qty*2));
+}
+
 // Receita mais complexa executável; ingredientes consumidos somente na conclusão
 if (array_length(industrial_recipes) > 0) {
     industrial_frames += 1;

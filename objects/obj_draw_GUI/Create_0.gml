@@ -69,7 +69,31 @@ building_sizes = {};     // Tipo -> { w, h }, em células. Sem configuração, o
 placing_w = 1;
 placing_h = 1;
 
+// Componentes avançados
+item_sprites[$ "charcoal"] = spr_charcoal;
+item_names[$ "charcoal"] = "Carvão vegetal";
+item_sprites[$ "motor"] = spr_motor;
+item_names[$ "motor"] = "Motor";
+item_sprites[$ "circuit"] = spr_circuit;
+item_names[$ "circuit"] = "Circuito";
+
 // Construções iniciais
+item_sprites[$ "carvoaria"] = spr_carvoaria;
+item_names[$ "carvoaria"] = "Carvoaria";
+building_objects[$ "carvoaria"] = obj_carvoaria;
+building_sizes[$ "carvoaria"] = { w: 2, h: 2 };
+item_sprites[$ "colhedora"] = spr_colhedora;
+item_names[$ "colhedora"] = "Colhedora";
+building_objects[$ "colhedora"] = obj_colhedora;
+building_sizes[$ "colhedora"] = { w: 2, h: 2 };
+item_sprites[$ "pedreira"] = spr_pedreira;
+item_names[$ "pedreira"] = "Pedreira";
+building_objects[$ "pedreira"] = obj_pedreira;
+building_sizes[$ "pedreira"] = { w: 2, h: 2 };
+item_sprites[$ "montadora"] = spr_montadora;
+item_names[$ "montadora"] = "Montadora";
+building_objects[$ "montadora"] = obj_montadora;
+building_sizes[$ "montadora"] = { w: 2, h: 2 };
 item_sprites[$ "replantadora"] = spr_replantadora;
 item_names[$ "replantadora"] = "Replantadora";
 building_objects[$ "replantadora"] = obj_replantadora;
@@ -141,6 +165,10 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "carvoaria", name: "Carvoaria", description: "Transforma madeira em combustível concentrado.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "plank", qty: 8 }, { type: "stone", qty: 8 } ] },
+    { result: "colhedora", name: "Colhedora", description: "Colhe árvores próximas e armazena os troncos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 2 } ] },
+    { result: "pedreira", name: "Pedreira", description: "Extrai pedras de rochas próximas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 10 }, { type: "iron_plate", qty: 3 } ] },
+    { result: "montadora", name: "Montadora", description: "Produz motores ou circuitos a partir de componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 12 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 3 } ] },
     { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 30 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "log", qty: 6 }, { type: "stone", qty: 6 } ] },
     { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },

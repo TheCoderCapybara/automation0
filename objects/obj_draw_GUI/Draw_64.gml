@@ -51,6 +51,19 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_lime);
         draw_rectangle(craft_x,craft_y+64,craft_x+160*progress,craft_y+70,false);
         draw_set_color(c_white);
+    } else if (machine.is_harvester) {
+        draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
+        var status = "Aguardando recurso próximo";
+        if (instance_exists(machine.harvest_target)) status = "Colhendo";
+        if (machine.output_space(machine.harvest_product) < machine.harvest_qty) status = "Saída cheia";
+        else if (instance_exists(machine.harvest_target) && machine.fuel_timer <= 0 && machine.fuel_slot == undefined) status = "Sem combustível";
+        draw_text_transformed(craft_x,craft_y+36,status,0.8,0.8,0);
+        var progress = machine.machine_timer > 0 ? 1-machine.machine_timer/machine.harvest_time : 0;
+        draw_set_color(c_gray);
+        draw_rectangle(craft_x,craft_y+64,craft_x+160,craft_y+70,false);
+        draw_set_color(c_lime);
+        draw_rectangle(craft_x,craft_y+64,craft_x+160*clamp(progress,0,1),craft_y+70,false);
+        draw_set_color(c_white);
     } else if (machine.is_extractor) {
         draw_text(craft_x,craft_y,"Extrator mineral");
         var deposit = machine.deposit_target;
@@ -116,7 +129,7 @@ if (instance_exists(industrial_target)) {
     if (machine.item_type == "sell_box") {
         draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
     }
-    if (machine.item_type == "prensa") {
+    if (machine.item_type == "prensa" || machine.item_type == "montadora") {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
         for (var mode = 0; mode < 2; mode++) {
@@ -129,6 +142,7 @@ if (instance_exists(industrial_target)) {
             draw_rectangle(bx,by,bx+76,by+24,true);
             var mode_name = "Placas";
             if (mode == 1) mode_name = "Fios";
+            if (machine.item_type == "montadora") mode_name = mode == 0 ? "Motores" : "Circuitos";
             draw_text_transformed(bx+38,by+12,mode_name,0.8,0.8,0);
         }
         draw_set_halign(fa_left);

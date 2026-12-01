@@ -28,6 +28,9 @@ item_prices[$ "ore_copper"] = 3;
 item_prices[$ "bar_copper"] = 10;
 item_prices[$ "block_coal"] = 2;
 item_prices[$ "ore_coal"] = 3;
+item_prices[$ "charcoal"] = 4;
+item_prices[$ "motor"] = 60;
+item_prices[$ "circuit"] = 60;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"

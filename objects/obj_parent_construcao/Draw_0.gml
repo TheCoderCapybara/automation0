@@ -1,5 +1,9 @@
 if (is_built) {
-    draw_self();
+    // As máquinas com arte direcional usam três vistas; a lateral esquerda espelha a direita.
+    if (item_type == "colhedora" || item_type == "pedreira" || item_type == "carvoaria" || item_type == "montadora") {
+        var frame = port_angle == 90 ? 1 : (port_angle == 270 ? 2 : 0);
+        draw_sprite_ext(sprite_index,frame,x,y,port_angle == 180 ? -1 : 1,1,0,c_white,1);
+    } else draw_self();
 } else {
     // Em obra: o sprite aparece meio transparente
     if (sprite_index != -1) {

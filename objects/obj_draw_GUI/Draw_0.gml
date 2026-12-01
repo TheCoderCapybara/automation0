@@ -36,7 +36,10 @@ var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
     draw_set_alpha(0.6);
     draw_set_color(c_white);
-    draw_sprite(building_sprite, 0, placing_x, placing_y);
+    if (placing_type == "colhedora" || placing_type == "pedreira" || placing_type == "carvoaria" || placing_type == "montadora") {
+        var frame = placing_angle == 90 ? 1 : (placing_angle == 270 ? 2 : 0);
+        draw_sprite_ext(building_sprite,frame,placing_x,placing_y,placing_angle == 180 ? -1 : 1,1,0,c_white,0.6);
+    } else draw_sprite(building_sprite, 0, placing_x, placing_y);
 }
 
 draw_set_alpha(1);
@@ -54,7 +57,7 @@ var ix = placing_x - px*dcos(placing_angle) + py*dsin(placing_angle);
 var iy = placing_y + px*dsin(placing_angle) + py*dcos(placing_angle);
 var ox = placing_x + px*dcos(placing_angle) + py*dsin(placing_angle);
 var oy = placing_y - px*dsin(placing_angle) + py*dcos(placing_angle);
-if (placing_type != "extrator_mineral") {
+if (placing_type != "extrator_mineral" && placing_type != "colhedora" && placing_type != "pedreira") {
     draw_set_color(c_lime);
     draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
 }
