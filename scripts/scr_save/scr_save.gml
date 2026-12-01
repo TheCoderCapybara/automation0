@@ -168,6 +168,7 @@ function save_game() {
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, research_levels:game.research_levels, research_delivered:game.research_delivered, research_selected:game.research_selected, economy_mode:game.economy_mode, contract_choice:game.contract_choice },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
+        hotbar: gui.hotbar,
         craft_queue: gui.craft_queue,
         held: gui.held,
         sell_boxes_in_buildings: true,
@@ -249,6 +250,13 @@ function save_apply(_data) {
         }
         gui.held = undefined;
         gui.held_from = -1;
+        gui.hotbar = array_create(10, "");
+        if (variable_struct_exists(_data,"hotbar") && is_array(_data.hotbar)) {
+            for (var h = 0; h < min(10,array_length(_data.hotbar)); h++) {
+                var kind = _data.hotbar[h];
+                if (is_string(kind) && variable_struct_exists(gui.building_objects,kind)) gui.hotbar[h] = kind;
+            }
+        }
         gui.craft_queue = [];
         gui.craft_queue_qty = 0;
         if (variable_struct_exists(_data,"craft_queue") && is_array(_data.craft_queue)) {
