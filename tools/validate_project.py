@@ -128,12 +128,21 @@ for item in sprites:
 for item in sprites:
     check(item in prices or item in craft, f"Item sem preço de venda: {item}")
 
-for match in re.finditer(r'items:\[(.*?)\],base:\[(.*?)\]', game):
-    items = json.loads("[" + match[1] + "]")
-    quantities = json.loads("[" + match[2] + "]")
-    check(len(items) == len(quantities), "Pesquisa com fases e quantidades incompatíveis")
-    for item, qty in zip(items, quantities):
-        check(item in prices and qty > 0, f"Fase de pesquisa inválida: {item}")
+# As receitas manuais reutilizam os mesmos lotes e insumos industriais.
+manual_types_match = re.search(r'var manual_types = \[(.*?)\];', gui)
+check(manual_types_match is not None, "Lista de máquinas para crafting manual ausente")
+if manual_types_match:
+    manual_types = set(json.loads("[" + manual_types_match[1] + "]"))
+    check(manual_types == {owner for owner, _, _ in industrial}, "Cobertura incompleta das receitas manuais")
+check("seconds:source.seconds*2" in gui, "Tempo manual deve ser o dobro da receita industrial base")
+check("result_qty:source.qty,cost:source.ingredients" in gui, "Rendimento ou insumos manuais divergentes")
+
+# Regressões de sistemas removidos e chamadas gráficas anteriormente inválidas.
+for path in list((ROOT / "objects").rglob("*.gml")) + list((ROOT / "scripts").rglob("*.gml")):
+    code = path.read_text(encoding="utf-8-sig")
+    for obsolete in ("draw_diamond(", "research_channel", "research_bonus(", "contract_claimed_day",
+                     "show_minimap", "show_statistics", "show_catalog", "hud_buttons(", "get_land_plan("):
+        check(obsolete not in code, f"Referência obsoleta: {path.relative_to(ROOT)}: {obsolete}")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(craft)} receitas de construção; {len(industrial)} receitas industriais.")
 if errors:
