@@ -14,7 +14,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 |---|---|
 | Inventário | Q (configurável) |
 | Hotbar | Clique no slot ou teclas 1–0; clique direito limpa o atalho |
-| Fixar construção na hotbar | Com inventário aberto, selecione a construção e clique no slot da barra, ou passe o cursor sobre o item e pressione 1–0 |
+| Fixar construção na hotbar | Com inventário aberto, selecione a construção e clique no slot da barra, ou passe o cursor sobre o item e pressione 1–0; inicia o posicionamento imediatamente |
 | Construir esteiras em sequência | Mantenha o clique esquerdo durante o posicionamento |
 | Atacar / colocar | Clique esquerdo |
 | Abrir máquina / cancelar construção | Clique direito |
@@ -184,3 +184,10 @@ Referências: https://lua-api.factorio.com/latest/prototypes/ItemGroup.html ; ht
 - [ ] Rode o validador Python e o teste matemático do arquipélago. A simulação do arquipélago (500 seeds / 7.500 ilhas) e nove cenários de arquivos/buffers simulados passaram; o segundo teste não usa o sistema de arquivos real do GameMaker.
 
 A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e testes de jogabilidade permanecem pendentes.
+
+## Kit de reparo e seleção imediata pela hotbar
+
+- Logística → Manutenção: 2 tábuas + 1 pedra, 3 s, rendimento 1 kit. H sobre construção danificada ao alcance consome 1 kit e restaura até 25 HP. Sem kit ou com HP máximo não consome recursos.
+- Atribuir construção à hotbar por clique, arrasto ou número fecha o inventário e entra no modo de posicionamento. A referência não duplica nem reserva itens. O clique de seleção não coloca uma construção no mundo.
+- [ ] Fabrique, cancele e salve kits de reparo; teste reparo com estoque zero, dano menor que 25, dano maior que 25 e HP cheio. Confira que pedra não é consumida diretamente.
+- [ ] Atribua máquinas e pontes à hotbar pelos três métodos; verifique início imediato de posicionamento, estoque inalterado, cancelamento, cliques protegidos e persistência após recarregar.

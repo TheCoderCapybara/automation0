@@ -21,20 +21,15 @@ if (!land_mode && hi >= 0) {
     }
     if (mouse_check_button_pressed(mb_left)) {
         if (held != undefined && variable_struct_exists(building_objects,held.type)) {
-            hotbar[hi] = held.type;
-            return_held();
-            left_pick = false;
+            hotbar_assign(hi,held.type);
         } else if (show_inventory && last_build_click_type != "" && count_item(last_build_click_type) > 0) {
-            hotbar[hi] = last_build_click_type;
-            last_build_click_slot = -1;
-            last_build_click_type = "";
+            hotbar_assign(hi,last_build_click_type);
         } else if (!show_inventory) hotbar_select(hi);
         exit;
     }
     if (left_pick && !mouse_check_button(mb_left) && held != undefined) {
-        if (variable_struct_exists(building_objects,held.type)) hotbar[hi] = held.type;
-        return_held();
-        left_pick = false;
+        if (variable_struct_exists(building_objects,held.type)) hotbar_assign(hi,held.type);
+        else { return_held(); left_pick = false; }
         exit;
     }
     if (mouse_check_button(mb_left)) exit;
@@ -44,7 +39,12 @@ if (show_inventory && !instance_exists(industrial_target)) {
     if (hs >= 0 && hs < array_length(inventory)) {
         var he = inventory[hs];
         if (he != undefined && variable_struct_exists(building_objects,he.type)) {
-            for (var h = 0; h < 10; h++) if (keyboard_check_pressed(ord(string((h+1) mod 10)))) hotbar[h] = he.type;
+            for (var h = 0; h < 10; h++) {
+                if (keyboard_check_pressed(ord(string((h+1) mod 10)))) {
+                    hotbar_assign(h,he.type);
+                    exit;
+                }
+            }
         }
     }
 }
@@ -148,10 +148,12 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
             building.route_output = 0;
             building.register_ports();
         }
-        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max && count_item("stone") > 0) {
-            remove_item("stone",1);
-            building.hp = min(building.hp_max,building.hp+25);
-            building.alarm[0] = building.health_bar_duration;
+        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max) {
+            if (count_item("repair_kit") > 0) {
+                remove_item("repair_kit",1);
+                building.hp = min(building.hp_max,building.hp+25);
+                building.alarm[0] = building.health_bar_duration;
+            } else if (instance_exists(obj_game)) obj_game.show_notice("Necessário: kit de reparo");
         }
     }
 }

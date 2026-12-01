@@ -93,7 +93,9 @@ for line in gui.splitlines():
     match = re.search(r'\{\s*result\s*:\s*"([^"]+)".*?cost\s*:\s*\[(.*?)\]', line)
     if match:
         craft[match[1]] = ingredients(match[2])
-check(set(craft) == set(buildings), "Receitas de construção e objetos não coincidem")
+check(set(buildings).issubset(craft), "Construção sem receita")
+check(set(craft)-set(buildings) == {"repair_kit"}, "Receitas manuais utilitárias divergentes")
+check(craft.get("repair_kit") == [("plank","2"),("stone","1")], "Custo do kit de reparo divergente")
 industrial = []
 # A máquina dona de cada receita está no if da linha atual ou na linha anterior (serraria).
 owner = None
@@ -171,7 +173,7 @@ check("land_layout_version: 2" in save_code and "land_owned_ids: game.land_owned
       "Identidade dos setores adquiridos não persistida")
 check("land_price()" not in bridge_gui, "Preço antigo sem identificação do setor")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
-print(f"{len(craft)} receitas de construção; {len(industrial)} receitas industriais.")
+print(f"{len(buildings)} receitas de construção; {len(craft)-len(buildings)} utilitárias; {len(industrial)} receitas industriais.")
 if errors:
     print("\n".join("ERRO: " + error for error in errors))
     sys.exit(1)

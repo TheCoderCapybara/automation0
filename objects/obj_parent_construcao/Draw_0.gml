@@ -156,3 +156,23 @@ if (module_supported() && instance_exists(obj_game) && instance_exists(obj_draw_
     draw_text_transformed(x,tip_bottom-3,costs,0.7,0.7,0);
     draw_set_halign(fa_left); draw_set_valign(fa_top);
 }
+
+// Dica de manutenção apenas sobre uma construção danificada ao alcance.
+if (is_built && hp>0 && hp<hp_max && instance_exists(obj_draw_GUI) && instance_exists(obj_player)
+    && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type=="" && !obj_draw_GUI.land_mode
+    && obj_draw_GUI.get_building_at(mouse_x,mouse_y)==id
+    && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range) {
+    var _repair_count = obj_draw_GUI.count_item("repair_kit");
+    var _repair_text = "H: reparar ("+string(_repair_count)+" kits)";
+    var _repair_w = string_width(_repair_text)*0.75+12;
+    var _repair_y = y-grid_h*16-58;
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_black);
+    draw_rectangle(x-_repair_w/2,_repair_y-9,x+_repair_w/2,_repair_y+9,false);
+    draw_set_color(_repair_count>0 ? c_white : c_red);
+    draw_text_transformed(x,_repair_y,_repair_text,0.75,0.75,0);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}

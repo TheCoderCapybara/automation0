@@ -23,10 +23,21 @@ hotbar_hit = function(_mx,_my) {
     return floor((_mx-hotbar_x)/hotbar_slot);
 };
 hotbar_select = function(_index) {
+    if (_index<0 || _index>=array_length(hotbar)) return;
     var kind = hotbar[_index];
     if (kind != "" && count_item(kind)>0 && variable_struct_exists(building_objects,kind)) start_placing(kind);
 };
 
+
+// Fixar uma referência não move estoque; a seleção abre imediatamente a construção.
+hotbar_assign = function(_index,_kind) {
+    if (_index<0 || _index>=array_length(hotbar) || !variable_struct_exists(building_objects,_kind)) return false;
+    hotbar[_index] = _kind;
+    return_held();
+    left_pick = false;
+    hotbar_select(_index);
+    return true;
+};
 
 // Sprite exibido para cada tipo de item
 item_sprites = {};
@@ -37,6 +48,8 @@ item_sprites[$ "stone"] = spr_stone;
 item_names = {};
 item_names[$ "log"] = "Tronco";
 item_names[$ "stone"] = "Pedra";
+item_names[$ "repair_kit"] = "Kit de reparo";
+item_sprites[$ "repair_kit"] = spr_repair_kit;
 item_names[$ "plank"] = "Tábua";
 item_sprites[$ "plank"] = spr_plank;
 item_names[$ "component"] = "Componente industrial";
@@ -252,6 +265,7 @@ building_sizes[$ "bridge"] = {w:2,h:2};
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "repair_kit", name: "Kit de reparo", description: "Restaura até 25 pontos de vida de uma construção. H sobre a estrutura.", seconds: 3, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "bridge", name: "Ponte de madeira", description: "Permite atravessar água. Coloque junto a terra ou outra ponte.", seconds: 5, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: BRIDGE_PLANK_COST } ] },
     { result: "painel_solar", name: "Painel solar", description: "Gera energia durante a maior parte do dia.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "glass", qty: 8 }, { type: "ceramic", qty: 6 }, { type: "copper_wire", qty: 8 }, { type: "component", qty: 3 } ] },
     { result: "acumulador", name: "Acumulador", description: "Armazena excedentes solares para uso noturno.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "copper_plate", qty: 8 }, { type: "bearing", qty: 4 }, { type: "sensor", qty: 2 } ] },
@@ -296,6 +310,7 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
 craft_categories = [
     {id:"logistics",name:"Logística",families:[
         {label:"Terreno",items:["bridge"]},
+        {label:"Manutenção",items:["repair_kit"]},
         {label:"Armazenar",items:["deposito","sell_box"]},
         {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador"]},
         {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
@@ -806,6 +821,7 @@ build_craft_buttons = function() {
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
     placing_type = _type;
+    placing_valid = false;
     placement_attack_blocked = true;
     placing_wait_release = mouse_check_button(mb_left);
     placing_angle = 0;

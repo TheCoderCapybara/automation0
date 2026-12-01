@@ -113,7 +113,7 @@ for (var h = 0; h < 10; h++) {
 }
 if (show_inventory && !instance_exists(industrial_target)) {
     draw_set_halign(fa_center);
-    draw_text_transformed(gui_w/2,hotbar_y-18,"Selecione uma construção e clique na barra para fixar | Direito: limpar",0.75,0.75,0);
+    draw_text_transformed(gui_w/2,hotbar_y-18,"Fixe uma construção na barra para posicioná-la | Direito: limpar",0.75,0.75,0);
     draw_set_halign(fa_left);
 }
 if (!show_inventory) exit;
