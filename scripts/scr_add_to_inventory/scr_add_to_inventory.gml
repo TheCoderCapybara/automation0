@@ -1,3 +1,5 @@
+#macro BRIDGE_PLANK_COST 5
+
 #macro ITEM_STACK_LIMIT 50
 
 /// @desc Adiciona 1 item ao inventário: empilha num slot do mesmo tipo ou usa o primeiro slot vazio.
