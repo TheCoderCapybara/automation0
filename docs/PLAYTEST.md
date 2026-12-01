@@ -22,7 +22,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 | Girar estrutura | R |
 | Reparar com uma pedra | H (sobre a estrutura) |
 | Comprar ilhas | Inventário → Comprar ilhas → setor disponível |
-| Construir pontes | Inventário → Construir ponte → água adjacente (2 tábuas) |
+| Construir pontes | Inventário → Construir ponte → água adjacente (5 tábuas) |
 | Rede elétrica | Automática ao selecionar ou inspecionar estrutura elétrica |
 | Estado das máquinas | Automático ao inspecionar a estrutura |
 | Zoom | Roda do mouse no mundo |
@@ -119,16 +119,16 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 
 - O HUD exibe informações essenciais (dia, tempo, moedas e imposto); não há botões de monitoramento, contratos ou pesquisa. As caixas anteriormente vinculadas a pesquisas voltam a vender normalmente. Recompensas já obtidas permanecem no dinheiro salvo.
 - A rede elétrica aparece ao posicionar/segurar uma estrutura compatível ou inspecioná-la. Indicadores locais aparecem durante inspeção, sem painel global.
-- Compra de ilhas inspirada em Forager: seleção em grade, setores vizinhos adquiridos com moedas, terra separada por água, pontes manuais para travessia. Preço inicial de 20 moedas e acréscimo de 15 por compra; cada ponte custa duas tábuas por trecho. Não há biomas, quebra-cabeças ou cópia exata do terreno de Forager.
-- Novos mundos começam em setor de 8×8 tiles, com ilha interna de 6×6 e cantos variáveis conforme seed. Mundos antigos preservam seu terreno; setores com terra prévia contam como adquiridos.
+- Compra de ilhas inspirada em Forager: setores de tamanho variável, terra separada por água e pontes de 5 tábuas por trecho. O preço é fixado pela seed, pela área de terra e pela distância ao centro da ilha inicial: 5 × ceil((10 + área + 0,8 × distância em tiles)/5). Não depende da ordem de compra.
+- O arquipélago procedural v2 divide a sala em 5 × 3 setores de largura e altura variáveis. Cada ilha cresce por uma fronteira conectada a partir do núcleo; o contorno usa campo elíptico, orientação e ruído. Uma margem de água separa os setores. O núcleo inicial contém pelo menos 5 × 5 tiles contíguos. A tela de compra mostra as formas e preços reais. Recursos surgem somente em terra conectada ao jogador por grama e pontes; o limite cresce com a área alcançável. Saves antigos preservam todos os tiles e pontes; setores que intersectam terra existente são marcados como adquiridos.
 - Componentes: 26 receitas manuais derivadas das receitas industriais existentes (incluindo as duas alternativas de componente industrial). Insumos e rendimento por lote são iguais, duração base é exatamente duas vezes o tempo da máquina. Filas guardam a receita escolhida para devolução correta dos materiais.
 - Menu inicial: botões deslocados 84 px para baixo; telas secundárias preservadas. Ícones de inventário são escalados proporcionalmente para caber no espaço reservado.
 
 ### Testes de regressão
 
 - [ ] Inicie mundo novo; confirme que a ilha inicial tem água ao redor, caixa de venda e recursos acessíveis.
-- [ ] Abra Inventário → Comprar ilhas; selecione setor vizinho com e sem moedas, verifique preço crescente e impossibilidade de comprar novamente.
-- [ ] Construa uma ponte com tábuas, atravesse até a ilha comprada, cancele o modo, salve e recarregue. Confirme que não há sobreposição ou travessia no mar.
+- [ ] Abra Inventário → Comprar ilhas; selecione setor vizinho com e sem moedas, verifique preço específico pela área/distância, estabilidade após outras compras e impossibilidade de comprar novamente.
+- [ ] Com 4 tábuas tente construir uma ponte (deve falhar); com 5, confirme consumo exato e atravesse até a ilha comprada, cancele o modo, salve e recarregue. Confirme que não há sobreposição ou travessia no mar.
 - [ ] Abra mundo legado; confirme que o terreno antigo, máquinas, estoque, dinheiro e perfil permanecem. Caixas antigas de pesquisa devem vender normalmente.
 - [ ] Coloque poste, gerador, painel solar, acumulador, esteira e máquina de produção: a rede surge quando relevante e some ao cancelar. Confira também inspeção com clique direito.
 - [ ] Fabrique tábuas, barras, fios, componentes e itens avançados manualmente. Compare tempos BASE: fio de cobre 6 s; barra de ferro 8 s; servidor 24 s; núcleo de dados 70 s. Confira quantidades por lote e consumo.
@@ -138,3 +138,13 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 - [ ] Teste módulo, prospecção a partir do dia 2, depósito e rede solar/acumulador; a remoção de pesquisas não deve bloquear essas mecânicas.
 
 Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.fandom.com/wiki/Bridge (compra de terra e travessia). Implementação adaptada à economia e aos recursos de Automation0.
+
+## Arquipélago procedural v2 — regressão
+
+- [ ] Crie dois mundos com a mesma seed e cenário; compare setores, silhuetas, preços, posição inicial e recursos iniciais. Crie outros com seeds distintas.
+- [ ] Confira a separação por água entre todas as ilhas e a ausência de terra isolada no interior de cada ilha.
+- [ ] Compare área e distância das ofertas. Compre em ordem diferente em dois saves com a mesma seed; o preço de cada ilha deve permanecer fixo.
+- [ ] Compre uma ilha, ainda sem ponte: recursos novos não devem aparecer nela até conectá-la. Após construir a ponte, verifique a capacidade de recursos.
+- [ ] Salve e recarregue após comprar ilhas e construir pontes; compare o mapa de compra, preços, dinheiro, tiles, recursos e itens.
+- [ ] Carregue saves anteriores à revisão: preserve terreno real, pontes, recursos e máquinas. Verifique a migração de setores ocupados.
+- [ ] Execute opcionalmente `node tools/test_archipelago.js` (Node.js). A simulação matemática do código testa 500 seeds, 7.500 ilhas, determinismo, conectividade, limites e preços. Na revisão atual: 18–133 tiles por ilha; 40–155 moedas para ilhas compráveis. Não substitui a compilação GML ou os testes no GameMaker.
