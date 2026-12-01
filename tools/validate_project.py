@@ -1,0 +1,122 @@
+"""Validação estática do projeto (stdlib; não substitui o compilador GameMaker).
+
+Execute na raiz do repositório: python tools/validate_project.py
+"""
+from pathlib import Path
+import json
+import re
+import struct
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8-sig")
+
+def read_yy(path):
+    return json.loads(re.sub(r",\s*([}\]])", r"\1", read(path)))
+
+def check(condition, message):
+    if not condition:
+        errors.append(message)
+
+def png_size(path):
+    if not path.is_file():
+        errors.append(f"PNG ausente: {path.relative_to(ROOT)}")
+        return None
+    with path.open("rb") as file:
+        header = file.read(24)
+    if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+        errors.append(f"PNG inválido: {path.relative_to(ROOT)}")
+        return None
+    return struct.unpack(">II", header[16:24])
+
+project = read_yy("Automation0.yyp")
+resources = [entry["id"] for entry in project["resources"]]
+names = [entry["name"] for entry in resources]
+name_set = set(names)
+check(len(names) == len(name_set), "Recursos com nomes duplicados")
+frames = 0
+for entry in resources:
+    path = Path(entry["path"])
+    if not (ROOT / path).is_file():
+        errors.append(f"Recurso ausente: {path}")
+        continue
+    if path.parts[0] != "sprites":
+        continue
+    metadata = read_yy(path)
+    size = (metadata["width"], metadata["height"])
+    for frame in metadata.get("frames", []):
+        frames += 1
+        png = ROOT / path.parent / (frame["name"] + ".png")
+        actual = png_size(png)
+        if actual is not None:
+            check(actual == size, f"Dimensões incompatíveis: {png.relative_to(ROOT)}")
+
+gui = read("objects/obj_draw_GUI/Create_0.gml")
+machine = read("objects/obj_parent_construcao/Create_0.gml")
+game = read("objects/obj_game/Create_0.gml")
+
+sprites = dict(re.findall(r'item_sprites\[\$\s*"([^"]+)"\]\s*=\s*(spr_\w+);', gui))
+labels = dict(re.findall(r'item_names\[\$\s*"([^"]+)"\]\s*=\s*"([^"]+)";', gui))
+buildings = dict(re.findall(r'building_objects\[\$\s*"([^"]+)"\]\s*=\s*(obj_\w+);', gui))
+prices = {key: int(value) for key, value in re.findall(r'item_prices\[\$\s*"([^"]+)"\]\s*=\s*(\d+);', game)}
+check(len(sprites) == len(set(sprites.values())), "Tipos de item compartilham o mesmo recurso de sprite")
+for item, sprite in sprites.items():
+    check(sprite in name_set, f"Sprite não registrado: {item}: {sprite}")
+    check(item in labels, f"Nome de item ausente: {item}")
+for item, obj in buildings.items():
+    check(obj in name_set, f"Construção não registrada: {item}: {obj}")
+
+def ingredients(text):
+    return re.findall(r'type\s*:\s*"([^"]+)"\s*,\s*qty\s*:\s*(\d+)', text)
+
+craft = {}
+for line in gui.splitlines():
+    match = re.search(r'\{\s*result\s*:\s*"([^"]+)".*?cost\s*:\s*\[(.*?)\]', line)
+    if match:
+        craft[match[1]] = ingredients(match[2])
+check(set(craft) == set(buildings), "Receitas de construção e objetos não coincidem")
+industrial = []
+# A máquina dona de cada receita está no if da linha atual ou na linha anterior (serraria).
+owner = None
+for line in machine.splitlines():
+    match = re.search(r'if\s*\(item_type\s*==\s*"([^"]+)"\)', line)
+    if match:
+        owner = match[1]
+    match = re.search(r'array_push\(industrial_recipes,\s*\{.*?ingredients\s*:\s*\[(.*?)\].*?product\s*:\s*"([^"]+)"', line)
+    if match:
+        industrial.append((owner, match[2], ingredients(match[1])))
+for result, costs in craft.items():
+    for material, qty in costs:
+        check(material in sprites and int(qty) > 0, f"Custo inválido: {result}: {material}")
+        check(material in prices, f"Custo sem preço: {result}: {material}")
+for owner, result, costs in industrial:
+    check(owner in buildings, f"Máquina desconhecida: {owner}")
+    check(result in sprites and result in prices, f"Produto sem sprite ou preço: {result}")
+    for material, qty in costs:
+        check(material in sprites and int(qty) > 0, f"Ingrediente inválido: {result}: {material}")
+
+reachable = {"log", "stone", "block_iron", "block_copper", "block_coal"}
+while True:
+    before = set(reachable)
+    for item, costs in craft.items():
+        if all(material in reachable for material, _ in costs):
+            reachable.add(item)
+    for owner, item, costs in industrial:
+        if owner in reachable and all(material in reachable for material, _ in costs):
+            reachable.add(item)
+    if before == reachable:
+        break
+for item in sprites:
+    check(item in reachable, f"Item inacessível pela cadeia produtiva: {item}")
+for item in sprites:
+    check(item in prices or item in craft, f"Item sem preço de venda: {item}")
+
+print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
+print(f"{len(craft)} receitas de construção; {len(industrial)} receitas industriais.")
+if errors:
+    print("\n".join("ERRO: " + error for error in errors))
+    sys.exit(1)
+print("Validação estática concluída. Compile e execute no GameMaker para validar os eventos.")
