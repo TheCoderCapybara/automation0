@@ -74,7 +74,6 @@ if (instance_exists(industrial_target)) {
             draw_set_halign(fa_left);
             draw_set_valign(fa_top);
         }
-        draw_text_transformed(fx,fy+36,string_format(machine.fuel_timer/game_get_speed(gamespeed_fps),0,1)+" s",0.8,0.8,0);
         draw_set_color(c_gray);
         draw_rectangle(fx,fy+52,fx+96,fy+58,false);
         draw_set_color(c_lime);
