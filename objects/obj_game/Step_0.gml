@@ -31,22 +31,47 @@ if (save_after_activation) {
 
 // Painéis opcionais acessíveis pelo HUD, sem teclas de função.
 if (instance_exists(obj_draw_GUI) && mouse_check_button_pressed(mb_left)) {
-    var ui = obj_draw_GUI;
-    var action = ui.hud_hit(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0));
-    if (action >= 0) {
-        ui.placement_attack_blocked = true;
-        switch (action) {
-            case 0: ui.show_inventory = true; break;
-            case 1: show_statistics = !show_statistics; break;
-            case 2: show_power_network = !show_power_network; break;
-            case 3: show_factory_status = !show_factory_status; break;
-            case 4: show_minimap = !show_minimap; break;
-            case 5: show_research = !show_research; if (show_research) { show_catalog=false; show_goals=false; } break;
-            case 6: show_catalog = !show_catalog; if (show_catalog) { show_research=false; show_goals=false; rebuild_catalog(); } break;
-            case 7: show_goals = !show_goals; if (show_goals) { show_research=false; show_catalog=false; } break;
-            case 8: ui.land_mode = true; break;
-            case 9: claim_contract(); break;
-            case 10: if (contract_claimed_day != day) contract_choice = (contract_choice+1) mod 3; break;
+    var _hud_gui = instance_find(obj_draw_GUI, 0);
+    var _hud_action = _hud_gui.hud_hit(device_mouse_x_to_gui(0), device_mouse_y_to_gui(0));
+    if (_hud_action >= 0) {
+        _hud_gui.placement_attack_blocked = true;
+        if (_hud_action == 0) {
+            _hud_gui.show_inventory = true;
+        } else if (_hud_action == 1) {
+            show_statistics = !show_statistics;
+        } else if (_hud_action == 2) {
+            show_power_network = !show_power_network;
+        } else if (_hud_action == 3) {
+            show_factory_status = !show_factory_status;
+        } else if (_hud_action == 4) {
+            show_minimap = !show_minimap;
+        } else if (_hud_action == 5) {
+            show_research = !show_research;
+            if (show_research) {
+                show_catalog = false;
+                show_goals = false;
+            }
+        } else if (_hud_action == 6) {
+            show_catalog = !show_catalog;
+            if (show_catalog) {
+                show_research = false;
+                show_goals = false;
+                rebuild_catalog();
+            }
+        } else if (_hud_action == 7) {
+            show_goals = !show_goals;
+            if (show_goals) {
+                show_research = false;
+                show_catalog = false;
+            }
+        } else if (_hud_action == 8) {
+            _hud_gui.land_mode = true;
+        } else if (_hud_action == 9) {
+            claim_contract();
+        } else if (_hud_action == 10) {
+            if (contract_claimed_day != day) {
+                contract_choice = (contract_choice + 1) mod 3;
+            }
         }
         exit;
     }
