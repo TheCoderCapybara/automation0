@@ -31,6 +31,9 @@ item_prices[$ "ore_coal"] = 3;
 item_prices[$ "charcoal"] = 4;
 item_prices[$ "motor"] = 60;
 item_prices[$ "circuit"] = 60;
+item_prices[$ "processor"] = 190;
+item_prices[$ "server"] = 600;
+item_prices[$ "supercomputer"] = 4800;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
@@ -180,6 +183,80 @@ buy_land = function(_x,_y) {
     }
     show_notice("Território ampliado: "+string(array_length(plan))+" tiles");
     return true;
+};
+
+// Rede elétrica: componentes conectados por alcance; cache invalida apenas ao construir/destruir.
+// Cada máquina solicita uma unidade por frame de trabalho. O gerador só queima
+// combustível quando atende pelo menos uma máquina, e pode atender quatro simultâneas.
+power_frame = 0;
+power_revision = 0;
+power_dirty = true;
+power_nodes = [];
+power_link_range = 128;
+power_supply_range = 96;
+show_power_network = false;
+rebuild_power_network = function() {
+    if (!power_dirty) return;
+    power_dirty = false;
+    power_revision += 1;
+    power_nodes = [];
+    with (obj_gerador) {
+        if (hp > 0) {
+            power_component = -1;
+            array_push(other.power_nodes,id);
+        }
+    }
+    with (obj_poste) {
+        if (hp > 0) {
+            power_component = -1;
+            array_push(other.power_nodes,id);
+        }
+    }
+    var group = 0;
+    for (var i = 0; i < array_length(power_nodes); i++) {
+        var node = power_nodes[i];
+        if (node.power_component >= 0) continue;
+        node.power_component = group;
+        var queue = [node];
+        for (var j = 0; j < array_length(queue); j++) {
+            var current = queue[j];
+            for (var k = 0; k < array_length(power_nodes); k++) {
+                var candidate = power_nodes[k];
+                if (candidate.power_component >= 0) continue;
+                if (point_distance(current.x,current.y,candidate.x,candidate.y) <= power_link_range) {
+                    candidate.power_component = group;
+                    array_push(queue,candidate);
+                }
+            }
+        }
+        group += 1;
+    }
+};
+request_power = function(_machine) {
+    rebuild_power_network();
+    if (_machine.power_revision_seen != power_revision) {
+        _machine.power_revision_seen = power_revision;
+        _machine.power_candidates = [];
+        var groups = [];
+        for (var i = 0; i < array_length(power_nodes); i++) {
+            var node = power_nodes[i];
+            if (!instance_exists(node)) continue;
+            if (point_distance(_machine.x,_machine.y,node.x,node.y) <= power_supply_range) {
+                if (!array_contains(groups,node.power_component)) array_push(groups,node.power_component);
+            }
+        }
+        for (var i = 0; i < array_length(power_nodes); i++) {
+            var node = power_nodes[i];
+            if (instance_exists(node) && node.item_type == "gerador" && array_contains(groups,node.power_component)) {
+                array_push(_machine.power_candidates,node);
+            }
+        }
+    }
+    for (var i = 0; i < array_length(_machine.power_candidates); i++) {
+        var generator = _machine.power_candidates[i];
+        if (instance_exists(generator) && generator.hp > 0 && generator.provide_power(power_frame)) return true;
+    }
+    return false;
 };
 
 // Aviso temporário na tela

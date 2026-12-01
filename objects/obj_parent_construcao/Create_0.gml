@@ -57,6 +57,9 @@ if (item_type == "fabrica") array_push(industrial_recipes, {name:"Componente ind
 if (item_type == "carvoaria") array_push(industrial_recipes,{name:"Carvão vegetal",ingredients:[{type:"log",qty:2}],product:"charcoal",qty:1,seconds:3,complexity:1});
 if (item_type == "montadora") array_push(industrial_recipes,{name:"Motor",ingredients:[{type:"component",qty:1},{type:"bar_iron",qty:1},{type:"copper_wire",qty:2}],product:"motor",qty:1,seconds:5,complexity:3});
 if (item_type == "montadora") array_push(industrial_recipes,{name:"Circuito",ingredients:[{type:"component",qty:1},{type:"copper_plate",qty:2},{type:"iron_wire",qty:2}],product:"circuit",qty:1,seconds:5,complexity:3});
+if (item_type == "laboratorio") array_push(industrial_recipes,{name:"Processador",ingredients:[{type:"circuit",qty:2},{type:"component",qty:1},{type:"bar_copper",qty:1}],product:"processor",qty:1,seconds:8,complexity:4});
+if (item_type == "integrador") array_push(industrial_recipes,{name:"Servidor",ingredients:[{type:"processor",qty:2},{type:"motor",qty:1},{type:"component",qty:2}],product:"server",qty:1,seconds:12,complexity:5});
+if (item_type == "integrador") array_push(industrial_recipes,{name:"Supercomputador",ingredients:[{type:"server",qty:4},{type:"processor",qty:6},{type:"motor",qty:4},{type:"component",qty:8}],product:"supercomputer",qty:1,seconds:30,complexity:6});
 is_harvester = item_type == "colhedora" || item_type == "pedreira";
 harvest_object = item_type == "colhedora" ? obj_tree : obj_rock;
 harvest_product = item_type == "colhedora" ? "log" : "stone";
@@ -86,7 +89,7 @@ belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
 // Combustível separado dos ingredientes, inclusive nas esteiras.
-has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora";
+has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste";
 fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
@@ -133,13 +136,14 @@ is_fuel = function(_type) {
 // A prensa escolhe a família de produtos, não o metal.
 recipe_allowed = function(_recipe) {
     if (item_type == "montadora") return _recipe.product == (recipe_mode == 0 ? "motor" : "circuit");
+    if (item_type == "integrador") return _recipe.product == (recipe_mode == 0 ? "server" : "supercomputer");
     if (item_type != "prensa") return true;
     if (recipe_mode == 1) return string_pos("_wire", _recipe.product) > 0;
     return string_pos("_plate", _recipe.product) > 0;
 };
 
-// Retira energia somente quando há trabalho a executar.
-use_fuel = function() {
+// Consumo local sem consultar a rede: usado também pelo gerador.
+burn_fuel = function() {
     if (!has_fuel_slot) return true;
     if (fuel_timer <= 0 && fuel_slot != undefined && is_fuel(fuel_slot.type)) {
         fuel_duration = get_fuel_duration(fuel_slot.type);
@@ -151,6 +155,39 @@ use_fuel = function() {
     fuel_timer -= 1;
     return true;
 };
+
+// Energia elétrica é opcional; o combustível local é a reserva.
+power_revision_seen = -1;
+power_candidates = [];
+power_component = -1;
+generator_epoch = -1;
+generator_load = 0;
+generator_capacity = 4;
+generator_online = false;
+last_grid_frame = -100;
+belt_ready = false;
+provide_power = function(_frame) {
+    if (generator_epoch != _frame) {
+        generator_epoch = _frame;
+        generator_load = 0;
+        generator_online = burn_fuel();
+    }
+    if (!generator_online || generator_load >= generator_capacity) return false;
+    generator_load += 1;
+    return true;
+};
+use_fuel = function() {
+    if (!has_fuel_slot) return true;
+    if (item_type != "gerador" && instance_exists(obj_game) && obj_game.request_power(id)) {
+        last_grid_frame = obj_game.power_frame;
+        return true;
+    }
+    return burn_fuel();
+};
+grid_powered = function() {
+    return instance_exists(obj_game) && obj_game.power_frame-last_grid_frame <= 1;
+};
+energy_available = function() { return grid_powered() || fuel_timer > 0 || fuel_slot != undefined; };
 
 // Combustível nunca participa dos ingredientes da receita.
 fuel_space = function(_type) {
@@ -217,8 +254,8 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
-    if (item_type == "serraria" || item_type == "replantadora") return 0;
-    if (_output && item_type == "sell_box") return 0;
+    if (item_type == "serraria" || item_type == "replantadora" || item_type == "poste") return 0;
+    if (_output && (item_type == "sell_box" || item_type == "gerador")) return 0;
     if (!_output && (is_extractor || is_harvester)) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
@@ -341,7 +378,7 @@ consume_recipe = function(_recipe) {
     if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
 };
 can_receive_cargo = function(_type) {
-    if (is_belt) return belt_item == "" && (fuel_timer > 0 || fuel_slot != undefined);
+    if (is_belt) return belt_item == "" && (belt_ready || energy_available());
     if (item_type == "sell_box") return instance_exists(obj_game) && obj_game.get_item_price(_type) != undefined;
     if (accept_input(_type) && slot_space(input_slots,_type) > 0) return true;
     return fuel_space(_type) > 0;
@@ -431,3 +468,4 @@ unregister_footprint = function() {
     footprint_owner = noone;
 };
 register_footprint();
+if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game)) obj_game.power_dirty = true;

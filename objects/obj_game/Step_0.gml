@@ -12,6 +12,14 @@ if (state == "upgrades") {
         money -= reroll_price();
         rerolled_today = true;
         roll_upgrades();
+        // Persiste o reroll sem tentar salvar instâncias congeladas.
+        var snapshot = save_read();
+        if (snapshot != undefined) {
+            snapshot.game.money = money;
+            snapshot.game.pending_upgrades = pending_upgrades;
+            snapshot.game.rerolled_today = rerolled_today;
+            json_file_write(SAVE_FILE,snapshot);
+        }
     }
     exit;
 }
@@ -22,6 +30,7 @@ if (save_after_activation) {
 }
 
 if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
+if (keyboard_check_pressed(vk_f3)) show_power_network = !show_power_network;
 if (instance_exists(obj_draw_GUI)) {
     var gui = obj_draw_GUI;
     if (keyboard_check_pressed(ord("B")) && !gui.show_inventory && gui.placing_type == "") {

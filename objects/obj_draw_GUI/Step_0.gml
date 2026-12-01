@@ -201,7 +201,7 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
 }
 
 // Seletor de produção da prensa: troca sem consumir ingredientes.
-if (show_inventory && instance_exists(industrial_target) && (industrial_target.item_type == "prensa" || industrial_target.item_type == "montadora")
+if (show_inventory && instance_exists(industrial_target) && (industrial_target.item_type == "prensa" || industrial_target.item_type == "montadora" || industrial_target.item_type == "integrador")
     && mouse_check_button_pressed(mb_left)) {
     var selected_mode = -1;
     if (point_in_rectangle(mx,my,craft_x,craft_y+76,craft_x+76,craft_y+100)) selected_mode = 0;

@@ -22,6 +22,7 @@ if (hp <= 0) {
     }
     unregister_ports();
     unregister_footprint();
+    if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game)) obj_game.power_dirty = true;
     instance_destroy();
     exit;
 }
@@ -55,7 +56,10 @@ if (item_type == "replantadora") {
 
 // Esteiras e junções consomem energia continuamente.
 var belt_powered = false;
-if (is_belt) belt_powered = use_fuel();
+if (is_belt) {
+    belt_powered = use_fuel();
+    belt_ready = belt_powered;
+}
 
 // Extrator opera exclusivamente sobre uma jazida com reserva disponível
 if (is_extractor) {
@@ -166,7 +170,7 @@ if (is_belt) {
             var source = get_route(false,idx);
             if (source == noone) continue;
             if (source.is_belt) {
-                if (source.belt_item == "" || source.belt_progress < 1 || source.fuel_timer <= 0) continue;
+                if (source.belt_item == "" || source.belt_progress < 1 || !source.belt_ready) continue;
                 var chosen = source.choose_route();
                 if (chosen < 0 || source.get_route(true,chosen) != id) continue;
                 belt_item = source.belt_item;

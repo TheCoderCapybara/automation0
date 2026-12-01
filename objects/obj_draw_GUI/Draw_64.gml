@@ -51,12 +51,22 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_lime);
         draw_rectangle(craft_x,craft_y+64,craft_x+160*progress,craft_y+70,false);
         draw_set_color(c_white);
+    } else if (machine.item_type == "gerador" || machine.item_type == "poste") {
+        draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
+        draw_text_transformed(craft_x,craft_y+34,"Rede elétrica",0.9,0.9,0);
+        draw_text_transformed(craft_x,craft_y+56,"Conexão: 128 px | Cobertura: 96 px",0.75,0.75,0);
+        if (machine.item_type == "gerador") {
+            var load = 0;
+            if (instance_exists(obj_game) && machine.generator_epoch >= obj_game.power_frame-1) load = machine.generator_load;
+            draw_text(craft_x,craft_y+92,"Carga: "+string(load)+"/"+string(machine.generator_capacity));
+        }
+        draw_text_transformed(craft_x,craft_y+116,"[F3] Visualizar rede",0.8,0.8,0);
     } else if (machine.is_harvester) {
         draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
         var status = "Aguardando recurso próximo";
         if (instance_exists(machine.harvest_target)) status = "Colhendo";
         if (machine.output_space(machine.harvest_product) < machine.harvest_qty) status = "Saída cheia";
-        else if (instance_exists(machine.harvest_target) && machine.fuel_timer <= 0 && machine.fuel_slot == undefined) status = "Sem combustível";
+        else if (instance_exists(machine.harvest_target) && !machine.energy_available()) status = "Sem combustível";
         draw_text_transformed(craft_x,craft_y+36,status,0.8,0.8,0);
         var progress = machine.machine_timer > 0 ? 1-machine.machine_timer/machine.harvest_time : 0;
         draw_set_color(c_gray);
@@ -74,7 +84,7 @@ if (instance_exists(industrial_target)) {
         if (reserve > 0) {
             status = "Extraindo";
             if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
-            else if (machine.fuel_timer <= 0) status = "Sem combustível";
+            else if (!machine.energy_available()) status = "Sem combustível";
         }
         draw_text(craft_x,craft_y+56,status);
         draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min",0.8,0.8,0);
@@ -101,6 +111,7 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_lime);
         draw_rectangle(fx,fy+38,fx+96*clamp(machine.fuel_timer/max(1,machine.fuel_duration),0,1),fy+44,false);
         draw_set_color(c_white);
+        if (machine.grid_powered()) draw_text_transformed(fx,fy+48,"Rede ativa",0.75,0.75,0);
     }
     for (var i = 0; i < array_length(machine.input_slots); i++) {
         var sx = craft_x + (i mod 5)*slot_size;
@@ -129,7 +140,7 @@ if (instance_exists(industrial_target)) {
     if (machine.item_type == "sell_box") {
         draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
     }
-    if (machine.item_type == "prensa" || machine.item_type == "montadora") {
+    if (machine.item_type == "prensa" || machine.item_type == "montadora" || machine.item_type == "integrador") {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
         for (var mode = 0; mode < 2; mode++) {
@@ -143,6 +154,7 @@ if (instance_exists(industrial_target)) {
             var mode_name = "Placas";
             if (mode == 1) mode_name = "Fios";
             if (machine.item_type == "montadora") mode_name = mode == 0 ? "Motores" : "Circuitos";
+            if (machine.item_type == "integrador") mode_name = mode == 0 ? "Servidores" : "Supercomp.";
             draw_text_transformed(bx+38,by+12,mode_name,0.8,0.8,0);
         }
         draw_set_halign(fa_left);
@@ -173,7 +185,7 @@ if (instance_exists(industrial_target)) {
     }
     if (machine.is_belt) {
         var status = "Sem combustível";
-        if (machine.fuel_timer > 0) {
+        if (machine.energy_available()) {
             status = "Aguardando carga";
             if (machine.belt_item != "") {
                 status = "Transportando";
@@ -209,7 +221,7 @@ if (instance_exists(industrial_target)) {
             progress = clamp(1-machine.machine_timer/machine.production_time,0,1);
             if (machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
         }
-        if (machine.fuel_timer <= 0) status = "Sem combustível";
+        if (!machine.energy_available()) status = "Sem combustível";
         draw_text_transformed(craft_x,craft_y+164,recipe.name + " - " + status,0.8,0.8,0);
         draw_set_color(c_gray);
         draw_rectangle(craft_x,craft_y+184,craft_x+craft_w-8,craft_y+192,false);

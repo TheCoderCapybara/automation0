@@ -77,7 +77,31 @@ item_names[$ "motor"] = "Motor";
 item_sprites[$ "circuit"] = spr_circuit;
 item_names[$ "circuit"] = "Circuito";
 
+// Tecnologia computacional
+item_sprites[$ "processor"] = spr_processor;
+item_names[$ "processor"] = "Processador";
+item_sprites[$ "server"] = spr_server;
+item_names[$ "server"] = "Servidor";
+item_sprites[$ "supercomputer"] = spr_supercomputer;
+item_names[$ "supercomputer"] = "Supercomputador";
+
 // Construções iniciais
+item_sprites[$ "laboratorio"] = spr_laboratorio;
+item_names[$ "laboratorio"] = "Laboratório";
+building_objects[$ "laboratorio"] = obj_laboratorio;
+building_sizes[$ "laboratorio"] = { w: 2, h: 2 };
+item_sprites[$ "integrador"] = spr_integrador;
+item_names[$ "integrador"] = "Integrador";
+building_objects[$ "integrador"] = obj_integrador;
+building_sizes[$ "integrador"] = { w: 2, h: 2 };
+item_sprites[$ "gerador"] = spr_gerador;
+item_names[$ "gerador"] = "Gerador";
+building_objects[$ "gerador"] = obj_gerador;
+building_sizes[$ "gerador"] = { w: 2, h: 2 };
+item_sprites[$ "poste"] = spr_poste;
+item_names[$ "poste"] = "Poste elétrico";
+building_objects[$ "poste"] = obj_poste;
+building_sizes[$ "poste"] = { w: 1, h: 1 };
 item_sprites[$ "carvoaria"] = spr_carvoaria;
 item_names[$ "carvoaria"] = "Carvoaria";
 building_objects[$ "carvoaria"] = obj_carvoaria;
@@ -165,6 +189,10 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "laboratorio", name: "Laboratório", description: "Produz processadores a partir de circuitos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 16 }, { type: "circuit", qty: 4 }, { type: "motor", qty: 2 } ] },
+    { result: "integrador", name: "Integrador", description: "Monta servidores e supercomputadores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 20 }, { type: "stone", qty: 20 }, { type: "processor", qty: 4 }, { type: "motor", qty: 4 } ] },
+    { result: "gerador", name: "Gerador", description: "Converte combustível em energia para até quatro máquinas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 5 }, { type: "copper_wire", qty: 4 } ] },
+    { result: "poste", name: "Poste elétrico", description: "Estende a rede elétrica a até 128 pixels.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "copper_wire", qty: 2 } ] },
     { result: "carvoaria", name: "Carvoaria", description: "Transforma madeira em combustível concentrado.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "plank", qty: 8 }, { type: "stone", qty: 8 } ] },
     { result: "colhedora", name: "Colhedora", description: "Colhe árvores próximas e armazena os troncos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 2 } ] },
     { result: "pedreira", name: "Pedreira", description: "Extrai pedras de rochas próximas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 10 }, { type: "iron_plate", qty: 3 } ] },
