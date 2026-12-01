@@ -221,7 +221,12 @@ land_price = function() { return 20 + land_purchases*15; };
 land_create = function(_col,_row) {
     for (var yy=1;yy<=6;yy++) {
         for (var xx=1;xx<=6;xx++) {
-            if ((xx==1 || xx==6) && (yy==1 || yy==6)) continue;
+            // Varia os cantos por seed e setor sem alterar a conexão central.
+            if ((xx==1 || xx==6) && (yy==1 || yy==6)) {
+                var corner = (xx==6 ? 1 : 0)+(yy==6 ? 2 : 0);
+                var variant = abs(floor(global.world_seed)+_col*31+_row*17+corner*13) mod 5;
+                if (variant != 0) continue;
+            }
             var tx=_col*512+xx*64;
             var ty=_row*512+yy*64;
             if (!position_meeting(tx+32,ty+32,obj_chao_grama) && !position_meeting(tx+32,ty+32,obj_chao_jangada)) instance_create_layer(tx,ty,"Instances",obj_chao_grama);
