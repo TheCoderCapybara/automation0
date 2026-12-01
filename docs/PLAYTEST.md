@@ -164,3 +164,23 @@ Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.
 - [ ] Confira rolagem, detalhes de receita com cinco ingredientes, hitboxes e cliques próximos às abas.
 
 Referências: https://lua-api.factorio.com/latest/prototypes/ItemGroup.html ; https://lua-api.factorio.com/latest/prototypes/ItemSubGroup.html ; https://wiki.factorio.com/Crafting ; https://wiki.factorio.com/Controls ; https://forums.factorio.com/viewtopic.php?t=134845 ; https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Asset_Management/Sprites/Sprite_Information/sprite_get_uvs.htm .
+
+## Auditoria de estabilidade — dezembro de 2026
+
+- Varredura inicial: 113 arquivos GML, 7.065 linhas (incluindo linhas finais vazias); verificação de delimitadores, referências de assets e sistemas removidos. Não equivale a compilação GML.
+- Salvamento: gravação verificada em temporário, substituição com cópia .bak, recuperação se a troca for interrompida, liberação de buffers em erros. Um arquivo principal corrompido não é substituído silenciosamente por backup. Exclusão remove os arquivos de recuperação. Faça backup manual antes de testar.
+- Validação: quantidades inteiras positivas, slots duplicados, fila e ingredientes reservados, tipos de objetos na restauração e tratamento do planejamento de ilhas dentro do bloco de falha de carregamento.
+- Autosave não altera a pilha na mão. Falha ao salvar durante tentativa de pausa deixa o mundo aberto e mostra aviso. Eventos industriais e de crafting aguardam mundo pronto.
+- Crafting: totais do inventário compartilhados na atualização da grade; custos repetidos agregados. Prévia dos ícones usa arredondamento da dimensão recortada. Ponte valida ocupação industrial antes do posicionamento.
+
+### Regressões prioritárias
+
+- [ ] Em cópia de teste dos saves, salve duas vezes e confira arquivo principal e .bak. Interrompa uma troca simulada (principal ausente, backup existente); confira que o slot não aparece vazio.
+- [ ] Com principal inválido e backup válido, confira que o slot permanece inválido, sem recuperação silenciosa. Exclua o slot explicitamente e verifique que principal, .bak e .tmp foram removidos.
+- [ ] Salve durante arrasto de pilha e confira que a mão não muda. Continue e confira conservação do estoque.
+- [ ] Simule uma falha de gravação; confira aviso e ausência de saída silenciosa ao pausar.
+- [ ] Carregue um mundo com fila, máquinas, combustível, recursos, pontes e melhorias pendentes. Verifique o primeiro frame e o relógio.
+- [ ] Confira fabricação das variantes de componentes, quantidades, cancelamento e posição dos ícones nas três abas.
+- [ ] Rode o validador Python e o teste matemático do arquipélago. A simulação do arquipélago (500 seeds / 7.500 ilhas) e nove cenários de arquivos/buffers simulados passaram; o segundo teste não usa o sistema de arquivos real do GameMaker.
+
+A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e testes de jogabilidade permanecem pendentes.
