@@ -19,7 +19,8 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
 if (screen != "settings" && screen != "achievements") {
-    draw_text_transformed(cx, title_y, title_text, 5, 5, 0);
+    var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
+    draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
 draw_set_color(c_white);
 
@@ -71,12 +72,12 @@ if (screen == "achievements") {
 if (screen == "new_game") {
     draw_text(172,328,"Recursos iniciais");
     draw_text(1107,328,"Economia");
-    draw_text_transformed(1107,436,"Impostos originais",0.8,0.8,0);
-    draw_text_transformed(1107,520,"Impostos graduais",0.8,0.8,0);
-    draw_text_transformed(1107,604,"Sem impostos",0.8,0.8,0);
-    draw_text_transformed(172,436,"2 árvores / 2 rochas",0.8,0.8,0);
-    draw_text_transformed(172,520,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
-    draw_text_transformed(172,604,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);
+    draw_text_transformed(1107,444,"Impostos originais",0.8,0.8,0);
+    draw_text_transformed(1107,528,"Impostos graduais",0.8,0.8,0);
+    draw_text_transformed(1107,612,"Sem impostos",0.8,0.8,0);
+    draw_text_transformed(172,444,"2 árvores / 2 rochas",0.8,0.8,0);
+    draw_text_transformed(172,528,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
+    draw_text_transformed(172,612,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);
 }
 // Subtítulo da tela atual
 if (screen == "new_game") {
