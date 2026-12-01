@@ -1,3 +1,4 @@
+if (!world_ready || state != "playing" || array_length(pending_upgrades)>0) exit;
 // Epoch único antes dos Steps de todas as máquinas.
 power_frame += 1;
 // Congela a oferta solar para todos os consumidores deste frame.
