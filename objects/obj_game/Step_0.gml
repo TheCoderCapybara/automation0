@@ -18,7 +18,7 @@ if (state == "upgrades") {
             snapshot.game.money = money;
             snapshot.game.pending_upgrades = pending_upgrades;
             snapshot.game.rerolled_today = rerolled_today;
-            json_file_write(SAVE_FILE,snapshot);
+            save_write(snapshot);
         }
     }
     exit;
