@@ -32,7 +32,7 @@ title_y = 150;
 button_w = 360;
 button_h = 64;
 button_gap = 20;
-first_button_y = 240;  // Y do botão mais acima do menu principal
+first_button_y = 324;  // Y do botão mais acima do menu principal
 
 // --- Linhas da tela de configurações (legenda à esquerda e controle à direita) ---
 row_x = gui_w / 2 + 20;
