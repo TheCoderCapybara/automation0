@@ -20,7 +20,7 @@ if (state == "upgrades") {
             snapshot.game.money = money;
             snapshot.game.pending_upgrades = pending_upgrades;
             snapshot.game.rerolled_today = rerolled_today;
-            save_write(snapshot);
+            if (!save_write(snapshot)) show_debug_message("Falha ao persistir reroll");
         }
     }
     exit;
@@ -28,7 +28,7 @@ if (state == "upgrades") {
 if (array_length(pending_upgrades) > 0) { open_upgrades(); exit; }
 if (save_after_activation) {
     save_after_activation = false;
-    save_game();
+    if (!save_game()) show_notice("Falha ao salvar. Tente novamente ao pausar.");
 }
 
 // A rede aparece somente durante posicionamento ou inspeção de uma máquina.
@@ -48,6 +48,7 @@ if (keyboard_check_pressed(vk_escape)) {
     if (gui != noone && gui.land_mode) { gui.land_mode = false; gui.placement_attack_blocked = true; exit; }
     if (gui != noone && gui.placing_type != "") {
         gui.stop_placing();
+        gui.placement_attack_blocked = true;
         exit;
     }
     if (gui != noone && gui.show_inventory) {
