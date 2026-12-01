@@ -38,13 +38,22 @@ if (state == "playing") {
         draw_rectangle(16,140,292,226,false);
         draw_set_alpha(1);
         draw_set_color(c_white);
+        var buttons = gui.hud_buttons();
+        for (var n=0;n<array_length(buttons);n++) {
+            var btn=buttons[n];
+            var hover=gui.hud_hit(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0)) == btn.id;
+            draw_set_color(hover ? make_color_rgb(70,90,105) : make_color_rgb(40,48,55));
+            draw_rectangle(btn.x,btn.y,btn.x+btn.w,btn.y+btn.h,false);
+            draw_set_color(c_white);
+            draw_text_transformed(btn.x+5,btn.y+4,btn.label,0.75,0.75,0);
+        }
         var offer = get_contract();
         if (contract_claimed_day == day) draw_text_transformed(28,148,"Contrato entregue",0.85,0.85,0);
         else {
             draw_text_transformed(28,148,"Contrato "+string(contract_choice+1)+"/3 [J] | [N] trocar",0.8,0.8,0);
             draw_text_transformed(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),0.8,0.8,0);
         }
-        draw_text_transformed(28,192,"[B] Terra: "+string(land_price())+" moedas | [F2] Dados",0.8,0.8,0);
+        draw_text_transformed(28,192,"Terreno: "+string(land_price())+" moedas",0.8,0.8,0);
         var goals = get_milestones();
         for (var i = 0; i < array_length(goals); i++) {
             var goal = goals[i];
@@ -64,7 +73,7 @@ if (state == "playing") {
             draw_rectangle(16,234,292,279,false);
             draw_set_alpha(1);
             draw_set_color(c_white);
-            draw_text_transformed(28,242,"Diagnóstico [F4]",0.85,0.85,0);
+            draw_text_transformed(28,242,"Diagnóstico",0.85,0.85,0);
             draw_set_color(c_lime); draw_text_transformed(28,260,"Ativo",0.8,0.8,0);
             draw_set_color(c_yellow); draw_text_transformed(91,260,"Espera",0.8,0.8,0);
             draw_set_color(c_red); draw_text_transformed(162,260,"Sem energia",0.8,0.8,0);
@@ -78,7 +87,7 @@ if (state == "playing") {
             draw_rectangle(rx,ry,gui_w-16,ry+380,false);
             draw_set_alpha(1);
             draw_set_color(c_white);
-            draw_text(rx+12,ry+10,"Programas industriais [F6]");
+            draw_text(rx+12,ry+10,"Programas industriais");
             draw_text_transformed(rx+12,ry+34,"PgUp/PgDn: selecionar | K: entregar",0.85,0.85,0);
             for (var i=0; i<array_length(research_programs); i++) {
                 var goal = research_goal(i);
@@ -105,7 +114,7 @@ if (state == "playing") {
             draw_set_color(c_black); draw_set_alpha(0.9);
             draw_rectangle(cx,cy,gui_w-16,cy+460,false);
             draw_set_alpha(1); draw_set_color(c_white);
-            draw_text(cx+12,cy+10,"Catálogo industrial [F7]");
+            draw_text(cx+12,cy+10,"Catálogo industrial");
             draw_text_transformed(cx+12,cy+35,"PgUp/PgDn | Página "+string(catalog_page+1)+"/"+string(max(1,ceil(array_length(catalog_entries)/5))),0.85,0.85,0);
             for (var i=catalog_page*5; i<min(array_length(catalog_entries),catalog_page*5+5); i++) {
                 var entry = catalog_entries[i];
@@ -138,7 +147,7 @@ if (state == "playing") {
             draw_set_color(c_black); draw_set_alpha(0.9);
             draw_rectangle(gx,gy,gui_w-16,gy+380,false);
             draw_set_alpha(1); draw_set_color(c_white);
-            draw_text(gx+12,gy+10,"Marcos industriais [F8]");
+            draw_text(gx+12,gy+10,"Marcos industriais");
             draw_text_transformed(gx+12,gy+34,"PgUp/PgDn | Página "+string(goals_page+1)+"/"+string(ceil(array_length(goals)/6)),0.8,0.8,0);
             for (var i=goals_page*6; i<min(array_length(goals),goals_page*6+6); i++) {
                 var goal = goals[i];
@@ -182,7 +191,7 @@ if (state == "playing") {
             draw_rectangle(mx-5,my-24,mx+mw+5,my+mh+5,false);
             draw_set_alpha(1);
             draw_set_color(c_white);
-            draw_text_transformed(mx,my-20,"Mapa [F5]",0.8,0.8,0);
+            draw_text_transformed(mx,my-20,"Mapa",0.8,0.8,0);
             draw_set_color(make_color_rgb(65,115,67));
             with (obj_chao_grama) draw_rectangle(mx+x*scale,my+y*scale,mx+(x+64)*scale,my+(y+64)*scale,false);
             draw_set_color(make_color_rgb(168,174,182));
