@@ -35,16 +35,19 @@ if (item_type == "replantadora") {
     var tree = find_planted_tree();
     if (tree != noone) {
         // Atualiza também árvores de saves anteriores, sem duplicá-las.
-        tree.y = y + plant_offset_y;
-        tree.depth = -tree.bbox_bottom;
+        tree.x = x;
+        tree.y = y;
+        // Profundidade menor desenha a árvore sempre acima da replantadora.
+        tree.depth = min(-tree.bbox_bottom, depth - 1);
         machine_timer = 0;
     } else {
         machine_timer += 1;
         if (machine_timer >= 10 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
-            // A árvore centraliza no Create; desloca somente depois dele.
-            planted.y = y + plant_offset_y;
-            planted.depth = -planted.bbox_bottom;
+            // Garante o centro exato e a sobreposição após o Create.
+            planted.x = x;
+            planted.y = y;
+            planted.depth = min(-planted.bbox_bottom, depth - 1);
             machine_timer = 0;
         }
     }
