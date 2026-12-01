@@ -145,8 +145,7 @@ function save_game() {
         return false;
     }
 
-    // Devolve a pilha; eventual excesso é salvo explicitamente, sem alterar o mundo.
-    with (gui) return_held();
+    // A pilha na mão é registrada separadamente: autosave não altera a interface.
 
     // Tiles da ilha: x e y de cada tile de grama, um depois do outro, e o frame sorteado de cada um
     var tiles = [];
