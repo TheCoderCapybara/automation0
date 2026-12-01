@@ -140,7 +140,7 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
-    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 10 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "log", qty: 6 }, { type: "stone", qty: 6 } ] },
+    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 30 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "log", qty: 6 }, { type: "stone", qty: 6 } ] },
     { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },
     { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },

@@ -43,8 +43,8 @@ if (instance_exists(industrial_target)) {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type]);
     } else if (machine.item_type == "replantadora") {
         draw_text(craft_x,craft_y,"Replantadora");
-        draw_text(craft_x,craft_y+32,"Cresce uma árvore a cada 10 s.");
-        var progress = clamp(machine.machine_timer/(10*game_get_speed(gamespeed_fps)),0,1);
+        draw_text(craft_x,craft_y+32,"Cresce uma árvore a cada 30 s.");
+        var progress = clamp(machine.machine_timer/(30*game_get_speed(gamespeed_fps)),0,1);
         if (machine.find_planted_tree() != noone) progress = 1;
         draw_set_color(c_gray);
         draw_rectangle(craft_x,craft_y+64,craft_x+160,craft_y+70,false);

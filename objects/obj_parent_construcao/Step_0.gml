@@ -30,7 +30,7 @@ register_footprint();
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
 
-// Uma árvore por replantadora, com crescimento de 10 segundos após a colheita.
+// Uma árvore por replantadora, com crescimento de 30 segundos após a colheita.
 if (item_type == "replantadora") {
     var tree = find_planted_tree();
     if (tree != noone) {
@@ -42,7 +42,7 @@ if (item_type == "replantadora") {
         machine_timer = 0;
     } else {
         machine_timer += 1;
-        if (machine_timer >= 10 * game_get_speed(gamespeed_fps)) {
+        if (machine_timer >= 30 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             // Garante o centro exato e a sobreposição após o Create.
             planted.x = x;

@@ -129,6 +129,24 @@ is_on_grass = function(_instance) {
     return true;
 };
 
+// Sorteia somente entre os minerais menos presentes no mapa.
+pick_jazida_type = function(_exclude) {
+    var types = ["block_iron","block_copper","block_coal"];
+    var counts = [0,0,0];
+    with (obj_jazida) {
+        if (id == _exclude || reserve <= 0) continue;
+        for (var j = 0; j < array_length(types); j++) {
+            if (block_type == types[j]) counts[j] += 1;
+        }
+    }
+    var minimum = min(counts[0],counts[1],counts[2]);
+    var candidates = [];
+    for (var j = 0; j < array_length(types); j++) {
+        if (counts[j] == minimum) array_push(candidates,types[j]);
+    }
+    return candidates[irandom(array_length(candidates)-1)];
+};
+
 /// Cria um recurso (_object) em um tile de grama livre. Retorna true se conseguiu
 spawn_resource = function(_object) {
     // A regra de duas vagas também vale para chamadas diretas ao gerador.
@@ -157,6 +175,7 @@ spawn_resource = function(_object) {
         // Cria o recurso e confere se ele cabe inteiro sobre a grama
         var resource = instance_create_layer(tile_x, tile_y, "Instances", _object);
         if (is_on_grass(resource)) {
+            if (_object == obj_jazida) resource.block_type = pick_jazida_type(resource);
             return true;
         }
 
