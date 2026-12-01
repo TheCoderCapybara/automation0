@@ -46,6 +46,10 @@ function save_read(_slot = -1) {
     if (!save_has_numbers(data.game,["day","money","day_timer"])) return undefined;
     if (data.game.day < 1 || data.game.day_timer < 0 || !is_real(data.seed)) return undefined;
     if (!save_has_numbers(data.player,["x","y","facing"]) || !save_has_numbers(data.spawner,["spawn_timer"])) return undefined;
+    if (variable_struct_exists(data,"bridges")) {
+        if (!is_array(data.bridges) || array_length(data.bridges) mod 2 != 0) return undefined;
+        for (var i=0;i<array_length(data.bridges);i++) if (!is_real(data.bridges[i])) return undefined;
+    }
     if (array_length(data.tiles) == 0 || array_length(data.tiles) mod 2 != 0) return undefined;
     for (var i=0;i<array_length(data.tiles);i++) {
         if (!is_real(data.tiles[i])) return undefined;
@@ -144,6 +148,12 @@ function save_game() {
         array_push(tile_frames, tile.image_index);
     }
 
+    var bridges = [];
+    with (obj_chao_jangada) {
+        array_push(bridges,x);
+        array_push(bridges,y);
+    }
+
     // Inventário: só os slots ocupados
     var inventory = [];
     for (var i = 0; i < array_length(gui.inventory); i++) {
@@ -240,6 +250,7 @@ function save_game() {
         seed: global.world_seed,
         tiles: tiles,
         tile_frames: tile_frames,
+        bridges: bridges,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
@@ -270,6 +281,13 @@ function save_apply(_data) {
         var grass = instance_create_layer(_data.tiles[i], _data.tiles[i + 1], "Instances", obj_chao_grama);
         if (has_frames && i div 2 < array_length(_data.tile_frames)) {
             grass.image_index = _data.tile_frames[i div 2];
+        }
+    }
+
+    // Pontes usam posições centrais, ao contrário dos tiles de grama.
+    if (variable_struct_exists(_data,"bridges") && is_array(_data.bridges)) {
+        for (var i=0;i+1<array_length(_data.bridges);i+=2) {
+            instance_create_layer(_data.bridges[i],_data.bridges[i+1],"Instances",obj_chao_jangada);
         }
     }
 
