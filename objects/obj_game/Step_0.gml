@@ -93,6 +93,15 @@ if (keyboard_check_pressed(vk_escape)) {
         gui.show_inventory = false;
         exit;
     }
+    if (show_research || show_catalog || show_goals || show_statistics || show_factory_status || show_power_network) {
+        show_research = false;
+        show_catalog = false;
+        show_goals = false;
+        show_statistics = false;
+        show_factory_status = false;
+        show_power_network = false;
+        exit;
+    }
     pause_game();
     exit;
 }
