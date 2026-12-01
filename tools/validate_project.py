@@ -55,7 +55,7 @@ for entry in resources:
             check(actual == size, f"Dimensões incompatíveis: {png.relative_to(ROOT)}")
 
 gui = read("objects/obj_draw_GUI/Create_0.gml")
-machine = read("objects/obj_parent_construcao/Create_0.gml")
+machine = read("scripts/scr_add_to_inventory/scr_add_to_inventory.gml")
 game = read("objects/obj_game/Create_0.gml")
 
 sprites = dict(re.findall(r'item_sprites\[\$\s*"([^"]+)"\]\s*=\s*(spr_\w+);', gui))
@@ -82,10 +82,10 @@ industrial = []
 # A máquina dona de cada receita está no if da linha atual ou na linha anterior (serraria).
 owner = None
 for line in machine.splitlines():
-    match = re.search(r'if\s*\(item_type\s*==\s*"([^"]+)"\)', line)
+    match = re.search(r'if\s*\(_type\s*==\s*"([^"]+)"\)', line)
     if match:
         owner = match[1]
-    match = re.search(r'array_push\(industrial_recipes,\s*\{.*?ingredients\s*:\s*\[(.*?)\].*?product\s*:\s*"([^"]+)"', line)
+    match = re.search(r'array_push\(recipes,\s*\{.*?ingredients\s*:\s*\[(.*?)\].*?product\s*:\s*"([^"]+)"', line)
     if match:
         industrial.append((owner, match[2], ingredients(match[1])))
 for result, costs in craft.items():

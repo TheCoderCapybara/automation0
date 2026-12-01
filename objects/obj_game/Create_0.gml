@@ -127,6 +127,18 @@ research_levels = {};
 research_delivered = {};
 research_selected = 0;
 show_research = false;
+show_catalog = false;
+catalog_page = 0;
+catalog_entries = [];
+rebuild_catalog = function() {
+    catalog_entries = [];
+    if (!instance_exists(obj_draw_GUI)) return;
+    var types = variable_struct_get_names(obj_draw_GUI.building_objects);
+    for (var i=0; i<array_length(types); i++) {
+        var recipes = scr_industrial_recipes(types[i]);
+        for (var j=0; j<array_length(recipes); j++) array_push(catalog_entries,{machine:types[i],recipe:recipes[j]});
+    }
+};
 research_programs = [
     {key:"production",name:"Engenharia industrial",effect:"Velocidade de processamento",bonus:0.06,items:["plank","iron_plate","component","motor","processor","server","supercomputer","sensor","memory","data_core"],base:[12,12,6,6,4,2,1,8,6,1]},
     {key:"fuel",name:"Eficiência energética",effect:"Duração de combustível",bonus:0.08,items:["charcoal","ore_coal","copper_wire","circuit","processor","server","supercomputer","sensor","memory","data_core"],base:[8,12,16,6,4,2,1,8,6,1]},

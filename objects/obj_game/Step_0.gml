@@ -33,7 +33,15 @@ if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
 if (keyboard_check_pressed(vk_f3)) show_power_network = !show_power_network;
 if (keyboard_check_pressed(vk_f4)) show_factory_status = !show_factory_status;
 if (keyboard_check_pressed(vk_f5)) show_minimap = !show_minimap;
-if (keyboard_check_pressed(vk_f6)) show_research = !show_research;
+if (keyboard_check_pressed(vk_f6)) { show_research = !show_research; if (show_research) show_catalog = false; }
+if (keyboard_check_pressed(vk_f7)) {
+    show_catalog = !show_catalog;
+    if (show_catalog) { show_research = false; rebuild_catalog(); }
+}
+if (show_catalog && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory) {
+    if (keyboard_check_pressed(vk_pageup)) catalog_page = max(0,catalog_page-1);
+    if (keyboard_check_pressed(vk_pagedown)) catalog_page = min(max(0,ceil(array_length(catalog_entries)/5)-1),catalog_page+1);
+}
 if (instance_exists(obj_draw_GUI)) {
     var gui = obj_draw_GUI;
     if (keyboard_check_pressed(ord("B")) && !gui.show_inventory && gui.placing_type == "") {

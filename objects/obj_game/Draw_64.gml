@@ -99,7 +99,39 @@ if (state == "playing") {
             draw_text_transformed(rx+12,ry+344,"Y sobre caixa: vincular/desvincular pesquisa",0.75,0.75,0);
             draw_text_transformed(rx+12,ry+360,"Bônus atual: +"+string_format(research_bonus(research_programs[research_selected].key)*100,0,0)+"%",0.8,0.8,0);
         }
-        if (show_statistics && !show_research) {
+        if (show_catalog) {
+            var cx = max(304,gui_w-560);
+            var cy = 16;
+            draw_set_color(c_black); draw_set_alpha(0.9);
+            draw_rectangle(cx,cy,gui_w-16,cy+460,false);
+            draw_set_alpha(1); draw_set_color(c_white);
+            draw_text(cx+12,cy+10,"Catálogo industrial [F7]");
+            draw_text_transformed(cx+12,cy+35,"PgUp/PgDn | Página "+string(catalog_page+1)+"/"+string(max(1,ceil(array_length(catalog_entries)/5))),0.85,0.85,0);
+            for (var i=catalog_page*5; i<min(array_length(catalog_entries),catalog_page*5+5); i++) {
+                var entry = catalog_entries[i];
+                var recipe = entry.recipe;
+                var yy = cy+60+(i mod 5)*78;
+                gui.draw_item_icon(recipe.product,cx+28,yy+18,32,1);
+                draw_set_color(c_white);
+                draw_text_transformed(cx+50,yy,gui.item_names[$ recipe.product]+" x"+string(recipe.qty)+" | "+string(recipe.seconds)+" s",0.9,0.9,0);
+                draw_text_transformed(cx+50,yy+17,gui.item_names[$ entry.machine],0.8,0.8,0);
+                var input_value = 0;
+                var input_text = "";
+                for (var j=0; j<array_length(recipe.ingredients); j++) {
+                    var ingredient = recipe.ingredients[j];
+                    if (j>0) input_text += " + ";
+                    input_text += string(ingredient.qty)+" "+gui.item_names[$ ingredient.type];
+                    input_value += get_item_price(ingredient.type)*ingredient.qty;
+                }
+                draw_text_ext_transformed(cx+12,yy+38,input_text,12,gui_w-cx-40,0.7,0.7,0);
+                var profit = get_item_price(recipe.product)*recipe.qty-input_value;
+                draw_set_color(profit>=0 ? c_lime : c_yellow);
+                draw_text_transformed(cx+12,yy+61,"Margem de materiais: "+string(profit)+" moedas/ciclo (sem energia)",0.72,0.72,0);
+                draw_set_color(c_gray); draw_line(cx+10,yy+76,gui_w-26,yy+76);
+            }
+            draw_set_color(c_white);
+        }
+        if (show_statistics && !show_research && !show_catalog) {
             var sx = max(304,gui_w-328);
             draw_set_alpha(0.8);
             draw_set_color(c_black);
@@ -118,7 +150,7 @@ if (state == "playing") {
                 draw_text_transformed(sx+12,172+i*18,gui.item_names[$ key]+": "+string(production_totals[$ key]),0.8,0.8,0);
             }
         }
-        if (show_minimap) {
+        if (show_minimap && !show_catalog && !show_research) {
             // Mapa em escala da sala; minérios continuam sem revelar o tipo.
             var mw = min(260,gui_w*0.26);
             var mh = mw*room_height/max(1,room_width);
