@@ -84,6 +84,8 @@ for item, obj in buildings.items():
     check(obj in name_set, f"Construção não registrada: {item}: {obj}")
 
 def ingredients(text):
+    # Resolve a constante compartilhada antes de analisar os ingredientes.
+    text = text.replace("BRIDGE_PLANK_COST", "5")
     return re.findall(r'type\s*:\s*"([^"]+)"\s*,\s*qty\s*:\s*(\d+)', text)
 
 craft = {}
@@ -148,8 +150,21 @@ check("#macro BRIDGE_PLANK_COST 5" in machine, "Custo de ponte deve ser de cinco
 bridge_step = read("objects/obj_draw_GUI/Step_0.gml")
 bridge_draw = read("objects/obj_draw_GUI/Draw_0.gml")
 bridge_gui = read("objects/obj_draw_GUI/Draw_64.gml")
-for code in (bridge_step, bridge_draw, bridge_gui):
-    check("BRIDGE_PLANK_COST" in code, "Prévia, compra e texto da ponte devem usar o mesmo custo")
+check(craft.get("bridge") == [("plank", "5")], "Ponte deve custar cinco tábuas na fabricação")
+check(buildings.get("bridge") == "obj_chao_jangada", "Ponte não registrada no posicionamento normal")
+for code in (gui, bridge_step, bridge_draw, bridge_gui, game):
+    check("bridge_mode" not in code, "Modo especial de ponte obsoleto")
+check('placing_type == "bridge"' in bridge_step and "bridge_valid(" in bridge_step,
+      "Validação de posicionamento de ponte ausente")
+check("sprite_get_uvs(" in gui and "_size-2" in gui, "Escala proporcional dos ícones ausente")
+
+# Cada produto fabricável pertence a uma única família, inclusive variantes.
+family_text = gui.split("craft_categories = [", 1)[1].split("// Construir linhas", 1)[0]
+family_items = [item for match in re.finditer(r'items:\[(.*?)\]', family_text)
+                for item in json.loads("[" + match[1] + "]")]
+expected = set(craft) | {item for _, item, _ in industrial}
+check(len(family_items) == len(set(family_items)), "Produto repetido entre famílias")
+check(set(family_items) == expected, "Famílias de crafting incompletas ou com itens inválidos")
 check("sector.price = ceil((10+sector.area+0.8*sector.distance)/5)*5" in game, "Preço procedural divergente")
 save_code = read("scripts/scr_save/scr_save.gml")
 check("land_layout_version: 2" in save_code and "land_owned_ids: game.land_owned_ids()" in save_code,
