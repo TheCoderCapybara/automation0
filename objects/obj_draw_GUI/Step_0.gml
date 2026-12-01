@@ -7,6 +7,53 @@ if (!mouse_check_button(mb_left)) placement_attack_blocked = false;
 // A fabricação continua mesmo com o inventário fechado.
 update_craft_queue();
 
+// A barra nunca repassa cliques ao mundo.
+var hx = device_mouse_x_to_gui(0);
+var hy = device_mouse_y_to_gui(0);
+var hi = hotbar_hit(hx,hy);
+if (!land_mode && hi >= 0) {
+    if (mouse_check_button(mb_left)) placement_attack_blocked = true;
+    if (mouse_check_button_pressed(mb_right)) {
+        hotbar[hi] = "";
+        exit;
+    }
+    if (mouse_check_button_pressed(mb_left)) {
+        if (held != undefined && variable_struct_exists(building_objects,held.type)) {
+            hotbar[hi] = held.type;
+            return_held();
+            left_pick = false;
+        } else if (show_inventory && last_build_click_type != "") {
+            hotbar[hi] = last_build_click_type;
+            last_build_click_slot = -1;
+            last_build_click_type = "";
+        } else if (!show_inventory) hotbar_select(hi);
+        exit;
+    }
+    if (left_pick && !mouse_check_button(mb_left) && held != undefined) {
+        if (variable_struct_exists(building_objects,held.type)) hotbar[hi] = held.type;
+        return_held();
+        left_pick = false;
+        exit;
+    }
+    if (mouse_check_button(mb_left)) exit;
+}
+if (show_inventory && !instance_exists(industrial_target)) {
+    var hs = get_slot_at(hx,hy);
+    if (hs >= 0 && hs < array_length(inventory)) {
+        var he = inventory[hs];
+        if (he != undefined && variable_struct_exists(building_objects,he.type)) {
+            for (var h = 0; h < 10; h++) if (keyboard_check_pressed(ord(string((h+1) mod 10)))) hotbar[h] = he.type;
+        }
+    }
+}
+if (!show_inventory && !land_mode) {
+    for (var h = 0; h < 10; h++) {
+        if (keyboard_check_pressed(ord(string((h+1) mod 10)))) {
+            hotbar_select(h);
+            exit;
+        }
+    }
+}
 // Compra de terra: não compartilha cliques com ataques ou construção.
 if (land_mode) {
     if (mouse_check_button_pressed(mb_right)) { land_mode = false; placement_attack_blocked = true; }
@@ -163,7 +210,7 @@ if (placing_type != "") {
     // Cada célula já possui um índice de ocupação (inclusive em obra).
     for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
         for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-            if (get_building_at(gx+16,gy+16) != noone) placing_valid = false;
+            if (get_building_at(gx+placing_tile/2,gy+placing_tile/2) != noone) placing_valid = false;
         }
     }
 
@@ -293,7 +340,7 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
                         // Shift + clique: move a pilha inteira para a outra janela
                         quick_transfer(clicked_slot, read_slot(clicked_slot).qty);
                     } else if (clicked_slot < 1000 && variable_struct_exists(building_objects, read_slot(clicked_slot).type)) {
-                        // Apenas dois cliques consecutivos no mesmo item abrem o posicionamento.
+                        // Dois cliques iniciam a construção; um clique na barra fixa o item selecionado.
                         var build_type = clicked_item.type;
                         if (last_build_click_slot == clicked_slot && last_build_click_type == build_type
                             && current_time - last_build_click_time < double_click_ms) {
@@ -304,7 +351,7 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
                             last_build_click_slot = clicked_slot;
                             last_build_click_type = build_type;
                             last_build_click_time = current_time;
-                        }
+                         }
                     } else {
                         // Pega a pilha inteira (segurar e arrastar também funciona: ver abaixo)
                         held = read_slot(clicked_slot);
