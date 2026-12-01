@@ -11,7 +11,7 @@ update_craft_queue();
 var hx = device_mouse_x_to_gui(0);
 var hy = device_mouse_y_to_gui(0);
 var hi = hotbar_hit(hx,hy);
-if (!land_mode && !bridge_mode && hi >= 0) {
+if (!land_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
         hotbar[hi] = "";
@@ -46,7 +46,7 @@ if (show_inventory && !instance_exists(industrial_target)) {
         }
     }
 }
-if (!show_inventory && !land_mode && !bridge_mode) {
+if (!show_inventory && !land_mode) {
     for (var h = 0; h < 10; h++) {
         if (keyboard_check_pressed(ord(string((h+1) mod 10)))) {
             hotbar_select(h);
@@ -69,21 +69,6 @@ if (land_mode) {
     }
     exit;
 }
-if (bridge_mode) {
-    if (mouse_check_button_pressed(mb_right) || keyboard_check_pressed(global.settings.controls.inventory)) {
-        bridge_mode = false;
-        placement_attack_blocked = true;
-    } else if (mouse_check_button_pressed(mb_left) && !placement_attack_blocked && hud_hit(hx,hy)<0) {
-        if (bridge_valid(mouse_x,mouse_y) && count_item("plank")>=BRIDGE_PLANK_COST) {
-            remove_item("plank",BRIDGE_PLANK_COST);
-            instance_create_layer(floor(mouse_x/64)*64+32,floor(mouse_y/64)*64+32,"Instances",obj_chao_jangada);
-            if (instance_exists(obj_game)) obj_game.land_topology_revision += 1;
-        }
-        placement_attack_blocked = true;
-    }
-    exit;
-}
-
 // Alterna o inventário com a tecla configurada (padrão: Q)
 if (keyboard_check_pressed(global.settings.controls.inventory)) {
     show_inventory = !show_inventory;
@@ -108,7 +93,7 @@ if (placing_type != "" && mouse_check_button_pressed(mb_right)) {
     stop_placing();
     exit;
 }
-if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
+if (placing_type != "" && placing_type != "bridge" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
 if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
@@ -187,7 +172,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft
 if (placing_type != "") {
     var left = floor(mouse_x / placing_tile) * placing_tile;
     var top = floor(mouse_y / placing_tile) * placing_tile;
-    if (placing_type == "extrator_mineral" || placing_type == "replantadora") {
+    if (placing_type == "extrator_mineral" || placing_type == "replantadora" || placing_type == "bridge") {
         left = floor(mouse_x/64)*64;
         top = floor(mouse_y/64)*64;
     }
@@ -202,35 +187,40 @@ if (placing_type != "") {
         && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range
         ;
 
-    // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
-    if (placing_type == "extrator_mineral") {
-        var deposit = noone;
-        with (obj_jazida) {
-            if (x == other.placing_x && y == other.placing_y && reserve > 0) deposit = id;
-        }
-        if (deposit == noone) placing_valid = false;
-        else if (deposit.reserve <= 0) placing_valid = false;
+    if (placing_type == "bridge") {
+        placing_valid = bridge_valid(placing_x,placing_y);
     } else {
-        placing_valid = placing_valid && collision_rectangle(left,top,right-1,bottom-1,obj_parent_breakable,false,true) == noone;
-        if (placing_valid) {
+        // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
+        if (placing_type == "extrator_mineral") {
+            var deposit = noone;
             with (obj_jazida) {
-                if (left < x+32 && right > x-32 && top < y+32 && bottom > y-32) other.placing_valid = false;
+                if (x == other.placing_x && y == other.placing_y && reserve > 0) deposit = id;
+            }
+            if (deposit == noone) placing_valid = false;
+            else if (deposit.reserve <= 0) placing_valid = false;
+        } else {
+            placing_valid = placing_valid && collision_rectangle(left,top,right-1,bottom-1,obj_parent_breakable,false,true) == noone;
+            if (placing_valid) {
+                with (obj_jazida) {
+                    if (left < x+32 && right > x-32 && top < y+32 && bottom > y-32) other.placing_valid = false;
+                }
             }
         }
-    }
 
-    // Confere o terreno de cada célula (os tiles de grama continuam com 64x64)
-    for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
-        for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-            placing_valid = instance_position(gx + placing_tile / 2, gy + placing_tile / 2, obj_chao_grama) != noone;
+        // Confere o terreno de cada célula (os tiles de grama continuam com 64x64)
+        for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
+            for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
+                placing_valid = instance_position(gx + placing_tile / 2, gy + placing_tile / 2, obj_chao_grama) != noone;
+            }
         }
-    }
 
-    // Cada célula já possui um índice de ocupação (inclusive em obra).
-    for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
-        for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-            if (get_building_at(gx+placing_tile/2,gy+placing_tile/2) != noone) placing_valid = false;
+        // Cada célula já possui um índice de ocupação (inclusive em obra).
+        for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
+            for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
+                if (get_building_at(gx+placing_tile/2,gy+placing_tile/2) != noone) placing_valid = false;
+            }
         }
+
     }
 
     // Aguarda soltar o clique de seleção antes de permitir qualquer colocação.
@@ -245,7 +235,7 @@ if (placing_type != "") {
         }
     }
     if (placing_type != "" && !placing_wait_release && mouse_check_button(mb_left) && !mouse_check_button_pressed(mb_left) && placing_valid
-        && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador")
+        && (string_pos("esteira",placing_type) == 1 || placing_type == "divisor" || placing_type == "unificador" || placing_type == "bridge")
         && hud_hit(mx,my)<0 && !point_in_rectangle(mx,my,cancel_x,cancel_y,cancel_x+cancel_w,cancel_y+cancel_h)) {
         place_building();
     }
@@ -260,47 +250,42 @@ if (show_inventory && !instance_exists(industrial_target) && mouse_check_button_
         close_inventory();
         stop_placing();
         land_mode = action.id == "land";
-        bridge_mode = action.id == "bridge";
         placement_attack_blocked = true;
         exit;
     }
 }
-// Crafting: abas, receitas e rolagem da lista
+// Crafting: rolagem por famílias; atualiza hitboxes antes de processar o clique.
 if (show_inventory && !instance_exists(industrial_target)) {
+    if (point_in_rectangle(mx,my,craft_x,craft_grid_y,craft_x+craft_w,craft_detail_y)) {
+        craft_scroll = clamp(craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,array_length(get_craft_rows())-craft_rows));
+    }
     craft_buttons = build_craft_buttons();
     craft_hover = -1;
-    for (var i = 0; i < array_length(craft_buttons); i++) {
-        var craft_button = craft_buttons[i];
-        if (point_in_rectangle(mx, my, craft_button.x, craft_button.y, craft_button.x + craft_button.w, craft_button.y + craft_button.h)) {
-            craft_hover = i;
+    for (var ci=0;ci<array_length(craft_buttons);ci++) {
+        var cb = craft_buttons[ci];
+        if (point_in_rectangle(mx,my,cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1)) {
+            craft_hover = ci;
+            break;
         }
     }
-
-    // A roda do mouse sobre o painel rola as receitas
-    if (point_in_rectangle(mx, my, craft_x, craft_y, craft_x + craft_w, craft_y + craft_h)) {
-        var recipe_rows = ceil(array_length(get_craft_recipes()) / craft_cols);
-        craft_scroll = clamp(craft_scroll + mouse_wheel_down() - mouse_wheel_up(), 0, max(0, recipe_rows - craft_rows));
-    }
-
-    if (craft_hover != -1) {
-        var hovered_button = craft_buttons[craft_hover];
-
+    if (craft_hover >= 0) {
+        var selected_button = craft_buttons[craft_hover];
         if (mouse_check_button_pressed(mb_left)) {
-            if (hovered_button.recipe == undefined) {
-                // Aba: troca de categoria
-                craft_tab = string_delete(hovered_button.id, 1, 4);
+            if (selected_button.recipe == undefined) {
+                craft_tab = string_delete(selected_button.id,1,4);
                 craft_scroll = 0;
-            } else if (keyboard_check(vk_shift)) {
-                // Shift: fabrica o máximo possível
-                craft(hovered_button.recipe, max(1, get_max_craft(hovered_button.recipe)));
+                craft_buttons = build_craft_buttons();
+                craft_hover = -1;
             } else {
-                craft(hovered_button.recipe, 1);
+                craft(selected_button.recipe,keyboard_check(vk_shift) ? max(1,get_max_craft(selected_button.recipe)) : 1);
+                craft_buttons = build_craft_buttons();
             }
+            exit;
         }
-
-        // Botão direito: fabrica 5
-        if (mouse_check_button_pressed(mb_right) && hovered_button.recipe != undefined) {
-            craft(hovered_button.recipe, 5);
+        if (mouse_check_button_pressed(mb_right) && selected_button.recipe != undefined) {
+            craft(selected_button.recipe,5);
+            craft_buttons = build_craft_buttons();
+            exit;
         }
     }
 }
