@@ -252,79 +252,79 @@ land_at = function(_tx,_ty) {
 // Crescimento por fronteira conectada. O campo elíptico, a orientação e
 // o ruído espacial formam costas irregulares sem gerar terra isolada.
 land_shape = function(_sector,_rng,_starter) {
-    var iw = _sector.right-_sector.left-2;
-    var ih = _sector.bottom-_sector.top-2;
-    var cx = floor(iw/2);
-    var cy = floor(ih/2);
-    var mask = array_create(iw*ih,false);
-    var scores = array_create(iw*ih,0);
-    var phase = land_random(_rng)*2*pi;
-    var skew = (land_random(_rng)-0.5)*0.75;
-    var freq = 2+floor(land_random(_rng)*3);
-    var fraction = 0.43+land_random(_rng)*0.39;
-    if (_starter) fraction = max(fraction,0.72);
-    var target = clamp(round(iw*ih*fraction),9,iw*ih);
-    var core = _starter ? 2 : 1;
-    var count = 0;
-    for (var yy=0;yy<ih;yy++) {
-        for (var xx=0;xx<iw;xx++) {
-            var idx = yy*iw+xx;
-            var dx = (xx-cx)/max(1,iw*0.5);
-            var dy = (yy-cy)/max(1,ih*0.5);
-            var theta = arctan2(dy,dx);
-            var radius = sqrt(sqr(dx+skew*dy)+sqr(dy));
-            scores[idx] = radius*(1+0.20*sin(theta*freq+phase))+0.17*land_random(_rng);
-            if (abs(xx-cx)<=core && abs(yy-cy)<=core) {
-                mask[idx] = true;
-                count += 1;
+    var _shape_iw = _sector.right-_sector.left-2;
+    var _shape_ih = _sector.bottom-_sector.top-2;
+    var _shape_cx = floor(_shape_iw/2);
+    var _shape_cy = floor(_shape_ih/2);
+    var _shape_mask = array_create(_shape_iw*_shape_ih,false);
+    var _shape_scores = array_create(_shape_iw*_shape_ih,0);
+    var _shape_phase = land_random(_rng)*2*pi;
+    var _shape_skew = (land_random(_rng)-0.5)*0.75;
+    var _shape_freq = 2+floor(land_random(_rng)*3);
+    var _shape_fraction = 0.43+land_random(_rng)*0.39;
+    if (_starter) _shape_fraction = max(_shape_fraction,0.72);
+    var _shape_target = clamp(round(_shape_iw*_shape_ih*_shape_fraction),9,_shape_iw*_shape_ih);
+    var _shape_core = _starter ? 2 : 1;
+    var _shape_count = 0;
+    for (var _shape_yy=0;_shape_yy<_shape_ih;_shape_yy++) {
+        for (var _shape_xx=0;_shape_xx<_shape_iw;_shape_xx++) {
+            var _shape_idx = _shape_yy*_shape_iw+_shape_xx;
+            var _shape_dx = (_shape_xx-_shape_cx)/max(1,_shape_iw*0.5);
+            var _shape_dy = (_shape_yy-_shape_cy)/max(1,_shape_ih*0.5);
+            var _shape_theta = arctan2(_shape_dy,_shape_dx);
+            var _shape_radius = sqrt(sqr(_shape_dx+_shape_skew*_shape_dy)+sqr(_shape_dy));
+            _shape_scores[_shape_idx] = _shape_radius*(1+0.20*sin(_shape_theta*_shape_freq+_shape_phase))+0.17*land_random(_rng);
+            if (abs(_shape_xx-_shape_cx)<=_shape_core && abs(_shape_yy-_shape_cy)<=_shape_core) {
+                _shape_mask[_shape_idx] = true;
+                _shape_count += 1;
             }
         }
     }
-    target = max(count,target);
-    while (count<target) {
-        var best = -1;
-        var best_score = 1e30;
-        for (var yy=0;yy<ih;yy++) {
-            for (var xx=0;xx<iw;xx++) {
-                var idx = yy*iw+xx;
-                if (mask[idx]) continue;
-                var neighbor = false;
-                if (xx>0 && mask[idx-1]) neighbor = true;
-                if (xx+1<iw && mask[idx+1]) neighbor = true;
-                if (yy>0 && mask[idx-iw]) neighbor = true;
-                if (yy+1<ih && mask[idx+iw]) neighbor = true;
-                if (neighbor && scores[idx]<best_score) {
-                    best = idx;
-                    best_score = scores[idx];
+    _shape_target = max(_shape_count,_shape_target);
+    while (_shape_count<_shape_target) {
+        var _shape_best = -1;
+        var _shape_best_score = 0;
+        for (var _shape_yy=0;_shape_yy<_shape_ih;_shape_yy++) {
+            for (var _shape_xx=0;_shape_xx<_shape_iw;_shape_xx++) {
+                var _shape_idx = _shape_yy*_shape_iw+_shape_xx;
+                if (_shape_mask[_shape_idx]) continue;
+                var _shape_neighbor = false;
+                if (_shape_xx>0 && _shape_mask[_shape_idx-1]) _shape_neighbor = true;
+                if (_shape_xx+1<_shape_iw && _shape_mask[_shape_idx+1]) _shape_neighbor = true;
+                if (_shape_yy>0 && _shape_mask[_shape_idx-_shape_iw]) _shape_neighbor = true;
+                if (_shape_yy+1<_shape_ih && _shape_mask[_shape_idx+_shape_iw]) _shape_neighbor = true;
+                if (_shape_neighbor && (_shape_best == -1 || _shape_scores[_shape_idx]<_shape_best_score)) {
+                    _shape_best = _shape_idx;
+                    _shape_best_score = _shape_scores[_shape_idx];
                 }
             }
         }
-        if (best<0) break;
-        mask[best] = true;
-        count += 1;
+        if (_shape_best<0) break;
+        _shape_mask[_shape_best] = true;
+        _shape_count += 1;
     }
-    var tiles = [];
-    var sx = 0;
-    var sy = 0;
-    for (var yy=0;yy<ih;yy++) {
-        for (var xx=0;xx<iw;xx++) {
-            if (!mask[yy*iw+xx]) continue;
-            var tx = _sector.left+1+xx;
-            var ty = _sector.top+1+yy;
+    var _shape_tiles = [];
+    var _shape_sx = 0;
+    var _shape_sy = 0;
+    for (var _shape_yy=0;_shape_yy<_shape_ih;_shape_yy++) {
+        for (var _shape_xx=0;_shape_xx<_shape_iw;_shape_xx++) {
+            if (!_shape_mask[_shape_yy*_shape_iw+_shape_xx]) continue;
+            var _shape_tx = _sector.left+1+_shape_xx;
+            var _shape_ty = _sector.top+1+_shape_yy;
             // Frame estável pela seed, independente da ordem de compra.
-            var frame = 0;
-            if (land_random(_rng)<0.25) frame = 1+floor(land_random(_rng)*3);
-            array_push(tiles,{tx:tx,ty:ty,frame:frame});
-            sx += tx+0.5;
-            sy += ty+0.5;
+            var _shape_frame = 0;
+            if (land_random(_rng)<0.25) _shape_frame = 1+floor(land_random(_rng)*3);
+            array_push(_shape_tiles,{tx:_shape_tx,ty:_shape_ty,frame:_shape_frame});
+            _shape_sx += _shape_tx+0.5;
+            _shape_sy += _shape_ty+0.5;
         }
     }
-    _sector.tiles = tiles;
-    _sector.area = array_length(tiles);
-    _sector.cx = sx/max(1,_sector.area);
-    _sector.cy = sy/max(1,_sector.area);
-    _sector.spawn_x = (_sector.left+1+cx)*64+32;
-    _sector.spawn_y = (_sector.top+1+cy)*64+32;
+    _sector.tiles = _shape_tiles;
+    _sector.area = array_length(_shape_tiles);
+    _sector.cx = _shape_sx/max(1,_sector.area);
+    _sector.cy = _shape_sy/max(1,_sector.area);
+    _sector.spawn_x = (_sector.left+1+_shape_cx)*64+32;
+    _sector.spawn_y = (_sector.top+1+_shape_cy)*64+32;
 };
 
 land_generate = function(_seed) {
