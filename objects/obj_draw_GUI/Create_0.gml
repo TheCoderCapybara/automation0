@@ -76,7 +76,6 @@ placing_type = "";       // Tipo da construção sendo posicionada ("" = não es
 placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
 placement_attack_blocked = false; // Bloqueia golpes até soltar o clique de construção.
 land_mode = false;
-bridge_mode = false;
 settings_buffer = undefined; // Copia configuração, nunca materiais, módulos ou progresso.
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
@@ -244,11 +243,16 @@ item_sprites[$ "fabrica"] = spr_fabrica;
 item_names[$ "fabrica"] = "Fábrica";
 building_objects[$ "fabrica"] = obj_fabrica;
 building_sizes[$ "fabrica"] = { w: 2, h: 2 };
+item_names[$ "bridge"] = "Ponte de madeira";
+item_sprites[$ "bridge"] = spr_chao_jangada;
+building_objects[$ "bridge"] = obj_chao_jangada;
+building_sizes[$ "bridge"] = {w:2,h:2};
 
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "bridge", name: "Ponte de madeira", description: "Permite atravessar água. Coloque junto a terra ou outra ponte.", seconds: 5, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: BRIDGE_PLANK_COST } ] },
     { result: "painel_solar", name: "Painel solar", description: "Gera energia durante a maior parte do dia.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "glass", qty: 8 }, { type: "ceramic", qty: 6 }, { type: "copper_wire", qty: 8 }, { type: "component", qty: 3 } ] },
     { result: "acumulador", name: "Acumulador", description: "Armazena excedentes solares para uso noturno.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "copper_plate", qty: 8 }, { type: "bearing", qty: 4 }, { type: "sensor", qty: 2 } ] },
     { result: "forno_ceramico", name: "Forno cerâmico", description: "Transforma pedra em cerâmica ou vidro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "stone", qty: 12 }, { type: "bar_iron", qty: 2 } ] },
@@ -288,17 +292,61 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
         array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri)});
     }
 }
+// Cada grupo possui famílias em ordem estável, independentemente do estoque.
 craft_categories = [
-    { id: "tools", name: "Componentes" },
-    { id: "buildings", name: "Construções" },
-    { id: "utilities", name: "Utilitários" }
+    {id:"logistics",name:"Logística",families:[
+        {label:"Terreno",items:["bridge"]},
+        {label:"Armazenar",items:["deposito","sell_box"]},
+        {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador"]},
+        {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
+    ]},
+    {id:"production",name:"Produção",families:[
+        {label:"Extração",items:["replantadora","colhedora","pedreira","extrator_mineral"]},
+        {label:"Refino",items:["serraria","triturador","fundicao","carvoaria","forno_ceramico"]},
+        {label:"Montagem",items:["prensa","usinadora","fabrica","montadora"]},
+        {label:"Tecnologia",items:["fotolitografia","laboratorio","integrador","centro_dados"]}
+    ]},
+    {id:"tools",name:"Componentes",families:[
+        {label:"Básicos",items:["plank","charcoal","ceramic","glass"]},
+        {label:"Minérios",items:["ore_iron","ore_copper","ore_coal"]},
+        {label:"Metais",items:["bar_iron","bar_copper","iron_plate","copper_plate","iron_wire","copper_wire"]},
+        {label:"Mecânica",items:["gear","bearing","motor"]},
+        {label:"Eletrônica",items:["component","circuit","optical_fiber","sensor"]},
+        {label:"Computação",items:["processor","memory","server","supercomputer","data_core"]}
+    ]}
 ];
-craft_tab = "tools";     // Categoria aberta
-craft_scroll = 0;        // Primeira linha de receitas visível
-craft_cols = 7;
-craft_rows = 3;
-craft_cell = 40;         // Tamanho de cada botão de receita
-craft_step = 44;         // Distância entre os botões (tamanho + espaço)
+// Construir linhas uma vez, incluindo todas as variantes da mesma receita juntas.
+craft_group_rows = {};
+for (var gi=0;gi<array_length(craft_categories);gi++) {
+    var group = craft_categories[gi];
+    var rows = [];
+    for (var fi=0;fi<array_length(group.families);fi++) {
+        var family = group.families[fi];
+        var members = [];
+        for (var ki=0;ki<array_length(family.items);ki++) {
+            for (var ri=0;ri<array_length(recipes);ri++) {
+                if (recipes[ri].result == family.items[ki]) {
+                    recipes[ri].category = group.id;
+                    array_push(members,recipes[ri]);
+                }
+            }
+        }
+        // Seis posições por linha; famílias grandes quebram em linhas próprias.
+        for (var first=0;first<array_length(members);first+=6) {
+            var line_items = [];
+            for (var ri=first;ri<min(first+6,array_length(members));ri++) array_push(line_items,members[ri]);
+            array_push(rows,{label:family.label,items:line_items});
+        }
+    }
+    craft_group_rows[$ group.id] = rows;
+}
+craft_tab = "logistics";
+craft_scroll = 0;
+craft_cols = 6;
+craft_rows = 5;
+craft_cell = 32;
+craft_step = 35;
+craft_label_w = 82;
 craft_buttons = [];      // Botões do painel (refeitos todo frame)
 craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
 craft_queue = [];          // Pedidos em ordem de fabricação
@@ -360,7 +408,7 @@ update_layout = function() {
     craft_h = panel_h - 16;
     craft_tabs_w = craft_w - 4;
     craft_grid_y = craft_y + 36;
-    craft_detail_y = craft_grid_y + craft_rows * craft_step + 8;
+    craft_detail_y = craft_grid_y + craft_rows * craft_step + 4;
 
     // Botão de cancelar o posicionamento, embaixo no centro
     cancel_w = 200;
@@ -695,41 +743,36 @@ cancel_craft_job = function(_index) {
     return true;
 };
 
-/// Receitas da categoria aberta
-get_craft_recipes = function() {
-    var list = [];
-    for (var i = 0; i < array_length(recipes); i++) {
-        if (recipes[i].category == craft_tab) {
-            array_push(list, recipes[i]);
-        }
-    }
-    return list;
+/// Linhas fixas da categoria, não reorganizadas quando faltam materiais.
+get_craft_rows = function() {
+    var rows = craft_group_rows[$ craft_tab];
+    if (!is_array(rows)) return [];
+    return rows;
 };
 
-/// Botões do painel de crafting: abas das categorias e receitas visíveis da categoria aberta
 build_craft_buttons = function() {
     var list = [];
-
-    // Abas, lado a lado no topo
     var tab_count = array_length(craft_categories);
     var tab_gap = 4;
-    var tab_w = (craft_tabs_w - tab_gap * (tab_count - 1)) / tab_count;
-    for (var i = 0; i < tab_count; i++) {
-        var category = craft_categories[i];
-        array_push(list, make_button("tab_" + category.id, category.name, craft_x + i * (tab_w + tab_gap), craft_y, tab_w, 28, true, undefined));
+    var tab_w = (craft_tabs_w - tab_gap*(tab_count-1))/tab_count;
+    for (var ti=0;ti<tab_count;ti++) {
+        var category = craft_categories[ti];
+        array_push(list,make_button("tab_"+category.id,category.name,craft_x+ti*(tab_w+tab_gap),craft_y,tab_w,28,true,undefined));
     }
-
-    // Receitas: grade de botões, com a rolagem em linhas
-    var visible_recipes = get_craft_recipes();
-    var first = craft_scroll * craft_cols;
-    for (var i = first; i < array_length(visible_recipes) && i < first + craft_cols * craft_rows; i++) {
-        var local_index = i - first;
-        var recipe = visible_recipes[i];
-        var button_x = craft_x + (local_index mod craft_cols) * craft_step;
-        var button_y = craft_grid_y + (local_index div craft_cols) * craft_step;
-        array_push(list, make_button("recipe", "", button_x, button_y, craft_cell, craft_cell, get_max_craft(recipe) >= 1, recipe));
+    var rows = get_craft_rows();
+    craft_scroll = clamp(craft_scroll,0,max(0,array_length(rows)-craft_rows));
+    for (var row_id=craft_scroll;row_id<min(array_length(rows),craft_scroll+craft_rows);row_id++) {
+        var line_data = rows[row_id];
+        var yy = craft_grid_y+(row_id-craft_scroll)*craft_step;
+        for (var col_id=0;col_id<array_length(line_data.items);col_id++) {
+            var recipe = line_data.items[col_id];
+            var xx = craft_x+craft_label_w+col_id*craft_step;
+            var available = get_max_craft(recipe);
+            var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
+            entry.available = available;
+            array_push(list,entry);
+        }
     }
-
     return list;
 };
 
@@ -761,8 +804,13 @@ place_building = function() {
     placement_attack_blocked = true;
     remove_item(placing_type, 1);
 
-    // O item já foi fabricado: a construção nasce pronta.
-    instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h, initial_angle: placing_angle });
+    // A ponte é uma construção de piso: não registra portas, energia ou colisão industrial.
+    if (placing_type == "bridge") {
+        instance_create_layer(placing_x,placing_y,"Instances",obj_chao_jangada);
+        if (instance_exists(obj_game)) obj_game.land_topology_revision += 1;
+    } else {
+        instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h, initial_angle: placing_angle });
+    }
 
     if (count_item(placing_type) < 1) {
         stop_placing();
@@ -837,7 +885,7 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
     if (spr == undefined) return;
     var w = sprite_get_width(spr);
     var h = sprite_get_height(spr);
-    var scale = max(1, _size - 4) / max(1, max(w, h));
+    var scale = max(1, _size - 2) / max(1, max(w, h));
     var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
     var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
     draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
@@ -906,7 +954,7 @@ get_building_at = function(_x,_y) {
 
 // A interface não tem mais painéis de monitoramento. Apenas interações contextuais.
 inspect_machine = function(_machine) {
-    if (land_mode || bridge_mode || placing_type != "" || !instance_exists(obj_player)) return false;
+    if (land_mode || placing_type != "" || !instance_exists(obj_player)) return false;
     if (!instance_exists(_machine)) return false;
     if (point_distance(obj_player.x,obj_player.y,_machine.x,_machine.y) > _machine.access_range) return false;
     if (show_inventory) return industrial_target == _machine;
@@ -922,8 +970,7 @@ land_buttons = function() {
     var bx = panel_x;
     var by = panel_y-38;
     return [
-        {id:"land",label:"Comprar ilhas",x:bx,y:by,w:148,h:30},
-        {id:"bridge",label:"Construir ponte",x:bx+156,y:by,w:148,h:30}
+        {id:"land",label:"Comprar ilhas",x:bx,y:by,w:148,h:30}
     ];
 };
 land_screen_layout = function() {
