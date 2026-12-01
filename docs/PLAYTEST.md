@@ -12,7 +12,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 
 | Ação | Controle |
 |---|---|
-| Inventário | Botão no HUD ou Q (configurável) |
+| Inventário | Q (configurável) |
 | Hotbar | Clique no slot ou teclas 1–0; clique direito limpa o atalho |
 | Fixar construção na hotbar | Com inventário aberto, selecione a construção e clique no slot da barra, ou passe o cursor sobre o item e pressione 1–0 |
 | Construir esteiras em sequência | Mantenha o clique esquerdo durante o posicionamento |
@@ -21,12 +21,10 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 | Posicionar estrutura | Duplo clique sobre o item no inventário |
 | Girar estrutura | R |
 | Reparar com uma pedra | H (sobre a estrutura) |
-| Comprar lote adjacente | Botão de terreno no HUD (ou B), depois clique na água adjacente |
-| Entregar contrato opcional | Botão de entrega no HUD |
-| Estatísticas | Botão no HUD |
-| Rede elétrica | Botão no HUD; abre também ao acessar um nó elétrico |
-| Diagnóstico das máquinas | Botão no HUD |
-| Minimapa | Botão no HUD |
+| Comprar ilhas | Inventário → Comprar ilhas → setor disponível |
+| Construir pontes | Inventário → Construir ponte → água adjacente (2 tábuas) |
+| Rede elétrica | Automática ao selecionar ou inspecionar estrutura elétrica |
+| Estado das máquinas | Automático ao inspecionar a estrutura |
 | Zoom | Roda do mouse no mundo |
 | Crafting | Clique esquerdo: 1; direito: 5; Shift + esquerdo: máximo |
 | Cancelar pedido pendente | Clique direito no ícone da fila de crafting |
@@ -54,15 +52,15 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 
 ## Revisão visual e conquistas
 
-- [ ] No menu inicial, abra Conquistas. Confira as dez condições, estados bloqueado/desbloqueado, total e recorde clássico. Volte por botão e Esc.
+- [ ] No menu inicial, abra Conquistas. Confira as nove condições, estados bloqueado/desbloqueado, total e recorde clássico. Volte por botão e Esc.
 - [ ] Desbloqueie uma conquista em uma partida e volte ao menu; ela deve persistir depois de reiniciar o jogo e de criar outro mundo.
 - [ ] Revise menu inicial, pausa, novo jogo, fim de jogo, configurações, lista de resoluções e confirmação de saída. Verifique títulos, legendas dos modos e botões sem sobreposição.
 - [ ] Em 1280x720, 1366x768, 1920x1080, 1024x768 e ultrawide, verifique HUD, hotbar, inventário, venda, tooltips, fila e painéis laterais. Teste também redimensionar a janela.
 - [ ] Teste quantidades de 1, 99, 999 e valores maiores nos slots de entrada, saída, combustível, inventário, fila e hotbar; os números devem permanecer dentro do slot.
-- [ ] Confira nomes e descrições longos, filtros, receitas com cinco ingredientes, custos de módulos, notificações e catálogo com pesquisa/objetivos fechados.
+- [ ] Confira nomes e descrições longos, filtros, receitas com cinco ingredientes, custos de módulos, notificações e detalhes das receitas.
 - [ ] Monte máquinas de 32 e 64 px encostadas; veja barras de vida, construção, setas ao passar o cursor e mercadorias sobre esteiras. O restante das setas deve permanecer oculto até inspeção.
 - [ ] Verifique os cinco sentidos de corrida do personagem e os frames de rotação das máquinas, com atenção ao canal alfa e às bordas dos sprites.
-- [ ] Confira o minimapa junto às estatísticas e o modo de compra de terreno; teste cliques próximos ao HUD.
+- [ ] Confira a tela temporária de compra de ilhas; teste cliques próximos ao HUD.
 - [ ] Execute `python tools/validate_project.py`: além das dimensões dos PNGs, o validador confere limites das máscaras e origens.
 
 Inspeção desta revisão: 79 recursos de sprite (metadados e primeiro frame de cada recurso); correção da máscara da árvore, dos encaixes de textos e de sobreposições de interface e indicadores. Os demais frames, a composição em movimento e a compilação ainda precisam ser testados no GameMaker.
@@ -70,8 +68,7 @@ Inspeção desta revisão: 79 recursos de sprite (metadados e primeiro frame de 
 ## Prioridade — revisão de interface e compilação
 
 - [ ] Compile primeiro: confira que o evento Step de obj_game não apresenta os erros unexpected symbol "}" e malformed assignment.
-- [ ] Clique em cada um dos onze botões do HUD; verifique alternância dos painéis, compra de terreno, entrega e troca de contrato.
-- [ ] Confirme exclusividade entre pesquisa, catálogo e marcos; teste Esc para fechar painéis.
+- [ ] Confirme ausência de contratos, pesquisas, minimapa e botões de monitoramento. Verifique Esc para sair de modos contextuais.
 - [ ] Fixe uma construção em cada posição da hotbar, inclusive 0; selecione por mouse e teclado e limpe com botão direito.
 - [ ] Confirme que fixar um atalho não consome itens, que a quantidade acompanha o inventário e que selecionar um item sem estoque não cria estruturas.
 - [ ] Teste cliques no HUD e na hotbar sobre objetos do mundo: não devem atacar ou construir inadvertidamente.
@@ -92,7 +89,7 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 ## Checklist de integração no GameMaker
 
 - [ ] Compile sem erros de recurso ou GML.
-- [ ] Inicie três seeds diferentes. Confira a ilha conectada, a caixa de venda, os recursos iniciais e o acesso ao terreno.
+- [ ] Inicie três seeds diferentes. Confira a ilha inicial, a caixa de venda, os recursos iniciais e o acesso ao terreno.
 - [ ] Colha recursos e pague o imposto do primeiro dia. No próximo dia, confirme que o relógio congela na escolha das melhorias; escolha uma, salve e recarregue.
 - [ ] Faça reroll, confirme o custo e a impossibilidade de repetir no mesmo dia; saia e continue para conferir a persistência.
 - [ ] Fabrique um lote de construções, cancele parte da fila e compare os materiais antes/depois. Teste com inventário cheio, incluindo itens devolvidos ao chão.
@@ -101,12 +98,12 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 - [ ] Teste colhedora/pedreira com recurso ausente, saída cheia, combustível vazio e dois coletores próximos ao mesmo recurso. Nenhum item deve duplicar.
 - [ ] Verifique as três espécies de jazida e o desbloqueio a partir do dia 2. O tipo bruto não deve ser revelado pelo sprite.
 - [ ] Monte uma linha extrator > esteira > triturador > esteira > depósito. Teste curvas, divisor, unificador, filtro e bloqueio quando o destino estiver cheio.
-- [ ] Ligue/desligue a exportação do depósito. Direcione a saída para a caixa de venda e compare unidades, moedas e estatísticas.
+- [ ] Ligue/desligue a exportação do depósito. Direcione a saída para a caixa de venda e compare unidades e moedas.
 - [ ] Teste prensa, montadora e integrador nos dois modos. Mudar o modo deve interromper somente a receita corrente, sem perder materiais.
 - [ ] Alimente um gerador com carvão. Confirme rede com um, quatro e cinco consumidores, combustível alternativo local, rede desligada, destruição de poste e conexão de um segundo gerador.
-- [ ] Compre lotes adjacentes; verifique preço, limite de recursos, ausência de sobreposição, minimapa e save.
+- [ ] Compre ilhas adjacentes, construa pontes de tábuas e verifique preço, deslocamento, recursos e save.
 - [ ] Salve com itens em transporte, produção parcial e máquinas abastecidas. Reabra e compare a quantidade total de itens, orientações e progresso.
-- [ ] Produza um supercomputador: o mundo deve continuar. Verifique os marcos e o perfil de carreira após perder ou iniciar outro mundo.
+- [ ] Produza um supercomputador: o mundo deve continuar. Verifique as recompensas automáticas e o perfil de carreira após perder ou iniciar outro mundo.
 - [ ] Examine os sprites no mundo e no inventário; rotacione as máquinas, curvas e junções em todas as direções.
 
 ## Limites conhecidos desta entrega
@@ -118,52 +115,26 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 - As mudanças passaram por inspeção estática e verificação de referências. Compilação, testes de jogabilidade, economia de longo prazo e validação de FPS ainda exigem o runtime do GameMaker.
 
 
-## Segunda expansão — pesquisa e produção em escala
+## Revisão de simplificação e expansão de ilhas
 
-### Conteúdo
+- O HUD exibe informações essenciais (dia, tempo, moedas e imposto); não há botões de monitoramento, contratos ou pesquisa. As caixas anteriormente vinculadas a pesquisas voltam a vender normalmente. Recompensas já obtidas permanecem no dinheiro salvo.
+- A rede elétrica aparece ao posicionar/segurar uma estrutura compatível ou inspecioná-la. Indicadores locais aparecem durante inspeção, sem painel global.
+- Compra de ilhas inspirada em Forager: seleção em grade, setores vizinhos adquiridos com moedas, terra separada por água, pontes manuais para travessia. Preço inicial de 20 moedas e acréscimo de 15 por compra; cada ponte custa duas tábuas por trecho. Não há biomas, quebra-cabeças ou cópia exata do terreno de Forager.
+- Novos mundos começam em setor de 8×8 tiles, com ilha interna de 6×6 e cantos variáveis conforme seed. Mundos antigos preservam seu terreno; setores com terra prévia contam como adquiridos.
+- Componentes: 26 receitas manuais derivadas das receitas industriais existentes (incluindo as duas alternativas de componente industrial). Insumos e rendimento por lote são iguais, duração base é exatamente duas vezes o tempo da máquina. Filas guardam a receita escolhida para devolução correta dos materiais.
+- Menu inicial: botões deslocados 84 px para baixo; telas secundárias preservadas. Ícones de inventário são escalados proporcionalmente para caber no espaço reservado.
 
-- Seis programas de pesquisa, dez fases de material em cada, com níveis repetíveis depois do núcleo de dados.
-- Quatro novas máquinas de materiais e computação: forno cerâmico, usinadora, fotolitografia e centro de dados; oito produtos adicionais.
-- Painel solar e acumulador; a rede usa sol, armazenamento e combustível nessa ordem. Apenas excedente solar carrega os acumuladores.
-- Módulos locais de velocidade e eficiência, até doze níveis de cada. Eficiência local prolonga combustível próprio; não diminui a demanda da rede.
-- Estoques de reserva configuráveis em depósitos e cópia de configuração entre máquinas iguais.
-- Dezenove marcos industriais, três propostas diárias de contrato, catálogo de receitas e modos econômicos Clássico, Industrial e Livre. O recorde de dias considera somente o Clássico.
-- Prospecção profunda: após pesquisa de mineração N2, renova a reserva de um extrator esgotado mediante engrenagens, cerâmica e moedas. Preserva o minério conhecido; saves antigos sem essa informação sorteiam novamente.
+### Testes de regressão
 
-### Novos controles
+- [ ] Inicie mundo novo; confirme que a ilha inicial tem água ao redor, caixa de venda e recursos acessíveis.
+- [ ] Abra Inventário → Comprar ilhas; selecione setor vizinho com e sem moedas, verifique preço crescente e impossibilidade de comprar novamente.
+- [ ] Construa uma ponte com tábuas, atravesse até a ilha comprada, cancele o modo, salve e recarregue. Confirme que não há sobreposição ou travessia no mar.
+- [ ] Abra mundo legado; confirme que o terreno antigo, máquinas, estoque, dinheiro e perfil permanecem. Caixas antigas de pesquisa devem vender normalmente.
+- [ ] Coloque poste, gerador, painel solar, acumulador, esteira e máquina de produção: a rede surge quando relevante e some ao cancelar. Confira também inspeção com clique direito.
+- [ ] Fabrique tábuas, barras, fios, componentes e itens avançados manualmente. Compare tempos BASE: fio de cobre 6 s; barra de ferro 8 s; servidor 24 s; núcleo de dados 70 s. Confira quantidades por lote e consumo.
+- [ ] Enfileire e cancele duas receitas alternativas de componente industrial; confirme devolução exata de cada conjunto de materiais, sem duplicação.
+- [ ] Teste ícones de 24, 32 e 64 px na grade, hotbar, fila e slots industriais.
+- [ ] Verifique os quatro botões do menu inicial e seus cliques em várias resoluções; telas secundárias não devem mudar.
+- [ ] Teste módulo, prospecção a partir do dia 2, depósito e rede solar/acumulador; a remoção de pesquisas não deve bloquear essas mecânicas.
 
-| Ação | Controle |
-|---|---|
-| Trocar proposta de contrato | Botão no HUD |
-| Programas industriais | Botão de pesquisa no HUD |
-| Selecionar programa / página | PgUp / PgDn |
-| Entregar material do inventário | K, com painel de pesquisa aberto |
-| Vincular/desvincular caixa ao programa selecionado | Y sobre a caixa, com painel de pesquisa aberto |
-| Catálogo de receitas | Botão no HUD |
-| Lista de marcos | Botão no HUD |
-| Módulo de velocidade / eficiência | U / I sobre máquina ao alcance |
-| Ver custos dos módulos | Diagnóstico no HUD e cursor sobre máquina |
-| Copiar / aplicar configuração | C / V sobre estruturas iguais ao alcance |
-| Renovar jazida esgotada | P sobre extrator ao alcance, com inventário fechado |
-
-Caixas vinculadas aceitam apenas o material da fase corrente. Entregas manuais e automáticas usam a mesma regra; desvincule para voltar à venda. A reserva do depósito vale para cada tipo de item.
-
-### Testes adicionais
-
-- [ ] Faça pesquisa parcial com K e com caixa vinculada; ao concluir uma fase, o excedente deve ficar no inventário/esteira.
-- [ ] Teste as seis pesquisas e confirme que os bônus acumulam com as melhorias diárias.
-- [ ] Fabrique as quatro máquinas novas; alterne receitas, compare custos do catálogo e chegue ao núcleo de dados.
-- [ ] Instale módulos, compare duração de combustível e produção, salve/recarregue, desmonte e confira devolução de materiais.
-- [ ] Configure depósito com reserva, filtro e exportação. Verifique retirada por esteira e máquina direta; copie configuração sem duplicar itens.
-- [ ] Ligue painel solar a uma rede; teste excedente, acumulador, noite e fallback para gerador; confira conservação de carga.
-- [ ] Escolha cada modo econômico em mundo novo; carregue save antigo (deve permanecer Clássico).
-- [ ] Teste prospecção em extrator vazio com e sem requisitos; verifique que não cria duas jazidas nem revela o minério pelo sprite.
-- [ ] Complete um marco e um contrato, confirme recompensa única e transição de dia após a produção.
-
-### Referências de design
-
-- Factorio, Friday Facts #376: https://www.factorio.com/blog/post/fff-376 — pesquisas continuadas e produtividade.
-- Shapez 2, milestones: https://shapez2.wiki.gg/wiki/Milestones — objetivos de volume e progressão legível.
-- Discussão de Forager: https://www.reddit.com/r/Forager/comments/1ejakz6 — evitar espera como única forma de prolongar o jogo.
-- Discussão de Factorio: https://www.reddit.com/r/factorio/comments/1y5704k/beacons_in_late_game/ — melhoria de capacidade.
-- Os sprites são gerados no próprio repositório, não extraídos desses jogos.
+Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.fandom.com/wiki/Bridge (compra de terra e travessia). Implementação adaptada à economia e aos recursos de Automation0.
