@@ -56,7 +56,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 - [ ] Desbloqueie uma conquista em uma partida e volte ao menu; ela deve persistir depois de reiniciar o jogo e de criar outro mundo.
 - [ ] Revise menu inicial, pausa, novo jogo, fim de jogo, configurações, lista de resoluções e confirmação de saída. Verifique títulos, legendas dos modos e botões sem sobreposição.
 - [ ] Em 1280x720, 1366x768, 1920x1080, 1024x768 e ultrawide, verifique HUD, hotbar, inventário, venda, tooltips, fila e painéis laterais. Teste também redimensionar a janela.
-- [ ] Teste quantidades de 1, 99, 999 e valores maiores nos slots de entrada, saída, combustível, inventário, fila e hotbar; os números devem permanecer dentro do slot.
+- [ ] Teste quantidades de 1, 99, 999 e valores maiores nos slots de entrada, saída, combustível, inventário, fila e hotbar; os números devem permanecer dentro do slot, sem fundo preto e com contorno fino para legibilidade.
 - [ ] Confira nomes e descrições longos, filtros, receitas com cinco ingredientes, custos de módulos, notificações e detalhes das receitas.
 - [ ] Monte máquinas de 32 e 64 px encostadas; veja barras de vida, construção, setas ao passar o cursor e mercadorias sobre esteiras. O restante das setas deve permanecer oculto até inspeção.
 - [ ] Verifique os cinco sentidos de corrida do personagem e os frames de rotação das máquinas, com atenção ao canal alfa e às bordas dos sprites.
@@ -154,7 +154,7 @@ Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.
 - Três abas: Logística (terreno, armazenamento, transporte e energia), Produção (extração, refino, montagem e tecnologia) e Componentes (básicos, minérios, metais, mecânica, eletrônica e computação). 29 receitas de construção e 26 industriais manuais, 54 produtos distintos. Variantes permanecem juntas.
 - Cada família ocupa uma linha própria, com rolagem por linhas; receitas indisponíveis continuam na mesma posição. Contador indica os lotes fabricáveis com os ingredientes atuais, sem fabricação recursiva. As receitas manuais continuam com o dobro do tempo-base industrial.
 - Ponte agora é item de inventário, custa 5 tábuas e 5 segundos de fabricação por trecho, aceita hotbar, fabricação em lotes, cancelamento de fila e posicionamento contínuo. Colocação consome 1 ponte, não tábuas. Continua sendo piso transitável, sem portas/combustível; saves antigos preservam as pontes colocadas.
-- Ícones usam área útil do frame conforme recorte informado por sprite_get_uvs, com escala uniforme, margem de 1 px de cada lado e quantidade sobreposta com fundo de contraste. Se não houver recorte, usa-se o tamanho completo do sprite.
+- Ícones usam área útil do frame conforme recorte informado por sprite_get_uvs, com escala uniforme, margem de 1 px de cada lado e quantidade sobreposta em branco com contorno fino, sem fundo preto. Se não houver recorte, usa-se o tamanho completo do sprite.
 
 ### Testes
 - [ ] Percorra as três abas, inclusive a última família de Componentes. Verifique que faltas de insumos não movem as receitas.
