@@ -1,4 +1,4 @@
-// Continuar o último jogo: recria o mundo salvo em vez de gerar uma ilha nova
+// Continuar o mundo do slot ativo: nunca gerar uma ilha sobre um save inválido.
 var continued = false;
 if (variable_global_exists("continue_game") && global.continue_game) {
     var save_data = save_read();
@@ -13,6 +13,11 @@ if (variable_global_exists("continue_game") && global.continue_game) {
         continued = true;
     }
     global.continue_game = false;
+    if (!continued) {
+        global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
+        room_goto(rm_menu);
+        exit;
+    }
 }
 
 // Mundo novo: define a seed e gera a ilha
@@ -34,6 +39,6 @@ if (!continued) {
         repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
     }
 
-    // Primeiro save do mundo, para o botão Continuar já funcionar
+    // Primeiro save do mundo no slot escolhido
     save_game();
 }
