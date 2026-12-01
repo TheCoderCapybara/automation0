@@ -4,6 +4,7 @@ hp_max = 200;
 hp = hp_max;
 reserve_max = 150;
 reserve = reserve_max;
+prospected = false; // Reservas pagas não ocupam vagas do gerador natural.
 // Sorteia uma única vez por jazida. Todos os blocos preservam esse tipo oculto.
 block_type = choose("block_iron","block_copper","block_coal");
 extract_block = function() {

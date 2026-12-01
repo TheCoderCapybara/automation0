@@ -98,7 +98,15 @@ if (instance_exists(industrial_target)) {
             else if (!machine.energy_available()) status = "Sem combustível";
         }
         draw_text(craft_x,craft_y+56,status);
-        draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min",0.8,0.8,0);
+        var rate = 60*game_get_speed(gamespeed_fps)*machine.local_speed()/machine.extraction_time;
+        if (instance_exists(obj_game)) rate *= obj_game.upgrade_factor("extraction",0.2);
+        draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(rate,0,1)+" blocos/min",0.8,0.8,0);
+        if (reserve <= 0) {
+            var cost = machine.prospect_cost();
+            draw_text_transformed(craft_x,craft_y+106,"[P] Prospecção | Pesquisa mineração N2",0.7,0.7,0);
+            draw_text_transformed(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",0.7,0.7,0);
+            draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
+        }
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
     }

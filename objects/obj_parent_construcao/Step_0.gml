@@ -81,6 +81,7 @@ if (is_extractor) {
     if (deposit == noone) machine_timer = 0;
     else if (deposit.reserve <= 0) machine_timer = 0;
     else if (output_space(deposit.block_type) > 0 && use_fuel()) {
+        deposit_last_type = deposit.block_type;
         if (machine_timer <= 0) machine_timer = extraction_time;
         machine_timer -= local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1);
         if (machine_timer <= 0 && put_item(deposit.block_type,true)) {

@@ -33,6 +33,7 @@ resource_types = [
 // Jazidas herdam obj_parent_breakable: a segunda contagem representa a vaga extra.
 get_resource_count = function() {
     var count = instance_number(obj_parent_breakable) + instance_number(obj_jazida);
+    with (obj_jazida) { if (prospected) count -= 2; }
     if (instance_exists(obj_draw_GUI)) {
         with (obj_tree) {
             var building = obj_draw_GUI.get_building_at(x,y);

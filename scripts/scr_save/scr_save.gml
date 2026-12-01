@@ -82,9 +82,11 @@ function save_game() {
         var resource = instance_find(obj_parent_breakable, i);
         var reserve = 0;
         var block_type = "";
+        var prospected = false;
         if (resource.object_index == obj_jazida) {
             reserve = resource.reserve;
             block_type = resource.block_type;
+            prospected = resource.prospected;
         }
         array_push(resources, {
             kind: object_get_name(resource.object_index),
@@ -93,7 +95,8 @@ function save_game() {
             hp: resource.hp,
             frame: resource.image_index,
             reserve: reserve,
-            block_type: block_type
+            block_type: block_type,
+            prospected: prospected
         });
     }
 
@@ -124,6 +127,8 @@ function save_game() {
             module_speed: building.module_speed,
             module_efficiency: building.module_efficiency,
             battery_energy: building.battery_energy,
+            deposit_last_type: building.deposit_last_type,
+            prospection_count: building.prospection_count,
             filter_type: building.filter_type,
             route_next: building.route_next,
             route_input: building.route_input,
@@ -280,6 +285,7 @@ function save_apply(_data) {
         if (resource.object_index == obj_jazida) {
             if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;
             if (variable_struct_exists(saved_resource,"block_type")) resource.block_type = saved_resource.block_type;
+            if (variable_struct_exists(saved_resource,"prospected")) resource.prospected = saved_resource.prospected;
         }
 
         // Mesmo visual de antes (saves antigos não têm o frame: ficam com o sorteio novo)
@@ -304,10 +310,15 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
+            building.module_speed = clamp(floor(building.module_speed),0,building.module_limit);
+            building.module_efficiency = clamp(floor(building.module_efficiency),0,building.module_limit);
+            building.battery_energy = clamp(building.battery_energy,0,building.battery_capacity);
+            building.generator_capacity = 4+building.module_speed;
+            building.research_channel = clamp(floor(building.research_channel),-1,array_length(game.research_programs)-1);
             if (building.item_type == "prensa" && !variable_struct_exists(saved_building,"recipe_mode") && building.active_recipe >= 0 && building.active_recipe < array_length(building.industrial_recipes)) {
                 if (string_pos("_wire",building.industrial_recipes[building.active_recipe].product) > 0) building.recipe_mode = 1;
             }

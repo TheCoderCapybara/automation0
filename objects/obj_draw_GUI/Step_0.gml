@@ -61,6 +61,7 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
     var building = get_building_at(mouse_x,mouse_y);
     if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
+        if (keyboard_check_pressed(ord("P")) && building.is_extractor) building.prospect_deposit();
         if (keyboard_check_pressed(ord("U"))) building.module_upgrade("speed");
         if (keyboard_check_pressed(ord("I"))) building.module_upgrade("efficiency");
         if (keyboard_check_pressed(ord("C"))) {
