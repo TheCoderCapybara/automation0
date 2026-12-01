@@ -118,6 +118,11 @@ function save_game() {
             recipe_mode: building.recipe_mode,
             export_enabled: building.export_enabled,
             research_channel: building.research_channel,
+            export_filter: building.export_filter,
+            export_reserve: building.export_reserve,
+            supply_cursor: building.supply_cursor,
+            module_speed: building.module_speed,
+            module_efficiency: building.module_efficiency,
             filter_type: building.filter_type,
             route_next: building.route_next,
             route_input: building.route_input,
@@ -293,7 +298,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }

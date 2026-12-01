@@ -61,6 +61,7 @@ placing_type = "";       // Tipo da construção sendo posicionada ("" = não es
 placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
 placement_attack_blocked = false; // Bloqueia golpes até soltar o clique de construção.
 land_mode = false;
+settings_buffer = undefined; // Copia configuração, nunca materiais, módulos ou progresso.
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile

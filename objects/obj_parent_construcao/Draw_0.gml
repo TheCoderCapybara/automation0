@@ -142,3 +142,19 @@ if (item_type == "sell_box" && research_channel >= 0 && instance_exists(obj_game
     draw_circle(x+20,y+20,5,false);
     draw_set_color(c_white);
 }
+
+// Detalhe do módulo sob o cursor, sem sobrecarregar o mapa inteiro.
+if (module_supported() && instance_exists(obj_game) && obj_game.show_factory_status && instance_exists(obj_draw_GUI)
+    && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id) {
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_bottom);
+    var title = "U: velocidade N"+string(module_speed)+" | I: eficiência N"+string(module_efficiency);
+    var tw = string_width(title)*0.75+10;
+    draw_set_color(c_black); draw_set_alpha(0.85);
+    draw_rectangle(x-tw/2,y-70,x+tw/2,y-40,false);
+    draw_set_alpha(1); draw_set_color(c_white);
+    draw_text_transformed(x,y-55,title,0.75,0.75,0);
+    var a = module_cost("speed",module_speed); var b = module_cost("efficiency",module_efficiency);
+    draw_text_transformed(x,y-42,(module_speed < module_limit ? string(a.qty)+" "+obj_draw_GUI.item_names[$ a.type] : "Máx.")+" / "+(module_efficiency < module_limit ? string(b.qty)+" "+obj_draw_GUI.item_names[$ b.type] : "Máx."),0.7,0.7,0);
+    draw_set_halign(fa_left); draw_set_valign(fa_top);
+}

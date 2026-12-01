@@ -61,6 +61,32 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
     var building = get_building_at(mouse_x,mouse_y);
     if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
+        if (keyboard_check_pressed(ord("U"))) building.module_upgrade("speed");
+        if (keyboard_check_pressed(ord("I"))) building.module_upgrade("efficiency");
+        if (keyboard_check_pressed(ord("C"))) {
+            settings_buffer = {type:building.item_type,angle:building.port_angle,mode:building.recipe_mode,
+                export_enabled:building.export_enabled,filter:building.filter_type,export_filter:building.export_filter,
+                reserve:building.export_reserve,research:building.research_channel};
+            if (instance_exists(obj_game)) obj_game.show_notice("Configuração copiada");
+        }
+        if (keyboard_check_pressed(ord("V")) && settings_buffer != undefined && settings_buffer.type == building.item_type) {
+            building.unregister_ports();
+            building.port_angle = settings_buffer.angle;
+            building.route_input = 0;
+            building.route_output = 0;
+            if (building.recipe_mode != settings_buffer.mode) {
+                building.recipe_mode = settings_buffer.mode;
+                building.active_recipe = -1;
+                building.machine_timer = 0;
+            }
+            building.export_enabled = settings_buffer.export_enabled;
+            building.filter_type = settings_buffer.filter;
+            building.export_filter = settings_buffer.export_filter;
+            building.export_reserve = settings_buffer.reserve;
+            building.research_channel = settings_buffer.research;
+            building.register_ports();
+            if (instance_exists(obj_game)) obj_game.show_notice("Configuração aplicada");
+        }
         if (keyboard_check_pressed(ord("R"))) {
             building.unregister_ports();
             building.port_angle = (building.port_angle+270) mod 360;
@@ -203,6 +229,15 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
     var machine = industrial_target;
     if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+104,craft_x+160,craft_y+128)) {
         machine.export_enabled = !machine.export_enabled;
+        exit;
+    }
+    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+132,craft_x+160,craft_y+156)) {
+        machine.export_filter = held != undefined ? held.type : "";
+        return_held();
+        exit;
+    }
+    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+160,craft_x+160,craft_y+184)) {
+        machine.export_reserve = machine.export_reserve == 0 ? 10 : (machine.export_reserve == 10 ? 25 : (machine.export_reserve == 25 ? 50 : 0));
         exit;
     }
     if (machine.item_type == "divisor" && point_in_rectangle(mx,my,craft_x,craft_y+126,craft_x+176,craft_y+152)) {

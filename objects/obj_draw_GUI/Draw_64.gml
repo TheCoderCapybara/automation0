@@ -128,6 +128,13 @@ if (instance_exists(industrial_target)) {
         draw_rectangle(craft_x,craft_y+104,craft_x+160,craft_y+128,false);
         draw_set_color(c_white);
         draw_text_transformed(craft_x+6,craft_y+108,machine.export_enabled ? "Exportação: ligada" : "Exportação: desligada",0.8,0.8,0);
+        draw_set_color(make_color_rgb(52,64,76));
+        draw_rectangle(craft_x,craft_y+132,craft_x+160,craft_y+156,false);
+        draw_rectangle(craft_x,craft_y+160,craft_x+160,craft_y+184,false);
+        draw_set_color(c_white);
+        draw_text_transformed(craft_x+6,craft_y+136,"Filtro: "+(machine.export_filter == "" ? "Todos" : item_names[$ machine.export_filter]),0.75,0.75,0);
+        draw_text_transformed(craft_x+6,craft_y+164,"Reserva por tipo: "+string(machine.export_reserve),0.75,0.75,0);
+        draw_text_transformed(craft_x,craft_y+188,"Item na mão define o filtro",0.7,0.7,0);
     }
     if (machine.item_type == "divisor") {
         draw_set_color(make_color_rgb(52,64,76));
@@ -138,7 +145,11 @@ if (instance_exists(industrial_target)) {
         draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
     }
     if (machine.item_type == "sell_box") {
-        draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
+        if (machine.research_channel >= 0 && instance_exists(obj_game)) {
+            var goal = obj_game.research_goal(machine.research_channel);
+            draw_text_transformed(craft_x,craft_y+32,"Pesquisa: "+obj_game.research_programs[machine.research_channel].name,0.75,0.75,0);
+            draw_text_transformed(craft_x,craft_y+52,item_names[$ goal.type]+" "+string(goal.delivered)+"/"+string(goal.qty),0.8,0.8,0);
+        } else draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
     }
     if (machine.recipe_mode_count() > 0) {
         draw_set_halign(fa_center);

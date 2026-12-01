@@ -13,6 +13,15 @@ if (hp <= 0) {
             break;
         }
     }
+    // Desmontagem devolve os materiais investidos nos módulos, sem devolver energia já consumida.
+    for (var i=0; i<module_speed; i++) {
+        var cost = module_cost("speed",i);
+        scr_refund_item(cost.type,cost.qty,x,y);
+    }
+    for (var i=0; i<module_efficiency; i++) {
+        var cost = module_cost("efficiency",i);
+        scr_refund_item(cost.type,cost.qty,x,y);
+    }
     var contents = array_concat(input_slots,output_slots);
     if (fuel_slot != undefined) array_push(contents,fuel_slot);
     if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
@@ -27,6 +36,7 @@ if (hp <= 0) {
     exit;
 }
 register_footprint();
+generator_capacity = 4+module_speed;
 
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
@@ -69,7 +79,7 @@ if (is_extractor) {
     else if (deposit.reserve <= 0) machine_timer = 0;
     else if (output_space(deposit.block_type) > 0 && use_fuel()) {
         if (machine_timer <= 0) machine_timer = extraction_time;
-        machine_timer -= instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1;
+        machine_timer -= local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1);
         if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
             deposit.extract_block();
             produced_total += 1;
@@ -87,7 +97,7 @@ if (is_harvester) {
     if (resource == noone) machine_timer = 0;
     else if (output_space(harvest_product) >= harvest_qty && use_fuel()) {
         if (machine_timer <= 0) machine_timer = harvest_time;
-        machine_timer = max(0,machine_timer-(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
+        machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
         if (machine_timer == 0 && instance_exists(resource) && resource.hp > 0) {
             // O evento Destroy normal soltaria drops; a produção entra no buffer.
             resource.hp = 0;
@@ -131,7 +141,7 @@ if (array_length(industrial_recipes) > 0) {
             active_recipe = -1;
             machine_timer = 0;
         } else if (output_space(recipe.product) >= recipe.qty && use_fuel()) {
-            machine_timer = max(0,machine_timer-(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
+            machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
             if (machine_timer == 0) {
                 consume_recipe(recipe);
                 active_recipe = -1;
@@ -148,11 +158,12 @@ var supply = get_supply_slots();
 if (array_length(supply) > 0 && output_timer <= 0) {
     var target = get_connection(true);
     if (target != noone && !target.is_belt) {
-        for (var i = 0; i < array_length(supply); i++) {
+        for (var k = 0; k < array_length(supply); k++) {
+            var i = (supply_cursor+k) mod array_length(supply);
+            if (!supply_allowed(i)) continue;
             var entry = supply[i];
-            if (entry == undefined) continue;
             if (target.put_item(entry.type, false)) {
-                output_timer = output_interval;
+                output_timer = max(1,output_interval/local_speed());
                 take_supply(i);
                 break;
             }
@@ -178,11 +189,11 @@ if (is_belt) {
             } else {
                 if (source.output_timer > 0) continue;
                 var source_supply = source.get_supply_slots();
-                for (var i = 0; i < array_length(source_supply); i++) {
-                    var entry = source_supply[i];
-                    if (entry == undefined) continue;
+                for (var j = 0; j < array_length(source_supply); j++) {
+                    var i = (source.supply_cursor+j) mod array_length(source_supply);
+                    if (!source.supply_allowed(i)) continue;
                     belt_item = source.take_supply(i);
-                    source.output_timer = source.output_interval;
+                    source.output_timer = max(1,source.output_interval/source.local_speed());
                     break;
                 }
             }
@@ -195,7 +206,7 @@ if (is_belt) {
             }
         }
     } else {
-        belt_progress = min(1,belt_progress+(instance_exists(obj_game) ? obj_game.upgrade_factor("belts",0.15) : 1)/game_get_speed(gamespeed_fps));
+        belt_progress = min(1,belt_progress+local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("belts",0.15) : 1)/game_get_speed(gamespeed_fps));
         if (belt_progress >= 0.5) {
             var chosen = choose_route();
             if (chosen >= 0) route_output = chosen;

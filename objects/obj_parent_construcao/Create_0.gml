@@ -35,6 +35,37 @@ active_recipe = -1;
 recipe_mode = 0; // 0 = placas, 1 = fios (prensa)
 export_enabled = false; // Depósitos podem alimentar linhas sob comando.
 research_channel = -1; // Caixa de venda: -1 comercial, demais programas de pesquisa.
+export_filter = "";
+export_reserve = 0;
+supply_cursor = 0;
+module_speed = 0;
+module_efficiency = 0;
+module_limit = 12;
+module_supported = function() {
+    return is_belt || is_extractor || is_harvester || array_length(industrial_recipes) > 0 || item_type == "gerador";
+};
+module_cost = function(_kind,_level) {
+    var types = _kind == "speed" ? ["gear","bearing","memory","data_core"] : ["ceramic","sensor","memory","data_core"];
+    return {type:types[min(3,floor(_level/3))],qty:2+(_level mod 3)};
+};
+module_upgrade = function(_kind) {
+    if (!module_supported() || !instance_exists(obj_draw_GUI) || !instance_exists(obj_game)) return false;
+    var level = _kind == "speed" ? module_speed : module_efficiency;
+    if (level >= module_limit) { obj_game.show_notice("Módulo no nível máximo"); return false; }
+    var cost = module_cost(_kind,level);
+    if (obj_draw_GUI.count_item(cost.type) < cost.qty) {
+        obj_game.show_notice("Necessário: "+string(cost.qty)+" "+obj_draw_GUI.item_names[$ cost.type]);
+        return false;
+    }
+    obj_draw_GUI.remove_item(cost.type,cost.qty);
+    if (_kind == "speed") module_speed += 1; else module_efficiency += 1;
+    generator_capacity = 4+module_speed;
+    obj_game.show_notice("Módulo "+(_kind == "speed" ? "de velocidade" : "de eficiência")+" N"+string(level+1));
+    return true;
+};
+local_speed = function() { return 1+0.15*module_speed; };
+local_efficiency = function() { return 1+0.15*module_efficiency; };
+
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;
 industrial_frames = 0;
@@ -180,7 +211,7 @@ burn_fuel = function() {
         fuel_timer = fuel_duration;
     }
     if (fuel_timer <= 0) return false;
-    fuel_timer -= 1;
+    fuel_timer = max(0,fuel_timer-1/local_efficiency());
     return true;
 };
 
@@ -445,7 +476,22 @@ get_supply_slots = function() {
     if (item_type == "deposito") return export_enabled ? input_slots : [];
     return output_slots;
 };
+supply_allowed = function(_index) {
+    var slots = get_supply_slots();
+    if (_index < 0 || _index >= array_length(slots) || slots[_index] == undefined) return false;
+    if (item_type != "deposito") return true;
+    var entry = slots[_index];
+    if (export_filter != "" && entry.type != export_filter) return false;
+    if (export_reserve <= 0) return true;
+    var total = 0;
+    for (var i=0; i<array_length(input_slots); i++) {
+        if (input_slots[i] != undefined && input_slots[i].type == entry.type) total += input_slots[i].qty;
+    }
+    return total > export_reserve;
+};
 take_supply = function(_index) {
+    if (!supply_allowed(_index)) return "";
+    supply_cursor = (_index+1) mod array_length(get_supply_slots());
     if (item_type == "deposito") {
         if (!export_enabled || input_slots[_index] == undefined) return "";
         var entry = input_slots[_index];
