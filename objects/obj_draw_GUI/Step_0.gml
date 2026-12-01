@@ -1,3 +1,5 @@
+if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades)>0)) exit;
+
 // A resolução pode ter mudado: reposiciona o inventário
 update_layout();
 
