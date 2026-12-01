@@ -77,8 +77,7 @@ upgrade_level = function(_key) {
     return value == undefined ? 0 : value;
 };
 upgrade_factor = function(_key,_amount) {
-    // Pesquisa complementa as escolhas diárias sem alterar a raridade delas.
-    return 1 + _amount * upgrade_level(_key) + research_bonus(_key);
+        return 1 + _amount * upgrade_level(_key);
 };
 roll_upgrades = function() {
     var candidates = [];
@@ -123,94 +122,14 @@ open_upgrades = function() {
 };
 reroll_price = function() { return 5 + 5 * floor(day/3); };
 
-// Programas industriais persistentes. Entregas reais, sem limite diário.
-research_levels = {};
-research_delivered = {};
-research_selected = 0;
-show_research = false;
-show_catalog = false;
-show_goals = false;
-goals_page = 0;
-catalog_page = 0;
-catalog_entries = [];
-rebuild_catalog = function() {
-    catalog_entries = [];
-    if (!instance_exists(obj_draw_GUI)) return;
-    var types = variable_struct_get_names(obj_draw_GUI.building_objects);
-    for (var i=0; i<array_length(types); i++) {
-        var recipes = scr_industrial_recipes(types[i]);
-        for (var j=0; j<array_length(recipes); j++) array_push(catalog_entries,{machine:types[i],recipe:recipes[j]});
-    }
-};
-research_programs = [
-    {key:"production",name:"Engenharia industrial",effect:"Velocidade de processamento",bonus:0.06,items:["plank","iron_plate","component","motor","processor","server","supercomputer","sensor","memory","data_core"],base:[12,12,6,6,4,2,1,8,6,1]},
-    {key:"fuel",name:"Eficiência energética",effect:"Duração de combustível",bonus:0.08,items:["charcoal","ore_coal","copper_wire","circuit","processor","server","supercomputer","sensor","memory","data_core"],base:[8,12,16,6,4,2,1,8,6,1]},
-    {key:"belts",name:"Transportes",effect:"Velocidade das esteiras",bonus:0.06,items:["stone","iron_wire","copper_plate","motor","circuit","server","supercomputer","sensor","memory","data_core"],base:[10,12,12,6,8,2,1,8,6,1]},
-    {key:"extraction",name:"Recursos e mineração",effect:"Velocidade de extração",bonus:0.08,items:["stone","bar_iron","bar_copper","component","motor","processor","supercomputer","sensor","memory","data_core"],base:[12,6,6,8,6,4,1,8,6,1]},
-    {key:"craft",name:"Construção industrial",effect:"Velocidade de fabricação",bonus:0.07,items:["log","plank","iron_plate","component","circuit","server","supercomputer","sensor","memory","data_core"],base:[12,18,12,8,6,2,1,8,6,1]},
-    {key:"nature",name:"Silvicultura aplicada",effect:"Velocidade de replantio",bonus:0.08,items:["log","plank","charcoal","copper_plate","motor","processor","supercomputer","sensor","memory","data_core"],base:[16,20,12,12,6,4,1,8,6,1]}
-];
-research_level = function(_key) {
-    var n = research_levels[$ _key];
-    return n == undefined ? 0 : max(0,floor(n));
-};
-research_bonus = function(_key) {
-    for (var i=0; i<array_length(research_programs); i++) {
-        var p = research_programs[i];
-        if (p.key == _key) return p.bonus*research_level(_key);
-    }
-    return 0;
-};
-research_goal = function(_index) {
-    if (_index < 0 || _index >= array_length(research_programs)) return undefined;
-    var p = research_programs[_index];
-    var level = research_level(p.key);
-    var phase = min(level,array_length(p.items)-1);
-    // Crescimento moderado no pós-jogo: exponencial inicial e linear depois.
-    var extra = max(0,level-(array_length(p.items)-1));
-    var qty = min(1000000,ceil(p.base[phase]*(power(1.25,min(16,extra))+2*max(0,extra-16))));
-    var progress = research_delivered[$ p.key];
-    if (progress == undefined) progress = 0;
-    return {key:p.key,type:p.items[phase],qty:qty,delivered:clamp(progress,0,qty),level:level,reward:ceil(get_item_price(p.items[phase])*qty*0.35)};
-};
-research_accept = function(_index,_type) {
-    var goal = research_goal(_index);
-    return goal != undefined && goal.type == _type && goal.delivered < goal.qty;
-};
-research_submit = function(_index,_type,_qty) {
-    var goal = research_goal(_index);
-    if (goal == undefined || goal.type != _type || _qty <= 0) return 0;
-    var moved = min(floor(_qty),goal.qty-goal.delivered);
-    research_delivered[$ goal.key] = goal.delivered+moved;
-    if (goal.delivered+moved >= goal.qty) {
-        research_delivered[$ goal.key] = 0;
-        research_levels[$ goal.key] = goal.level+1;
-        money += goal.reward;
-        show_notice("Pesquisa concluída: "+research_programs[_index].name+" "+string(goal.level+1)+" | +"+string(goal.reward));
-    }
-    return moved;
-};
-research_manual = function() {
-    if (!instance_exists(obj_draw_GUI)) return;
-    var goal = research_goal(research_selected);
-    var amount = min(obj_draw_GUI.count_item(goal.type),goal.qty-goal.delivered);
-    if (amount <= 0) { show_notice("Nenhum material para entregar"); return; }
-    var moved = research_submit(research_selected,goal.type,amount);
-    obj_draw_GUI.remove_item(goal.type,moved);
-};
-
 // Contratos opcionais: objetivos menores para orientar o início e a indústria.
-contract_claimed_day = 0;
-contract_choice = 0;
 land_purchases = 0;
 sales_total = 0;
 sales_units = 0;
-contract_total = 0;
 production_totals = {};
 automated_units = 0;
 milestones = {};
 progress_check_timer = 0;
-show_statistics = false;
 save_after_activation = false;
 record_production = function(_type,_qty) {
     var previous = production_totals[$ _type];
@@ -260,7 +179,6 @@ check_progress = function() {
         ["first_supercomputer",production_count("supercomputer") >= 1],
         ["five_days",day >= 6],
         ["land",land_purchases >= 3],
-        ["contracts",contract_total >= 5],
         ["automation",automated_units >= 100]
     ];
     for (var i = 0; i < array_length(achievements); i++) {
@@ -279,45 +197,6 @@ check_progress = function() {
         money += bonus;
         show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
     }
-};
-// Três propostas por dia, com alternativas de diferentes cadeias.
-get_contract = function(_choice = -1) {
-    if (_choice < 0) _choice = contract_choice;
-    var basic = [{type:"log",qty:6},{type:"stone",qty:4},{type:"plank",qty:10},{type:"charcoal",qty:6}];
-    var medium = [{type:"ore_iron",qty:8},{type:"ore_copper",qty:8},{type:"bar_iron",qty:4},{type:"copper_wire",qty:8},
-        {type:"gear",qty:8},{type:"ceramic",qty:8},{type:"glass",qty:6},{type:"bearing",qty:4}];
-    var advanced = [{type:"component",qty:4},{type:"motor",qty:3},{type:"circuit",qty:4},{type:"optical_fiber",qty:10},
-        {type:"sensor",qty:3},{type:"processor",qty:2},{type:"memory",qty:2},{type:"server",qty:1},
-        {type:"supercomputer",qty:1},{type:"data_core",qty:1}];
-    var choice = clamp(floor(_choice),0,2);
-    var pool = basic;
-    var index = (day-1+choice) mod (day < 3 ? 2 : array_length(basic));
-    if (choice == 1 && day >= 3) { pool = medium; index = (day-3) mod array_length(pool); }
-    if (choice == 2 && day >= 6) {
-        pool = advanced;
-        index = (day-6) mod min(array_length(pool),max(1,2+floor((day-6)/3)));
-    } else if (choice == 2 && day >= 3) {
-        pool = medium; index = (day-2) mod array_length(pool);
-    } else if (choice == 2) {
-        pool = [{type:"log",qty:9},{type:"stone",qty:6}]; index = (day-1) mod 2;
-    }
-    var offer = pool[index];
-    var qty = ceil(offer.qty*(1+0.10*floor((day-1)/5)));
-    return {type:offer.type,qty:qty,reward:ceil(get_item_price(offer.type)*qty*1.35)+3};
-};
-claim_contract = function() {
-    if (contract_claimed_day == day || !instance_exists(obj_draw_GUI)) return;
-    var offer = get_contract();
-    var gui = obj_draw_GUI;
-    if (gui.count_item(offer.type) < offer.qty) {
-        show_notice("Materiais insuficientes para o contrato");
-        return;
-    }
-    gui.remove_item(offer.type,offer.qty);
-    money += offer.reward;
-    contract_claimed_day = day;
-    contract_total += 1;
-    show_notice("Contrato entregue: +"+string(offer.reward)+" moedas");
 };
 land_price = function() { return 20 + land_purchases*15; };
 // O lote começa em um tile de água vizinho à ilha e se estende em cruz.
@@ -369,8 +248,6 @@ solar_capacity = function() { return solar_output; };
 power_link_range = 128;
 power_supply_range = 96;
 show_power_network = false;
-show_factory_status = false;
-show_minimap = false;
 rebuild_power_network = function() {
     if (!power_dirty) return;
     power_dirty = false;
@@ -579,7 +456,6 @@ end_day = function() {
         check_progress();
         day_timer = day_length;
         rerolled_today = false;
-        contract_choice = 0;
         roll_upgrades();
         save_game();  // Salva automaticamente no começo de cada dia
     } else {
