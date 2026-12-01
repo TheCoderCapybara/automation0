@@ -20,6 +20,7 @@ can_spawn_jazida = function() {
     return jazidas_enabled && instance_exists(obj_game) && obj_game.day >= 2;
 };
 spawn_timer = 0;      // Frames desde o último recurso gerado
+spawns_without_jazida = 0;
 
 // Tipos de recurso
 // Quanto maior a qualidade, melhor é o recurso e menor a chance de ele nascer
@@ -54,6 +55,8 @@ get_spawn_interval = function(_resource_count) {
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
 pick_resource_object = function() {
     var remaining = resource_max - get_resource_count();
+    // Evita longos períodos sem acesso aos minérios necessários à indústria.
+    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= 3 && instance_number(obj_jazida) < 3) return obj_jazida;
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
@@ -73,6 +76,7 @@ pick_resource_object = function() {
 
 /// Verifica se o tile centrado em (_x, _y) ainda não tem recurso nem caixa de venda, nem está colado nela
 is_tile_free = function(_x, _y) {
+    if (instance_exists(obj_player) && point_distance(_x,_y,obj_player.x,obj_player.y) < 80) return false;
     // Verifica se já existe um recurso neste tile
     for (var i = 0; i < instance_number(obj_parent_breakable); i++) {
         var resource = instance_find(obj_parent_breakable, i);
@@ -175,7 +179,10 @@ spawn_resource = function(_object) {
         // Cria o recurso e confere se ele cabe inteiro sobre a grama
         var resource = instance_create_layer(tile_x, tile_y, "Instances", _object);
         if (is_on_grass(resource)) {
-            if (_object == obj_jazida) resource.block_type = pick_jazida_type(resource);
+            if (_object == obj_jazida) {
+                resource.block_type = pick_jazida_type(resource);
+                spawns_without_jazida = 0;
+            } else if (can_spawn_jazida()) spawns_without_jazida += 1;
             return true;
         }
 

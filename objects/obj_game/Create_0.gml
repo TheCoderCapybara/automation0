@@ -65,6 +65,7 @@ roll_upgrades = function() {
     var candidates = [];
     for (var i = 0; i < array_length(upgrade_pool); i++) {
         if (upgrade_pool[i].key == "tax" && upgrade_level("tax") >= 8) continue;
+        if (upgrade_pool[i].key == "movement" && upgrade_level("movement") >= 10) continue;
         array_push(candidates,i);
     }
     pending_upgrades = [];
@@ -89,7 +90,8 @@ choose_upgrade = function(_index) {
     instance_activate_all();
     state = "playing";
     show_notice("Melhoria: "+choice.name);
-    save_game();
+    // As instâncias só voltam a estar ativas ao fim deste evento.
+    save_after_activation = true;
 };
 open_upgrades = function() {
     if (instance_exists(obj_draw_GUI)) {
@@ -110,6 +112,7 @@ sales_units = 0;
 contract_total = 0;
 production_totals = {};
 show_statistics = false;
+save_after_activation = false;
 record_production = function(_type,_qty) {
     var previous = production_totals[$ _type];
     if (previous == undefined) previous = 0;
@@ -121,7 +124,7 @@ get_contract = function() {
         {type:"ore_iron",qty:8},{type:"bar_iron",qty:4},{type:"copper_wire",qty:8},
         {type:"component",qty:4}
     ];
-    var index = (day-1) mod min(array_length(options),max(2,day-1));
+    var index = (day-1) mod array_length(options);
     var offer = options[index];
     var qty = offer.qty + floor((day-1)/8)*2;
     return {type:offer.type,qty:qty,reward:ceil(get_item_price(offer.type)*qty*1.35)+3};

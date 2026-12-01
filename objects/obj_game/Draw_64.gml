@@ -44,7 +44,13 @@ if (state == "playing") {
             draw_text_transformed(28,148,"Contrato opcional [J]",0.85,0.85,0);
             draw_text_transformed(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),0.8,0.8,0);
         }
-        draw_text_transformed(28,192,"[B] Comprar terra | [F2] Estatísticas",0.8,0.8,0);
+        draw_text_transformed(28,192,"[B] Terra: "+string(land_price())+" moedas | [F2] Dados",0.8,0.8,0);
+        if (gui.land_mode) {
+            draw_set_halign(fa_center);
+            draw_text(gui_w/2,56,"Comprar terreno adjacente: "+string(land_price())+" moedas");
+            draw_text_transformed(gui_w/2,80,"Clique esquerdo para comprar | Direito / Esc para sair",0.85,0.85,0);
+            draw_set_halign(fa_left);
+        }
         if (show_statistics) {
             var sx = max(304,gui_w-328);
             draw_set_alpha(0.8);

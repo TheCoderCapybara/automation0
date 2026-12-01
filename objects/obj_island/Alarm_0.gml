@@ -26,6 +26,12 @@ if (!continued) {
     // Gera a ilha com a seed do mundo
     generate_island(global.world_seed);
 
+    // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
+    if (instance_exists(obj_spawner)) {
+        repeat (2) obj_spawner.spawn_resource(obj_tree);
+        repeat (2) obj_spawner.spawn_resource(obj_rock);
+    }
+
     // Primeiro save do mundo, para o botão Continuar já funcionar
     save_game();
 }

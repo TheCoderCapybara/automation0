@@ -119,16 +119,16 @@ if (array_length(industrial_recipes) > 0) {
 if (output_timer > 0) output_timer = max(0, output_timer - 1);
 
 // Saída de máquina diretamente para qualquer entrada industrial compatível
-if (array_length(output_slots) > 0 && output_timer <= 0) {
+var supply = get_supply_slots();
+if (array_length(supply) > 0 && output_timer <= 0) {
     var target = get_connection(true);
     if (target != noone && !target.is_belt) {
-        for (var i = 0; i < array_length(output_slots); i++) {
-            var entry = output_slots[i];
+        for (var i = 0; i < array_length(supply); i++) {
+            var entry = supply[i];
             if (entry == undefined) continue;
             if (target.put_item(entry.type, false)) {
                 output_timer = output_interval;
-                entry.qty -= 1;
-                if (entry.qty <= 0) output_slots[i] = undefined;
+                take_supply(i);
                 break;
             }
         }
@@ -143,7 +143,7 @@ if (is_belt) {
         for (var k = 0; k < count; k++) {
             var idx = (route_next+k) mod count;
             var source = get_route(false,idx);
-            if (source == noone || source.item_type == "deposito") continue;
+            if (source == noone) continue;
             if (source.is_belt) {
                 if (source.belt_item == "" || source.belt_progress < 1 || source.fuel_timer <= 0) continue;
                 var chosen = source.choose_route();
@@ -152,12 +152,11 @@ if (is_belt) {
                 source.finish_transfer(chosen);
             } else {
                 if (source.output_timer > 0) continue;
-                for (var i = 0; i < array_length(source.output_slots); i++) {
-                    var entry = source.output_slots[i];
+                var source_supply = source.get_supply_slots();
+                for (var i = 0; i < array_length(source_supply); i++) {
+                    var entry = source_supply[i];
                     if (entry == undefined) continue;
-                    belt_item = entry.type;
-                    entry.qty -= 1;
-                    if (entry.qty <= 0) source.output_slots[i] = undefined;
+                    belt_item = source.take_supply(i);
                     source.output_timer = source.output_interval;
                     break;
                 }

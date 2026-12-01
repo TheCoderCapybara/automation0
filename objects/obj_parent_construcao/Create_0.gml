@@ -33,6 +33,8 @@ port_owner = noone;
 footprint_owner = noone;
 active_recipe = -1;
 recipe_mode = 0; // 0 = placas, 1 = fios (prensa)
+export_enabled = false; // Depósitos podem alimentar linhas sob comando.
+filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;
 industrial_frames = 0;
 
@@ -142,6 +144,10 @@ put_fuel = function(_type) {
 put_item = function(_type, _output) {
     var slots = input_slots;
     if (_output) slots = output_slots;
+    if (!_output && item_type == "sell_box") {
+        if (!instance_exists(obj_game)) return false;
+        return obj_game.sell_item(_type,1,true) > 0;
+    }
     if (!_output && !accept_input(_type)) return put_fuel(_type);
     for (var i = 0; i < array_length(slots); i++) {
         if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < ITEM_STACK_LIMIT) {
@@ -156,6 +162,7 @@ put_item = function(_type, _output) {
             return true;
         }
     }
+    if (!_output) return put_fuel(_type);
     return false;
 };
 
@@ -184,8 +191,8 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
-    if (item_type == "serraria" || item_type == "sell_box" || item_type == "replantadora") return 0;
-    if (_output && item_type == "deposito") return 0;
+    if (item_type == "serraria" || item_type == "replantadora") return 0;
+    if (_output && item_type == "sell_box") return 0;
     if (!_output && is_extractor) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
@@ -308,12 +315,19 @@ consume_recipe = function(_recipe) {
     if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
 };
 can_receive_cargo = function(_type) {
-    if (is_belt) return belt_item == "" && fuel_timer > 0;
-    if (accept_input(_type)) return slot_space(input_slots,_type) > 0;
+    if (is_belt) return belt_item == "" && (fuel_timer > 0 || fuel_slot != undefined);
+    if (item_type == "sell_box") return instance_exists(obj_game) && obj_game.get_item_price(_type) != undefined;
+    if (accept_input(_type) && slot_space(input_slots,_type) > 0) return true;
     return fuel_space(_type) > 0;
 };
 choose_route = function() {
     var count = port_count(true);
+    if (item_type == "divisor" && filter_type != "") {
+        var idx = belt_item == filter_type ? 0 : 1;
+        var target = get_route(true,idx);
+        if (target != noone && target.can_receive_cargo(belt_item)) return idx;
+        return -1;
+    }
     for (var k = 0; k < count; k++) {
         var idx = (route_next+k) mod count;
         var target = get_route(true,idx);
@@ -327,6 +341,28 @@ finish_transfer = function(_index) {
     route_input = 0;
     route_output = 0;
     if (item_type == "divisor") route_next = (_index+1) mod port_count(true);
+};
+
+// Saída controlável de depósitos; as máquinas usam seu buffer de produtos.
+get_supply_slots = function() {
+    if (item_type == "deposito") return export_enabled ? input_slots : [];
+    return output_slots;
+};
+take_supply = function(_index) {
+    if (item_type == "deposito") {
+        if (!export_enabled || input_slots[_index] == undefined) return "";
+        var entry = input_slots[_index];
+        var type = entry.type;
+        entry.qty -= 1;
+        if (entry.qty <= 0) input_slots[_index] = undefined;
+        return type;
+    }
+    if (output_slots[_index] == undefined) return "";
+    var entry = output_slots[_index];
+    var type = entry.type;
+    entry.qty -= 1;
+    if (entry.qty <= 0) output_slots[_index] = undefined;
+    return type;
 };
 
 // O centro é fixo; uma jazida esgotada não renasce sob o extrator

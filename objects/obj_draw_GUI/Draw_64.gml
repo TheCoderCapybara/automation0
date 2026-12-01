@@ -99,6 +99,23 @@ if (instance_exists(industrial_target)) {
             draw_text(sx+16,sy+16,string(entry.qty));
         }
     }
+    if (machine.item_type == "deposito") {
+        draw_set_color(machine.export_enabled ? make_color_rgb(65,115,83) : make_color_rgb(52,64,76));
+        draw_rectangle(craft_x,craft_y+104,craft_x+160,craft_y+128,false);
+        draw_set_color(c_white);
+        draw_text_transformed(craft_x+6,craft_y+108,machine.export_enabled ? "Exportação: ligada" : "Exportação: desligada",0.8,0.8,0);
+    }
+    if (machine.item_type == "divisor") {
+        draw_set_color(make_color_rgb(52,64,76));
+        draw_rectangle(craft_x,craft_y+126,craft_x+176,craft_y+152,false);
+        draw_set_color(c_white);
+        var name = machine.filter_type == "" ? "Alternar saídas" : item_names[$ machine.filter_type];
+        draw_text_transformed(craft_x+6,craft_y+130,name,0.8,0.8,0);
+        draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
+    }
+    if (machine.item_type == "sell_box") {
+        draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
+    }
     if (machine.item_type == "prensa") {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
@@ -338,6 +355,10 @@ if (hover_type != "") {
     var name = item_names[$ hover_type];
     if (name == undefined) name = hover_type;
     if (hover_seconds > 0) name += " (" + string(hover_seconds) + " s)";
+    if (instance_exists(obj_game)) {
+        var price = obj_game.get_item_price(hover_type);
+        if (price != undefined) name += " | Venda: "+string(price);
+    }
     var tip_w = string_width(name)+16;
     var tip_h = string_height(name)+10;
     var tip_x = clamp(hover_x+14,0,max(0,gui_w-tip_w));

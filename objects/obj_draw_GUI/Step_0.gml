@@ -57,6 +57,24 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
 }
+// Rotação e reparo no mundo, sem demolir uma linha produtiva.
+if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
+    var building = get_building_at(mouse_x,mouse_y);
+    if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
+        if (keyboard_check_pressed(ord("R"))) {
+            building.unregister_ports();
+            building.port_angle = (building.port_angle+270) mod 360;
+            building.route_input = 0;
+            building.route_output = 0;
+            building.register_ports();
+        }
+        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max && count_item("stone") > 0) {
+            remove_item("stone",1);
+            building.hp = min(building.hp_max,building.hp+25);
+            building.alarm[0] = building.health_bar_duration;
+        }
+    }
+}
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
@@ -165,6 +183,20 @@ if (show_inventory && !instance_exists(industrial_target)) {
         if (mouse_check_button_pressed(mb_right) && hovered_button.recipe != undefined) {
             craft(hovered_button.recipe, 5);
         }
+    }
+}
+
+// Controles de logística, sem consumir o item usado como filtro.
+if (show_inventory && instance_exists(industrial_target) && mouse_check_button_pressed(mb_left)) {
+    var machine = industrial_target;
+    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+104,craft_x+160,craft_y+128)) {
+        machine.export_enabled = !machine.export_enabled;
+        exit;
+    }
+    if (machine.item_type == "divisor" && point_in_rectangle(mx,my,craft_x,craft_y+126,craft_x+176,craft_y+152)) {
+        machine.filter_type = held != undefined ? held.type : "";
+        return_held();
+        exit;
     }
 }
 

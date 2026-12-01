@@ -521,7 +521,8 @@ craft = function(_recipe, _times) {
 update_craft_queue = function() {
     if (array_length(craft_queue) == 0) return;
     var job = craft_queue[0];
-    if (job.remaining > 0) job.remaining -= 1;
+    if (job.remaining > 0) job.remaining -= instance_exists(obj_game) ? obj_game.upgrade_factor("craft",0.2) : 1;
+    job.remaining = max(0,job.remaining);
     if (job.remaining > 0 || get_free_space(job.type) < job.result_qty) return;
     repeat (job.result_qty) scr_add_to_inventory(job.type);
     job.qty -= 1;

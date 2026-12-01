@@ -116,6 +116,8 @@ function save_game() {
             belt_item: building.belt_item,
             active_recipe: building.active_recipe,
             recipe_mode: building.recipe_mode,
+            export_enabled: building.export_enabled,
+            filter_type: building.filter_type,
             route_next: building.route_next,
             route_input: building.route_input,
             route_output: building.route_output,
@@ -152,7 +154,7 @@ function save_game() {
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals },
-        spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled },
+        spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         craft_queue: gui.craft_queue,
         held: gui.held,
@@ -217,6 +219,7 @@ function save_apply(_data) {
     var spawner = instance_find(obj_spawner, 0);
     if (spawner != noone) {
         spawner.spawn_timer = _data.spawner.spawn_timer;
+        if (variable_struct_exists(_data.spawner,"spawns_without_jazida")) spawner.spawns_without_jazida = _data.spawner.spawns_without_jazida;
         // A evolução diária poderá liberar jazidas sem perder a escolha ao carregar.
         if (variable_struct_exists(_data.spawner,"jazidas_enabled")) spawner.jazidas_enabled = _data.spawner.jazidas_enabled;
     }
@@ -289,7 +292,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }

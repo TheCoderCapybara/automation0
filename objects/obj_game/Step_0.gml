@@ -16,6 +16,10 @@ if (state == "upgrades") {
     exit;
 }
 if (array_length(pending_upgrades) > 0) { open_upgrades(); exit; }
+if (save_after_activation) {
+    save_after_activation = false;
+    save_game();
+}
 
 if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
 if (instance_exists(obj_draw_GUI)) {

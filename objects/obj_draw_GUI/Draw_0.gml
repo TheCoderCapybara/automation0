@@ -43,7 +43,7 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 
 // Direção das portas durante o posicionamento (R)
-if (placing_type == "serraria" || placing_type == "sell_box" || placing_type == "replantadora") exit;
+if (placing_type == "serraria" || placing_type == "replantadora") exit;
 var px = 0;
 var py = 0;
 if (placing_w == 2 && placing_h == 2) {
@@ -61,7 +61,7 @@ if (placing_type != "extrator_mineral") {
 var out_angle = placing_angle;
 if (placing_type == "esteira_direita") out_angle -= 90;
 if (placing_type == "esteira_esquerda") out_angle += 90;
-if (placing_type != "deposito") {
+if (placing_type != "sell_box") {
     draw_set_color(c_yellow);
     draw_arrow(ox,oy,ox+lengthdir_x(14,out_angle),oy+lengthdir_y(14,out_angle),5);
 }

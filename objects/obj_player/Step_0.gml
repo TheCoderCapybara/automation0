@@ -37,14 +37,16 @@ if (is_pressing) {
 is_running = is_pressing;
 
 // Acelera até a velocidade desejada; sem entrada, o alvo é 0 (desacelera)
-hspd = approach(hspd, move_x * spd, (move_x != 0) ? acc : dec_h);
-vspd = approach(vspd, move_y * spd, (move_y != 0) ? acc : dec_v);
+var max_spd = spd;
+if (instance_exists(obj_game)) max_spd = min(10,spd*obj_game.upgrade_factor("movement",0.1));
+hspd = approach(hspd, move_x * max_spd, (move_x != 0) ? acc : dec_h);
+vspd = approach(vspd, move_y * max_spd, (move_y != 0) ? acc : dec_v);
 
 // Na diagonal, limita a velocidade total para não passar de spd
 var total_spd = point_distance(0, 0, hspd, vspd);
-if (total_spd > spd) {
-    hspd *= spd / total_spd;
-    vspd *= spd / total_spd;
+if (total_spd > max_spd) {
+    hspd *= max_spd / total_spd;
+    vspd *= max_spd / total_spd;
 }
 
 // Não sai da ilha (a máscara inteira fica sobre grama) e não atravessa construções, a caixa de venda nem recursos.
