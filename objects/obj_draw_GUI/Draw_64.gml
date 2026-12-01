@@ -1,3 +1,51 @@
+// A seleção de terra só aparece durante a compra.
+if (land_mode && instance_exists(obj_game)) {
+    var layout = land_screen_layout();
+    draw_set_alpha(1);
+    draw_set_color(make_color_rgb(18,31,43));
+    draw_rectangle(0,0,gui_w,gui_h,false);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_white);
+    draw_text_transformed(gui_w/2,layout.y-52,"Comprar ilhas",1.7,1.7,0);
+    draw_text(gui_w/2,layout.y-24,string(obj_game.money)+" moedas");
+    var mx = device_mouse_x_to_gui(0);
+    var my = device_mouse_y_to_gui(0);
+    for (var row=0;row<layout.rows;row++) {
+        for (var col=0;col<layout.cols;col++) {
+            var bx = layout.x+col*layout.cell;
+            var by = layout.y+row*layout.cell;
+            var owned = obj_game.land_has(col,row);
+            var can_buy = obj_game.land_can_buy(col,row);
+            var hot = point_in_rectangle(mx,my,bx,by,bx+layout.cell-1,by+layout.cell-1);
+            draw_set_color(owned ? make_color_rgb(71,123,81) : (can_buy ? make_color_rgb(45,75,99) : make_color_rgb(24,42,60)));
+            draw_rectangle(bx+2,by+2,bx+layout.cell-2,by+layout.cell-2,false);
+            draw_set_color(hot && can_buy ? c_white : make_color_rgb(83,113,129));
+            draw_rectangle(bx+2,by+2,bx+layout.cell-2,by+layout.cell-2,true);
+            if (owned) {
+                draw_set_color(make_color_rgb(179,224,172));
+                draw_fit_label(bx+layout.cell/2,by+layout.cell/2,"Adquirida",layout.cell-8,0.8);
+            } else if (can_buy) {
+                draw_set_color(obj_game.money>=obj_game.land_price() ? c_white : make_color_rgb(219,128,117));
+                draw_fit_label(bx+layout.cell/2,by+layout.cell/2,string(obj_game.land_price())+" moedas",layout.cell-8,0.85);
+            }
+        }
+    }
+    draw_set_color(c_white);
+    draw_text(gui_w/2,layout.y+layout.rows*layout.cell+30,"Clique em uma ilha disponível | Esc / botão direito: voltar");
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    exit;
+}
+if (bridge_mode) {
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(c_white);
+    draw_text(gui_w/2,48,"Ponte — 2 tábuas por trecho ("+string(count_item("plank"))+" disponíveis)");
+    draw_text_transformed(gui_w/2,72,"Clique na água adjacente | Esc / botão direito: cancelar",0.8,0.8,0);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
 // Posicionando uma construção: instruções e botão de cancelar
 if (placing_type != "") {
     draw_set_halign(fa_center);
@@ -47,6 +95,21 @@ if (show_inventory && !instance_exists(industrial_target)) {
 if (!show_inventory) exit;
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
+if (!instance_exists(industrial_target)) {
+    var actions = land_buttons();
+    for (var bi=0;bi<array_length(actions);bi++) {
+        var action = actions[bi];
+        var over = point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),action.x,action.y,action.x+action.w,action.y+action.h);
+        draw_set_color(over ? make_color_rgb(70,90,105) : make_color_rgb(36,54,69));
+        draw_rectangle(action.x,action.y,action.x+action.w,action.y+action.h,false);
+        draw_set_color(c_white);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_fit_label(action.x+action.w/2,action.y+action.h/2,action.label,action.w-12,1);
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
 
 // Espaço de venda: painel à direita com 1 slot
 if (sell_open) {
@@ -54,7 +117,7 @@ if (sell_open) {
 
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    var caption = instance_exists(industrial_target) && industrial_target.research_channel >= 0 ? "PESQUISA" : "VENDA";
+    var caption = "VENDA";
     draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 18, caption, 0.8, 0.8, 0);
     draw_sprite(spr_inventory, 0, sell_slot_x, sell_slot_y);
     draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 88, "Solte aqui", 0.8, 0.8, 0);
@@ -127,7 +190,7 @@ if (instance_exists(industrial_target)) {
         draw_fit_label(craft_x,craft_y+72,"Capacidade: "+string_format(rate,0,1)+"/min",168,0.75);
         if (reserve <= 0) {
             var cost = machine.prospect_cost();
-            draw_fit_label(craft_x,craft_y+90,"Prospecção: P | Mineração N2",168,0.7);
+            draw_fit_label(craft_x,craft_y+90,"Prospecção: P (dia 2+)",168,0.7);
             draw_fit_label(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",craft_w-180,0.7);
             draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
         }
@@ -184,11 +247,7 @@ if (instance_exists(industrial_target)) {
         draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
     }
     if (machine.item_type == "sell_box") {
-        if (machine.research_channel >= 0 && instance_exists(obj_game)) {
-            var goal = obj_game.research_goal(machine.research_channel);
-            draw_text_transformed(craft_x,craft_y+32,"Pesquisa: "+obj_game.research_programs[machine.research_channel].name,0.75,0.75,0);
-            draw_text_transformed(craft_x,craft_y+52,item_names[$ goal.type]+" "+string(goal.delivered)+"/"+string(goal.qty),0.8,0.8,0);
-        } else draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
+        draw_fit_label(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",craft_w-8,0.75);
     }
     if (machine.recipe_mode_count() > 0) {
         draw_set_halign(fa_center);
