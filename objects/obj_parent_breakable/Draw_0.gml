@@ -21,7 +21,7 @@ if (instance_exists(obj_player)
 
 // Barra de vida, visível enquanto o alarm[0] estiver ativo
 if (alarm[0] > 0) {
-    var bar_w = sprite_get_width(spr_health_bar);
+    var bar_w = min(sprite_get_width(spr_health_bar), max(16,sprite_width-4));
     var bar_h = sprite_get_height(spr_health_bar);
     var fill_h = sprite_get_height(spr_health);
 
@@ -29,7 +29,7 @@ if (alarm[0] > 0) {
     var bar_x = x - sprite_xoffset + sprite_width / 2 - bar_w / 2;
     var bar_y = y - sprite_yoffset - 6;
 
-    draw_sprite(spr_health_bar, 0, bar_x, bar_y);
+    draw_sprite_stretched(spr_health_bar, 0, bar_x, bar_y, bar_w, bar_h);
 
     // Preenchimento proporcional à vida, centralizado verticalmente na borda
     var fill_w = clamp(hp / hp_max, 0, 1) * bar_w;
