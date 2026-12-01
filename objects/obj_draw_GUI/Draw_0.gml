@@ -29,6 +29,22 @@ for (var gy = placing_y - half_h; gy < placing_y + half_h; gy += placing_tile) {
     }
 }
 
+// Cobertura prevista do nó elétrico antes de confirmar a construção.
+if (instance_exists(obj_game) && array_contains(["gerador","poste","painel_solar","acumulador"],placing_type)) {
+    draw_set_color(c_aqua);
+    draw_set_alpha(0.2);
+    draw_circle(placing_x,placing_y,obj_game.power_supply_range,false);
+    draw_set_alpha(0.7);
+    obj_game.rebuild_power_network();
+    var nodes = obj_game.power_nodes;
+    for (var ni=0;ni<array_length(nodes);ni++) {
+        var node = nodes[ni];
+        if (instance_exists(node) && point_distance(placing_x,placing_y,node.x,node.y)<=obj_game.power_link_range) draw_line_width(placing_x,placing_y,node.x,node.y,2);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
 // Sprite da construção, meio transparente
 var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
