@@ -22,7 +22,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 | Girar estrutura | R |
 | Reparar com uma pedra | H (sobre a estrutura) |
 | Comprar ilhas | Inventário → Comprar ilhas → setor disponível |
-| Construir pontes | Inventário → Construir ponte → água adjacente (5 tábuas) |
+| Construir pontes | Logística → Terreno → fabricar ponte (5 tábuas); selecionar como construção na hotbar ou no inventário |
 | Rede elétrica | Automática ao selecionar ou inspecionar estrutura elétrica |
 | Estado das máquinas | Automático ao inspecionar a estrutura |
 | Zoom | Roda do mouse no mundo |
@@ -128,7 +128,7 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 
 - [ ] Inicie mundo novo; confirme que a ilha inicial tem água ao redor, caixa de venda e recursos acessíveis.
 - [ ] Abra Inventário → Comprar ilhas; selecione setor vizinho com e sem moedas, verifique preço específico pela área/distância, estabilidade após outras compras e impossibilidade de comprar novamente.
-- [ ] Com 4 tábuas tente construir uma ponte (deve falhar); com 5, confirme consumo exato e atravesse até a ilha comprada, cancele o modo, salve e recarregue. Confirme que não há sobreposição ou travessia no mar.
+- [ ] Com 4 tábuas tente fabricar uma ponte (deve falhar); com 5, confira a reserva dos materiais, aguarde a fabricação, posicione o item e atravesse até a ilha comprada, cancele o modo, salve e recarregue. Confirme que não há sobreposição ou travessia no mar.
 - [ ] Abra mundo legado; confirme que o terreno antigo, máquinas, estoque, dinheiro e perfil permanecem. Caixas antigas de pesquisa devem vender normalmente.
 - [ ] Coloque poste, gerador, painel solar, acumulador, esteira e máquina de produção: a rede surge quando relevante e some ao cancelar. Confira também inspeção com clique direito.
 - [ ] Fabrique tábuas, barras, fios, componentes e itens avançados manualmente. Compare tempos BASE: fio de cobre 6 s; barra de ferro 8 s; servidor 24 s; núcleo de dados 70 s. Confira quantidades por lote e consumo.
@@ -148,3 +148,19 @@ Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.
 - [ ] Salve e recarregue após comprar ilhas e construir pontes; compare o mapa de compra, preços, dinheiro, tiles, recursos e itens.
 - [ ] Carregue saves anteriores à revisão: preserve terreno real, pontes, recursos e máquinas. Verifique a migração de setores ocupados.
 - [ ] Execute opcionalmente `node tools/test_archipelago.js` (Node.js). A simulação matemática do código testa 500 seeds, 7.500 ilhas, determinismo, conectividade, limites e preços. Na revisão atual: 18–133 tiles por ilha; 40–155 moedas para ilhas compráveis. Não substitui a compilação GML ou os testes no GameMaker.
+
+## Organização do crafting e ícones — revisão
+
+- Três abas: Logística (terreno, armazenamento, transporte e energia), Produção (extração, refino, montagem e tecnologia) e Componentes (básicos, minérios, metais, mecânica, eletrônica e computação). 29 receitas de construção e 26 industriais manuais, 54 produtos distintos. Variantes permanecem juntas.
+- Cada família ocupa uma linha própria, com rolagem por linhas; receitas indisponíveis continuam na mesma posição. Contador indica os lotes fabricáveis com os ingredientes atuais, sem fabricação recursiva. As receitas manuais continuam com o dobro do tempo-base industrial.
+- Ponte agora é item de inventário, custa 5 tábuas e 5 segundos de fabricação por trecho, aceita hotbar, fabricação em lotes, cancelamento de fila e posicionamento contínuo. Colocação consome 1 ponte, não tábuas. Continua sendo piso transitável, sem portas/combustível; saves antigos preservam as pontes colocadas.
+- Ícones usam área útil do frame conforme recorte informado por sprite_get_uvs, com escala uniforme, margem de 1 px de cada lado e quantidade sobreposta com fundo de contraste. Se não houver recorte, usa-se o tamanho completo do sprite.
+
+### Testes
+- [ ] Percorra as três abas, inclusive a última família de Componentes. Verifique que faltas de insumos não movem as receitas.
+- [ ] Confira as duas receitas de componente industrial lado a lado e respectivos custos; fabrique e cancele pedidos distintos.
+- [ ] Fabrique pontes com 4/5/10 tábuas; confira lotes, tempo, estoque e reembolso por cancelamento. Fixe na hotbar, posicione em sequência na água, teste bloqueios sobre grama e pontes existentes, salve e recarregue.
+- [ ] Confira ícones de máquinas, minérios e ponte em todos os slots; teste sprites com origens distintas e margens transparentes. Verifique proporção, bordas e legibilidade dos números em várias resoluções.
+- [ ] Confira rolagem, detalhes de receita com cinco ingredientes, hitboxes e cliques próximos às abas.
+
+Referências: https://lua-api.factorio.com/latest/prototypes/ItemGroup.html ; https://lua-api.factorio.com/latest/prototypes/ItemSubGroup.html ; https://wiki.factorio.com/Crafting ; https://wiki.factorio.com/Controls ; https://forums.factorio.com/viewtopic.php?t=134845 ; https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/Asset_Management/Sprites/Sprite_Information/sprite_get_uvs.htm .
