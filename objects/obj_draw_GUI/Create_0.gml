@@ -866,3 +866,22 @@ get_building_at = function(_x,_y) {
         || _y < target.y-target.grid_h*16 || _y >= target.y+target.grid_h*16) return noone;
     return target;
 };
+
+// Controles clicáveis do HUD: mesma geometria para desenho e entrada.
+hud_buttons = function() {
+    if (!instance_exists(obj_game) || show_inventory || placing_type != "" || land_mode) return [];
+    var result = [];
+    var labels = ["Inventário","Dados","Energia","Diagnóstico","Mapa","Pesquisa","Catálogo","Marcos","Terreno"];
+    for (var i=0;i<array_length(labels);i++) {
+        array_push(result,{id:i,label:labels[i],x:16+(i mod 3)*92,y:290+(i div 3)*25,w:90,h:23});
+    }
+    return result;
+};
+hud_hit = function(_mx,_my) {
+    var buttons = hud_buttons();
+    for (var i=0;i<array_length(buttons);i++) {
+        var b=buttons[i];
+        if (point_in_rectangle(_mx,_my,b.x,b.y,b.x+b.w,b.y+b.h)) return b.id;
+    }
+    return -1;
+};
