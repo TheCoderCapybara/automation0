@@ -421,6 +421,7 @@ run_action = function(_id) {
             global.start_scenario = "standard";
             global.start_economy = "classic";
             global.continue_game = false;
+            instance_activate_all();
             room_goto(Room1);
             break;
 
@@ -452,6 +453,7 @@ run_action = function(_id) {
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
             global.continue_game = false;
+            if (game_over) instance_activate_all();
             room_goto(Room1);
             break;
 
