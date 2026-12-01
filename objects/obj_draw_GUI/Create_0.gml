@@ -149,10 +149,10 @@ recipes = [
     { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
     { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
     { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 8 }, { type: "plank", qty: 12 }, { type: "stone", qty: 10 } ] },
-    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 12 }, { type: "block_iron", qty: 2 }, { type: "block_copper", qty: 2 }, { type: "block_coal", qty: 2 } ] },
-    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 16 }, { type: "ore_iron", qty: 4 }, { type: "ore_copper", qty: 4 }, { type: "ore_coal", qty: 4 } ] },
-    { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 16 }, { type: "bar_iron", qty: 5 }, { type: "bar_copper", qty: 5 } ] },
-    { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 20 }, { type: "iron_plate", qty: 6 }, { type: "copper_plate", qty: 6 }, { type: "iron_wire", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
+    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
+    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
+    { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 5 } ] },
+    { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 craft_categories = [
     { id: "tools", name: "Componentes" },
