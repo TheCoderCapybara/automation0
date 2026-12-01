@@ -11,7 +11,13 @@ if (variable_global_exists("continue_game") && global.continue_game) {
         }
         try {
             save_apply(save_data);
-            continued = true;
+            if (instance_exists(obj_game)) {
+                var saved_owned = undefined;
+                if (save_data[$ "land_layout_version"] == 2) saved_owned = save_data[$ "land_owned_ids"];
+                obj_game.land_rebuild(saved_owned);
+                obj_game.world_ready = true;
+                continued = true;
+            }
         } catch (_load_error) {
             // Nunca permitir que uma reconstrução parcial substitua o arquivo.
             show_debug_message("Falha ao restaurar save: " + string(_load_error));
@@ -19,12 +25,6 @@ if (variable_global_exists("continue_game") && global.continue_game) {
         }
     }
     global.continue_game = false;
-    if (continued && instance_exists(obj_game)) {
-        var saved_owned = undefined;
-        if (save_data[$ "land_layout_version"] == 2) saved_owned = save_data[$ "land_owned_ids"];
-        obj_game.land_rebuild(saved_owned);
-        obj_game.world_ready = true;
-    }
     if (!continued) {
         global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
         room_goto(rm_menu);
@@ -69,5 +69,5 @@ if (!continued) {
 
     // O mundo só aceita save depois que todos os elementos foram criados.
     if (instance_exists(obj_game)) obj_game.world_ready = true;
-    save_game();
+    if (!save_game() && instance_exists(obj_game)) obj_game.show_notice("Não foi possível salvar o mundo");
 }
