@@ -18,7 +18,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements") {
+if (screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -31,6 +31,30 @@ if (screen == "game_over") {
     draw_text_transformed(cx, 285, "Dias sobrevividos: " + string(obj_game.days_survived), 1.5, 1.5, 0);
     // Seed do mundo que acabou, para o jogador poder repeti-la depois
     draw_text_transformed(cx, 315, "Seed deste mundo: " + string(global.world_seed), 1.5, 1.5, 0);
+}
+
+// Seletor de mundos: quatro linhas, com molduras discretas e fundo apenas nos saves ocupados.
+if (screen == "save_slots" || screen == "delete_save") {
+    draw_set_color(make_color_rgb(13, 21, 31));
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    draw_set_color(make_color_rgb(207, 215, 222));
+    draw_text_transformed(cx, 76, screen == "save_slots" ? "Selecionar mundo" : "Excluir mundo", 2.6, 2.6, 0);
+    draw_set_color(make_color_rgb(119, 142, 156));
+    draw_line(cx-260,110,cx-25,110);
+    draw_line(cx+25,110,cx+260,110);
+    draw_diamond(cx-7,103,cx+7,117,true);
+    if (screen == "save_slots") {
+        if (slot_notice != "") {
+            draw_set_color(c_yellow);
+            draw_text_transformed(cx, 124, slot_notice, 0.8, 0.8, 0);
+        }
+    } else {
+        draw_set_color(c_white);
+        draw_text_transformed(cx, 270, "Excluir o mundo " + string(delete_save_slot) + "?", 1.7, 1.7, 0);
+        draw_text(cx, 320, "O progresso deste mundo será perdido. As conquistas permanecem.");
+        draw_text(cx, 350, "Esta ação não pode ser desfeita.");
+    }
+    draw_set_color(c_white);
 }
 
 // Conquistas de carreira: dados persistentes, separados dos marcos de cada mundo.
@@ -107,12 +131,10 @@ if (screen == "new_game") {
     draw_rectangle(cx - 180, 340, cx + 180, 385, true);
     draw_text_transformed(cx, 363, seed_input + cursor, 1.25, 1.25, 0);
 
-    // Aviso: o novo jogo substitui o save anterior
-    if (has_save) {
-        draw_set_color(c_yellow);
-        draw_text(cx, 280, "Atenção: começar um novo jogo substitui o jogo salvo");
-        draw_set_color(c_white);
-    }
+    // O novo mundo ocupará somente o slot escolhido.
+    draw_set_color(make_color_rgb(165, 190, 203));
+    draw_text(cx, 280, "Mundo " + string(selected_save_slot) + " — novo save");
+    draw_set_color(c_white);
 }
 
 // Aba de controles: nota das teclas fixas, na coluna das legendas, logo abaixo da última linha
@@ -154,6 +176,66 @@ if (screen == "settings" && settings_tab == "audio") {
 // Botões
 for (var i = 0; i < array_length(buttons); i++) {
     var button = buttons[i];
+
+    if (variable_struct_exists(button,"save_slot")) {
+        var info = save_summaries[button.save_slot-1];
+        var card_x = button.x;
+        var card_y = button.y;
+        var card_w = button.w;
+        var card_h = button.h;
+        var hot = i == hover_index;
+        var edge = hot ? make_color_rgb(220, 229, 232) : make_color_rgb(102, 125, 141);
+
+        if (info.status != "empty") {
+            draw_set_color(info.status == "invalid" ? make_color_rgb(55, 39, 45) : make_color_rgb(35, 53, 66));
+            draw_rectangle(card_x,card_y,card_x+card_w,card_y+card_h,false);
+        } else if (hot) {
+            draw_set_alpha(0.15);
+            draw_set_color(make_color_rgb(126, 157, 174));
+            draw_rectangle(card_x,card_y,card_x+card_w,card_y+card_h,false);
+            draw_set_alpha(1);
+        }
+        draw_set_color(edge);
+        draw_rectangle(card_x,card_y,card_x+card_w,card_y+card_h,true);
+        draw_line(card_x+8,card_y+8,card_x+card_w-8,card_y+8);
+        draw_line(card_x+8,card_y+card_h-8,card_x+card_w-8,card_y+card_h-8);
+        draw_diamond(card_x-6,card_y+card_h/2-6,card_x+6,card_y+card_h/2+6,false);
+        draw_diamond(card_x+card_w-6,card_y+card_h/2-6,card_x+card_w+6,card_y+card_h/2+6,false);
+
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_color(info.status == "empty" ? make_color_rgb(140,160,172) : c_white);
+        draw_text_transformed(card_x+58,card_y+card_h/2,string(button.save_slot),2.1,2.1,0);
+        draw_set_color(edge);
+        draw_line(card_x+108,card_y+18,card_x+108,card_y+card_h-18);
+        draw_set_halign(fa_left);
+        if (info.status == "saved") {
+            draw_set_color(c_white);
+            draw_text_transformed(card_x+132,card_y+29,"Mundo " + string(button.save_slot),1.35,1.35,0);
+            draw_set_color(make_color_rgb(194, 208, 219));
+            var mode_text = "Clássico";
+            if (info.economy == "industry") mode_text = "Industrial";
+            if (info.economy == "free") mode_text = "Livre";
+            draw_text_transformed(card_x+132,card_y+67,mode_text,0.9,0.9,0);
+            draw_set_halign(fa_right);
+            draw_set_color(c_white);
+            var day_text = "Dia " + string(info.day);
+            var day_scale = min(1.15,230/max(1,string_width(day_text)));
+            draw_text_transformed(card_x+card_w-24,card_y+29,day_text,day_scale,day_scale,0);
+            draw_set_color(make_color_rgb(239, 207, 136));
+            var money_text = string(info.money) + " moedas";
+            var money_scale = min(1.05,230/max(1,string_width(money_text)));
+            draw_text_transformed(card_x+card_w-24,card_y+67,money_text,money_scale,money_scale,0);
+        } else {
+            draw_set_color(info.status == "invalid" ? c_yellow : make_color_rgb(185, 201, 211));
+            draw_text_transformed(card_x+132,card_y+card_h/2,info.status == "invalid" ? "Save inválido" : "Novo jogo",1.25,1.25,0);
+        }
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_alpha(1);
+        draw_set_color(c_white);
+        continue;
+    }
 
     // Botão desativado fica meio transparente
     draw_set_alpha(button.enabled ? 1 : 0.4);
