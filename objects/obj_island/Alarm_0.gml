@@ -19,7 +19,7 @@ if (variable_global_exists("continue_game") && global.continue_game) {
         }
     }
     global.continue_game = false;
-    if (continued && instance_exists(obj_game)) obj_game.world_ready = true;
+    if (continued && instance_exists(obj_game)) { obj_game.land_rebuild(); obj_game.world_ready = true; }
     if (!continued) {
         global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
         room_goto(rm_menu);
@@ -36,7 +36,17 @@ if (!continued) {
     }
 
     // Gera a ilha com a seed do mundo
-    generate_island(global.world_seed);
+    if (instance_exists(obj_game) && instance_exists(obj_player)) {
+        var col = floor(obj_player.x/512);
+        var row = floor(obj_player.y/512);
+        obj_game.land_create(col,row);
+        obj_player.x = col*512+256;
+        obj_player.y = row*512+256;
+        start_tile_x = floor(obj_player.x/64);
+        start_tile_y = floor(obj_player.y/64);
+        place_sell_box();
+        if (instance_exists(obj_camera)) { obj_camera.x = obj_player.x; obj_camera.y = obj_player.y; }
+    } else generate_island(global.world_seed);
 
     // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
     if (instance_exists(obj_spawner)) {
