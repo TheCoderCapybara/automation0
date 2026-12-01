@@ -118,7 +118,7 @@ if (is_built) {
 
 
 // Diagnóstico opcional da fábrica: verde operando, âmbar aguardando, vermelho sem energia.
-if (is_built && instance_exists(obj_game) && obj_game.show_factory_status) {
+if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
     var production_machine = is_extractor || is_harvester || array_length(industrial_recipes) > 0;
     if (is_belt || production_machine || item_type == "gerador") {
         var state_color = c_yellow;
@@ -138,15 +138,8 @@ if (is_built && instance_exists(obj_game) && obj_game.show_factory_status) {
     }
 }
 
-// Identificação da caixa de pesquisa; as entregas incompatíveis ficam na linha.
-if (item_type == "sell_box" && research_channel >= 0 && instance_exists(obj_game)) {
-    draw_set_color(make_color_rgb(71,188,210));
-    draw_circle(x+20,y+20,5,false);
-    draw_set_color(c_white);
-}
-
 // Detalhe do módulo sob o cursor, sem sobrecarregar o mapa inteiro.
-if (module_supported() && instance_exists(obj_game) && obj_game.show_factory_status && instance_exists(obj_draw_GUI)
+if (module_supported() && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id) && instance_exists(obj_draw_GUI)
     && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id) {
     draw_set_halign(fa_center);
     draw_set_valign(fa_bottom);
