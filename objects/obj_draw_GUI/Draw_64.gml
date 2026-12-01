@@ -1,38 +1,71 @@
-// A seleção de terra só aparece durante a compra.
+// A tela de compra representa o arquipélago real, com setores proporcionais.
 if (land_mode && instance_exists(obj_game)) {
     var layout = land_screen_layout();
+    var cell = layout.cell;
+    var game = obj_game;
+    var mx = device_mouse_x_to_gui(0);
+    var my = device_mouse_y_to_gui(0);
+    var hover = game.land_at(floor((mx-layout.x)/cell),floor((my-layout.y)/cell));
     draw_set_alpha(1);
     draw_set_color(make_color_rgb(18,31,43));
     draw_rectangle(0,0,gui_w,gui_h,false);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_set_color(c_white);
-    draw_text_transformed(gui_w/2,layout.y-52,"Comprar ilhas",1.7,1.7,0);
-    draw_text(gui_w/2,layout.y-24,string(obj_game.money)+" moedas");
-    var mx = device_mouse_x_to_gui(0);
-    var my = device_mouse_y_to_gui(0);
-    for (var row=0;row<layout.rows;row++) {
-        for (var col=0;col<layout.cols;col++) {
-            var bx = layout.x+col*layout.cell;
-            var by = layout.y+row*layout.cell;
-            var owned = obj_game.land_has(col,row);
-            var can_buy = obj_game.land_can_buy(col,row);
-            var hot = point_in_rectangle(mx,my,bx,by,bx+layout.cell-1,by+layout.cell-1);
-            draw_set_color(owned ? make_color_rgb(71,123,81) : (can_buy ? make_color_rgb(45,75,99) : make_color_rgb(24,42,60)));
-            draw_rectangle(bx+2,by+2,bx+layout.cell-2,by+layout.cell-2,false);
-            draw_set_color(hot && can_buy ? c_white : make_color_rgb(83,113,129));
-            draw_rectangle(bx+2,by+2,bx+layout.cell-2,by+layout.cell-2,true);
-            if (owned) {
-                draw_set_color(make_color_rgb(179,224,172));
-                draw_fit_label(bx+layout.cell/2,by+layout.cell/2,"Adquirida",layout.cell-8,0.8);
-            } else if (can_buy) {
-                draw_set_color(obj_game.money>=obj_game.land_price() ? c_white : make_color_rgb(219,128,117));
-                draw_fit_label(bx+layout.cell/2,by+layout.cell/2,string(obj_game.land_price())+" moedas",layout.cell-8,0.85);
-            }
+    draw_text_transformed(gui_w/2,layout.y-54,"Comprar ilhas",1.7,1.7,0);
+    draw_text(gui_w/2,layout.y-26,string(game.money)+" moedas");
+    for (var n=0;n<array_length(game.land_sectors);n++) {
+        var sector = game.land_sectors[n];
+        var bx = layout.x+sector.left*cell;
+        var by = layout.y+sector.top*cell;
+        var ex = layout.x+sector.right*cell;
+        var ey = layout.y+sector.bottom*cell;
+        var can_buy = game.land_can_buy(sector.col,sector.row);
+        var hot = hover != undefined && hover.col==sector.col && hover.row==sector.row;
+        draw_set_color(hot && can_buy ? make_color_rgb(36,62,79) : make_color_rgb(23,40,55));
+        draw_rectangle(bx+1,by+1,ex-1,ey-1,false);
+        var preview = sector.owned ? sector.owned_tiles : sector.tiles;
+        for (var k=0;k<array_length(preview);k++) {
+            var tile = preview[k];
+            if (sector.owned) draw_set_color(tile.frame == 0 ? make_color_rgb(65,116,77) : make_color_rgb(84,135,90));
+            else draw_set_color(can_buy ? make_color_rgb(80,110,99) : make_color_rgb(46,66,68));
+            var tx = layout.x+tile.tx*cell;
+            var ty = layout.y+tile.ty*cell;
+            draw_rectangle(tx,ty,tx+cell-1,ty+cell-1,false);
+        }
+        draw_set_color(hot && can_buy ? c_white : make_color_rgb(66,91,106));
+        draw_rectangle(bx+1,by+1,ex-1,ey-1,true);
+        if (sector.owned || can_buy) {
+            var label = sector.owned ? "Adquirida" : string(sector.price)+" moedas";
+            var scale = min(0.9,(ex-bx-12)/max(1,string_width(label)));
+            var half = string_width(label)*scale/2+5;
+            var label_x = (bx+ex)/2;
+            var label_y = (by+ey)/2;
+            draw_set_color(make_color_rgb(22,33,41));
+            draw_rectangle(label_x-half,label_y-10,label_x+half,label_y+10,false);
+            draw_set_color(sector.owned ? make_color_rgb(180,225,180) : (game.money>=sector.price ? c_white : make_color_rgb(219,128,117)));
+            draw_text_transformed(label_x,label_y,label,scale,scale,0);
+        }
+    }
+    // Exibe apenas as pontes reais, nunca caminhos ainda não construídos.
+    draw_set_color(make_color_rgb(179,140,91));
+    with (obj_chao_jangada) {
+        var px = layout.x+floor(x/64)*cell;
+        var py = layout.y+floor(y/64)*cell;
+        draw_rectangle(px+1,py+1,px+cell-2,py+cell-2,false);
+    }
+    var detail = "Selecione uma ilha vizinha para comprar.";
+    if (hover != undefined) {
+        var area = hover.owned ? array_length(hover.owned_tiles) : hover.area;
+        detail = string(area)+" tiles de terra";
+        if (!hover.owned) {
+            if (game.land_can_buy(hover.col,hover.row)) detail += " | "+string(hover.price)+" moedas";
+            else detail += " | Adquira uma ilha vizinha primeiro";
         }
     }
     draw_set_color(c_white);
-    draw_text(gui_w/2,layout.y+layout.rows*layout.cell+30,"Clique em uma ilha disponível | Esc / botão direito: voltar");
+    draw_fit_label(gui_w/2,layout.y+layout.rows*cell+20,detail,gui_w-64,1);
+    draw_fit_label(gui_w/2,layout.y+layout.rows*cell+46,"Esc / botão direito: voltar",gui_w-64,0.85);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     exit;
@@ -41,7 +74,7 @@ if (bridge_mode) {
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_set_color(c_white);
-    draw_text(gui_w/2,48,"Ponte — 2 tábuas por trecho ("+string(count_item("plank"))+" disponíveis)");
+    draw_text(gui_w/2,48,"Ponte — "+string(BRIDGE_PLANK_COST)+" tábuas por trecho ("+string(count_item("plank"))+" disponíveis)");
     draw_text_transformed(gui_w/2,72,"Clique na água adjacente | Esc / botão direito: cancelar",0.8,0.8,0);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
