@@ -21,7 +21,7 @@ spawn_timer = 0;      // Frames desde o último recurso gerado
 resource_types = [
     { resource_object: obj_tree, quality: 1 },
     { resource_object: obj_rock, quality: 2 },
-    { resource_object: obj_jazida, quality: 4 }
+    { resource_object: obj_jazida, quality: 15 }
 ];
 
 // Jazidas herdam obj_parent_breakable: a segunda contagem representa a vaga extra.
