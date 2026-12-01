@@ -143,6 +143,18 @@ for path in list((ROOT / "objects").rglob("*.gml")) + list((ROOT / "scripts").rg
     for obsolete in ("draw_diamond(", "research_channel", "research_bonus(", "contract_claimed_day",
                      "show_minimap", "show_statistics", "show_catalog", "hud_buttons(", "get_land_plan("):
         check(obsolete not in code, f"Referência obsoleta: {path.relative_to(ROOT)}: {obsolete}")
+# Arquipélago procedural: custo compartilhado, preços específicos e persistência.
+check("#macro BRIDGE_PLANK_COST 5" in machine, "Custo de ponte deve ser de cinco tábuas")
+bridge_step = read("objects/obj_draw_GUI/Step_0.gml")
+bridge_draw = read("objects/obj_draw_GUI/Draw_0.gml")
+bridge_gui = read("objects/obj_draw_GUI/Draw_64.gml")
+for code in (bridge_step, bridge_draw, bridge_gui):
+    check("BRIDGE_PLANK_COST" in code, "Prévia, compra e texto da ponte devem usar o mesmo custo")
+check("sector.price = ceil((10+sector.area+0.8*sector.distance)/5)*5" in game, "Preço procedural divergente")
+save_code = read("scripts/scr_save/scr_save.gml")
+check("land_layout_version: 2" in save_code and "land_owned_ids: game.land_owned_ids()" in save_code,
+      "Identidade dos setores adquiridos não persistida")
+check("land_price()" not in bridge_gui, "Preço antigo sem identificação do setor")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(craft)} receitas de construção; {len(industrial)} receitas industriais.")
 if errors:
