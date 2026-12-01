@@ -867,7 +867,7 @@ draw_fit_label = function(_x,_y,_text,_width,_scale) {
 // Contagem com contraste próprio, reservando a borda inferior do slot.
 draw_slot_count = function(_x,_y,_size,_qty) {
     var value = string(_qty);
-    var fit = min(0.72, (_size-4)/max(1,string_width(value)));
+    var fit = min(0.72, (_size-6)/max(1,string_width(value)));
     var tw = string_width(value)*fit;
     var th = string_height(value)*fit;
     draw_set_halign(fa_right);
@@ -880,16 +880,37 @@ draw_slot_count = function(_x,_y,_size,_qty) {
     draw_set_valign(fa_top);
 };
 
+// Cache da área útil do frame 0: respeita o recorte transparente do compilador.
+icon_bounds = {};
 draw_item_icon = function(_type, _x, _y, _size, _alpha) {
-    var spr = item_sprites[$ _type];
-    if (spr == undefined) return;
-    var w = sprite_get_width(spr);
-    var h = sprite_get_height(spr);
-    var scale = max(1, _size - 2) / max(1, max(w, h));
-    var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
-    var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
-    draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
-    var mark = min(1,max(0.25,(_size-4)/24));
+    var _icon_sprite = item_sprites[$ _type];
+    if (_icon_sprite == undefined) return;
+    var _icon_box = icon_bounds[$ _type];
+    if (_icon_box == undefined) {
+        var _icon_w = sprite_get_width(_icon_sprite);
+        var _icon_h = sprite_get_height(_icon_sprite);
+        var _icon_uv = sprite_get_uvs(_icon_sprite,0);
+        var _icon_left = 0;
+        var _icon_top = 0;
+        var _icon_visible_w = _icon_w;
+        var _icon_visible_h = _icon_h;
+        if (is_array(_icon_uv) && array_length(_icon_uv)>=8) {
+            if (_icon_uv[6]>0 && _icon_uv[7]>0 && _icon_uv[6]<=1 && _icon_uv[7]<=1) {
+                _icon_left = clamp(_icon_uv[4],0,_icon_w-1);
+                _icon_top = clamp(_icon_uv[5],0,_icon_h-1);
+                _icon_visible_w = clamp(ceil(_icon_w*_icon_uv[6]),1,_icon_w-_icon_left);
+                _icon_visible_h = clamp(ceil(_icon_h*_icon_uv[7]),1,_icon_h-_icon_top);
+            }
+        }
+        _icon_box = {w:_icon_visible_w,h:_icon_visible_h,
+            offset_x:sprite_get_xoffset(_icon_sprite)-_icon_left-_icon_visible_w/2,
+            offset_y:sprite_get_yoffset(_icon_sprite)-_icon_top-_icon_visible_h/2};
+        icon_bounds[$ _type] = _icon_box;
+    }
+    // Uma única escala para os dois eixos. Margem de segurança de 1 px de cada lado.
+    var _icon_scale = max(1,_size-2)/max(1,max(_icon_box.w,_icon_box.h));
+    draw_sprite_ext(_icon_sprite,0,_x+_icon_box.offset_x*_icon_scale,_y+_icon_box.offset_y*_icon_scale,_icon_scale,_icon_scale,0,c_white,_alpha);
+    var mark = min(1,max(0.25,(_size-2)/24));
     if (_type == "divisor" || _type == "unificador") {
         draw_set_color(c_yellow);
         draw_set_alpha(_alpha);
