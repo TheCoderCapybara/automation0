@@ -1,5 +1,9 @@
 var gui_w = display_get_gui_width();
 var gui_h = display_get_gui_height();
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+draw_set_color(c_white);
+draw_set_alpha(1);
 
 if (state == "playing") {
     var tax = get_tax(day);
@@ -27,7 +31,14 @@ if (state == "playing") {
     if (notice_timer > 0) {
         draw_set_alpha(min(1, notice_timer / 30));
         draw_set_halign(fa_center);
-        draw_text_transformed(gui_w / 2, 24, notice_text, 1.5, 1.5, 0);
+        var right_limit = gui_w-16;
+        if (show_catalog) right_limit = gui_w-560;
+        else if (show_goals) right_limit = gui_w-470;
+        else if (show_research) right_limit = gui_w-420;
+        else if (show_statistics) right_limit = gui_w-328;
+        var notice_left = 304;
+        var notice_fit = min(1.1,max(1,right_limit-notice_left-24)/max(1,string_width(notice_text)));
+        draw_text_transformed((notice_left+right_limit)/2, 24, notice_text, notice_fit, notice_fit, 0);
         draw_set_halign(fa_left);
         draw_set_alpha(1);
     }
@@ -45,20 +56,20 @@ if (state == "playing") {
             draw_set_color(hover ? make_color_rgb(70,90,105) : make_color_rgb(40,48,55));
             draw_rectangle(btn.x,btn.y,btn.x+btn.w,btn.y+btn.h,false);
             draw_set_color(c_white);
-            draw_text_transformed(btn.x+5,btn.y+4,btn.label,0.75,0.75,0);
+            gui.draw_fit_label(btn.x+5,btn.y+4,btn.label,btn.w-10,0.75);
         }
         var offer = get_contract();
         if (contract_claimed_day == day) draw_text_transformed(28,148,"Contrato entregue",0.85,0.85,0);
         else {
             draw_text_transformed(28,148,"Contrato "+string(contract_choice+1)+"/3",0.8,0.8,0);
-            draw_text_transformed(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),0.8,0.8,0);
+            gui.draw_fit_label(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),252,0.8);
         }
         draw_text_transformed(28,192,"Terreno: "+string(land_price())+" moedas",0.8,0.8,0);
         var goals = get_milestones();
         for (var i = 0; i < array_length(goals); i++) {
             var goal = goals[i];
             if (milestones[$ goal.key] == true) continue;
-            draw_text_transformed(28,210,goal.description+" "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal)+"  +"+string(goal.reward),0.75,0.75,0);
+            gui.draw_fit_label(28,210,goal.description+" "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal)+"  +"+string(goal.reward),252,0.75);
             break;
         }
         if (gui.land_mode) {
@@ -122,7 +133,7 @@ if (state == "playing") {
                 var yy = cy+60+(i mod 5)*78;
                 gui.draw_item_icon(recipe.product,cx+28,yy+18,32,1);
                 draw_set_color(c_white);
-                draw_text_transformed(cx+50,yy,gui.item_names[$ recipe.product]+" x"+string(recipe.qty)+" | "+string(recipe.seconds)+" s",0.9,0.9,0);
+                gui.draw_fit_label(cx+50,yy,gui.item_names[$ recipe.product]+" x"+string(recipe.qty)+" | "+string(recipe.seconds)+" s",gui_w-cx-78,0.9);
                 draw_text_transformed(cx+50,yy+17,gui.item_names[$ entry.machine],0.8,0.8,0);
                 var input_value = 0;
                 var input_text = "";
@@ -132,7 +143,7 @@ if (state == "playing") {
                     input_text += string(ingredient.qty)+" "+gui.item_names[$ ingredient.type];
                     input_value += get_item_price(ingredient.type)*ingredient.qty;
                 }
-                draw_text_ext_transformed(cx+12,yy+38,input_text,12,gui_w-cx-40,0.7,0.7,0);
+                gui.draw_fit_label(cx+12,yy+38,input_text,gui_w-cx-40,0.7);
                 var profit = get_item_price(recipe.product)*recipe.qty-input_value;
                 draw_set_color(profit>=0 ? c_lime : c_yellow);
                 draw_text_transformed(cx+12,yy+61,"Margem de materiais: "+string(profit)+" moedas/ciclo (sem energia)",0.72,0.72,0);
@@ -155,7 +166,7 @@ if (state == "playing") {
                 var done = milestones[$ goal.key] == true;
                 draw_set_color(done ? c_lime : c_white);
                 draw_text_transformed(gx+12,yy,goal.name+(done ? " | Concluído" : ""),0.85,0.85,0);
-                draw_text_transformed(gx+12,yy+18,goal.description+" | "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal),0.72,0.72,0);
+                gui.draw_fit_label(gx+12,yy+18,goal.description+" | "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal),gui_w-gx-40,0.72);
                 draw_text_transformed(gx+12,yy+32,"Recompensa: "+string(goal.reward),0.72,0.72,0);
             }
             draw_set_color(c_white);
@@ -176,12 +187,14 @@ if (state == "playing") {
             draw_text(sx+12,144,"Produção total");
             for (var i = 0; i < min(12,array_length(names)); i++) {
                 var key = names[i];
-                draw_text_transformed(sx+12,172+i*18,gui.item_names[$ key]+": "+string(production_totals[$ key]),0.8,0.8,0);
+                gui.draw_fit_label(sx+12,172+i*18,gui.item_names[$ key]+": "+string(production_totals[$ key]),gui_w-sx-40,0.8);
             }
         }
         if (show_minimap && !show_catalog && !show_research && !show_goals) {
             // Mapa em escala da sala; minérios continuam sem revelar o tipo.
             var mw = min(260,gui_w*0.26);
+            var max_mh = show_statistics ? max(32,gui_h-466) : max(32,gui_h-100);
+            mw = min(mw,max_mh*room_width/max(1,room_height));
             var mh = mw*room_height/max(1,room_width);
             var mx = gui_w-mw-18;
             var my = gui_h-mh-18;
@@ -236,8 +249,13 @@ if (state == "playing") {
         draw_rectangle(bx-cw/2,by-92,bx+cw/2,by+92,true);
         draw_text(bx,by-65,choice.rarity);
         draw_set_color(c_white);
-        draw_text(bx,by-30,choice.name);
-        draw_text_ext_transformed(bx,by+8,choice.description,16,cw-20,0.8,0.8,0);
+        var name_fit = min(1,(cw-24)/max(1,string_width(choice.name)));
+        draw_text_transformed(bx,by-30,choice.name,name_fit,name_fit,0);
+        var desc_fit = 0.8;
+        var wrap_w = (cw-24)/desc_fit;
+        var desc_h = string_height_ext(choice.description,16,wrap_w)*desc_fit;
+        if (desc_h > 48) desc_fit *= 48/desc_h;
+        draw_text_ext_transformed(bx,by+10,choice.description,16,(cw-24)/desc_fit,desc_fit,desc_fit,0);
         draw_text(bx,by+66,"["+string(i+1)+"]");
     }
     if (!rerolled_today) draw_text_transformed(gui_w/2,gui_h*0.82,"[T] Novas opções: "+string(reroll_price())+" moedas",0.9,0.9,0);
