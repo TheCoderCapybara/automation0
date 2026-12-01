@@ -83,10 +83,4 @@ if (keyboard_check_pressed(vk_escape)) {
 
 if (notice_timer > 0) notice_timer -= 1;
 
-progress_check_timer += 1;
-if (progress_check_timer >= game_get_speed(gamespeed_fps) || day_timer <= 1) {
-    progress_check_timer = 0;
-    check_progress();
-}
-day_timer -= 1;
-if (day_timer <= 0) end_day();
+// Relógio e salvamento diário ficam no End Step, depois da produção e do transporte.

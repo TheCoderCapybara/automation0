@@ -1,3 +1,6 @@
+// Não altera o mundo durante a transição de dia ou ao restaurar uma escolha pendente.
+if (instance_exists(obj_game) && (obj_game.state != "playing" || array_length(obj_game.pending_upgrades) > 0)) exit;
+
 // Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
     var gui = instance_find(obj_draw_GUI,0);

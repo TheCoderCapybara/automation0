@@ -431,8 +431,10 @@ sell_held = function(_amount) {
     if (game == noone) return;
 
     var sold_qty = min(_amount, held.qty);
-    if (game.sell_item(held.type, sold_qty) > 0) {
-        held.qty -= sold_qty;
+    if (!instance_exists(industrial_target)) return;
+    var accepted = industrial_target.deposit_box(held.type,sold_qty,false);
+    if (accepted > 0) {
+        held.qty -= accepted;
         if (held.qty <= 0) {
             held = undefined;
         }
@@ -465,8 +467,10 @@ quick_transfer = function(_slot, _amount) {
     // Janela de venda: vende a quantidade
     if (sell_open) {
         var game = instance_find(obj_game, 0);
-        if (game != noone && game.sell_item(item.type, amount) > 0) {
-            item.qty -= amount;
+        if (!instance_exists(industrial_target)) return;
+        var accepted = industrial_target.deposit_box(item.type,amount,false);
+        if (accepted > 0) {
+            item.qty -= accepted;
             if (item.qty <= 0) {
                 inventory[_slot] = undefined;
             }

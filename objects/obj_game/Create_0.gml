@@ -361,10 +361,8 @@ power_dirty = true;
 power_nodes = [];
 power_group_count = 0;
 // Uma unidade de energia sustenta um consumidor por um frame.
-solar_capacity = function() {
-    var phase = 1-clamp(day_timer/max(1,day_length),0,1);
-    return (phase >= 0.08 && phase < 0.80) ? 2 : 0;
-};
+solar_output = 0;
+solar_capacity = function() { return solar_output; };
 power_link_range = 128;
 power_supply_range = 96;
 show_power_network = false;
@@ -444,6 +442,7 @@ request_power = function(_machine) {
 
 // No End Step, os consumidores já utilizaram a energia disponível.
 charge_batteries = function() {
+    if (solar_output <= 0 || instance_number(obj_acumulador) == 0 || instance_number(obj_painel_solar) == 0) return;
     rebuild_power_network();
     var spare = array_create(power_group_count,0);
     var capacity = solar_capacity();

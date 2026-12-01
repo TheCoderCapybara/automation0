@@ -222,6 +222,9 @@ function save_apply(_data) {
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
+        game.research_selected = clamp(floor(game.research_selected),0,array_length(game.research_programs)-1);
+        game.contract_choice = clamp(floor(game.contract_choice),0,2);
+        if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
     }
 
     // Contador do gerador de recursos

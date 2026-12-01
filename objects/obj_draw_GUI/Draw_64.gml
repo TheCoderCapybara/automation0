@@ -30,7 +30,8 @@ if (sell_open) {
 
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 18, "VENDA", 0.8, 0.8, 0);
+    var caption = instance_exists(industrial_target) && industrial_target.research_channel >= 0 ? "PESQUISA" : "VENDA";
+    draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 18, caption, 0.8, 0.8, 0);
     draw_sprite(spr_inventory, 0, sell_slot_x, sell_slot_y);
     draw_text_transformed(sell_panel_x + sell_panel_w / 2, sell_panel_y + 88, "Solte aqui", 0.8, 0.8, 0);
 }
@@ -173,7 +174,8 @@ if (instance_exists(industrial_target)) {
             draw_set_color(c_white);
             draw_rectangle(bx,by,bx+76,by+24,true);
             var mode_name = machine.recipe_mode_name(mode);
-            draw_text_transformed(bx+38,by+12,mode_name,0.8,0.8,0);
+            var label_scale = min(0.8,70/max(1,string_width(mode_name)));
+            draw_text_transformed(bx+38,by+12,mode_name,label_scale,label_scale,0);
         }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);

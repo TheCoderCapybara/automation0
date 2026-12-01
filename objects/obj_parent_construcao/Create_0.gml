@@ -248,15 +248,22 @@ put_fuel = function(_type) {
     return true;
 };
 
+// Caixa de venda ou pesquisa: retorna a quantidade realmente aceita.
+deposit_box = function(_type,_qty,_automated=false) {
+    if (item_type != "sell_box" || !instance_exists(obj_game) || _qty <= 0) return 0;
+    if (research_channel >= 0) {
+        var moved = obj_game.research_submit(research_channel,_type,_qty);
+        if (moved <= 0 && !_automated) obj_game.show_notice("Material não solicitado por esta pesquisa");
+        return moved;
+    }
+    return obj_game.sell_item(_type,_qty,_automated) > 0 ? _qty : 0;
+};
+
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
     var slots = input_slots;
     if (_output) slots = output_slots;
-    if (!_output && item_type == "sell_box") {
-        if (!instance_exists(obj_game)) return false;
-        if (research_channel >= 0) return obj_game.research_submit(research_channel,_type,1) == 1;
-        return obj_game.sell_item(_type,1,true) > 0;
-    }
+    if (!_output && item_type == "sell_box") return deposit_box(_type,1,true) == 1;
     if (!_output && !accept_input(_type)) return put_fuel(_type);
     for (var i = 0; i < array_length(slots); i++) {
         if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < ITEM_STACK_LIMIT) {
