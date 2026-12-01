@@ -47,7 +47,6 @@ if (instance_exists(industrial_target)) {
         if (!instance_exists(deposit)) deposit = noone;
         var reserve = 0;
         if (deposit != noone) reserve = deposit.reserve;
-        draw_text(craft_x,craft_y+32,"Reserva: "+string(reserve));
         var status = "Jazida esgotada";
         if (reserve > 0) {
             status = "Extraindo";
@@ -55,7 +54,7 @@ if (instance_exists(industrial_target)) {
             else if (machine.fuel_timer <= 0) status = "Sem combustível";
         }
         draw_text(craft_x,craft_y+56,status);
-        draw_text(craft_x,craft_y+80,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min");
+        draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(60*game_get_speed(gamespeed_fps)/machine.extraction_time,0,1)+" blocos/min",0.8,0.8,0);
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
     }
@@ -75,9 +74,9 @@ if (instance_exists(industrial_target)) {
             draw_set_valign(fa_top);
         }
         draw_set_color(c_gray);
-        draw_rectangle(fx,fy+52,fx+96,fy+58,false);
+        draw_rectangle(fx,fy+38,fx+96,fy+44,false);
         draw_set_color(c_lime);
-        draw_rectangle(fx,fy+52,fx+96*clamp(machine.fuel_timer/max(1,machine.fuel_duration),0,1),fy+58,false);
+        draw_rectangle(fx,fy+38,fx+96*clamp(machine.fuel_timer/max(1,machine.fuel_duration),0,1),fy+44,false);
         draw_set_color(c_white);
     }
     for (var i = 0; i < array_length(machine.input_slots); i++) {
@@ -141,11 +140,6 @@ if (instance_exists(industrial_target)) {
             }
         }
         draw_text(craft_x,craft_y+94,status);
-        draw_set_color(c_gray);
-        draw_rectangle(craft_x,craft_y+116,craft_x+160,craft_y+123,false);
-        draw_set_color(c_lime);
-        draw_rectangle(craft_x,craft_y+116,craft_x+160*clamp(machine.fuel_timer/machine.fuel_duration,0,1),craft_y+123,false);
-        draw_set_color(c_white);
     }
     if (array_length(machine.industrial_recipes) > 0) {
         var idx = clamp(machine.active_recipe,0,array_length(machine.industrial_recipes)-1);
