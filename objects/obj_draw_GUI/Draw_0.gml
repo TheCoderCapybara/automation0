@@ -1,3 +1,17 @@
+// Prévia da compra de território.
+if (land_mode && instance_exists(obj_game)) {
+    var plan = obj_game.get_land_plan(mouse_x,mouse_y);
+    draw_set_alpha(0.4);
+    draw_set_color(obj_game.money >= obj_game.land_price() ? c_lime : c_red);
+    for (var i = 0; i < array_length(plan); i++) {
+        var tile = plan[i];
+        draw_rectangle(tile.x,tile.y,tile.x+63,tile.y+63,false);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    exit;
+}
+
 // Posicionando uma construção: o tile escolhido e o sprite da construção, no mapa
 if (placing_type == "") exit;
 

@@ -7,6 +7,16 @@ if (!mouse_check_button(mb_left)) placement_attack_blocked = false;
 // A fabricação continua mesmo com o inventário fechado.
 update_craft_queue();
 
+// Compra de terra: não compartilha cliques com ataques ou construção.
+if (land_mode) {
+    if (mouse_check_button_pressed(mb_right)) { land_mode = false; placement_attack_blocked = true; }
+    else if (mouse_check_button_pressed(mb_left) && instance_exists(obj_game)) {
+        placement_attack_blocked = true;
+        obj_game.buy_land(mouse_x,mouse_y);
+    }
+    exit;
+}
+
 // Alterna o inventário com a tecla configurada (padrão: Q)
 if (keyboard_check_pressed(global.settings.controls.inventory)) {
     show_inventory = !show_inventory;

@@ -38,6 +38,144 @@ money = starting_money;
 days_survived = 0;  // Dias completos (preenchido no fim de jogo)
 failed_tax = 0;     // Imposto que não pôde ser pago (preenchido no fim de jogo)
 
+// Evolução da partida: bônus permanentes durante a partida, sem substituir máquinas.
+upgrade_levels = {};
+pending_upgrades = [];
+rerolled_today = false;
+upgrade_pool = [
+    {key:"production",name:"Engenharia",description:"+10% velocidade de processamento",rarity:"Comum",weight:6},
+    {key:"fuel",name:"Eficiência térmica",description:"+15% duração dos combustíveis",rarity:"Comum",weight:6},
+    {key:"harvest",name:"Ferramentas reforçadas",description:"+10% dano a recursos",rarity:"Comum",weight:6},
+    {key:"belts",name:"Logística",description:"+15% velocidade das esteiras",rarity:"Comum",weight:6},
+    {key:"nature",name:"Silvicultura",description:"+10% velocidade de replantio",rarity:"Comum",weight:6},
+    {key:"capacity",name:"Abundância",description:"+2 vagas de recursos naturais",rarity:"Rara",weight:3},
+    {key:"extraction",name:"Perfuração",description:"+20% velocidade de extração",rarity:"Rara",weight:3},
+    {key:"craft",name:"Oficina organizada",description:"+20% velocidade de crafting",rarity:"Rara",weight:3},
+    {key:"movement",name:"Mobilidade",description:"+10% velocidade de movimento",rarity:"Rara",weight:3},
+    {key:"tax",name:"Incentivo fiscal",description:"-5% imposto, até -40%",rarity:"Épica",weight:1}
+];
+upgrade_level = function(_key) {
+    var value = upgrade_levels[$ _key];
+    return value == undefined ? 0 : value;
+};
+upgrade_factor = function(_key,_amount) {
+    return 1 + _amount * upgrade_level(_key);
+};
+roll_upgrades = function() {
+    var candidates = [];
+    for (var i = 0; i < array_length(upgrade_pool); i++) {
+        if (upgrade_pool[i].key == "tax" && upgrade_level("tax") >= 8) continue;
+        array_push(candidates,i);
+    }
+    pending_upgrades = [];
+    repeat (3) {
+        var weight = 0;
+        for (var i = 0; i < array_length(candidates); i++) weight += upgrade_pool[candidates[i]].weight;
+        var roll = random(weight);
+        var selected = array_length(candidates)-1;
+        for (var i = 0; i < array_length(candidates); i++) {
+            roll -= upgrade_pool[candidates[i]].weight;
+            if (roll < 0) { selected = i; break; }
+        }
+        array_push(pending_upgrades,candidates[selected]);
+        array_delete(candidates,selected,1);
+    }
+};
+choose_upgrade = function(_index) {
+    if (_index < 0 || _index >= array_length(pending_upgrades)) return;
+    var choice = upgrade_pool[pending_upgrades[_index]];
+    upgrade_levels[$ choice.key] = upgrade_level(choice.key)+1;
+    pending_upgrades = [];
+    instance_activate_all();
+    state = "playing";
+    show_notice("Melhoria: "+choice.name);
+    save_game();
+};
+open_upgrades = function() {
+    if (instance_exists(obj_draw_GUI)) {
+        obj_draw_GUI.close_inventory();
+        obj_draw_GUI.stop_placing();
+        obj_draw_GUI.land_mode = false;
+    }
+    state = "upgrades";
+    instance_deactivate_all(true);
+};
+reroll_price = function() { return 5 + 5 * floor(day/3); };
+
+// Contratos opcionais: objetivos menores para orientar o início e a indústria.
+contract_claimed_day = 0;
+land_purchases = 0;
+sales_total = 0;
+sales_units = 0;
+contract_total = 0;
+production_totals = {};
+show_statistics = false;
+record_production = function(_type,_qty) {
+    var previous = production_totals[$ _type];
+    if (previous == undefined) previous = 0;
+    production_totals[$ _type] = previous + _qty;
+};
+get_contract = function() {
+    var options = [
+        {type:"log",qty:6},{type:"stone",qty:4},{type:"plank",qty:10},
+        {type:"ore_iron",qty:8},{type:"bar_iron",qty:4},{type:"copper_wire",qty:8},
+        {type:"component",qty:4}
+    ];
+    var index = (day-1) mod min(array_length(options),max(2,day-1));
+    var offer = options[index];
+    var qty = offer.qty + floor((day-1)/8)*2;
+    return {type:offer.type,qty:qty,reward:ceil(get_item_price(offer.type)*qty*1.35)+3};
+};
+claim_contract = function() {
+    if (contract_claimed_day == day || !instance_exists(obj_draw_GUI)) return;
+    var offer = get_contract();
+    var gui = obj_draw_GUI;
+    if (gui.count_item(offer.type) < offer.qty) {
+        show_notice("Materiais insuficientes para o contrato");
+        return;
+    }
+    gui.remove_item(offer.type,offer.qty);
+    money += offer.reward;
+    contract_claimed_day = day;
+    contract_total += 1;
+    show_notice("Contrato entregue: +"+string(offer.reward)+" moedas");
+};
+land_price = function() { return 20 + land_purchases*15; };
+// O lote começa em um tile de água vizinho à ilha e se estende em cruz.
+get_land_plan = function(_x,_y) {
+    var tx = floor(_x/64)*64;
+    var ty = floor(_y/64)*64;
+    var result = [];
+    if (tx < 0 || ty < 0 || tx+64 > room_width || ty+64 > room_height) return result;
+    if (position_meeting(tx+32,ty+32,obj_chao_grama)) return result;
+    var dirs = [[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+    var adjacent = false;
+    for (var i = 1; i < array_length(dirs); i++) {
+        if (position_meeting(tx+32+dirs[i][0]*64,ty+32+dirs[i][1]*64,obj_chao_grama)) adjacent = true;
+    }
+    if (!adjacent) return result;
+    for (var i = 0; i < array_length(dirs); i++) {
+        var px = tx + dirs[i][0]*64;
+        var py = ty + dirs[i][1]*64;
+        if (px < 0 || py < 0 || px+64 > room_width || py+64 > room_height) continue;
+        if (!position_meeting(px+32,py+32,obj_chao_grama)) array_push(result,{x:px,y:py});
+    }
+    return result;
+};
+buy_land = function(_x,_y) {
+    var plan = get_land_plan(_x,_y);
+    if (array_length(plan) == 0) return false;
+    var price = land_price();
+    if (money < price) { show_notice("Moedas insuficientes"); return false; }
+    money -= price;
+    land_purchases += 1;
+    for (var i = 0; i < array_length(plan); i++) {
+        instance_create_layer(plan[i].x,plan[i].y,"Instances",obj_chao_grama);
+    }
+    show_notice("Território ampliado: "+string(array_length(plan))+" tiles");
+    return true;
+};
+
 // Aviso temporário na tela
 notice_text = "";
 notice_timer = 0;
@@ -85,7 +223,7 @@ get_tax = function(_day) {
             tax += tax_step_b;
         }
     }
-    return tax;
+    return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))));
 };
 
 /// Mostra um aviso por 3 segundos
@@ -116,7 +254,7 @@ get_item_price = function(_type) {
 };
 
 /// Vende uma quantidade de um tipo de item (arrastado para o espaço da caixa de venda). Retorna o total ganho.
-sell_item = function(_type, _qty) {
+sell_item = function(_type, _qty, _silent = false) {
     if (_qty <= 0) return 0;
     var price = get_item_price(_type);
 
@@ -128,7 +266,9 @@ sell_item = function(_type, _qty) {
 
     var total = price * _qty;
     money += total;
-    show_notice("Vendido: +" + string(total) + " moedas");
+    sales_total += total;
+    sales_units += _qty;
+    if (!_silent) show_notice("Vendido: +" + string(total) + " moedas");
     return total;
 };
 
@@ -141,6 +281,8 @@ end_day = function() {
         show_notice("Dia " + string(day) + " completo - imposto pago: " + string(tax));
         day += 1;
         day_timer = day_length;
+        rerolled_today = false;
+        roll_upgrades();
         save_game();  // Salva automaticamente no começo de cada dia
     } else {
         state = "game_over";

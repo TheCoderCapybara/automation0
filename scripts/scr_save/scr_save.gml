@@ -151,7 +151,7 @@ function save_game() {
         tiles: tiles,
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled },
         inventory: inventory,
         craft_queue: gui.craft_queue,
@@ -207,6 +207,10 @@ function save_apply(_data) {
         game.day = _data.game.day;
         game.day_timer = _data.game.day_timer;
         game.money = _data.game.money;
+        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals"];
+        for (var j = 0; j < array_length(fields); j++) {
+            if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
+        }
     }
 
     // Contador do gerador de recursos

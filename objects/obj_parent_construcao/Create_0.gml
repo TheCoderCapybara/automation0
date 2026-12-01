@@ -93,7 +93,8 @@ get_fuel_duration = function(_type) {
     var seconds = 10;
     if (_type == "plank") seconds = 5;
     if (_type == "ore_coal") seconds = 20;
-    return seconds * game_get_speed(gamespeed_fps);
+    if (instance_exists(obj_game)) seconds *= obj_game.upgrade_factor("fuel",0.15);
+    return round(seconds * game_get_speed(gamespeed_fps));
 };
 port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
@@ -304,6 +305,7 @@ consume_recipe = function(_recipe) {
     }
     repeat (_recipe.qty) put_item(_recipe.product,true);
     produced_total += _recipe.qty;
+    if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
 };
 can_receive_cargo = function(_type) {
     if (is_belt) return belt_item == "" && fuel_timer > 0;

@@ -1,3 +1,7 @@
+// A expansão e as melhorias sustentam mais recursos naturais.
+resource_max = 8;
+if (instance_exists(obj_game)) resource_max += obj_game.land_purchases*2 + obj_game.upgrade_level("capacity")*2;
+
 // Quantos recursos existem agora (todos os tipos juntos)
 var resource_count = get_resource_count();
 

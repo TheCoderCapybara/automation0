@@ -41,7 +41,7 @@ if (item_type == "replantadora") {
         tree.depth = min(-tree.bbox_bottom, depth - 1);
         machine_timer = 0;
     } else {
-        machine_timer += 1;
+        machine_timer += instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1;
         if (machine_timer >= 30 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             // Garante o centro exato e a sobreposição após o Create.
@@ -65,10 +65,11 @@ if (is_extractor) {
     else if (deposit.reserve <= 0) machine_timer = 0;
     else if (output_space(deposit.block_type) > 0 && use_fuel()) {
         if (machine_timer <= 0) machine_timer = extraction_time;
-        machine_timer -= 1;
+        machine_timer -= instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1;
         if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
             deposit.extract_block();
             produced_total += 1;
+            if (instance_exists(obj_game)) obj_game.record_production(deposit.block_type,1);
             machine_timer = 0;
         }
     }
@@ -105,7 +106,7 @@ if (array_length(industrial_recipes) > 0) {
             active_recipe = -1;
             machine_timer = 0;
         } else if (output_space(recipe.product) >= recipe.qty && use_fuel()) {
-            machine_timer = max(0,machine_timer-1);
+            machine_timer = max(0,machine_timer-(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
             if (machine_timer == 0) {
                 consume_recipe(recipe);
                 active_recipe = -1;
@@ -170,7 +171,7 @@ if (is_belt) {
             }
         }
     } else {
-        belt_progress = min(1,belt_progress+1/game_get_speed(gamespeed_fps));
+        belt_progress = min(1,belt_progress+(instance_exists(obj_game) ? obj_game.upgrade_factor("belts",0.15) : 1)/game_get_speed(gamespeed_fps));
         if (belt_progress >= 0.5) {
             var chosen = choose_route();
             if (chosen >= 0) route_output = chosen;

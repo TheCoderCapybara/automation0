@@ -2,7 +2,7 @@ x = mouse_x;
 y = mouse_y;
 
 // Com o inventário aberto (ou posicionando uma construção), o clique não ataca o que está por baixo
-var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "" || obj_draw_GUI.placement_attack_blocked);
+var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "" || obj_draw_GUI.placement_attack_blocked || obj_draw_GUI.land_mode);
 
 if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
     // O alvo é o recurso do tile sob o cursor (não importa a hitbox): testa o centro desse tile
@@ -32,7 +32,9 @@ if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_
     }
 
     if (target != noone && point_distance(obj_player.x, obj_player.y, target.x, target.y) <= obj_player.range) {
-        target.hp -= obj_player.dmg;
+        var damage = obj_player.dmg;
+        if (instance_exists(obj_game) && !object_is_ancestor(target.object_index,obj_parent_construcao)) damage *= obj_game.upgrade_factor("harvest",0.1);
+        target.hp -= damage;
         target.alarm[0] = target.health_bar_duration;
         alarm[0] = obj_player.attack_cooldown;
     }
