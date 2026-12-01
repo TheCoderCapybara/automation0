@@ -39,6 +39,7 @@ function json_file_write(_path,_data) {
     var _backup = _path+".bak";
     var _json_buffer = -1;
     var _ok = false;
+    var _installed = false;
     try {
         var _json_text = json_stringify(_data);
         if (file_exists(_temp)) file_delete(_temp);
@@ -55,13 +56,18 @@ function json_file_write(_path,_data) {
             }
             if (!file_exists(_path)) {
                 file_rename(_temp,_path);
-                _ok = json_file_read_text(_path) == _json_text;
+                _installed = file_exists(_path);
+                _ok = _installed && json_file_read_text(_path) == _json_text;
             }
         }
     } catch (_json_error) {
         _ok = false;
     }
     if (_json_buffer >= 0 && buffer_exists(_json_buffer)) buffer_delete(_json_buffer);
+    if (!_ok && _installed && file_exists(_backup)) {
+        // Só remove o destino recém-instalado; nunca remove a versão anterior.
+        file_delete(_path);
+    }
     if (!_ok && !file_exists(_path) && file_exists(_backup)) file_rename(_backup,_path);
     if (file_exists(_temp)) file_delete(_temp);
     return _ok;
