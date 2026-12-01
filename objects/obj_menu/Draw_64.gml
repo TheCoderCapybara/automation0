@@ -18,7 +18,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings") {
+if (screen != "settings" && screen != "achievements") {
     draw_text_transformed(cx, title_y, title_text, 5, 5, 0);
 }
 draw_set_color(c_white);
@@ -32,18 +32,38 @@ if (screen == "game_over") {
     draw_text_transformed(cx, 315, "Seed deste mundo: " + string(global.world_seed), 1.5, 1.5, 0);
 }
 
-// Carreira: conquistas ficam no perfil mesmo depois de perder um mundo.
-if (screen == "main" && !in_game) {
+// Conquistas de carreira: dados persistentes, separados dos marcos de cada mundo.
+if (screen == "achievements") {
     var catalog = profile_catalog();
-    draw_set_halign(fa_left);
-    draw_set_color(c_white);
-    draw_text(900,238,"Carreira");
-    draw_text_transformed(900,265,"Recorde clássico: "+string(global.automation_profile.best_day),0.9,0.9,0);
+    var unlocked = 0;
+    for (var i = 0; i < array_length(catalog); i++) {
+        if (profile_has(catalog[i].key)) unlocked += 1;
+    }
+    draw_text_transformed(cx, 72, "Conquistas", 2.5, 2.5, 0);
+    draw_text(cx, 114, string(unlocked) + " / " + string(array_length(catalog)) + " desbloqueadas");
+    draw_text(cx, 140, "Recorde clássico: dia " + string(global.automation_profile.best_day));
+    draw_set_color(make_color_rgb(42, 52, 62));
+    draw_rectangle(180, 162, 1100, 174, false);
+    draw_set_color(c_lime);
+    draw_rectangle(180, 162, 180 + 920 * unlocked / max(1, array_length(catalog)), 174, false);
     for (var i = 0; i < array_length(catalog); i++) {
         var goal = catalog[i];
         var done = profile_has(goal.key);
+        var bx = 180 + (i mod 2) * 470;
+        var by = 190 + (i div 2) * 83;
+        draw_set_color(done ? make_color_rgb(38, 72, 56) : make_color_rgb(38, 47, 58));
+        draw_rectangle(bx, by, bx + 450, by + 72, false);
         draw_set_color(done ? c_lime : c_gray);
-        draw_text_transformed(900,300+i*29,(done ? "[x] " : "[ ] ")+goal.name,0.82,0.82,0);
+        draw_rectangle(bx, by, bx + 450, by + 72, true);
+        draw_set_halign(fa_left);
+        var heading = goal.name;
+        var fit = min(1.15, 420 / max(1, string_width(heading)));
+        draw_text_transformed(bx + 14, by + 15, heading, fit, fit, 0);
+        draw_set_color(c_white);
+        fit = min(0.85, 420 / max(1, string_width(goal.hint)));
+        draw_text_transformed(bx + 14, by + 35, goal.hint, fit, fit, 0);
+        draw_set_color(done ? c_lime : c_silver);
+        draw_text_transformed(bx + 14, by + 55, done ? "DESBLOQUEADA" : "BLOQUEADA", 0.72, 0.72, 0);
     }
     draw_set_halign(fa_center);
     draw_set_color(c_white);
@@ -52,7 +72,7 @@ if (screen == "new_game") {
     draw_text(172,328,"Recursos iniciais");
     draw_text(1107,328,"Economia");
     draw_text_transformed(1107,436,"Impostos originais",0.8,0.8,0);
-    draw_text_transformed(1107,520,"Impostos de crescimento gradual",0.8,0.8,0);
+    draw_text_transformed(1107,520,"Impostos graduais",0.8,0.8,0);
     draw_text_transformed(1107,604,"Sem impostos",0.8,0.8,0);
     draw_text_transformed(172,436,"2 árvores / 2 rochas",0.8,0.8,0);
     draw_text_transformed(172,520,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
@@ -101,7 +121,7 @@ if (screen == "settings" && settings_tab == "controls") {
     draw_set_halign(fa_right);
     draw_text(note_x, note_y, "Teclas fixas:");
     draw_text(note_x, note_y + 20, "Esc - pausar");
-    draw_text(note_x, note_y + 40, "M - menu (na pausa)");
+    draw_text(note_x, note_y + 40, "Direito - interagir / cancelar");
     draw_text(note_x, note_y + 60, "Clique esquerdo - atacar");
     draw_set_halign(fa_center);
 }
@@ -147,7 +167,9 @@ for (var i = 0; i < array_length(buttons); i++) {
     var is_waiting = (string_pos("bind_", button.id) == 1 && waiting_key != "" && button.id == "bind_" + waiting_key);
     var is_selected = (variable_struct_exists(button, "selected") && button.selected);
     if (is_waiting || is_selected) draw_set_color(c_yellow);
-    draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, button.label, 1.25, 1.25, 0);
+    var label_pad = variable_struct_exists(button, "has_arrow") || string_pos("res_option_", button.id) == 1 ? 66 : 20;
+    var label_scale = min(1.25, min((button.w - label_pad) / max(1, string_width(button.label)), (button.h - 10) / max(1, string_height(button.label))));
+    draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, button.label, label_scale, label_scale, 0);
     draw_set_color(c_white);
 
     // Legenda à esquerda do botão (linhas das configurações)
@@ -179,6 +201,10 @@ for (var i = 0; i < array_length(buttons); i++) {
 
 // Botão temporário para voltar à resolução padrão, no meio da janela
 if (revert_timer > 0) {
+    draw_set_color(c_black);
+    draw_set_alpha(0.65);
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    draw_set_alpha(1);
     var seconds_left = ceil(revert_timer / game_get_speed(gamespeed_fps));
     draw_set_color(make_color_rgb(35, 60, 90));
     draw_rectangle(revert_x, revert_y, revert_x + revert_w, revert_y + revert_h, false);
