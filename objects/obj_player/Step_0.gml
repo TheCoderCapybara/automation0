@@ -1,3 +1,10 @@
+// A compra de ilhas não deixa o jogador mover-se atrás da tela modal.
+if (instance_exists(obj_draw_GUI) && obj_draw_GUI.land_mode) {
+    hspd = 0;
+    vspd = 0;
+    exit;
+}
+
 // Teclas de movimento (configuráveis no menu de configurações)
 var controls = global.settings.controls;
 
