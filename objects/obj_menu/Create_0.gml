@@ -137,9 +137,9 @@ build_buttons = function() {
 
     if (screen == "main" && in_game) {
         // Pausa, de cima para baixo: voltar ao jogo, configurações, sair
-        array_push(list, make_button("resume", "Voltar ao jogo", left, first_button_y, button_w, true, ""));
-        array_push(list, make_button("settings", "Configurações", left, first_button_y + step, button_w, true, ""));
-        array_push(list, make_button("quit", "Sair para o menu", left, first_button_y + step * 2, button_w, true, ""));
+        array_push(list, make_button("resume", "Voltar ao jogo", left, (first_button_y-step), button_w, true, ""));
+        array_push(list, make_button("settings", "Configurações", left, (first_button_y-step) + step, button_w, true, ""));
+        array_push(list, make_button("quit", "Sair para o menu", left, (first_button_y-step) + step * 2, button_w, true, ""));
     }
 
     if (screen == "main" && !in_game) {
