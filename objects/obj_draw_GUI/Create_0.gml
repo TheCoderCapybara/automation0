@@ -875,6 +875,10 @@ hud_buttons = function() {
     for (var i=0;i<array_length(labels);i++) {
         array_push(result,{id:i,label:labels[i],x:16+(i mod 3)*92,y:290+(i div 3)*25,w:90,h:23});
     }
+    if (obj_game.contract_claimed_day != obj_game.day) {
+        array_push(result,{id:9,label:"Entregar",x:16,y:365,w:136,h:23});
+        array_push(result,{id:10,label:"Trocar contrato",x:156,y:365,w:136,h:23});
+    }
     return result;
 };
 hud_hit = function(_mx,_my) {
