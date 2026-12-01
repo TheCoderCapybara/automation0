@@ -9,10 +9,17 @@ if (variable_global_exists("continue_game") && global.continue_game) {
             unregister_footprint();
             instance_destroy();
         }
-        save_apply(save_data);
-        continued = true;
+        try {
+            save_apply(save_data);
+            continued = true;
+        } catch (_load_error) {
+            // Nunca permitir que uma reconstrução parcial substitua o arquivo.
+            show_debug_message("Falha ao restaurar save: " + string(_load_error));
+            continued = false;
+        }
     }
     global.continue_game = false;
+    if (continued && instance_exists(obj_game)) obj_game.world_ready = true;
     if (!continued) {
         global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
         room_goto(rm_menu);
@@ -39,6 +46,7 @@ if (!continued) {
         repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
     }
 
-    // Primeiro save do mundo no slot escolhido
+    // O mundo só aceita save depois que todos os elementos foram criados.
+    if (instance_exists(obj_game)) obj_game.world_ready = true;
     save_game();
 }
