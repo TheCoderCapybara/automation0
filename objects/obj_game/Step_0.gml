@@ -38,6 +38,7 @@ if (instance_exists(obj_draw_GUI)) {
     if (!gui.land_mode && !gui.bridge_mode) {
         if (gui.placing_type != "") show_power_network = scr_uses_power(gui.placing_type);
         else if (instance_exists(gui.industrial_target)) show_power_network = scr_uses_power(gui.industrial_target.item_type);
+        else if (gui.held != undefined && variable_struct_exists(gui.building_objects,gui.held.type)) show_power_network = scr_uses_power(gui.held.type);
     }
 }
 
