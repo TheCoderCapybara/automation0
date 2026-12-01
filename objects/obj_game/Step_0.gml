@@ -29,18 +29,27 @@ if (save_after_activation) {
     save_game();
 }
 
-if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
-if (keyboard_check_pressed(vk_f3)) show_power_network = !show_power_network;
-if (keyboard_check_pressed(vk_f4)) show_factory_status = !show_factory_status;
-if (keyboard_check_pressed(vk_f5)) show_minimap = !show_minimap;
-if (keyboard_check_pressed(vk_f6)) { show_research = !show_research; if (show_research) { show_catalog = false; show_goals = false; } }
-if (keyboard_check_pressed(vk_f7)) {
-    show_catalog = !show_catalog;
-    if (show_catalog) { show_research = false; show_goals = false; rebuild_catalog(); }
+// Painéis opcionais acessíveis pelo HUD, sem teclas de função.
+if (instance_exists(obj_draw_GUI) && mouse_check_button_pressed(mb_left)) {
+    var ui = obj_draw_GUI;
+    var action = ui.hud_hit(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0));
+    if (action >= 0) {
+        ui.placement_attack_blocked = true;
+        switch (action) {
+            case 0: ui.show_inventory = true; break;
+            case 1: show_statistics = !show_statistics; break;
+            case 2: show_power_network = !show_power_network; break;
+            case 3: show_factory_status = !show_factory_status; break;
+            case 4: show_minimap = !show_minimap; break;
+            case 5: show_research = !show_research; if (show_research) { show_catalog=false; show_goals=false; } break;
+            case 6: show_catalog = !show_catalog; if (show_catalog) { show_research=false; show_goals=false; rebuild_catalog(); } break;
+            case 7: show_goals = !show_goals; if (show_goals) { show_research=false; show_catalog=false; } break;
+            case 8: ui.land_mode = true; break;
+        }
+        exit;
+    }
 }
-if (keyboard_check_pressed(vk_f8)) {
-    show_goals = !show_goals;
-    if (show_goals) { show_research = false; show_catalog = false; }
+if (show_goals) { show_research = false; show_catalog = false; }
 }
 if (show_goals && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory) {
     if (keyboard_check_pressed(vk_pageup)) goals_page = max(0,goals_page-1);
