@@ -36,10 +36,9 @@ var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
     draw_set_alpha(0.6);
     draw_set_color(c_white);
-    if (placing_type == "colhedora" || placing_type == "pedreira" || placing_type == "carvoaria" || placing_type == "montadora" || placing_type == "laboratorio" || placing_type == "integrador" || placing_type == "gerador") {
-        var frame = placing_angle == 90 ? 1 : (placing_angle == 270 ? 2 : 0);
-        draw_sprite_ext(building_sprite,frame,placing_x,placing_y,placing_angle == 180 ? -1 : 1,1,0,c_white,0.6);
-    } else draw_sprite(building_sprite, 0, placing_x, placing_y);
+    var visual = scr_structure_view(placing_type,placing_angle);
+    if (visual == undefined) draw_sprite(building_sprite,0,placing_x,placing_y);
+    else draw_sprite_ext(building_sprite,visual.frame,placing_x,placing_y,visual.flip,1,0,c_white,0.6);
 }
 
 draw_set_alpha(1);

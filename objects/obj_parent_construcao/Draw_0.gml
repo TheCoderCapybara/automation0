@@ -8,17 +8,15 @@ if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game
     var nodes = obj_game.power_nodes;
     for (var i = 0; i < array_length(nodes); i++) {
         var node = nodes[i];
-        if (instance_exists(node) && id < node && point_distance(x,y,node.x,node.y) <= obj_game.power_link_range) draw_line_width(x,y-12,node.x,node.y-12,2);
+        if (instance_exists(node) && (node.x > x || (node.x == x && node.y > y)) && point_distance(x,y,node.x,node.y) <= obj_game.power_link_range) draw_line_width(x,y-12,node.x,node.y-12,2);
     }
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
 if (is_built) {
-    // As máquinas com arte direcional usam três vistas; a lateral esquerda espelha a direita.
-    if (item_type == "colhedora" || item_type == "pedreira" || item_type == "carvoaria" || item_type == "montadora" || item_type == "laboratorio" || item_type == "integrador" || item_type == "gerador") {
-        var frame = port_angle == 90 ? 1 : (port_angle == 270 ? 2 : 0);
-        draw_sprite_ext(sprite_index,frame,x,y,port_angle == 180 ? -1 : 1,1,0,c_white,1);
-    } else draw_self();
+    var visual = scr_structure_view(item_type,port_angle);
+    if (visual == undefined) draw_self();
+    else draw_sprite_ext(sprite_index,visual.frame,x,y,visual.flip,1,0,c_white,1);
 } else {
     // Em obra: o sprite aparece meio transparente
     if (sprite_index != -1) {

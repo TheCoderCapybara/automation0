@@ -69,3 +69,19 @@ function scr_apply_item_sprite(_drop) {
     _drop.sprite_index = spr;
     _drop.image_index = 0;
 }
+
+
+// Vistas nativas da arte procedural; os sprites originais não são modificados.
+// Curvas e junções preservam a quiralidade: quatro rotações, sem espelhar.
+function scr_structure_view(_type,_angle) {
+    var dir = (round(_angle/90)+4) mod 4;
+    if (_type == "esteira_direita" || _type == "esteira_esquerda" || _type == "divisor" || _type == "unificador") {
+        return {frame:dir,flip:1};
+    }
+    if (_type == "fundicao" || _type == "triturador" || _type == "prensa" || _type == "fabrica"
+        || _type == "extrator_mineral" || _type == "colhedora" || _type == "pedreira" || _type == "carvoaria"
+        || _type == "montadora" || _type == "laboratorio" || _type == "integrador" || _type == "gerador") {
+        return {frame:dir == 1 ? 1 : (dir == 3 ? 2 : 0),flip:dir == 2 ? -1 : 1};
+    }
+    return undefined;
+}
