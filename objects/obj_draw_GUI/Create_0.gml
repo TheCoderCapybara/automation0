@@ -908,18 +908,21 @@ draw_fit_label = function(_x,_y,_text,_width,_scale) {
     draw_text_transformed(_x,_y,_text,fit,fit,0);
 };
 
-// Contagem com contraste próprio, reservando a borda inferior do slot.
+// Quantidade no canto inferior direito, sem fundo. Contorno fino para legibilidade.
 draw_slot_count = function(_x,_y,_size,_qty) {
-    var value = string(_qty);
-    var fit = min(0.72, (_size-6)/max(1,string_width(value)));
-    var tw = string_width(value)*fit;
-    var th = string_height(value)*fit;
+    var _count_text = string(_qty);
+    var _count_scale = min(0.72,max(1,_size-6)/max(1,string_width(_count_text)));
+    var _count_x = _x+_size-2;
+    var _count_y = _y+_size-2;
     draw_set_halign(fa_right);
     draw_set_valign(fa_bottom);
     draw_set_color(c_black);
-    draw_rectangle(_x+_size-2-tw-3,_y+_size-2-th,_x+_size-1,_y+_size-1,false);
+    draw_text_transformed(_count_x-1,_count_y,_count_text,_count_scale,_count_scale,0);
+    draw_text_transformed(_count_x+1,_count_y,_count_text,_count_scale,_count_scale,0);
+    draw_text_transformed(_count_x,_count_y-1,_count_text,_count_scale,_count_scale,0);
+    draw_text_transformed(_count_x,_count_y+1,_count_text,_count_scale,_count_scale,0);
     draw_set_color(c_white);
-    draw_text_transformed(_x+_size-2,_y+_size-1,value,fit,fit,0);
+    draw_text_transformed(_count_x,_count_y,_count_text,_count_scale,_count_scale,0);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 };
