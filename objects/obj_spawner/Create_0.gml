@@ -6,7 +6,8 @@
 // Configurações gerais
 frames_per_second = game_get_speed(gamespeed_fps); // Frames por segundo do jogo
 tile_size = 64;       // Tamanho de cada tile da ilha (pixels)
-spawn_attempts = 20;  // Tiles sorteados em cada tentativa antes de desistir
+reachable_revision = -1;
+reachable_area = 0;
 retry_delay = 1;      // Segundos para tentar de novo quando não há tile livre
 
 // Quantidade e ritmo (somando todos os tipos de recurso)
