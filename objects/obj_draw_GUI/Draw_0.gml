@@ -2,7 +2,7 @@ if (land_mode) exit;
 if (bridge_mode) {
     var bx = floor(mouse_x/64)*64+32;
     var by = floor(mouse_y/64)*64+32;
-    var valid = bridge_valid(mouse_x,mouse_y) && count_item("plank")>=2;
+    var valid = bridge_valid(mouse_x,mouse_y) && count_item("plank")>=BRIDGE_PLANK_COST;
     draw_sprite_ext(spr_chao_jangada,0,bx,by,1,1,0,c_white,0.6);
     draw_set_color(valid ? c_lime : c_red);
     draw_rectangle(bx-32,by-32,bx+31,by+31,true);
