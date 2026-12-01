@@ -13,7 +13,12 @@ retry_delay = 1;      // Segundos para tentar de novo quando não há tile livre
 resource_max = 8;     // Máximo de recursos na ilha ao mesmo tempo
 min_interval = 8;     // Segundos até o próximo recurso com a ilha vazia
 max_interval = 24;    // Segundos até o próximo recurso com a ilha cheia (a curva é linear)
-jazidas_enabled = true; // Futuro: liberar pela evolução diária, sem alterar a geração
+jazidas_enabled = true; // Controle adicional para futuras evoluções diárias
+
+// Jazidas só entram na geração a partir do segundo dia.
+can_spawn_jazida = function() {
+    return jazidas_enabled && instance_exists(obj_game) && obj_game.day >= 2;
+};
 spawn_timer = 0;      // Frames desde o último recurso gerado
 
 // Tipos de recurso
@@ -45,14 +50,14 @@ pick_resource_object = function() {
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
-        if (resource.resource_object == obj_jazida && (!jazidas_enabled || remaining < 2)) continue;
+        if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
         total_weight += 1 / resource.quality;
     }
     var roll = random(total_weight);
     var accumulated = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
-        if (resource.resource_object == obj_jazida && (!jazidas_enabled || remaining < 2)) continue;
+        if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
         accumulated += 1 / resource.quality;
         if (roll < accumulated) return resource.resource_object;
     }
@@ -130,7 +135,7 @@ spawn_resource = function(_object) {
     // A regra de duas vagas também vale para chamadas diretas ao gerador.
     var weight = 1;
     if (_object == obj_jazida) {
-        if (!jazidas_enabled) return false;
+        if (!can_spawn_jazida()) return false;
         weight = 2;
     }
     if (get_resource_count() + weight > resource_max) return false;
