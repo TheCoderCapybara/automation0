@@ -22,7 +22,7 @@ if (!land_mode && hi >= 0) {
             hotbar[hi] = held.type;
             return_held();
             left_pick = false;
-        } else if (show_inventory && last_build_click_type != "") {
+        } else if (show_inventory && last_build_click_type != "" && count_item(last_build_click_type) > 0) {
             hotbar[hi] = last_build_click_type;
             last_build_click_slot = -1;
             last_build_click_type = "";
@@ -90,7 +90,7 @@ if (placing_type != "" && mouse_check_button_pressed(mb_right)) {
     exit;
 }
 if (placing_type != "" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
-if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
+if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
     var tile_left = floor(mouse_x / 16) * 16;
@@ -157,7 +157,7 @@ var my = device_mouse_y_to_gui(0);
 // Clique direito sobre um pedido cancela somente a quantidade pendente.
 if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft_queue) > 0) {
     var qx = panel_x;
-    var qy = min(panel_y + panel_h + 8, gui_h - 58) + 20;
+    var qy = min(panel_y + panel_h + 8, hotbar_y - 76) + 20;
     var qi = floor((mx-qx)/36);
     if (qi >= 0 && qi < min(array_length(craft_queue),max(1,floor((gui_w-qx-8)/36)))
         && point_in_rectangle(mx,my,qx+qi*36,qy,qx+qi*36+31,qy+31)) {
