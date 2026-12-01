@@ -117,7 +117,7 @@ build_buttons = function() {
     }
 
     if (screen == "main" && !in_game) {
-        // De cima para baixo: continuar, novo jogo, configurações, sair
+        // De cima para baixo: continuar, novo jogo, configurações, conquistas, sair
         array_push(list, make_button("continue", "Continuar", left, first_button_y, button_w, has_save, ""));
         array_push(list, make_button("new_game", "Criar novo jogo", left, first_button_y + step, button_w, true, ""));
         array_push(list, make_button("settings", "Configurações", left, first_button_y + step * 2, button_w, true, ""));
@@ -195,7 +195,7 @@ build_buttons = function() {
             vsync_button.h = row_h;
             array_push(list, fullscreen_button);
             array_push(list, resolution_button);
-            array_push(list, vsync_button);
+            if (!dropdown_open) array_push(list, vsync_button);
 
             // Lista de resoluções aberta: entra por último, para ficar por cima dos botões de baixo
             if (dropdown_open) {
