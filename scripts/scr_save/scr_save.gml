@@ -19,6 +19,19 @@ function save_slot_path(_slot = -1) {
     return "save_" + string(_slot) + ".json";
 }
 
+// Validação de campos obrigatórios de saves antigos e novos.
+function save_has_numbers(_value,_keys) {
+    if (!is_struct(_value)) return false;
+    for (var i=0;i<array_length(_keys);i++) {
+        if (!is_real(_value[$ _keys[i]])) return false;
+    }
+    return true;
+}
+
+function save_valid_stack(_entry) {
+    return is_struct(_entry) && is_string(_entry[$ "type"]) && is_real(_entry[$ "qty"]) && _entry.qty > 0;
+}
+
 /// Lê exclusivamente o slot indicado (ou o ativo).
 function save_read(_slot = -1) {
     var data = json_file_read(save_slot_path(_slot));
@@ -30,7 +43,51 @@ function save_read(_slot = -1) {
     }
     if (!is_struct(data.game) || !is_struct(data.player) || !is_struct(data.spawner)) return undefined;
     if (!is_array(data.tiles) || !is_array(data.inventory) || !is_array(data.resources) || !is_array(data.drops)) return undefined;
-    if (!is_real(data.game[$ "day"]) || !is_real(data.game[$ "money"]) || !is_real(data.game[$ "day_timer"])) return undefined;
+    if (!save_has_numbers(data.game,["day","money","day_timer"])) return undefined;
+    if (data.game.day < 1 || data.game.day_timer < 0 || !is_real(data.seed)) return undefined;
+    if (!save_has_numbers(data.player,["x","y","facing"]) || !save_has_numbers(data.spawner,["spawn_timer"])) return undefined;
+    if (array_length(data.tiles) == 0 || array_length(data.tiles) mod 2 != 0) return undefined;
+    for (var i=0;i<array_length(data.tiles);i++) {
+        if (!is_real(data.tiles[i])) return undefined;
+    }
+    for (var i=0;i<array_length(data.inventory);i++) {
+        var entry = data.inventory[i];
+        if (!save_valid_stack(entry) || !is_real(entry[$ "slot"])) return undefined;
+    }
+    for (var i=0;i<array_length(data.resources);i++) {
+        var entry = data.resources[i];
+        if (!save_has_numbers(entry,["x","y","hp"]) || !is_string(entry[$ "kind"])) return undefined;
+    }
+    for (var i=0;i<array_length(data.drops);i++) {
+        var entry = data.drops[i];
+        if (!save_has_numbers(entry,["x","y"]) || !is_string(entry[$ "kind"])) return undefined;
+        if (!variable_struct_exists(entry,"attraction")) return undefined;
+    }
+    if (variable_struct_exists(data,"buildings")) {
+        if (!is_array(data.buildings)) return undefined;
+        for (var i=0;i<array_length(data.buildings);i++) {
+            var entry = data.buildings[i];
+            if (!save_has_numbers(entry,["x","y"]) || !is_string(entry[$ "kind"])) return undefined;
+            var slot_fields = ["input_slots","output_slots"];
+            for (var j=0;j<array_length(slot_fields);j++) {
+                if (!variable_struct_exists(entry,slot_fields[j])) continue;
+                var slots = entry[$ slot_fields[j]];
+                if (!is_array(slots)) return undefined;
+                for (var k=0;k<array_length(slots);k++) {
+                    if (slots[k] != undefined && !save_valid_stack(slots[k])) return undefined;
+                }
+            }
+        }
+    }
+    if (variable_struct_exists(data.game,"pending_upgrades") && !is_array(data.game.pending_upgrades)) return undefined;
+    if (variable_struct_exists(data,"craft_queue")) {
+        if (!is_array(data.craft_queue)) return undefined;
+        for (var i=0;i<array_length(data.craft_queue);i++) {
+            var job = data.craft_queue[i];
+            if (!save_valid_stack(job) || !save_has_numbers(job,["duration","remaining","result_qty"])) return undefined;
+            if (job.duration <= 0 || job.result_qty <= 0) return undefined;
+        }
+    }
     return data;
 }
 
@@ -248,6 +305,14 @@ function save_apply(_data) {
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
+        var restored_upgrades = [];
+        for (var i=0;i<array_length(game.pending_upgrades);i++) {
+            var upgrade_id = game.pending_upgrades[i];
+            if (is_real(upgrade_id) && floor(upgrade_id) == upgrade_id && upgrade_id >= 0 && upgrade_id < array_length(game.upgrade_pool)) {
+                if (!array_contains(restored_upgrades,upgrade_id) && array_length(restored_upgrades) < 3) array_push(restored_upgrades,upgrade_id);
+            }
+        }
+        game.pending_upgrades = restored_upgrades;
         game.research_selected = clamp(floor(game.research_selected),0,array_length(game.research_programs)-1);
         game.contract_choice = clamp(floor(game.contract_choice),0,2);
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
