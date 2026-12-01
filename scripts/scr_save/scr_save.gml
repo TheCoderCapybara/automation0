@@ -1,39 +1,59 @@
-// Sistema de save: guarda o jogo atual em save.json (pasta de dados do jogo).
-// Há um único slot: o último jogo. O save guarda a seed, os tiles da ilha, o jogador,
-// o inventário, o dia e o dinheiro, os recursos (com a vida de cada um), as construções e os itens no chão.
+// Quatro mundos independentes. O slot 1 conserva o nome legado para não perder saves antigos.
+#macro SAVE_SLOT_COUNT 4
+#macro SAVE_VERSION 1
 
-#macro SAVE_FILE "save.json"
-#macro SAVE_VERSION 1  // Aumentar quando o formato do save mudar
+function save_active_slot() {
+    if (!variable_global_exists("active_save_slot")) global.active_save_slot = 1;
+    return clamp(floor(global.active_save_slot),1,SAVE_SLOT_COUNT);
+}
 
-/// @desc Lê o save e confere se ele é válido.
-/// @returns {Struct} Os dados do save, ou undefined se não existe ou está inválido
-function save_read() {
-    var data = json_file_read(SAVE_FILE);
-    if (data == undefined) {
-        return undefined;
-    }
+function save_select_slot(_slot) {
+    if (!is_real(_slot) || _slot < 1 || _slot > SAVE_SLOT_COUNT || floor(_slot) != _slot) return false;
+    global.active_save_slot = _slot;
+    return true;
+}
 
-    // Só aceita saves da versão atual
-    if (data[$ "version"] != SAVE_VERSION) {
-        return undefined;
-    }
+function save_slot_path(_slot = -1) {
+    if (_slot == -1) _slot = save_active_slot();
+    if (_slot == 1) return "save.json";
+    return "save_" + string(_slot) + ".json";
+}
 
-    // Confere se todos os campos existem
+/// Lê exclusivamente o slot indicado (ou o ativo).
+function save_read(_slot = -1) {
+    var data = json_file_read(save_slot_path(_slot));
+    if (!is_struct(data)) return undefined;
+    if (data[$ "version"] != SAVE_VERSION) return undefined;
     var required = ["seed", "tiles", "player", "game", "spawner", "inventory", "resources", "drops"];
     for (var i = 0; i < array_length(required); i++) {
-        if (!variable_struct_exists(data, required[i])) {
-            return undefined;
-        }
+        if (!variable_struct_exists(data, required[i])) return undefined;
     }
-
+    if (!is_struct(data.game) || !is_struct(data.player) || !is_struct(data.spawner)) return undefined;
+    if (!is_array(data.tiles) || !is_array(data.inventory) || !is_array(data.resources) || !is_array(data.drops)) return undefined;
+    if (!is_real(data.game[$ "day"]) || !is_real(data.game[$ "money"]) || !is_real(data.game[$ "day_timer"])) return undefined;
     return data;
 }
 
-/// @desc Apaga o save (usado quando o jogador morre).
-function save_delete() {
-    if (file_exists(SAVE_FILE)) {
-        file_delete(SAVE_FILE);
-    }
+/// Resumo leve para o menu: um arquivo inválido nunca aparece como vazio.
+function save_slot_summary(_slot) {
+    var exists = file_exists(save_slot_path(_slot));
+    var data = save_read(_slot);
+    if (data == undefined) return {status: exists ? "invalid" : "empty", day:0, money:0, economy:""};
+    var economy = data.game[$ "economy_mode"];
+    if (!is_string(economy)) economy = "classic";
+    return {status:"saved", day:data.game.day, money:data.game.money, economy:economy};
+}
+
+/// Escreve somente no mundo ativo.
+function save_write(_data) {
+    return json_file_write(save_slot_path(),_data);
+}
+
+/// Apaga somente o mundo ativo (fim de jogo) ou o slot explicitamente confirmado.
+function save_delete(_slot = -1) {
+    var path = save_slot_path(_slot);
+    if (file_exists(path)) file_delete(path);
+    return !file_exists(path);
 }
 
 /// @desc Salva o jogo atual. Só funciona com o jogo rodando (não pausado nem em fim de jogo).
@@ -177,7 +197,7 @@ function save_game() {
         drops: drops
     };
 
-    return json_file_write(SAVE_FILE, data);
+    return save_write(data);
 }
 
 /// @desc Recria o mundo salvo: ilha, jogador, inventário, dia, dinheiro, recursos e itens.
