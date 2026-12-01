@@ -1,3 +1,5 @@
+if (!world_ready) exit;
+
 // Fim de jogo ou pausa: o menu (obj_menu) cuida dos botões
 if (state == "game_over" || state == "paused") {
     exit;
