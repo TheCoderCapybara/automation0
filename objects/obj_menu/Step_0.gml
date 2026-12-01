@@ -23,6 +23,7 @@ if (revert_timer > 0) {
 
         // Clicou em qualquer outro lugar: o botão some e a resolução fica
         revert_timer = 0;
+        exit;
     }
 }
 
@@ -123,5 +124,9 @@ if (mouse_check_button_pressed(mb_left)) {
 
     if (hover_index != -1) {
         run_action(buttons[hover_index].id);
+        if (instance_exists(id)) {
+            buttons = build_buttons();
+            hover_index = -1;
+        }
     }
 }
