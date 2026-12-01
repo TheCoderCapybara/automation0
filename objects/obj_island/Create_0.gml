@@ -242,7 +242,10 @@ place_sell_box = function() {
         }
     }
 
+    box.unregister_ports();
+    box.unregister_footprint();
     box.x = best_x;
     box.y = best_y;
+    box.register_footprint();
     box.depth = -box.bbox_bottom;  // A ordem de desenho acompanha a nova posição
 };

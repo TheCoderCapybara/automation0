@@ -60,7 +60,7 @@ belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
 // Combustível separado dos ingredientes, inclusive nas esteiras.
-has_fuel_slot = item_type != "deposito";
+has_fuel_slot = item_type != "deposito" && item_type != "sell_box";
 fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
@@ -176,7 +176,7 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
-    if (item_type == "serraria") return 0;
+    if (item_type == "serraria" || item_type == "sell_box") return 0;
     if (_output && item_type == "deposito") return 0;
     if (!_output && is_extractor) return 0;
     if (_output && item_type == "divisor") return 2;

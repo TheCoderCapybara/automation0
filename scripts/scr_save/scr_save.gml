@@ -156,14 +156,12 @@ function save_game() {
         inventory: inventory,
         craft_queue: gui.craft_queue,
         held: gui.held,
-        sell_box: undefined,
+        sell_boxes_in_buildings: true,
         resources: resources,
         buildings: buildings,
         drops: drops
     };
 
-    var box = instance_find(obj_sell_box,0);
-    if (box != noone) data.sell_box = {x:box.x,y:box.y};
     return json_file_write(SAVE_FILE, data);
 }
 
@@ -321,6 +319,16 @@ function save_apply(_data) {
                 }
             }
             if (!variable_struct_exists(saved_building,"active_recipe") && building.item_type == "serraria" && building.machine_timer > 0) building.active_recipe = 0;
+        }
+    }
+
+    // Saves antigos guardavam a caixa separadamente das demais construções.
+    if (!variable_struct_exists(_data,"sell_boxes_in_buildings")) {
+        if (variable_struct_exists(_data,"sell_box") && is_struct(_data.sell_box)) {
+            instance_create_layer(_data.sell_box.x,_data.sell_box.y,"Instances",obj_sell_box);
+        } else if (instance_exists(obj_island)) {
+            instance_create_layer(obj_player.x,obj_player.y,"Instances",obj_sell_box);
+            obj_island.place_sell_box();
         }
     }
 

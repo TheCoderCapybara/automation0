@@ -74,14 +74,6 @@ is_tile_free = function(_x, _y) {
         }
     }
 
-    // Verifica se o tile é o da caixa de venda ou um dos 8 em volta dela (esses ficam livres, senão o jogador não chega nela)
-    for (var i = 0; i < instance_number(obj_sell_box); i++) {
-        var box = instance_find(obj_sell_box, i);
-        if (point_distance(_x, _y, box.x, box.y) < tile_size * 1.5) {
-            return false;
-        }
-    }
-
     return true;
 };
 

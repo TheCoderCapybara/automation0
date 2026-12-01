@@ -14,8 +14,8 @@
     "path":"folders/Objetos/estruturas/obj_construcoes.yy",
   },
   "parentObjectId":{
-    "name":"obj_parent_centralize",
-    "path":"objects/obj_parent_centralize/obj_parent_centralize.yy",
+    "name":"obj_parent_construcao",
+    "path":"objects/obj_parent_construcao/obj_parent_construcao.yy",
   },
   "persistent":false,
   "physicsAngularDamping":0.1,

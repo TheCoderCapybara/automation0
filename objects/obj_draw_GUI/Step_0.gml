@@ -28,22 +28,12 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
     var tile_left = floor(mouse_x / 16) * 16;
     var tile_top = floor(mouse_y / 16) * 16;
-    var tile_right = tile_left + 16;
-    var tile_bottom = tile_top + 16;
-    var box = collision_rectangle(tile_left, tile_top, tile_right - 1, tile_bottom - 1, obj_sell_box, false, true);
-    if (box != noone && point_distance(obj_player.x, obj_player.y, box.x, box.y) <= box.interact_range) {
-        sell_open = true;
-        show_inventory = true;
-        industrial_target = noone;
-        exit;
-    }
-
     var building = get_building_at(tile_left+8,tile_top+8);
     if (building != noone && building.is_built && building.hp > 0
         && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= building.access_range) {
         industrial_target = building;
         show_inventory = true;
-        sell_open = false;
+        sell_open = building.item_type == "sell_box";
     }
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
@@ -68,7 +58,7 @@ if (placing_type != "") {
     placing_valid = instance_exists(obj_player)
         && left >= 0 && top >= 0 && right <= room_width && bottom <= room_height
         && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range
-        && collision_rectangle(left, top, right - 1, bottom - 1, obj_sell_box, false, true) == noone;
+        ;
 
     // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
     if (placing_type == "extrator_mineral") {

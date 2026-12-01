@@ -57,6 +57,7 @@
     {"id":{"name":"obj_divisor","path":"objects/obj_divisor/obj_divisor.yy",},},
     {"id":{"name":"obj_draw_GUI","path":"objects/obj_draw_GUI/obj_draw_GUI.yy",},},
     {"id":{"name":"obj_drop_deposito","path":"objects/obj_drop_deposito/obj_drop_deposito.yy",},},
+    {"id":{"name":"obj_drop_sell_box","path":"objects/obj_drop_sell_box/obj_drop_sell_box.yy",},},
     {"id":{"name":"obj_drop_divisor","path":"objects/obj_drop_divisor/obj_drop_divisor.yy",},},
     {"id":{"name":"obj_drop_esteira_direita","path":"objects/obj_drop_esteira_direita/obj_drop_esteira_direita.yy",},},
     {"id":{"name":"obj_drop_esteira_esquerda","path":"objects/obj_drop_esteira_esquerda/obj_drop_esteira_esquerda.yy",},},

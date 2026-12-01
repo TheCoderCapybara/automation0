@@ -68,6 +68,10 @@ placing_w = 1;
 placing_h = 1;
 
 // Construções iniciais
+item_sprites[$ "sell_box"] = spr_sell_box;
+item_names[$ "sell_box"] = "Caixa de venda";
+building_objects[$ "sell_box"] = obj_sell_box;
+building_sizes[$ "sell_box"] = { w: 2, h: 2 };
 item_sprites[$ "deposito"] = spr_deposito;
 item_names[$ "deposito"] = "Depósito";
 building_objects[$ "deposito"] = obj_deposito;
@@ -131,6 +135,7 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 } ] },
     { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
     { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 2 }, { type: "stone", qty: 1 } ] },
