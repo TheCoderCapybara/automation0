@@ -927,9 +927,9 @@ land_buttons = function() {
     ];
 };
 land_screen_layout = function() {
-    var cols = floor(room_width/512);
-    var rows = floor(room_height/512);
-    var cell = min(96,floor((gui_w-100)/max(1,cols)),floor((gui_h-200)/max(1,rows)));
+    var cols = floor(room_width/64);
+    var rows = floor(room_height/64);
+    var cell = max(1,min(floor((gui_w-96)/max(1,cols)),floor((gui_h-192)/max(1,rows))));
     return {cols:cols,rows:rows,cell:cell,x:floor((gui_w-cols*cell)/2),y:floor((gui_h-rows*cell)/2)};
 };
 bridge_valid = function(_x,_y) {
