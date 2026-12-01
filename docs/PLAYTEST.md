@@ -4,7 +4,7 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 
 ## Executar
 
-1. Atualize a branch main (git pull origin main) e abra Automation0.yyp no GameMaker.
+1. Atualize a branch ux-hotbar-review (git switch ux-hotbar-review; git pull origin ux-hotbar-review) e abra Automation0.yyp no GameMaker.
 2. Compile e execute pelo IDE. Para um diagnóstico estático adicional, rode python tools/validate_project.py na raiz do projeto.
 3. Faça backup do seu save antes de testar uma versão nova. Crie primeiro um mundo novo; depois teste o carregamento de um save existente.
 
@@ -12,23 +12,40 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 
 | Ação | Controle |
 |---|---|
-| Inventário | Q (configurável) |
+| Inventário | Botão no HUD ou Q (configurável) |
+| Hotbar | Clique no slot ou teclas 1–0; clique direito limpa o atalho |
+| Fixar construção na hotbar | Com inventário aberto, selecione a construção e clique no slot da barra, ou passe o cursor sobre o item e pressione 1–0 |
+| Construir esteiras em sequência | Mantenha o clique esquerdo durante o posicionamento |
 | Atacar / colocar | Clique esquerdo |
 | Abrir máquina / cancelar construção | Clique direito |
 | Posicionar estrutura | Duplo clique sobre o item no inventário |
 | Girar estrutura | R |
 | Reparar com uma pedra | H (sobre a estrutura) |
-| Comprar lote adjacente | B, depois clique no terreno de água |
-| Entregar contrato opcional | J |
-| Estatísticas | F2 |
-| Rede elétrica | F3 |
-| Diagnóstico das máquinas | F4 |
-| Minimapa | F5 |
+| Comprar lote adjacente | Botão de terreno no HUD (ou B), depois clique na água adjacente |
+| Entregar contrato opcional | Botão de entrega no HUD |
+| Estatísticas | Botão no HUD |
+| Rede elétrica | Botão no HUD; abre também ao acessar um nó elétrico |
+| Diagnóstico das máquinas | Botão no HUD |
+| Minimapa | Botão no HUD |
 | Zoom | Roda do mouse no mundo |
 | Crafting | Clique esquerdo: 1; direito: 5; Shift + esquerdo: máximo |
 | Cancelar pedido pendente | Clique direito no ícone da fila de crafting |
 | Melhoria diária | 1, 2 ou 3; T para sortear novas opções (uma vez, com custo) |
-| Pausar | Esc |
+| Fechar painel / cancelar / pausar | Esc |
+
+## Prioridade — revisão de interface e compilação
+
+- [ ] Compile primeiro: confira que o evento Step de obj_game não apresenta os erros unexpected symbol "}" e malformed assignment.
+- [ ] Clique em cada um dos onze botões do HUD; verifique alternância dos painéis, compra de terreno, entrega e troca de contrato.
+- [ ] Confirme exclusividade entre pesquisa, catálogo e marcos; teste Esc para fechar painéis.
+- [ ] Fixe uma construção em cada posição da hotbar, inclusive 0; selecione por mouse e teclado e limpe com botão direito.
+- [ ] Confirme que fixar um atalho não consome itens, que a quantidade acompanha o inventário e que selecionar um item sem estoque não cria estruturas.
+- [ ] Teste cliques no HUD e na hotbar sobre objetos do mundo: não devem atacar ou construir inadvertidamente.
+- [ ] Posicione uma sequência de esteiras mantendo o clique pressionado; teste bloqueios, falta de estoque e cancelamento.
+- [ ] Abra uma máquina elétrica e confira a abertura automática da visualização da rede.
+- [ ] Teste hotbar durante a escolha diária de melhorias, resoluções diferentes e save/reload; registre qualquer conflito ou perda de configuração.
+
+Status: revisão estática; compilação e testes no GameMaker pendentes.
 
 ## Progressão sugerida
 
@@ -83,15 +100,15 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 
 | Ação | Controle |
 |---|---|
-| Trocar proposta de contrato | N |
-| Programas industriais | F6 |
+| Trocar proposta de contrato | Botão no HUD |
+| Programas industriais | Botão de pesquisa no HUD |
 | Selecionar programa / página | PgUp / PgDn |
-| Entregar material do inventário | K, com F6 aberto |
-| Vincular/desvincular caixa ao programa selecionado | Y sobre a caixa, com F6 aberto |
-| Catálogo de receitas | F7 |
-| Lista de marcos | F8 |
+| Entregar material do inventário | K, com painel de pesquisa aberto |
+| Vincular/desvincular caixa ao programa selecionado | Y sobre a caixa, com painel de pesquisa aberto |
+| Catálogo de receitas | Botão no HUD |
+| Lista de marcos | Botão no HUD |
 | Módulo de velocidade / eficiência | U / I sobre máquina ao alcance |
-| Ver custos dos módulos | F4 e cursor sobre máquina |
+| Ver custos dos módulos | Diagnóstico no HUD e cursor sobre máquina |
 | Copiar / aplicar configuração | C / V sobre estruturas iguais ao alcance |
 | Renovar jazida esgotada | P sobre extrator ao alcance, com inventário fechado |
 
