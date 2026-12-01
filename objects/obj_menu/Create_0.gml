@@ -70,7 +70,33 @@ dropdown_row_h = 32;     // Altura de cada resolução na lista
 input_delay = 2;         // Frames sem aceitar Esc (o Esc que pausou o jogo não pode já despausar)
 
 // --- Último jogo salvo ---
-has_save = (save_read() != undefined);
+// Resumos em cache: não reler os quatro mundos a cada frame.
+save_summaries = [];
+selected_save_slot = save_active_slot();
+delete_save_slot = -1;
+slot_notice = "";
+if (variable_global_exists("save_menu_error")) {
+    slot_notice = global.save_menu_error;
+    global.save_menu_error = "";
+}
+refresh_save_slots = function() {
+    save_summaries = [];
+    for (var i = 1; i <= SAVE_SLOT_COUNT; i++) array_push(save_summaries, save_slot_summary(i));
+};
+open_save_slots = function() {
+    refresh_save_slots();
+    screen = "save_slots";
+};
+prepare_new_game = function(_slot) {
+    selected_save_slot = _slot;
+    selected_scenario = "standard";
+    selected_economy = "classic";
+    seed_input = "";
+    keyboard_string = "";
+    slot_notice = "";
+    screen = "new_game";
+};
+if (slot_notice != "" && !in_game) open_save_slots();
 
 // --- Tela de novo jogo: seed digitada ---
 seed_input = "";
@@ -117,12 +143,32 @@ build_buttons = function() {
     }
 
     if (screen == "main" && !in_game) {
-        // De cima para baixo: continuar, novo jogo, configurações, conquistas, sair
-        array_push(list, make_button("continue", "Continuar", left, first_button_y, button_w, has_save, ""));
-        array_push(list, make_button("new_game", "Criar novo jogo", left, first_button_y + step, button_w, true, ""));
-        array_push(list, make_button("settings", "Configurações", left, first_button_y + step * 2, button_w, true, ""));
-        array_push(list, make_button("achievements", "Conquistas", left, first_button_y + step * 3, button_w, true, ""));
-        array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 4, button_w, true, ""));
+        // De cima para baixo: jogar, configurações, conquistas, sair
+        array_push(list, make_button("play", "Jogar", left, first_button_y, button_w, true, ""));
+        array_push(list, make_button("settings", "Configurações", left, first_button_y + step, button_w, true, ""));
+        array_push(list, make_button("achievements", "Conquistas", left, first_button_y + step * 2, button_w, true, ""));
+        array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
+    }
+
+    if (screen == "save_slots") {
+        for (var i = 1; i <= SAVE_SLOT_COUNT; i++) {
+            var sy = 145 + (i-1)*116;
+            var card = make_button("slot_" + string(i), "", cx-320, sy, 640, save_summaries[i-1].status != "invalid", "");
+            card.h = 100;
+            card.save_slot = i;
+            array_push(list, card);
+            if (save_summaries[i-1].status != "empty") {
+                var del = make_button("delete_slot_" + string(i), "Excluir", cx+338, sy+32, 94, true, "");
+                del.h = 36;
+                array_push(list, del);
+            }
+        }
+        array_push(list, make_button("back", "Voltar", left, 640, button_w, true, ""));
+    }
+
+    if (screen == "delete_save") {
+        array_push(list, make_button("delete_confirm", "Excluir mundo", cx-270, 400, 250, true, ""));
+        array_push(list, make_button("delete_cancel", "Cancelar", cx+20, 400, 250, true, ""));
     }
 
     if (screen == "achievements") {
@@ -253,6 +299,29 @@ run_action = function(_id) {
         return;
     }
 
+    // Os botões de slot têm IDs dinâmicos; só este fluxo altera a seleção.
+    if (screen == "save_slots" && string_pos("slot_", _id) == 1) {
+        var picked = real(string_delete(_id,1,5));
+        if (picked < 1 || picked > SAVE_SLOT_COUNT) return;
+        var info = save_slot_summary(picked);
+        if (info.status == "saved") {
+            if (!save_select_slot(picked)) return;
+            global.continue_game = true;
+            room_goto(Room1);
+        } else if (info.status == "empty") {
+            prepare_new_game(picked);
+        } else {
+            refresh_save_slots();
+            slot_notice = "Não foi possível ler este mundo.";
+        }
+        return;
+    }
+    if (screen == "save_slots" && string_pos("delete_slot_", _id) == 1) {
+        delete_save_slot = real(string_delete(_id,1,12));
+        if (delete_save_slot >= 1 && delete_save_slot <= SAVE_SLOT_COUNT) screen = "delete_save";
+        return;
+    }
+
     switch (_id) {
         case "economy_classic": selected_economy = "classic"; break;
         case "economy_industry": selected_economy = "industry"; break;
@@ -268,10 +337,23 @@ run_action = function(_id) {
             instance_destroy();
             break;
 
-        case "continue":
-            // O obj_island recria o mundo salvo quando a sala começa
-            global.continue_game = true;
-            room_goto(Room1);
+        case "play":
+            slot_notice = "";
+            open_save_slots();
+            break;
+
+        case "delete_confirm":
+            if (delete_save_slot >= 1 && delete_save_slot <= SAVE_SLOT_COUNT) {
+                if (save_delete(delete_save_slot)) slot_notice = "";
+                else slot_notice = "Não foi possível excluir este mundo.";
+            }
+            delete_save_slot = -1;
+            open_save_slots();
+            break;
+
+        case "delete_cancel":
+            delete_save_slot = -1;
+            open_save_slots();
             break;
 
         case "quit":
@@ -294,9 +376,9 @@ run_action = function(_id) {
             break;
 
         case "new_game":
-            screen = "new_game";
-            seed_input = "";
-            keyboard_string = "";
+            // Atalho do fim de jogo: o slot derrotado já foi apagado.
+            if (game_over) prepare_new_game(save_active_slot());
+            else open_save_slots();
             break;
 
         case "achievements":
@@ -318,7 +400,11 @@ run_action = function(_id) {
             waiting_key = "";
             dropdown_open = false;
             revert_timer = 0;
-            screen = start_screen;
+            if (screen == "new_game" && !game_over) open_save_slots();
+            else if (screen == "delete_save") {
+                delete_save_slot = -1;
+                open_save_slots();
+            } else screen = start_screen;
             break;
 
         case "roll_seed":
@@ -328,7 +414,8 @@ run_action = function(_id) {
             break;
 
         case "random_world":
-            // Novo mundo com uma seed sorteada (a ilha é gerada ao entrar na sala)
+            // Reinício após derrota: reutiliza somente o slot que acabou de perder.
+            if (save_slot_summary(save_active_slot()).status != "empty") break;
             randomize();
             global.world_seed = irandom_range(1, 999999999);
             global.start_scenario = "standard";
@@ -344,6 +431,17 @@ run_action = function(_id) {
             break;
 
         case "start":
+            // Nunca sobrescreve um mundo existente, inclusive um arquivo inválido.
+            if (save_slot_summary(selected_save_slot).status != "empty") {
+                if (game_over) {
+                    screen = "game_over";
+                } else {
+                    slot_notice = "Este slot não está mais vazio. Selecione outro.";
+                    open_save_slots();
+                }
+                break;
+            }
+            if (!save_select_slot(selected_save_slot)) break;
             // Sem seed digitada, sorteia uma
             if (seed_input == "") {
                 randomize();
