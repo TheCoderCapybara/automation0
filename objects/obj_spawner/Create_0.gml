@@ -35,7 +35,7 @@ get_resource_count = function() {
     if (instance_exists(obj_draw_GUI)) {
         with (obj_tree) {
             var building = obj_draw_GUI.get_building_at(x,y);
-            if (building != noone && building.item_type == "replantadora" && building.x == x && building.y == y) count -= 1;
+            if (building != noone && building.item_type == "replantadora" && building.x == x && (building.y == y || building.y + building.plant_offset_y == y)) count -= 1;
         }
     }
     return count;

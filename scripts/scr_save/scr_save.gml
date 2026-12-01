@@ -251,6 +251,12 @@ function save_apply(_data) {
         }
 
         var resource = instance_create_layer(saved_resource.x, saved_resource.y, "Instances", resource_object);
+        // Preserva a posição deslocada das árvores de replantadoras.
+        if (resource.object_index == obj_tree) {
+            resource.x = saved_resource.x;
+            resource.y = saved_resource.y;
+            resource.depth = -resource.bbox_bottom;
+        }
         resource.hp = saved_resource.hp;
         if (resource.object_index == obj_jazida) {
             if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;

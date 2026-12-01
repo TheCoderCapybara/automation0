@@ -32,16 +32,19 @@ register_ports();
 
 // Uma árvore por replantadora, com crescimento de 10 segundos após a colheita.
 if (item_type == "replantadora") {
-    var tree = noone;
-    with (obj_tree) {
-        if (x == other.x && y == other.y) tree = id;
-    }
+    var tree = find_planted_tree();
     if (tree != noone) {
+        // Atualiza também árvores de saves anteriores, sem duplicá-las.
+        tree.y = y + plant_offset_y;
+        tree.depth = -tree.bbox_bottom;
         machine_timer = 0;
     } else {
         machine_timer += 1;
         if (machine_timer >= 10 * game_get_speed(gamespeed_fps)) {
-            instance_create_layer(x,y,"Instances",obj_tree);
+            var planted = instance_create_layer(x,y,"Instances",obj_tree);
+            // A árvore centraliza no Create; desloca somente depois dele.
+            planted.y = y + plant_offset_y;
+            planted.depth = -planted.bbox_bottom;
             machine_timer = 0;
         }
     }

@@ -72,6 +72,14 @@ if (item_type == "serraria") {
 }
 if (is_extractor) output_slots = array_create(5, undefined);
 machine_timer = 0;
+plant_offset_y = 12; // Árvore ligeiramente à frente da base, dentro do mesmo tile.
+find_planted_tree = function() {
+    var tree = noone;
+    with (obj_tree) {
+        if (x == other.x && (y == other.y + other.plant_offset_y || y == other.y)) tree = id;
+    }
+    return tree;
+};
 output_timer = 0;
 production_time = 2 * game_get_speed(gamespeed_fps);
 production_qty = 2;
