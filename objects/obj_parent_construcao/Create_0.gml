@@ -34,6 +34,7 @@ footprint_owner = noone;
 active_recipe = -1;
 recipe_mode = 0; // 0 = placas, 1 = fios (prensa)
 export_enabled = false; // Depósitos podem alimentar linhas sob comando.
+research_channel = -1; // Caixa de venda: -1 comercial, demais programas de pesquisa.
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;
 industrial_frames = 0;
@@ -210,6 +211,7 @@ put_item = function(_type, _output) {
     if (_output) slots = output_slots;
     if (!_output && item_type == "sell_box") {
         if (!instance_exists(obj_game)) return false;
+        if (research_channel >= 0) return obj_game.research_submit(research_channel,_type,1) == 1;
         return obj_game.sell_item(_type,1,true) > 0;
     }
     if (!_output && !accept_input(_type)) return put_fuel(_type);
@@ -381,7 +383,11 @@ consume_recipe = function(_recipe) {
 };
 can_receive_cargo = function(_type) {
     if (is_belt) return belt_item == "" && (belt_ready || energy_available());
-    if (item_type == "sell_box") return instance_exists(obj_game) && obj_game.get_item_price(_type) != undefined;
+    if (item_type == "sell_box") {
+        if (!instance_exists(obj_game)) return false;
+        if (research_channel >= 0) return obj_game.research_accept(research_channel,_type);
+        return obj_game.get_item_price(_type) != undefined;
+    }
     if (accept_input(_type) && slot_space(input_slots,_type) > 0) return true;
     return fuel_space(_type) > 0;
 };

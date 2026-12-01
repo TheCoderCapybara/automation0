@@ -33,6 +33,7 @@ if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
 if (keyboard_check_pressed(vk_f3)) show_power_network = !show_power_network;
 if (keyboard_check_pressed(vk_f4)) show_factory_status = !show_factory_status;
 if (keyboard_check_pressed(vk_f5)) show_minimap = !show_minimap;
+if (keyboard_check_pressed(vk_f6)) show_research = !show_research;
 if (instance_exists(obj_draw_GUI)) {
     var gui = obj_draw_GUI;
     if (keyboard_check_pressed(ord("B")) && !gui.show_inventory && gui.placing_type == "") {
@@ -40,6 +41,19 @@ if (instance_exists(obj_draw_GUI)) {
         gui.placement_attack_blocked = true;
     }
     if (keyboard_check_pressed(ord("J")) && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") claim_contract();
+    if (show_research && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") {
+        if (keyboard_check_pressed(vk_pageup)) research_selected = (research_selected+array_length(research_programs)-1) mod array_length(research_programs);
+        if (keyboard_check_pressed(vk_pagedown)) research_selected = (research_selected+1) mod array_length(research_programs);
+        if (keyboard_check_pressed(ord("K"))) research_manual();
+        // Y configura a caixa sob o cursor: programa selecionado ou venda normal.
+        if (keyboard_check_pressed(ord("Y")) && instance_exists(obj_player)) {
+            var box = gui.get_building_at(mouse_x,mouse_y);
+            if (box != noone && box.item_type == "sell_box" && point_distance(box.x,box.y,obj_player.x,obj_player.y) <= box.access_range) {
+                box.research_channel = box.research_channel == research_selected ? -1 : research_selected;
+                show_notice(box.research_channel < 0 ? "Caixa: venda normal" : "Caixa: "+research_programs[box.research_channel].name);
+            }
+        }
+    }
 }
 
 // Esc: cancela o posicionamento de uma construção, ou pausa e salva

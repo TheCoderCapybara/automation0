@@ -117,6 +117,7 @@ function save_game() {
             active_recipe: building.active_recipe,
             recipe_mode: building.recipe_mode,
             export_enabled: building.export_enabled,
+            research_channel: building.research_channel,
             filter_type: building.filter_type,
             route_next: building.route_next,
             route_input: building.route_input,
@@ -153,7 +154,7 @@ function save_game() {
         tiles: tiles,
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, research_levels:game.research_levels, research_delivered:game.research_delivered, research_selected:game.research_selected },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         craft_queue: gui.craft_queue,
@@ -209,7 +210,7 @@ function save_apply(_data) {
         game.day = _data.game.day;
         game.day_timer = _data.game.day_timer;
         game.money = _data.game.money;
-        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals","automated_units","milestones","starting_scenario"];
+        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals","automated_units","milestones","starting_scenario","research_levels","research_delivered","research_selected"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
@@ -292,7 +293,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }

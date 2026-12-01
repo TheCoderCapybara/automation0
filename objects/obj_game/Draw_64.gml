@@ -70,7 +70,36 @@ if (state == "playing") {
             draw_set_color(c_red); draw_text_transformed(162,260,"Sem energia",0.8,0.8,0);
             draw_set_color(c_white);
         }
-        if (show_statistics) {
+        if (show_research) {
+            var rx = max(304,gui_w-420);
+            var ry = 16;
+            draw_set_color(c_black);
+            draw_set_alpha(0.88);
+            draw_rectangle(rx,ry,gui_w-16,ry+380,false);
+            draw_set_alpha(1);
+            draw_set_color(c_white);
+            draw_text(rx+12,ry+10,"Programas industriais [F6]");
+            draw_text_transformed(rx+12,ry+34,"PgUp/PgDn: selecionar | K: entregar",0.85,0.85,0);
+            for (var i=0; i<array_length(research_programs); i++) {
+                var goal = research_goal(i);
+                var yy = ry+61+i*46;
+                if (i == research_selected) {
+                    draw_set_color(make_color_rgb(46,76,90));
+                    draw_rectangle(rx+6,yy-3,gui_w-22,yy+39,false);
+                }
+                draw_set_color(c_white);
+                draw_text_transformed(rx+12,yy,research_programs[i].name+" | Nível "+string(goal.level),0.85,0.85,0);
+                draw_text_transformed(rx+12,yy+18,gui.item_names[$ goal.type]+" "+string(goal.delivered)+"/"+string(goal.qty)+" | +"+string(goal.reward),0.75,0.75,0);
+                draw_set_color(c_gray);
+                draw_rectangle(rx+12,yy+35,gui_w-28,yy+38,false);
+                draw_set_color(c_lime);
+                draw_rectangle(rx+12,yy+35,rx+12+(gui_w-40-rx)*goal.delivered/goal.qty,yy+38,false);
+            }
+            draw_set_color(c_white);
+            draw_text_transformed(rx+12,ry+344,"Y sobre caixa: vincular/desvincular pesquisa",0.75,0.75,0);
+            draw_text_transformed(rx+12,ry+360,"Bônus atual: +"+string_format(research_bonus(research_programs[research_selected].key)*100,0,0)+"%",0.8,0.8,0);
+        }
+        if (show_statistics && !show_research) {
             var sx = max(304,gui_w-328);
             draw_set_alpha(0.8);
             draw_set_color(c_black);

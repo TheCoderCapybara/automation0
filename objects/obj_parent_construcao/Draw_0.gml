@@ -135,3 +135,10 @@ if (is_built && instance_exists(obj_game) && obj_game.show_factory_status) {
         draw_set_color(c_white);
     }
 }
+
+// Identificação da caixa de pesquisa; as entregas incompatíveis ficam na linha.
+if (item_type == "sell_box" && research_channel >= 0 && instance_exists(obj_game)) {
+    draw_set_color(make_color_rgb(71,188,210));
+    draw_circle(x+20,y+20,5,false);
+    draw_set_color(c_white);
+}
