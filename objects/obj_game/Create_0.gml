@@ -116,6 +116,7 @@ open_upgrades = function() {
         obj_draw_GUI.close_inventory();
         obj_draw_GUI.stop_placing();
         obj_draw_GUI.land_mode = false;
+        obj_draw_GUI.bridge_mode = false;
     }
     state = "upgrades";
     instance_deactivate_all(true);
