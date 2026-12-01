@@ -120,3 +120,8 @@ function scr_industrial_recipes(_type) {
     if (_type == "centro_dados") array_push(recipes,{name:"Núcleo de dados",ingredients:[{type:"supercomputer",qty:1},{type:"memory",qty:4},{type:"sensor",qty:4},{type:"bearing",qty:4}],product:"data_core",qty:1,seconds:35,complexity:3});
     return recipes;
 }
+
+// Rede elétrica contextual: mesmas exceções das máquinas com slot de combustível.
+function scr_uses_power(_type) {
+    return _type != "" && !array_contains(["deposito","sell_box","replantadora"],_type);
+}
