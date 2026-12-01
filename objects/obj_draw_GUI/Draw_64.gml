@@ -70,15 +70,6 @@ if (land_mode && instance_exists(obj_game)) {
     draw_set_valign(fa_top);
     exit;
 }
-if (bridge_mode) {
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_middle);
-    draw_set_color(c_white);
-    draw_text(gui_w/2,48,"Ponte — "+string(BRIDGE_PLANK_COST)+" tábuas por trecho ("+string(count_item("plank"))+" disponíveis)");
-    draw_text_transformed(gui_w/2,72,"Clique na água adjacente | Esc / botão direito: cancelar",0.8,0.8,0);
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-}
 // Posicionando uma construção: instruções e botão de cancelar
 if (placing_type != "") {
     draw_set_halign(fa_center);
@@ -87,7 +78,7 @@ if (placing_type != "") {
     draw_text(gui_w / 2, 40, "Clique esquerdo: construir aqui   Clique direito / Esc: cancelar");
     if (!placing_valid) {
         draw_set_color(c_red);
-        draw_text(gui_w / 2, 64, "Local inválido: precisa ser grama livre ao seu alcance");
+        draw_text(gui_w / 2, 64, placing_type == "bridge" ? "Local inválido: água livre adjacente ao alcance" : "Local inválido: precisa ser grama livre ao seu alcance");
         draw_set_color(c_white);
     }
 
@@ -114,7 +105,7 @@ for (var h = 0; h < 10; h++) {
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,true);
     if (kind != "") {
         var qty = count_item(kind);
-        draw_item_icon(kind,bx+hotbar_slot/2,by+hotbar_slot/2-2,hotbar_slot-14,qty>0?1:0.35);
+        draw_item_icon(kind,bx+(hotbar_slot-2)/2,by+(hotbar_slot-2)/2,hotbar_slot-2,qty>0?1:0.35);
         draw_slot_count(bx,by,hotbar_slot,qty);
     }
     draw_set_color(c_white);
@@ -238,7 +229,7 @@ if (instance_exists(industrial_target)) {
         draw_text_transformed(fx, fy-18, "Combustível", 0.8, 0.8, 0);
         draw_sprite(spr_inventory,0,fx,fy);
         if (machine.fuel_slot != undefined) {
-            draw_item_icon(machine.fuel_slot.type,fx+16,fy+13,24,1);
+            draw_item_icon(machine.fuel_slot.type,fx+16,fy+16,32,1);
             draw_slot_count(fx,fy,32,machine.fuel_slot.qty);
         }
         draw_set_color(c_gray);
@@ -254,7 +245,7 @@ if (instance_exists(industrial_target)) {
         draw_sprite(spr_inventory,0,sx,sy);
         var entry = machine.input_slots[i];
         if (entry != undefined) {
-            draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2 - 3, slot_size - 8, 1);
+            draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
             draw_slot_count(sx,sy,slot_size,entry.qty);
         }
     }
@@ -388,46 +379,67 @@ if (instance_exists(industrial_target)) {
         }
     }
 } else {
-// Crafting (na parte vazia do painel): abas, grade de receitas e detalhes da receita sob o mouse
-
+// Crafting: abas e linhas de famílias, com posições estáveis e contagem disponível.
+draw_set_halign(fa_left);
+draw_set_valign(fa_middle);
+var visible_rows = get_craft_rows();
+for (var rr=craft_scroll;rr<min(array_length(visible_rows),craft_scroll+craft_rows);rr++) {
+    var yy = craft_grid_y+(rr-craft_scroll)*craft_step;
+    draw_set_color(make_color_rgb(40,49,58));
+    draw_rectangle(craft_x,yy,craft_x+craft_w-4,yy+craft_cell-1,false);
+    draw_set_color(make_color_rgb(194,205,213));
+    draw_fit_label(craft_x+4,yy+craft_cell/2,visible_rows[rr].label,craft_label_w-8,0.8);
+}
 draw_set_halign(fa_center);
 draw_set_valign(fa_middle);
-for (var i = 0; i < array_length(craft_buttons); i++) {
-    var craft_button = craft_buttons[i];
-    draw_ui_button(craft_button, i == craft_hover);
-
-    if (craft_button.recipe == undefined) {
-        // Aba: a categoria aberta fica em amarelo
-        draw_set_color((craft_button.id == "tab_" + craft_tab) ? c_yellow : c_white);
-        draw_fit_label(craft_button.x + craft_button.w / 2, craft_button.y + craft_button.h / 2, craft_button.label, craft_button.w - 8, 0.8);
-        draw_set_color(c_white);
+for (var ci=0;ci<array_length(craft_buttons);ci++) {
+    var cb = craft_buttons[ci];
+    if (cb.recipe == undefined) {
+        draw_set_color(cb.id == "tab_"+craft_tab ? make_color_rgb(67,94,108) : make_color_rgb(42,52,62));
+        draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,false);
+        draw_set_color(cb.id == "tab_"+craft_tab ? c_yellow : c_white);
+        draw_fit_label(cb.x+cb.w/2,cb.y+cb.h/2,cb.label,cb.w-8,0.85);
     } else {
-        // Receita: o ícone do item, o mesmo do inventário
-        draw_item_icon(craft_button.recipe.result, craft_button.x + craft_cell / 2, craft_button.y + craft_cell / 2, craft_cell, craft_button.enabled ? 1 : 0.4);
+        draw_set_color(cb.enabled ? make_color_rgb(63,75,83) : make_color_rgb(35,42,48));
+        draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,false);
+        draw_item_icon(cb.recipe.result,cb.x+cb.w/2,cb.y+cb.h/2,cb.w,cb.enabled ? 1 : 0.42);
+        if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
+        draw_set_color(ci == craft_hover ? c_yellow : make_color_rgb(95,110,120));
+        draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,true);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
     }
 }
-
+if (array_length(visible_rows)>craft_rows) {
+    var bar_x = craft_x+craft_w-4;
+    var bar_h = craft_rows*craft_step-3;
+    var thumb_h = max(8,bar_h*craft_rows/array_length(visible_rows));
+    var thumb_y = craft_grid_y+(bar_h-thumb_h)*craft_scroll/max(1,array_length(visible_rows)-craft_rows);
+    draw_set_color(make_color_rgb(30,37,44));
+    draw_rectangle(bar_x,craft_grid_y,bar_x+3,craft_grid_y+bar_h,false);
+    draw_set_color(make_color_rgb(150,169,180));
+    draw_rectangle(bar_x,thumb_y,bar_x+3,thumb_y+thumb_h,false);
+}
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);
+draw_set_color(c_white);
 var detail_x = craft_x;
-if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
+if (craft_hover >= 0 && craft_hover<array_length(craft_buttons) && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
-
-    draw_fit_label(detail_x, craft_detail_y, hovered_recipe.name + " (" + string(hovered_recipe.seconds) + " s)", craft_w-4, 1);
-    draw_fit_label(detail_x, craft_detail_y + 20, hovered_recipe.description, craft_w-4, 0.8);
-
-    // Materiais: verde se tem o bastante, vermelho se falta
-    for (var i = 0; i < array_length(hovered_recipe.cost); i++) {
-        var cost = hovered_recipe.cost[i];
+    draw_fit_label(detail_x,craft_detail_y,hovered_recipe.name+" | "+string(hovered_recipe.result_qty)+" un. / "+string(hovered_recipe.seconds)+" s",craft_w-4,0.85);
+    draw_fit_label(detail_x,craft_detail_y+15,hovered_recipe.description,craft_w-4,0.72);
+    for (var ci=0;ci<array_length(hovered_recipe.cost);ci++) {
+        var cost = hovered_recipe.cost[ci];
         var owned = count_item(cost.type);
-        draw_set_color((owned >= cost.qty) ? c_lime : c_red);
-        var col_w = craft_w / 2;
-        draw_fit_label(detail_x + (i mod 2)*col_w, craft_detail_y + 40 + (i div 2)*16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), col_w-8, 0.7);
+        draw_set_color(owned>=cost.qty ? c_lime : c_red);
+        var col_w = craft_w/2;
+        draw_fit_label(detail_x+(ci mod 2)*col_w,craft_detail_y+30+(ci div 2)*14,item_names[$ cost.type]+": "+string(owned)+"/"+string(cost.qty),col_w-6,0.72);
     }
-    draw_set_color(c_white);
-} else if (array_length(get_craft_recipes()) == 0) {
-    draw_text_transformed(detail_x, craft_detail_y, "Nenhuma receita ainda", 0.8, 0.8, 0);
+} else {
+    draw_fit_label(detail_x,craft_detail_y,"Passe o cursor sobre uma receita",craft_w-4,0.85);
+    draw_fit_label(detail_x,craft_detail_y+17,"Clique: 1 | Direito: 5 | Shift: máximo",craft_w-4,0.72);
 }
+draw_set_color(c_white);
 
 }
 
@@ -444,7 +456,7 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
     if (slot == undefined) continue;
 
     // Os sprites dos itens têm origem no centro
-    draw_item_icon(slot.type, slot_x + slot_size / 2, slot_y + slot_size / 2 - 3, slot_size - 8, 1);
+    draw_item_icon(slot.type, slot_x + slot_size / 2, slot_y + slot_size / 2, slot_size, 1);
 
     if (slot.qty > 1) {
         draw_slot_count(slot_x,slot_y,slot_size,slot.qty);
@@ -468,7 +480,7 @@ if (array_length(craft_queue) > 0) {
         var sx = queue_x + i * 36;
         var sy = queue_y + 20;
         draw_sprite(spr_inventory, 0, sx, sy);
-        draw_item_icon(queued.type, sx + 16, sy + 13, 24, 1);
+        draw_item_icon(queued.type, sx + 16, sy + 16, 32, 1);
         draw_slot_count(sx,sy,32,queued.qty);
         if (i == 0) {
             var progress = clamp(1 - queued.remaining / queued.duration, 0, 1);
