@@ -45,6 +45,8 @@ if (instance_exists(obj_draw_GUI) && mouse_check_button_pressed(mb_left)) {
             case 6: show_catalog = !show_catalog; if (show_catalog) { show_research=false; show_goals=false; rebuild_catalog(); } break;
             case 7: show_goals = !show_goals; if (show_goals) { show_research=false; show_catalog=false; } break;
             case 8: ui.land_mode = true; break;
+            case 9: claim_contract(); break;
+            case 10: if (contract_claimed_day != day) contract_choice = (contract_choice+1) mod 3; break;
         }
         exit;
     }
@@ -64,8 +66,6 @@ if (instance_exists(obj_draw_GUI)) {
         gui.land_mode = !gui.land_mode;
         gui.placement_attack_blocked = true;
     }
-    if (keyboard_check_pressed(ord("J")) && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") claim_contract();
-    if (keyboard_check_pressed(ord("N")) && !gui.show_inventory && !gui.land_mode && gui.placing_type == "" && contract_claimed_day != day) contract_choice = (contract_choice+1) mod 3;
     if (show_research && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") {
         if (keyboard_check_pressed(vk_pageup)) research_selected = (research_selected+array_length(research_programs)-1) mod array_length(research_programs);
         if (keyboard_check_pressed(vk_pagedown)) research_selected = (research_selected+1) mod array_length(research_programs);
