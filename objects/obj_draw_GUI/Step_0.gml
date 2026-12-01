@@ -11,7 +11,7 @@ update_craft_queue();
 var hx = device_mouse_x_to_gui(0);
 var hy = device_mouse_y_to_gui(0);
 var hi = hotbar_hit(hx,hy);
-if (!land_mode && hi >= 0) {
+if (!land_mode && !bridge_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
         hotbar[hi] = "";
@@ -46,7 +46,7 @@ if (show_inventory && !instance_exists(industrial_target)) {
         }
     }
 }
-if (!show_inventory && !land_mode) {
+if (!show_inventory && !land_mode && !bridge_mode) {
     for (var h = 0; h < 10; h++) {
         if (keyboard_check_pressed(ord(string((h+1) mod 10)))) {
             hotbar_select(h);
@@ -54,13 +54,30 @@ if (!show_inventory && !land_mode) {
         }
     }
 }
-// Compra de terra: não compartilha cliques com ataques ou construção.
+// Compra de ilhas: mapa temporário de seleção, não um painel de monitoramento.
 if (land_mode) {
-    if (placement_attack_blocked && mouse_check_button(mb_left)) exit;
-    if (mouse_check_button_pressed(mb_right)) { land_mode = false; placement_attack_blocked = true; }
-    else if (mouse_check_button_pressed(mb_left) && instance_exists(obj_game)) {
+    if (mouse_check_button_pressed(mb_right) || keyboard_check_pressed(global.settings.controls.inventory)) {
+        land_mode = false;
         placement_attack_blocked = true;
-        obj_game.buy_land(mouse_x,mouse_y);
+    } else if (mouse_check_button_pressed(mb_left) && !placement_attack_blocked && instance_exists(obj_game)) {
+        var layout = land_screen_layout();
+        var col = floor((hx-layout.x)/layout.cell);
+        var row = floor((hy-layout.y)/layout.cell);
+        if (point_in_rectangle(hx,hy,layout.x,layout.y,layout.x+layout.cols*layout.cell-1,layout.y+layout.rows*layout.cell-1)) obj_game.buy_land(col,row);
+        placement_attack_blocked = true;
+    }
+    exit;
+}
+if (bridge_mode) {
+    if (mouse_check_button_pressed(mb_right) || keyboard_check_pressed(global.settings.controls.inventory)) {
+        bridge_mode = false;
+        placement_attack_blocked = true;
+    } else if (mouse_check_button_pressed(mb_left) && !placement_attack_blocked && hud_hit(hx,hy)<0) {
+        if (bridge_valid(mouse_x,mouse_y) && count_item("plank")>=2) {
+            remove_item("plank",2);
+            instance_create_layer(floor(mouse_x/64)*64+32,floor(mouse_y/64)*64+32,"Instances",obj_chao_jangada);
+        }
+        placement_attack_blocked = true;
     }
     exit;
 }
@@ -101,7 +118,6 @@ if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_b
         industrial_target = building;
         show_inventory = true;
         sell_open = building.item_type == "sell_box";
-        if (building.is_power_node && instance_exists(obj_game)) obj_game.show_power_network = true;
     }
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
@@ -116,7 +132,7 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
         if (keyboard_check_pressed(ord("C"))) {
             settings_buffer = {type:building.item_type,angle:building.port_angle,mode:building.recipe_mode,
                 export_enabled:building.export_enabled,filter:building.filter_type,export_filter:building.export_filter,
-                reserve:building.export_reserve,research:building.research_channel};
+                reserve:building.export_reserve};
             if (instance_exists(obj_game)) obj_game.show_notice("Configuração copiada");
         }
         if (keyboard_check_pressed(ord("V")) && settings_buffer != undefined && settings_buffer.type == building.item_type) {
@@ -133,7 +149,6 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
             building.filter_type = settings_buffer.filter;
             building.export_filter = settings_buffer.export_filter;
             building.export_reserve = settings_buffer.reserve;
-            building.research_channel = settings_buffer.research;
             building.register_ports();
             if (instance_exists(obj_game)) obj_game.show_notice("Configuração aplicada");
         }
@@ -234,6 +249,20 @@ if (placing_type != "") {
     }
 }
 
+// Expansão e pontes ficam junto da fabricação, não no HUD.
+if (show_inventory && !instance_exists(industrial_target) && mouse_check_button_pressed(mb_left)) {
+    var actions = land_buttons();
+    for (var bi=0;bi<array_length(actions);bi++) {
+        var action = actions[bi];
+        if (!point_in_rectangle(mx,my,action.x,action.y,action.x+action.w,action.y+action.h)) continue;
+        close_inventory();
+        stop_placing();
+        land_mode = action.id == "land";
+        bridge_mode = action.id == "bridge";
+        placement_attack_blocked = true;
+        exit;
+    }
+}
 // Crafting: abas, receitas e rolagem da lista
 if (show_inventory && !instance_exists(industrial_target)) {
     craft_buttons = build_craft_buttons();
