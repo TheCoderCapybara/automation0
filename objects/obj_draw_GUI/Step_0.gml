@@ -61,9 +61,10 @@ if (land_mode) {
         placement_attack_blocked = true;
     } else if (mouse_check_button_pressed(mb_left) && !placement_attack_blocked && instance_exists(obj_game)) {
         var layout = land_screen_layout();
-        var col = floor((hx-layout.x)/layout.cell);
-        var row = floor((hy-layout.y)/layout.cell);
-        if (point_in_rectangle(hx,hy,layout.x,layout.y,layout.x+layout.cols*layout.cell-1,layout.y+layout.rows*layout.cell-1)) obj_game.buy_land(col,row);
+        var tx = floor((hx-layout.x)/layout.cell);
+        var ty = floor((hy-layout.y)/layout.cell);
+        var sector = obj_game.land_at(tx,ty);
+        if (sector != undefined) obj_game.buy_land(sector.col,sector.row);
         placement_attack_blocked = true;
     }
     exit;
@@ -73,8 +74,8 @@ if (bridge_mode) {
         bridge_mode = false;
         placement_attack_blocked = true;
     } else if (mouse_check_button_pressed(mb_left) && !placement_attack_blocked && hud_hit(hx,hy)<0) {
-        if (bridge_valid(mouse_x,mouse_y) && count_item("plank")>=2) {
-            remove_item("plank",2);
+        if (bridge_valid(mouse_x,mouse_y) && count_item("plank")>=BRIDGE_PLANK_COST) {
+            remove_item("plank",BRIDGE_PLANK_COST);
             instance_create_layer(floor(mouse_x/64)*64+32,floor(mouse_y/64)*64+32,"Instances",obj_chao_jangada);
         }
         placement_attack_blocked = true;
