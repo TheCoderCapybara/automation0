@@ -33,6 +33,21 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 | Melhoria diária | 1, 2 ou 3; T para sortear novas opções (uma vez, com custo) |
 | Fechar painel / cancelar / pausar | Esc |
 
+## Revisão visual e conquistas
+
+- [ ] No menu inicial, abra Conquistas. Confira as dez condições, estados bloqueado/desbloqueado, total e recorde clássico. Volte por botão e Esc.
+- [ ] Desbloqueie uma conquista em uma partida e volte ao menu; ela deve persistir depois de reiniciar o jogo e de criar outro mundo.
+- [ ] Revise menu inicial, pausa, novo jogo, fim de jogo, configurações, lista de resoluções e confirmação de saída. Verifique títulos, legendas dos modos e botões sem sobreposição.
+- [ ] Em 1280x720, 1366x768, 1920x1080, 1024x768 e ultrawide, verifique HUD, hotbar, inventário, venda, tooltips, fila e painéis laterais. Teste também redimensionar a janela.
+- [ ] Teste quantidades de 1, 99, 999 e valores maiores nos slots de entrada, saída, combustível, inventário, fila e hotbar; os números devem permanecer dentro do slot.
+- [ ] Confira nomes e descrições longos, filtros, receitas com cinco ingredientes, custos de módulos, notificações e catálogo com pesquisa/objetivos fechados.
+- [ ] Monte máquinas de 32 e 64 px encostadas; veja barras de vida, construção, setas ao passar o cursor e mercadorias sobre esteiras. O restante das setas deve permanecer oculto até inspeção.
+- [ ] Verifique os cinco sentidos de corrida do personagem e os frames de rotação das máquinas, com atenção ao canal alfa e às bordas dos sprites.
+- [ ] Confira o minimapa junto às estatísticas e o modo de compra de terreno; teste cliques próximos ao HUD.
+- [ ] Execute `python tools/validate_project.py`: além das dimensões dos PNGs, o validador confere limites das máscaras e origens.
+
+Inspeção desta revisão: 79 recursos de sprite (metadados e primeiro frame de cada recurso); correção da máscara da árvore, dos encaixes de textos e de sobreposições de interface e indicadores. Os demais frames, a composição em movimento e a compilação ainda precisam ser testados no GameMaker.
+
 ## Prioridade — revisão de interface e compilação
 
 - [ ] Compile primeiro: confira que o evento Step de obj_game não apresenta os erros unexpected symbol "}" e malformed assignment.
