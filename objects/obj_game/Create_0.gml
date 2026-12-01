@@ -122,7 +122,7 @@ open_upgrades = function() {
 };
 reroll_price = function() { return 5 + 5 * floor(day/3); };
 
-// Contratos opcionais: objetivos menores para orientar o início e a indústria.
+// Progresso automático: estatísticas internas e recompensas de produção.
 land_purchases = 0;
 sales_total = 0;
 sales_units = 0;
@@ -549,7 +549,11 @@ notice_timer = 0;
 
 /// Pausa o jogo: salva, congela tudo (este controlador continua ativo) e abre o menu de pausa
 pause_game = function() {
-    save_game();
+    // Em caso de falha, mantém a partida disponível para evitar sair sem salvar.
+    if (!save_game()) {
+        show_notice("Falha ao salvar. A partida continua aberta.");
+        return;
+    }
     state = "paused";
     instance_deactivate_all(true);
     instance_create_depth(0, 0, -100, obj_menu, { in_game: true });
@@ -655,11 +659,11 @@ end_day = function() {
         day_timer = day_length;
         rerolled_today = false;
         roll_upgrades();
-        save_game();  // Salva automaticamente no começo de cada dia
+        if (!save_game()) show_debug_message("Falha ao salvar o início do dia "+string(day));
     } else {
         check_progress();
         state = "game_over";
-        save_delete();  // Quem morre não pode continuar aquele jogo
+        if (!save_delete()) show_debug_message("Falha ao excluir mundo encerrado");
         failed_tax = tax;
         days_survived = day - 1;
         instance_deactivate_all(true);  // Congela o jogo (este controlador continua ativo)
