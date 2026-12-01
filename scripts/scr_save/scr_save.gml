@@ -115,6 +115,7 @@ function save_game() {
             consume_on_finish: true,
             belt_item: building.belt_item,
             active_recipe: building.active_recipe,
+            recipe_mode: building.recipe_mode,
             route_next: building.route_next,
             route_input: building.route_input,
             route_output: building.route_output,
@@ -280,9 +281,12 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
+            }
+            if (building.item_type == "prensa" && !variable_struct_exists(saved_building,"recipe_mode") && building.active_recipe >= 0 && building.active_recipe < array_length(building.industrial_recipes)) {
+                if (string_pos("_wire",building.industrial_recipes[building.active_recipe].product) > 0) building.recipe_mode = 1;
             }
             building.register_footprint();
             if (building.is_built) building.register_ports();
@@ -332,10 +336,7 @@ function save_apply(_data) {
 
         var drop = instance_create_layer(saved_drop.x, saved_drop.y, "Instances", drop_object);
         if (variable_struct_exists(saved_drop, "item_type")) drop.item_type = saved_drop.item_type;
-        if (drop.item_type == "block_iron" || drop.item_type == "block_copper" || drop.item_type == "block_coal") {
-            drop.sprite_index = spr_rock;
-            drop.image_index = 0;
-        }
+        scr_apply_item_sprite(drop);
         drop.phase = "towards";                  // Pula a fase de ser lançado e já volta para o jogador
         drop.timer = 40;
         drop.attraction = saved_drop.attraction; // false = inventário estava cheio (fica parado)

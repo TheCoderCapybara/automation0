@@ -39,11 +39,7 @@ function scr_drop_item(_type, _x, _y, _stationary = false) {
     }
     var dropped = instance_create_layer(_x,_y,"Instances",drop_object);
     dropped.item_type = _type;
-    // Blocos extraídos mantêm o mesmo visual, sem revelar o mineral.
-    if (_type == "block_iron" || _type == "block_copper" || _type == "block_coal") {
-        dropped.sprite_index = spr_rock;
-        dropped.image_index = 0;
-    }
+    scr_apply_item_sprite(dropped);
     if (_stationary) {
         dropped.attraction = false;
         dropped.speed = 0;
@@ -62,4 +58,14 @@ function scr_refund_item(_type, _qty, _x, _y) {
 // Chave única da célula de construção (32x32).
 function scr_build_cell_key(_x, _y) {
     return string(floor(_x/32)) + ":" + string(floor(_y/32));
+}
+
+// Cada tipo usa o sprite registrado. Os blocos brutos têm recursos separados,
+// mas aparência igual para preservar o minério oculto.
+function scr_apply_item_sprite(_drop) {
+    if (!instance_exists(obj_draw_GUI)) return;
+    var spr = obj_draw_GUI.item_sprites[$ _drop.item_type];
+    if (spr == undefined) return;
+    _drop.sprite_index = spr;
+    _drop.image_index = 0;
 }

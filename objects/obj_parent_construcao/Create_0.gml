@@ -32,6 +32,7 @@ route_output = 0;
 port_owner = noone;
 footprint_owner = noone;
 active_recipe = -1;
+recipe_mode = 0; // 0 = placas, 1 = fios (prensa)
 produced_total = 0;
 industrial_frames = 0;
 
@@ -91,6 +92,27 @@ if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
 is_fuel = function(_type) {
     return _type == "log" || _type == "plank" || _type == "ore_coal";
+};
+
+// A prensa escolhe a família de produtos, não o metal.
+recipe_allowed = function(_recipe) {
+    if (item_type != "prensa") return true;
+    if (recipe_mode == 1) return string_pos("_wire", _recipe.product) > 0;
+    return string_pos("_plate", _recipe.product) > 0;
+};
+
+// Retira energia somente quando há trabalho a executar.
+use_fuel = function() {
+    if (!has_fuel_slot) return true;
+    if (fuel_timer <= 0 && fuel_slot != undefined && is_fuel(fuel_slot.type)) {
+        fuel_duration = get_fuel_duration(fuel_slot.type);
+        fuel_slot.qty -= 1;
+        if (fuel_slot.qty <= 0) fuel_slot = undefined;
+        fuel_timer = fuel_duration;
+    }
+    if (fuel_timer <= 0) return false;
+    fuel_timer -= 1;
+    return true;
 };
 
 // Combustível nunca participa dos ingredientes da receita.

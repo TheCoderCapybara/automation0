@@ -162,6 +162,22 @@ if (show_inventory && !instance_exists(industrial_target)) {
     }
 }
 
+// Seletor de produção da prensa: troca sem consumir ingredientes.
+if (show_inventory && instance_exists(industrial_target) && industrial_target.item_type == "prensa"
+    && mouse_check_button_pressed(mb_left)) {
+    var selected_mode = -1;
+    if (point_in_rectangle(mx,my,craft_x,craft_y+76,craft_x+76,craft_y+100)) selected_mode = 0;
+    if (point_in_rectangle(mx,my,craft_x+80,craft_y+76,craft_x+156,craft_y+100)) selected_mode = 1;
+    if (selected_mode >= 0) {
+        if (industrial_target.recipe_mode != selected_mode) {
+            industrial_target.recipe_mode = selected_mode;
+            industrial_target.active_recipe = -1;
+            industrial_target.machine_timer = 0;
+        }
+        exit;
+    }
+}
+
 // Botão esquerdo: pega a pilha inteira ou, com itens na mão, solta no slot clicado
 if (show_inventory && mouse_check_button_pressed(mb_left)) {
     var clicked_slot = get_slot_at(mx, my);

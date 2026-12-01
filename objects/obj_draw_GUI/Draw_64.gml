@@ -91,6 +91,24 @@ if (instance_exists(industrial_target)) {
             draw_text(sx+16,sy+16,string(entry.qty));
         }
     }
+    if (machine.item_type == "prensa") {
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        for (var mode = 0; mode < 2; mode++) {
+            var bx = craft_x + mode*80;
+            var by = craft_y+76;
+            draw_set_color(make_color_rgb(35,60,90));
+            if (machine.recipe_mode == mode) draw_set_color(make_color_rgb(70,110,150));
+            draw_rectangle(bx,by,bx+76,by+24,false);
+            draw_set_color(c_white);
+            draw_rectangle(bx,by,bx+76,by+24,true);
+            var mode_name = "Placas";
+            if (mode == 1) mode_name = "Fios";
+            draw_text_transformed(bx+38,by+12,mode_name,0.8,0.8,0);
+        }
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    }
     if (array_length(machine.output_slots) > 0) {
         draw_text(craft_x,craft_y+108,"Saída");
         for (var i = 0; i < array_length(machine.output_slots); i++) {
@@ -133,11 +151,19 @@ if (instance_exists(industrial_target)) {
     if (array_length(machine.industrial_recipes) > 0) {
         var idx = clamp(machine.active_recipe,0,array_length(machine.industrial_recipes)-1);
         var recipe = machine.industrial_recipes[idx];
+        if (machine.active_recipe < 0 || !machine.recipe_allowed(recipe)) {
+            for (var i = 0; i < array_length(machine.industrial_recipes); i++) {
+                var candidate = machine.industrial_recipes[i];
+                if (!machine.recipe_allowed(candidate)) continue;
+                recipe = candidate;
+                if (machine.has_ingredients(candidate)) break;
+            }
+        }
         var status = "Aguardando ingredientes";
         if (machine.active_recipe < 0) {
             for (var i = 0; i < array_length(machine.industrial_recipes); i++) {
                 var candidate = machine.industrial_recipes[i];
-                if (machine.has_ingredients(candidate) && machine.output_space(candidate.product) < candidate.qty) {
+                if (machine.recipe_allowed(candidate) && machine.has_ingredients(candidate) && machine.output_space(candidate.product) < candidate.qty) {
                     status = "Saída cheia";
                     break;
                 }
@@ -147,7 +173,7 @@ if (instance_exists(industrial_target)) {
         if (machine.active_recipe >= 0) {
             status = "Produzindo";
             progress = clamp(1-machine.machine_timer/machine.production_time,0,1);
-            if (machine.machine_timer <= 1 && machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
+            if (machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
         }
         if (machine.fuel_timer <= 0) status = "Sem combustível";
         draw_text_transformed(craft_x,craft_y+164,recipe.name + " - " + status,0.8,0.8,0);

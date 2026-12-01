@@ -30,17 +30,9 @@ register_footprint();
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
 
-// Energia independente da receita. A carga de combustível dura em tempo de jogo.
-if (has_fuel_slot) {
-    if (fuel_timer > 0) fuel_timer = max(0,fuel_timer-1);
-    if (fuel_timer <= 0 && fuel_slot != undefined && is_fuel(fuel_slot.type)) {
-        fuel_duration = get_fuel_duration(fuel_slot.type);
-        fuel_slot.qty -= 1;
-        if (fuel_slot.qty <= 0) fuel_slot = undefined;
-        fuel_timer = fuel_duration;
-    }
-}
-var powered = !has_fuel_slot || fuel_timer > 0;
+// Esteiras e junções consomem energia continuamente.
+var belt_powered = false;
+if (is_belt) belt_powered = use_fuel();
 
 // Extrator opera exclusivamente sobre uma jazida com reserva disponível
 if (is_extractor) {
@@ -48,10 +40,10 @@ if (is_extractor) {
     var deposit = find_deposit();
     if (deposit == noone) machine_timer = 0;
     else if (deposit.reserve <= 0) machine_timer = 0;
-    else if (powered && output_space(deposit.block_type) > 0) {
+    else if (output_space(deposit.block_type) > 0 && use_fuel()) {
         if (machine_timer <= 0) machine_timer = extraction_time;
-        else if (machine_timer > 1) machine_timer -= 1;
-        else if (put_item(deposit.block_type,true)) {
+        machine_timer -= 1;
+        if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
             deposit.extract_block();
             produced_total += 1;
             machine_timer = 0;
@@ -71,11 +63,11 @@ if (array_length(industrial_recipes) > 0) {
         var best = -1;
         for (var i = 0; i < array_length(industrial_recipes); i++) {
             var recipe = industrial_recipes[i];
-            if (!has_ingredients(recipe) || output_space(recipe.product) < recipe.qty) continue;
+            if (!recipe_allowed(recipe) || !has_ingredients(recipe) || output_space(recipe.product) < recipe.qty) continue;
             if (best < 0) best = i;
             else if (recipe.complexity > industrial_recipes[best].complexity) best = i;
         }
-        if (best >= 0 && powered) {
+        if (best >= 0) {
             active_recipe = best;
             var recipe = industrial_recipes[best];
             production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
@@ -83,16 +75,18 @@ if (array_length(industrial_recipes) > 0) {
             output_interval = max(1,production_time/(production_qty*2));
             machine_timer = production_time;
         } else machine_timer = 0;
-    } else {
+    }
+    if (active_recipe >= 0) {
         var recipe = industrial_recipes[active_recipe];
-        if (!has_ingredients(recipe)) {
+        if (!recipe_allowed(recipe) || !has_ingredients(recipe)) {
             active_recipe = -1;
             machine_timer = 0;
-        } else if (powered && machine_timer > 1) machine_timer -= 1;
-        else if (powered && output_space(recipe.product) >= recipe.qty) {
-            consume_recipe(recipe);
-            machine_timer = 0;
-            active_recipe = -1;
+        } else if (output_space(recipe.product) >= recipe.qty && use_fuel()) {
+            machine_timer = max(0,machine_timer-1);
+            if (machine_timer == 0) {
+                consume_recipe(recipe);
+                active_recipe = -1;
+            }
         }
     }
 }
@@ -119,7 +113,7 @@ if (array_length(output_slots) > 0 && output_timer <= 0) {
 
 // Esteiras e junções: a célula de destino puxa a carga; unificador alterna entradas
 if (is_belt) {
-    if (fuel_timer <= 0) exit;
+    if (!belt_powered) exit;
     if (belt_item == "") {
         var count = port_count(false);
         for (var k = 0; k < count; k++) {
