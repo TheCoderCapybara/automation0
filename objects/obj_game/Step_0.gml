@@ -31,6 +31,8 @@ if (save_after_activation) {
 
 if (keyboard_check_pressed(vk_f2)) show_statistics = !show_statistics;
 if (keyboard_check_pressed(vk_f3)) show_power_network = !show_power_network;
+if (keyboard_check_pressed(vk_f4)) show_factory_status = !show_factory_status;
+if (keyboard_check_pressed(vk_f5)) show_minimap = !show_minimap;
 if (instance_exists(obj_draw_GUI)) {
     var gui = obj_draw_GUI;
     if (keyboard_check_pressed(ord("B")) && !gui.show_inventory && gui.placing_type == "") {

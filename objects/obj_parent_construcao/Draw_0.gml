@@ -113,3 +113,25 @@ if (is_built) {
         obj_draw_GUI.draw_item_icon(belt_item,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir),32,1);
     }
 }
+
+
+// Diagnóstico opcional da fábrica: verde operando, âmbar aguardando, vermelho sem energia.
+if (is_built && instance_exists(obj_game) && obj_game.show_factory_status) {
+    var production_machine = is_extractor || is_harvester || array_length(industrial_recipes) > 0;
+    if (is_belt || production_machine || item_type == "gerador") {
+        var state_color = c_yellow;
+        if (is_belt) {
+            if (!energy_available()) state_color = c_red;
+            else if (belt_item != "" && belt_progress < 1) state_color = c_lime;
+        } else if (item_type == "gerador") {
+            if (generator_epoch >= obj_game.power_frame-1 && generator_load > 0) state_color = c_lime;
+            else if (!energy_available()) state_color = c_red;
+        } else if (!energy_available()) state_color = c_red;
+        else if (machine_timer > 0) state_color = c_lime;
+        draw_set_color(c_black);
+        draw_circle(x+grid_w*16-5,y+grid_h*16-5,4,false);
+        draw_set_color(state_color);
+        draw_circle(x+grid_w*16-5,y+grid_h*16-5,2.5,false);
+        draw_set_color(c_white);
+    }
+}

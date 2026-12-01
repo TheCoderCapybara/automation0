@@ -250,6 +250,8 @@ power_nodes = [];
 power_link_range = 128;
 power_supply_range = 96;
 show_power_network = false;
+show_factory_status = false;
+show_minimap = false;
 rebuild_power_network = function() {
     if (!power_dirty) return;
     power_dirty = false;

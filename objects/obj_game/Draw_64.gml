@@ -58,6 +58,18 @@ if (state == "playing") {
             draw_text_transformed(gui_w/2,80,"Clique esquerdo para comprar | Direito / Esc para sair",0.85,0.85,0);
             draw_set_halign(fa_left);
         }
+        if (show_factory_status) {
+            draw_set_color(c_black);
+            draw_set_alpha(0.65);
+            draw_rectangle(16,234,292,279,false);
+            draw_set_alpha(1);
+            draw_set_color(c_white);
+            draw_text_transformed(28,242,"Diagnóstico [F4]",0.85,0.85,0);
+            draw_set_color(c_lime); draw_text_transformed(28,260,"Ativo",0.8,0.8,0);
+            draw_set_color(c_yellow); draw_text_transformed(91,260,"Espera",0.8,0.8,0);
+            draw_set_color(c_red); draw_text_transformed(162,260,"Sem energia",0.8,0.8,0);
+            draw_set_color(c_white);
+        }
         if (show_statistics) {
             var sx = max(304,gui_w-328);
             draw_set_alpha(0.8);
@@ -76,6 +88,41 @@ if (state == "playing") {
                 var key = names[i];
                 draw_text_transformed(sx+12,172+i*18,gui.item_names[$ key]+": "+string(production_totals[$ key]),0.8,0.8,0);
             }
+        }
+        if (show_minimap) {
+            // Mapa em escala da sala; minérios continuam sem revelar o tipo.
+            var mw = min(260,gui_w*0.26);
+            var mh = mw*room_height/max(1,room_width);
+            var mx = gui_w-mw-18;
+            var my = gui_h-mh-18;
+            var scale = mw/max(1,room_width);
+            draw_set_color(make_color_rgb(20,34,49));
+            draw_set_alpha(0.92);
+            draw_rectangle(mx-5,my-24,mx+mw+5,my+mh+5,false);
+            draw_set_alpha(1);
+            draw_set_color(c_white);
+            draw_text_transformed(mx,my-20,"Mapa [F5]",0.8,0.8,0);
+            draw_set_color(make_color_rgb(65,115,67));
+            with (obj_chao_grama) draw_rectangle(mx+x*scale,my+y*scale,mx+(x+64)*scale,my+(y+64)*scale,false);
+            draw_set_color(make_color_rgb(168,174,182));
+            with (obj_parent_breakable) draw_circle(mx+x*scale,my+y*scale,1.8,false);
+            draw_set_color(make_color_rgb(210,172,93));
+            with (obj_parent_construcao) {
+                if (is_belt) draw_set_color(make_color_rgb(115,139,158)); else draw_set_color(make_color_rgb(210,172,93));
+                draw_rectangle(mx+(x-grid_w*16)*scale,my+(y-grid_h*16)*scale,mx+(x+grid_w*16)*scale,my+(y+grid_h*16)*scale,false);
+            }
+            if (instance_exists(obj_camera)) {
+                var view = obj_camera.camera;
+                draw_set_color(c_white);
+                draw_rectangle(mx+camera_get_view_x(view)*scale,my+camera_get_view_y(view)*scale,
+                    mx+(camera_get_view_x(view)+camera_get_view_width(view))*scale,
+                    my+(camera_get_view_y(view)+camera_get_view_height(view))*scale,true);
+            }
+            if (instance_exists(obj_player)) {
+                draw_set_color(c_aqua);
+                draw_circle(mx+obj_player.x*scale,my+obj_player.y*scale,3,false);
+            }
+            draw_set_color(c_white);
         }
     }
 } else if (state == "upgrades") {
