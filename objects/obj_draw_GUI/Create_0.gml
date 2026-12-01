@@ -76,6 +76,7 @@ placing_type = "";       // Tipo da construção sendo posicionada ("" = não es
 placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
 placement_attack_blocked = false; // Bloqueia golpes até soltar o clique de construção.
 land_mode = false;
+bridge_mode = false;
 settings_buffer = undefined; // Copia configuração, nunca materiais, módulos ou progresso.
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
@@ -277,12 +278,22 @@ recipes = [
     { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 5 } ] },
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
+// Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados"];
+for (var mi = 0; mi < array_length(manual_types); mi++) {
+    var industrial = scr_industrial_recipes(manual_types[mi]);
+    for (var ri = 0; ri < array_length(industrial); ri++) {
+        var source = industrial[ri];
+        var label = item_names[$ source.product];
+        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri)});
+    }
+}
 craft_categories = [
     { id: "tools", name: "Componentes" },
     { id: "buildings", name: "Construções" },
     { id: "utilities", name: "Utilitários" }
 ];
-craft_tab = "buildings";     // Categoria aberta
+craft_tab = "tools";     // Categoria aberta
 craft_scroll = 0;        // Primeira linha de receitas visível
 craft_cols = 7;
 craft_rows = 3;
@@ -637,10 +648,12 @@ craft = function(_recipe, _times) {
     }
     var frames = max(1, round(_recipe.seconds * game_get_speed(gamespeed_fps)));
     var last = array_length(craft_queue) - 1;
-    if (last >= 0 && craft_queue[last].type == _recipe.result) {
+    var recipe_key = _recipe[$ "recipe_key"];
+    if (recipe_key == undefined) recipe_key = _recipe.result;
+    if (last >= 0 && craft_queue[last][$ "recipe_key"] == recipe_key) {
         craft_queue[last].qty += amount;
     } else {
-        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames, reserved_cost: _recipe.cost});
+        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames, reserved_cost: _recipe.cost,recipe_key:recipe_key});
     }
     craft_queue_qty += amount;
 };
@@ -653,6 +666,7 @@ update_craft_queue = function() {
     job.remaining = max(0,job.remaining);
     if (job.remaining > 0 || get_free_space(job.type) < job.result_qty) return;
     repeat (job.result_qty) scr_add_to_inventory(job.type);
+    if (instance_exists(obj_game) && !variable_struct_exists(building_objects,job.type)) obj_game.record_production(job.type,job.result_qty);
     job.qty -= 1;
     craft_queue_qty -= 1;
     if (job.qty <= 0) array_delete(craft_queue, 0, 1);
@@ -823,16 +837,17 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
     if (spr == undefined) return;
     var w = sprite_get_width(spr);
     var h = sprite_get_height(spr);
-    var scale = min(1, max(1, _size - 4) / max(1, max(w, h)));
+    var scale = max(1, _size - 4) / max(1, max(w, h));
     var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
     var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
     draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
+    var mark = min(1,max(0.25,(_size-4)/24));
     if (_type == "divisor" || _type == "unificador") {
         draw_set_color(c_yellow);
         draw_set_alpha(_alpha);
-        draw_arrow(_x-9,_y,_x+9,_y,4);
-        if (_type == "divisor") draw_arrow(_x,_y,_x,_y+9,4);
-        else draw_arrow(_x,_y+9,_x,_y,4);
+        draw_arrow(_x-9*mark,_y,_x+9*mark,_y,4*mark);
+        if (_type == "divisor") draw_arrow(_x,_y,_x,_y+9*mark,4*mark);
+        else draw_arrow(_x,_y+9*mark,_x,_y,4*mark);
         draw_set_alpha(1);
         draw_set_color(c_white);
     }
@@ -841,8 +856,8 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
         if (_type == "esteira_esquerda") turn = -1;
         draw_set_color(c_yellow);
         draw_set_alpha(_alpha);
-        draw_line(_x-8, _y, _x, _y);
-        draw_arrow(_x, _y, _x, _y+turn*9, 4);
+        draw_line(_x-8*mark, _y, _x, _y);
+        draw_arrow(_x, _y, _x, _y+turn*9*mark, 4*mark);
         draw_set_alpha(1);
         draw_set_color(c_white);
     }
@@ -889,25 +904,44 @@ get_building_at = function(_x,_y) {
     return target;
 };
 
-// Controles clicáveis do HUD: mesma geometria para desenho e entrada.
-hud_buttons = function() {
-    if (!instance_exists(obj_game) || show_inventory || placing_type != "" || land_mode) return [];
-    var result = [];
-    var labels = ["Inventário","Dados","Energia","Diagnóstico","Mapa","Pesquisa","Catálogo","Marcos","Terreno"];
-    for (var i=0;i<array_length(labels);i++) {
-        array_push(result,{id:i,label:labels[i],x:16+(i mod 3)*92,y:290+(i div 3)*25,w:90,h:23});
-    }
-    if (obj_game.contract_claimed_day != obj_game.day) {
-        array_push(result,{id:9,label:"Entregar",x:16,y:365,w:136,h:23});
-        array_push(result,{id:10,label:"Trocar contrato",x:156,y:365,w:136,h:23});
-    }
-    return result;
+// A interface não tem mais painéis de monitoramento. Apenas interações contextuais.
+inspect_machine = function(_machine) {
+    if (land_mode || bridge_mode || placing_type != "" || !instance_exists(obj_player)) return false;
+    if (!instance_exists(_machine)) return false;
+    if (point_distance(obj_player.x,obj_player.y,_machine.x,_machine.y) > _machine.access_range) return false;
+    if (show_inventory) return industrial_target == _machine;
+    return get_building_at(mouse_x,mouse_y) == _machine;
 };
+
 hud_hit = function(_mx,_my) {
-    var buttons = hud_buttons();
-    for (var i=0;i<array_length(buttons);i++) {
-        var b=buttons[i];
-        if (point_in_rectangle(_mx,_my,b.x,b.y,b.x+b.w,b.y+b.h)) return b.id;
+    // Evita que cliques sobre o HUD informativo atinjam o mundo.
+    return point_in_rectangle(_mx,_my,16,16,292,132) ? 0 : -1;
+};
+
+land_buttons = function() {
+    var bx = panel_x;
+    var by = panel_y-38;
+    return [
+        {id:"land",label:"Comprar ilhas",x:bx,y:by,w:148,h:30},
+        {id:"bridge",label:"Construir ponte",x:bx+156,y:by,w:148,h:30}
+    ];
+};
+land_screen_layout = function() {
+    var cols = floor(room_width/512);
+    var rows = floor(room_height/512);
+    var cell = min(96,floor((gui_w-100)/max(1,cols)),floor((gui_h-200)/max(1,rows)));
+    return {cols:cols,rows:rows,cell:cell,x:floor((gui_w-cols*cell)/2),y:floor((gui_h-rows*cell)/2)};
+};
+bridge_valid = function(_x,_y) {
+    var bx = floor(_x/64)*64+32;
+    var by = floor(_y/64)*64+32;
+    if (!instance_exists(obj_player) || bx<32 || by<32 || bx>room_width-32 || by>room_height-32) return false;
+    if (point_distance(obj_player.x,obj_player.y,bx,by)>obj_player.range) return false;
+    if (position_meeting(bx,by,obj_chao_grama) || position_meeting(bx,by,obj_chao_jangada)) return false;
+    var dirs = [[64,0],[-64,0],[0,64],[0,-64]];
+    for (var i=0;i<4;i++) {
+        var xx=bx+dirs[i][0]; var yy=by+dirs[i][1];
+        if (position_meeting(xx,yy,obj_chao_grama) || position_meeting(xx,yy,obj_chao_jangada)) return true;
     }
-    return -1;
+    return false;
 };
