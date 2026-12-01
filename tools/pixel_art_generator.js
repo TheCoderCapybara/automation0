@@ -165,9 +165,68 @@ function item2(name){
  else if(name==="data_core"){P([[4,6],[12,2],[21,6],[23,14],[17,21],[7,22],[1,15]],C.ink);P([[5,7],[12,3],[20,7],[21,14],[16,20],[8,21],[3,15]],C.dark);E(12,12,8,8,C.glass);E(12,12,6,6,C.cyan);E(12,12,4,4,C.teal);E(12,12,2,2,C.white);for(let i=0;i<4;i++){let t=i*Math.PI/2;L(12+Math.round(5*Math.cos(t)),12+Math.round(5*Math.sin(t)),12+Math.round(9*Math.cos(t)),12+Math.round(9*Math.sin(t)),C.gold)}}
  return a;
 }
-function paint(name,view=0){
+function paint_expansion(name,view=0){
  if(["forno_ceramico","usinadora","fotolitografia","centro_dados"].includes(name))return industrial2(name,view);
  if(["ceramic","glass","gear","bearing","optical_fiber","sensor","memory","data_core"].includes(name))return item2(name);
  return paint_base(name,view);
+}
+
+function power_art(name){
+ const a=canvas(64),{rect:R,line:L,poly:P,ellipse:E}=a;foundation(a);
+ if(name==="painel_solar"){
+  for(const [x,y] of [[15,35],[39,31]]){L(x,y,x,y+13,C.ink,5);L(x,y,x,y+12,C.steel,3)}
+  P([[7,19],[40,11],[57,30],[24,40]],C.ink);
+  P([[9,20],[40,13],[54,30],[24,37]],C.steel);
+  P([[12,21],[39,15],[51,29],[25,35]],C.glass);
+  for(let i=1;i<5;i++)L(12+i*5,21-i,25+i*5,35-i,C.steel);
+  for(let j=1;j<4;j++)L(12+j*3,21+j*3,39+j*3,15+j*4,C.teal);
+  L(12,21,39,15,C.cyan);L(25,35,51,29,C.light);
+  L(24,40,57,30,C.dark,2);tube(a,39,45,49,40,C.copper);
+  panel(a,25,46,13,8,C.edge,C.steel);lamp(a,29,48,C.mint);
+ }else{
+  prism(a,10,18,32,13,23,C.dark,C.edge,C.shadow);
+  P([[12,19],[39,15],[50,25],[24,30]],C.steel,C.ink);
+  for(let i=0;i<3;i++){
+   let x=17+i*9,y=20-i;E(x,y,5,4,C.ink);E(x,y,4,3,C.metal);E(x,y,2,1,C.gold);
+  }
+  for(let i=0;i<3;i++){let x=25+i*7;panel(a,x,34,6,13,C.glass,C.steel);R(x+2,36,2,9,C.mint)}
+  tube(a,13,23,13,39,C.copper);tube(a,45,27,51,31,C.metal);lamp(a,45,47,C.gold);
+  for(const [x,y] of [[13,39],[20,49],[40,46]])bolt(a,x,y);
+ }return a;
+}
+// Silhuetas dos componentes digitais refeitas: legibilidade em 24 pixels.
+function electronics_art(name){
+ const a=canvas(24),{rect:R,line:L,poly:P,ellipse:E}=a;
+ if(name==="component"){
+  P([[3,9],[12,4],[21,8],[21,16],[12,21],[3,17]],C.ink);
+  P([[4,9],[12,5],[20,8],[12,13]],C.copper,C.edge);
+  P([[4,10],[12,14],[12,20],[4,16]],C.bronze,C.ink);
+  P([[13,14],[20,9],[20,16],[13,20]],C.dark,C.ink);
+  E(12,9,4,3,C.ink);E(12,9,3,2,C.gold);E(12,9,1,1,C.edge);
+  for(let i=0;i<3;i++)L(4+i*2,17+i,4+i*2,20+i,C.steel);
+ }else if(name==="circuit"){
+  P([[2,5],[20,3],[22,6],[22,18],[3,21],[2,18]],C.ink);
+  P([[3,6],[19,4],[21,7],[21,17],[4,20],[3,17]],C.green);
+  for(let i=0;i<3;i++){L(4,8+i*4,9,8+i*4,C.gold);L(15,7+i*4,20,7+i*4,C.gold)}
+  panel(a,9,8,7,9,C.edge,C.steel);R(11,10,3,5,C.ink);
+  lamp(a,4,14,C.mint);R(18,9,2,3,C.bronze);a.px(18,9,C.gold);
+ }else if(name==="processor"){
+  R(4,4,16,16,C.ink);R(5,5,14,14,C.bronze);R(7,7,10,10,C.steel);R(8,8,8,8,C.dark);
+  R(9,9,6,6,C.teal);R(10,10,4,4,C.cyan);a.px(10,10,C.white);
+  for(let i=0;i<5;i++){let p=6+i*3;R(p,2,1,3,C.gold);R(p,19,1,3,C.gold);R(2,p,3,1,C.gold);R(19,p,3,1,C.gold)}
+ }else if(name==="server"){
+  prism(a,5,3,11,4,17,C.steel,C.dark,C.edge);
+  for(let i=0;i<4;i++){R(10,9+i*3,9,2,C.ink);R(11,9+i*3,5,1,C.metal);a.px(17,9+i*3,i%2?C.gold:C.mint)}
+ }else if(name==="supercomputer"){
+  P([[1,5],[8,2],[15,4],[23,3],[23,20],[16,22],[8,20],[1,22]],C.ink);
+  R(2,6,6,14,C.dark);R(9,5,6,15,C.glass);R(16,6,6,14,C.dark);
+  for(let i=0;i<4;i++){R(3,8+i*3,4,2,C.metal);R(17,8+i*3,4,2,C.metal);a.px(6,8+i*3,C.mint);a.px(20,8+i*3,C.gold)}
+  E(12,12,3,6,C.cyan);E(12,12,2,4,C.teal);R(11,10,2,4,C.white);
+ }return a;
+}
+function paint(name,view=0){
+ if(["painel_solar","acumulador"].includes(name))return power_art(name);
+ if(["component","circuit","processor","server","supercomputer"].includes(name))return electronics_art(name);
+ return paint_expansion(name,view);
 }
 if (typeof module !== 'undefined') module.exports = {paint,encodePNG};

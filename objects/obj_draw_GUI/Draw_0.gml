@@ -45,7 +45,7 @@ draw_set_alpha(1);
 draw_set_color(c_white);
 
 // Direção das portas durante o posicionamento (R)
-if (placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste") exit;
+if (placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste" || placing_type == "painel_solar" || placing_type == "acumulador") exit;
 var px = 0;
 var py = 0;
 if (placing_w == 2 && placing_h == 2) {

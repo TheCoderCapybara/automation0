@@ -102,7 +102,7 @@ belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
 // Combustível separado dos ingredientes, inclusive nas esteiras.
-has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste";
+has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste" && item_type != "painel_solar" && item_type != "acumulador";
 fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "serraria") {
@@ -195,9 +195,23 @@ generator_epoch = -1;
 generator_load = 0;
 generator_capacity = 4;
 generator_online = false;
+battery_capacity = 30*game_get_speed(gamespeed_fps);
+battery_energy = 0;
+is_power_node = item_type == "gerador" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador";
 last_grid_frame = -100;
 belt_ready = false;
 provide_power = function(_frame) {
+    if (item_type == "painel_solar" || item_type == "acumulador") {
+        if (generator_epoch != _frame) { generator_epoch = _frame; generator_load = 0; }
+        if (item_type == "painel_solar") {
+            if (!instance_exists(obj_game) || generator_load >= obj_game.solar_capacity()) return false;
+        } else {
+            if (generator_load >= 2 || battery_energy < 1) return false;
+            battery_energy -= 1;
+        }
+        generator_load += 1;
+        return true;
+    }
     if (generator_epoch != _frame) {
         generator_epoch = _frame;
         generator_load = 0;
@@ -286,7 +300,7 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
-    if (item_type == "serraria" || item_type == "replantadora" || item_type == "poste") return 0;
+    if (item_type == "serraria" || item_type == "replantadora" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador") return 0;
     if (_output && (item_type == "sell_box" || item_type == "gerador")) return 0;
     if (!_output && (is_extractor || is_harvester)) return 0;
     if (_output && item_type == "divisor") return 2;
@@ -520,4 +534,4 @@ unregister_footprint = function() {
     footprint_owner = noone;
 };
 register_footprint();
-if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game)) obj_game.power_dirty = true;
+if (is_power_node && instance_exists(obj_game)) obj_game.power_dirty = true;

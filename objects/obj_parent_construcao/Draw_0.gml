@@ -1,5 +1,5 @@
 // Cabos visíveis na visão da rede. A ligação é determinada pela distância, não por rotação.
-if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game) && obj_game.show_power_network) {
+if (is_power_node && instance_exists(obj_game) && obj_game.show_power_network) {
     obj_game.rebuild_power_network();
     draw_set_alpha(0.20);
     draw_set_color(c_aqua);

@@ -31,7 +31,7 @@ if (hp <= 0) {
     }
     unregister_ports();
     unregister_footprint();
-    if ((item_type == "gerador" || item_type == "poste") && instance_exists(obj_game)) obj_game.power_dirty = true;
+    if (is_power_node && instance_exists(obj_game)) obj_game.power_dirty = true;
     instance_destroy();
     exit;
 }

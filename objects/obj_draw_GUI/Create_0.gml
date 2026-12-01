@@ -103,6 +103,16 @@ item_names[$ "memory"] = "Módulo de memória";
 item_sprites[$ "data_core"] = spr_data_core;
 item_names[$ "data_core"] = "Núcleo de dados";
 
+// Energia renovável
+item_sprites[$ "painel_solar"] = spr_painel_solar;
+item_names[$ "painel_solar"] = "Painel solar";
+building_objects[$ "painel_solar"] = obj_painel_solar;
+building_sizes[$ "painel_solar"] = { w: 2, h: 2 };
+item_sprites[$ "acumulador"] = spr_acumulador;
+item_names[$ "acumulador"] = "Acumulador";
+building_objects[$ "acumulador"] = obj_acumulador;
+building_sizes[$ "acumulador"] = { w: 2, h: 2 };
+
 // Construções iniciais
 item_sprites[$ "forno_ceramico"] = spr_forno_ceramico;
 item_names[$ "forno_ceramico"] = "Forno cerâmico";
@@ -223,6 +233,8 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "painel_solar", name: "Painel solar", description: "Gera energia durante a maior parte do dia.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "glass", qty: 8 }, { type: "ceramic", qty: 6 }, { type: "copper_wire", qty: 8 }, { type: "component", qty: 3 } ] },
+    { result: "acumulador", name: "Acumulador", description: "Armazena excedentes solares para uso noturno.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "copper_plate", qty: 8 }, { type: "bearing", qty: 4 }, { type: "sensor", qty: 2 } ] },
     { result: "forno_ceramico", name: "Forno cerâmico", description: "Transforma pedra em cerâmica ou vidro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "stone", qty: 12 }, { type: "bar_iron", qty: 2 } ] },
     { result: "usinadora", name: "Usinadora", description: "Fabrica engrenagens ou rolamentos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 10 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 4 }, { type: "iron_plate", qty: 4 } ] },
     { result: "fotolitografia", name: "Fotolitografia", description: "Produz fibra óptica ou sensores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "glass", qty: 4 }, { type: "component", qty: 4 }, { type: "gear", qty: 4 } ] },

@@ -359,6 +359,12 @@ power_frame = 0;
 power_revision = 0;
 power_dirty = true;
 power_nodes = [];
+power_group_count = 0;
+// Uma unidade de energia sustenta um consumidor por um frame.
+solar_capacity = function() {
+    var phase = 1-clamp(day_timer/max(1,day_length),0,1);
+    return (phase >= 0.08 && phase < 0.80) ? 2 : 0;
+};
 power_link_range = 128;
 power_supply_range = 96;
 show_power_network = false;
@@ -369,6 +375,13 @@ rebuild_power_network = function() {
     power_dirty = false;
     power_revision += 1;
     power_nodes = [];
+    // Ordem de atendimento: sol, energia armazenada, combustível.
+    with (obj_painel_solar) {
+        if (hp > 0) { power_component = -1; array_push(other.power_nodes,id); }
+    }
+    with (obj_acumulador) {
+        if (hp > 0) { power_component = -1; array_push(other.power_nodes,id); }
+    }
     with (obj_gerador) {
         if (hp > 0) {
             power_component = -1;
@@ -400,6 +413,7 @@ rebuild_power_network = function() {
         }
         group += 1;
     }
+    power_group_count = group;
 };
 request_power = function(_machine) {
     rebuild_power_network();
@@ -416,7 +430,7 @@ request_power = function(_machine) {
         }
         for (var i = 0; i < array_length(power_nodes); i++) {
             var node = power_nodes[i];
-            if (instance_exists(node) && node.item_type == "gerador" && array_contains(groups,node.power_component)) {
+            if (instance_exists(node) && node.item_type != "poste" && array_contains(groups,node.power_component)) {
                 array_push(_machine.power_candidates,node);
             }
         }
@@ -426,6 +440,30 @@ request_power = function(_machine) {
         if (instance_exists(generator) && generator.hp > 0 && generator.provide_power(power_frame)) return true;
     }
     return false;
+};
+
+// No End Step, os consumidores já utilizaram a energia disponível.
+charge_batteries = function() {
+    rebuild_power_network();
+    var spare = array_create(power_group_count,0);
+    var capacity = solar_capacity();
+    if (capacity <= 0) return;
+    for (var i=0; i<array_length(power_nodes); i++) {
+        var node = power_nodes[i];
+        if (!instance_exists(node) || node.hp <= 0 || node.item_type != "painel_solar") continue;
+        var used = node.generator_epoch == power_frame ? node.generator_load : 0;
+        spare[node.power_component] += max(0,capacity-used);
+    }
+    for (var i=0; i<array_length(power_nodes); i++) {
+        var node = power_nodes[i];
+        if (!instance_exists(node) || node.hp <= 0 || node.item_type != "acumulador") continue;
+        // Não carrega e descarrega no mesmo frame.
+        if (node.generator_epoch == power_frame && node.generator_load > 0) continue;
+        var available = spare[node.power_component];
+        var amount = max(0,min(2,available,node.battery_capacity-node.battery_energy));
+        node.battery_energy += amount;
+        spare[node.power_component] -= amount;
+    }
 };
 
 // Aviso temporário na tela

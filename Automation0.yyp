@@ -49,6 +49,12 @@
   },
   "name":"Automation0",
   "resources":[
+    {"id":{"name":"spr_acumulador","path":"sprites/spr_acumulador/spr_acumulador.yy",},},
+    {"id":{"name":"obj_drop_acumulador","path":"objects/obj_drop_acumulador/obj_drop_acumulador.yy",},},
+    {"id":{"name":"obj_acumulador","path":"objects/obj_acumulador/obj_acumulador.yy",},},
+    {"id":{"name":"spr_painel_solar","path":"sprites/spr_painel_solar/spr_painel_solar.yy",},},
+    {"id":{"name":"obj_drop_painel_solar","path":"objects/obj_drop_painel_solar/obj_drop_painel_solar.yy",},},
+    {"id":{"name":"obj_painel_solar","path":"objects/obj_painel_solar/obj_painel_solar.yy",},},
     {"id":{"name":"spr_data_core","path":"sprites/spr_data_core/spr_data_core.yy",},},
     {"id":{"name":"spr_memory","path":"sprites/spr_memory/spr_memory.yy",},},
     {"id":{"name":"spr_sensor","path":"sprites/spr_sensor/spr_sensor.yy",},},

@@ -51,7 +51,7 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_lime);
         draw_rectangle(craft_x,craft_y+64,craft_x+160*progress,craft_y+70,false);
         draw_set_color(c_white);
-    } else if (machine.item_type == "gerador" || machine.item_type == "poste") {
+    } else if (machine.is_power_node) {
         draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
         draw_text_transformed(craft_x,craft_y+34,"Rede elétrica",0.9,0.9,0);
         draw_text_transformed(craft_x,craft_y+56,"Conexão: 128 px | Cobertura: 96 px",0.75,0.75,0);
@@ -59,6 +59,16 @@ if (instance_exists(industrial_target)) {
             var load = 0;
             if (instance_exists(obj_game) && machine.generator_epoch >= obj_game.power_frame-1) load = machine.generator_load;
             draw_text(craft_x,craft_y+92,"Carga: "+string(load)+"/"+string(machine.generator_capacity));
+        }
+        if (machine.item_type == "painel_solar" && instance_exists(obj_game)) {
+            draw_text(craft_x,craft_y+92,"Geração: "+string(obj_game.solar_capacity())+" consumidores");
+        }
+        if (machine.item_type == "acumulador") {
+            var energy = clamp(machine.battery_energy/max(1,machine.battery_capacity),0,1);
+            draw_text(craft_x,craft_y+82,"Carga: "+string(round(100*energy))+"%");
+            draw_set_color(c_gray); draw_rectangle(craft_x,craft_y+103,craft_x+160,craft_y+109,false);
+            draw_set_color(c_lime); draw_rectangle(craft_x,craft_y+103,craft_x+160*energy,craft_y+109,false);
+            draw_set_color(c_white);
         }
         draw_text_transformed(craft_x,craft_y+116,"[F3] Visualizar rede",0.8,0.8,0);
     } else if (machine.is_harvester) {
