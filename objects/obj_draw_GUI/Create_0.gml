@@ -85,7 +85,40 @@ item_names[$ "server"] = "Servidor";
 item_sprites[$ "supercomputer"] = spr_supercomputer;
 item_names[$ "supercomputer"] = "Supercomputador";
 
+item_sprites[$ "ceramic"] = spr_ceramic;
+item_names[$ "ceramic"] = "Cerâmica";
+item_sprites[$ "glass"] = spr_glass;
+item_names[$ "glass"] = "Vidro";
+item_sprites[$ "gear"] = spr_gear;
+item_names[$ "gear"] = "Engrenagem";
+item_sprites[$ "bearing"] = spr_bearing;
+item_names[$ "bearing"] = "Rolamento";
+item_sprites[$ "optical_fiber"] = spr_optical_fiber;
+item_names[$ "optical_fiber"] = "Fibra óptica";
+item_sprites[$ "sensor"] = spr_sensor;
+item_names[$ "sensor"] = "Sensor óptico";
+item_sprites[$ "memory"] = spr_memory;
+item_names[$ "memory"] = "Módulo de memória";
+item_sprites[$ "data_core"] = spr_data_core;
+item_names[$ "data_core"] = "Núcleo de dados";
+
 // Construções iniciais
+item_sprites[$ "forno_ceramico"] = spr_forno_ceramico;
+item_names[$ "forno_ceramico"] = "Forno cerâmico";
+building_objects[$ "forno_ceramico"] = obj_forno_ceramico;
+building_sizes[$ "forno_ceramico"] = { w: 2, h: 2 };
+item_sprites[$ "usinadora"] = spr_usinadora;
+item_names[$ "usinadora"] = "Usinadora";
+building_objects[$ "usinadora"] = obj_usinadora;
+building_sizes[$ "usinadora"] = { w: 2, h: 2 };
+item_sprites[$ "fotolitografia"] = spr_fotolitografia;
+item_names[$ "fotolitografia"] = "Fotolitografia";
+building_objects[$ "fotolitografia"] = obj_fotolitografia;
+building_sizes[$ "fotolitografia"] = { w: 2, h: 2 };
+item_sprites[$ "centro_dados"] = spr_centro_dados;
+item_names[$ "centro_dados"] = "Centro de dados";
+building_objects[$ "centro_dados"] = obj_centro_dados;
+building_sizes[$ "centro_dados"] = { w: 2, h: 2 };
 item_sprites[$ "laboratorio"] = spr_laboratorio;
 item_names[$ "laboratorio"] = "Laboratório";
 building_objects[$ "laboratorio"] = obj_laboratorio;
@@ -189,6 +222,10 @@ building_sizes[$ "fabrica"] = { w: 2, h: 2 };
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
 recipes = [
+    { result: "forno_ceramico", name: "Forno cerâmico", description: "Transforma pedra em cerâmica ou vidro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "stone", qty: 12 }, { type: "bar_iron", qty: 2 } ] },
+    { result: "usinadora", name: "Usinadora", description: "Fabrica engrenagens ou rolamentos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 10 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 4 }, { type: "iron_plate", qty: 4 } ] },
+    { result: "fotolitografia", name: "Fotolitografia", description: "Produz fibra óptica ou sensores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "glass", qty: 4 }, { type: "component", qty: 4 }, { type: "gear", qty: 4 } ] },
+    { result: "centro_dados", name: "Centro de dados", description: "Produz módulos de memória ou núcleos de dados.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 10 }, { type: "bearing", qty: 6 }, { type: "sensor", qty: 4 }, { type: "processor", qty: 4 } ] },
     { result: "laboratorio", name: "Laboratório", description: "Produz processadores a partir de circuitos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 16 }, { type: "circuit", qty: 4 }, { type: "motor", qty: 2 } ] },
     { result: "integrador", name: "Integrador", description: "Monta servidores e supercomputadores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 20 }, { type: "stone", qty: 20 }, { type: "processor", qty: 4 }, { type: "motor", qty: 4 } ] },
     { result: "gerador", name: "Gerador", description: "Converte combustível em energia para até quatro máquinas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 5 }, { type: "copper_wire", qty: 4 } ] },

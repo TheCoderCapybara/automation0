@@ -140,7 +140,7 @@ if (instance_exists(industrial_target)) {
     if (machine.item_type == "sell_box") {
         draw_text_transformed(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",0.75,0.75,0);
     }
-    if (machine.item_type == "prensa" || machine.item_type == "montadora" || machine.item_type == "integrador") {
+    if (machine.recipe_mode_count() > 0) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
         for (var mode = 0; mode < 2; mode++) {
@@ -151,10 +151,7 @@ if (instance_exists(industrial_target)) {
             draw_rectangle(bx,by,bx+76,by+24,false);
             draw_set_color(c_white);
             draw_rectangle(bx,by,bx+76,by+24,true);
-            var mode_name = "Placas";
-            if (mode == 1) mode_name = "Fios";
-            if (machine.item_type == "montadora") mode_name = mode == 0 ? "Motores" : "Circuitos";
-            if (machine.item_type == "integrador") mode_name = mode == 0 ? "Servidores" : "Supercomp.";
+            var mode_name = machine.recipe_mode_name(mode);
             draw_text_transformed(bx+38,by+12,mode_name,0.8,0.8,0);
         }
         draw_set_halign(fa_left);

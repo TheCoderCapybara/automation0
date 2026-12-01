@@ -36,6 +36,14 @@ item_prices[$ "circuit"] = 60;
 item_prices[$ "processor"] = 190;
 item_prices[$ "server"] = 600;
 item_prices[$ "supercomputer"] = 4800;
+item_prices[$ "ceramic"] = 5;
+item_prices[$ "glass"] = 7;
+item_prices[$ "gear"] = 7;
+item_prices[$ "bearing"] = 24;
+item_prices[$ "optical_fiber"] = 9;
+item_prices[$ "sensor"] = 100;
+item_prices[$ "memory"] = 260;
+item_prices[$ "data_core"] = 7000;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
@@ -119,12 +127,12 @@ research_delivered = {};
 research_selected = 0;
 show_research = false;
 research_programs = [
-    {key:"production",name:"Engenharia industrial",effect:"Velocidade de processamento",bonus:0.06,items:["plank","iron_plate","component","motor","processor","server","supercomputer"],base:[12,12,6,6,4,2,1]},
-    {key:"fuel",name:"Eficiência energética",effect:"Duração de combustível",bonus:0.08,items:["charcoal","ore_coal","copper_wire","circuit","processor","server","supercomputer"],base:[8,12,16,6,4,2,1]},
-    {key:"belts",name:"Transportes",effect:"Velocidade das esteiras",bonus:0.06,items:["stone","iron_wire","copper_plate","motor","circuit","server","supercomputer"],base:[10,12,12,6,8,2,1]},
-    {key:"extraction",name:"Recursos e mineração",effect:"Velocidade de extração",bonus:0.08,items:["stone","bar_iron","bar_copper","component","motor","processor","supercomputer"],base:[12,6,6,8,6,4,1]},
-    {key:"craft",name:"Construção industrial",effect:"Velocidade de fabricação",bonus:0.07,items:["log","plank","iron_plate","component","circuit","server","supercomputer"],base:[12,18,12,8,6,2,1]},
-    {key:"nature",name:"Silvicultura aplicada",effect:"Velocidade de replantio",bonus:0.08,items:["log","plank","charcoal","copper_plate","motor","processor","supercomputer"],base:[16,20,12,12,6,4,1]}
+    {key:"production",name:"Engenharia industrial",effect:"Velocidade de processamento",bonus:0.06,items:["plank","iron_plate","component","motor","processor","server","supercomputer","sensor","memory","data_core"],base:[12,12,6,6,4,2,1,8,6,1]},
+    {key:"fuel",name:"Eficiência energética",effect:"Duração de combustível",bonus:0.08,items:["charcoal","ore_coal","copper_wire","circuit","processor","server","supercomputer","sensor","memory","data_core"],base:[8,12,16,6,4,2,1,8,6,1]},
+    {key:"belts",name:"Transportes",effect:"Velocidade das esteiras",bonus:0.06,items:["stone","iron_wire","copper_plate","motor","circuit","server","supercomputer","sensor","memory","data_core"],base:[10,12,12,6,8,2,1,8,6,1]},
+    {key:"extraction",name:"Recursos e mineração",effect:"Velocidade de extração",bonus:0.08,items:["stone","bar_iron","bar_copper","component","motor","processor","supercomputer","sensor","memory","data_core"],base:[12,6,6,8,6,4,1,8,6,1]},
+    {key:"craft",name:"Construção industrial",effect:"Velocidade de fabricação",bonus:0.07,items:["log","plank","iron_plate","component","circuit","server","supercomputer","sensor","memory","data_core"],base:[12,18,12,8,6,2,1,8,6,1]},
+    {key:"nature",name:"Silvicultura aplicada",effect:"Velocidade de replantio",bonus:0.08,items:["log","plank","charcoal","copper_plate","motor","processor","supercomputer","sensor","memory","data_core"],base:[16,20,12,12,6,4,1,8,6,1]}
 ];
 research_level = function(_key) {
     var n = research_levels[$ _key];
@@ -144,7 +152,7 @@ research_goal = function(_index) {
     var phase = min(level,array_length(p.items)-1);
     // Após o último produto, a escala cresce continuamente. Limite numérico
     // evita overflow em saves extremos, não limita o número de níveis.
-    var qty = min(1000000,ceil(p.base[phase]*power(1.35,min(45,max(0,level-6)))));
+    var qty = min(1000000,ceil(p.base[phase]*power(1.35,min(45,max(0,level-(array_length(p.items)-1))))));
     var progress = research_delivered[$ p.key];
     if (progress == undefined) progress = 0;
     return {key:p.key,type:p.items[phase],qty:qty,delivered:clamp(progress,0,qty),level:level,reward:ceil(get_item_price(p.items[phase])*qty*0.35)};
@@ -204,7 +212,12 @@ get_milestones = function() {
         {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3,reward:50},
         {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30,reward:35},
         {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1,reward:120},
-        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1,reward:500}
+        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1,reward:500},
+        {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20,reward:45},
+        {key:"precision",name:"Precisão",description:"Produzir 20 rolamentos",progress:production_count("bearing"),goal:20,reward:120},
+        {key:"optics",name:"Fotônica",description:"Produzir 20 sensores",progress:production_count("sensor"),goal:20,reward:450},
+        {key:"memory",name:"Armazenamento digital",description:"Produzir 20 módulos de memória",progress:production_count("memory"),goal:20,reward:850},
+        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1,reward:1200}
     ];
 };
 check_progress = function() {

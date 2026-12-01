@@ -61,6 +61,14 @@ if (item_type == "montadora") array_push(industrial_recipes,{name:"Circuito",ing
 if (item_type == "laboratorio") array_push(industrial_recipes,{name:"Processador",ingredients:[{type:"circuit",qty:2},{type:"component",qty:1},{type:"bar_copper",qty:1}],product:"processor",qty:1,seconds:8,complexity:4});
 if (item_type == "integrador") array_push(industrial_recipes,{name:"Servidor",ingredients:[{type:"processor",qty:2},{type:"motor",qty:1},{type:"component",qty:2}],product:"server",qty:1,seconds:12,complexity:5});
 if (item_type == "integrador") array_push(industrial_recipes,{name:"Supercomputador",ingredients:[{type:"server",qty:4},{type:"processor",qty:6},{type:"motor",qty:4},{type:"component",qty:8}],product:"supercomputer",qty:1,seconds:30,complexity:6});
+if (item_type == "forno_ceramico") array_push(industrial_recipes,{name:"Cerâmica",ingredients:[{type:"stone",qty:3}],product:"ceramic",qty:2,seconds:4,complexity:3});
+if (item_type == "forno_ceramico") array_push(industrial_recipes,{name:"Vidro",ingredients:[{type:"stone",qty:2}],product:"glass",qty:1,seconds:4,complexity:3});
+if (item_type == "usinadora") array_push(industrial_recipes,{name:"Engrenagem",ingredients:[{type:"bar_iron",qty:1}],product:"gear",qty:2,seconds:3,complexity:3});
+if (item_type == "usinadora") array_push(industrial_recipes,{name:"Rolamento",ingredients:[{type:"gear",qty:2},{type:"copper_plate",qty:1}],product:"bearing",qty:1,seconds:5,complexity:3});
+if (item_type == "fotolitografia") array_push(industrial_recipes,{name:"Fibra óptica",ingredients:[{type:"glass",qty:1},{type:"copper_wire",qty:1}],product:"optical_fiber",qty:2,seconds:5,complexity:3});
+if (item_type == "fotolitografia") array_push(industrial_recipes,{name:"Sensor óptico",ingredients:[{type:"circuit",qty:1},{type:"optical_fiber",qty:2},{type:"ceramic",qty:1}],product:"sensor",qty:1,seconds:8,complexity:3});
+if (item_type == "centro_dados") array_push(industrial_recipes,{name:"Módulo de memória",ingredients:[{type:"processor",qty:1},{type:"optical_fiber",qty:2},{type:"ceramic",qty:2}],product:"memory",qty:1,seconds:10,complexity:3});
+if (item_type == "centro_dados") array_push(industrial_recipes,{name:"Núcleo de dados",ingredients:[{type:"supercomputer",qty:1},{type:"memory",qty:4},{type:"sensor",qty:4},{type:"bearing",qty:4}],product:"data_core",qty:1,seconds:35,complexity:3});
 is_harvester = item_type == "colhedora" || item_type == "pedreira";
 harvest_object = item_type == "colhedora" ? obj_tree : obj_rock;
 harvest_product = item_type == "colhedora" ? "log" : "stone";
@@ -135,8 +143,26 @@ is_fuel = function(_type) {
     return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal";
 };
 
-// A prensa escolhe a família de produtos, não o metal.
+// Modos de produção: famílias existentes e seletores de duas receitas.
+recipe_mode_count = function() {
+    if (item_type == "prensa" || item_type == "montadora" || item_type == "integrador"
+        || item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") return 2;
+    return 0;
+};
+recipe_mode_name = function(_mode) {
+    if (item_type == "prensa") return _mode == 0 ? "Placas" : "Fios";
+    if (item_type == "montadora") return _mode == 0 ? "Motores" : "Circuitos";
+    if (item_type == "integrador") return _mode == 0 ? "Servidores" : "Supercomp.";
+    if (item_type == "forno_ceramico") return _mode == 0 ? "Cerâmica" : "Vidro";
+    if (item_type == "usinadora") return _mode == 0 ? "Engrenagens" : "Rolamentos";
+    if (item_type == "fotolitografia") return _mode == 0 ? "Fibra óptica" : "Sensores";
+    if (item_type == "centro_dados") return _mode == 0 ? "Memória" : "Núcleo";
+    return "";
+};
 recipe_allowed = function(_recipe) {
+    if (item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") {
+        return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
+    }
     if (item_type == "montadora") return _recipe.product == (recipe_mode == 0 ? "motor" : "circuit");
     if (item_type == "integrador") return _recipe.product == (recipe_mode == 0 ? "server" : "supercomputer");
     if (item_type != "prensa") return true;

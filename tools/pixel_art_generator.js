@@ -100,9 +100,74 @@ function item(name){
   prism(a,4,3,12,4,16,C.metal,C.dark,C.edge);for(let j=0;j<4;j++){R(9,8+j*3,11,2,C.ink);R(10,8+j*3,6,1,C.steel);a.px(18,8+j*3,j%2?C.gold:C.mint)}if(name==="supercomputer"){R(2,5,4,15,C.teal);R(19,5,4,15,C.teal);R(3,6,1,13,C.cyan);R(20,6,1,13,C.cyan);R(8,4,8,2,C.gold)}
  }return a;
 }
-function paint(name,view=0){if(["esteira_direita","esteira_esquerda","divisor","unificador"].includes(name))return belt(name,view);if(["fundicao","triturador","prensa","fabrica","extrator_mineral","replantadora","carvoaria","colhedora","pedreira","montadora","laboratorio","integrador","gerador","poste"].includes(name))return machine(name,view);return item(name)}
+function paint_base(name,view=0){if(["esteira_direita","esteira_esquerda","divisor","unificador"].includes(name))return belt(name,view);if(["fundicao","triturador","prensa","fabrica","extrator_mineral","replantadora","carvoaria","colhedora","pedreira","montadora","laboratorio","integrador","gerador","poste"].includes(name))return machine(name,view);return item(name)}
 function encodePNG(a){const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];function chunk(name,data){let q=[...name].map(c=>c.charCodeAt(0)).concat(data),c=0xffffffff;for(const b of q){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return [...u32(data.length),...q,...u32((c^0xffffffff)>>>0)]}
  let raw=[];for(let i=0;i<a.n;i++)raw.push(0,...a.b.slice(i*a.n*4,(i+1)*a.n*4));let z=[0x78,0x01];for(let off=0;off<raw.length;off+=60000){let len=Math.min(60000,raw.length-off);z.push(off+len===raw.length?1:0,len&255,len>>8,(~len)&255,((~len)>>8)&255,...raw.slice(off,off+len))}let x=1,y=0;for(const v of raw){x=(x+v)%65521;y=(y+x)%65521}z.push(...u32((y<<16)|x));const bytes=[137,80,78,71,13,10,26,10,...chunk("IHDR",[...u32(a.n),...u32(a.n),8,6,0,0,0]),...chunk("IDAT",z),...chunk("IEND",[])];const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<bytes.length;i+=3){let v=(bytes[i]<<16)|((bytes[i+1]||0)<<8)|(bytes[i+2]||0);s+=abc[v>>18]+abc[(v>>12)&63]+(i+1<bytes.length?abc[(v>>6)&63]:"=")+(i+2<bytes.length?abc[v&63]:"=")}return s;
 }
 
+
+// Segunda expansão: cerâmica, mecânica fina, fotônica e computação distribuída.
+// Mantém a paleta industrial; silhuetas próprias e detalhes de funcionamento.
+function industrial2(name,view){
+ const a=canvas(64),{rect:R,line:L,poly:P,ellipse:E}=a;foundation(a);
+ const v=view===0?0:view===1?1:2;
+ const base=prism(a,8,25,33,14,18,C.dark,C.edge,C.shadow);
+ if(name==="forno_ceramico"){
+  prism(a,12,13,27,13,25,C.bronze,C.soil,C.edge);
+  for(let j=0;j<4;j++){let y=29+j*5;L(26,y,49,y-4,C.soil2);for(let k=0;k<3;k++)L(30+k*8+(j%2)*3,y-4,30+k*8+(j%2)*3,y,C.ink)}
+  let x=v===1?16:28,y=v===2?37:29;panel(a,x,y,19,17,C.edge,C.copper);
+  E(x+9,y+8,7,6,C.red);E(x+9,y+8,5,4,C.orange);E(x+9,y+8,3,2,C.glint);
+  let sx=v===0?38:14;prism(a,sx,3,9,6,17,C.steel,C.dark,C.edge);E(sx+7,6,6,3,C.ink);E(sx+7,5,4,2,C.shadow);
+  tube(a,12,24,8,36,C.copper);lamp(a,46,46,C.gold);
+ }else if(name==="usinadora"){
+  prism(a,10,18,32,13,21,C.metal,C.dark,C.edge);
+  P([[13,20],[40,16],[50,26],[24,30]],C.edge,C.ink);
+  let x=v===0?37:v===1?22:32,y=v===2?30:23;
+  wheel(a,x,y,10,C.steel);E(x,y,4,4,C.ink);E(x,y,2,2,C.copper);
+  tube(a,15,31,15,13,C.metal);L(15,13,x-4,y-8,C.ink,6);L(15,13,x-4,y-8,C.gold,3);
+  panel(a,24,38,23,12,C.edge,C.steel);for(let i=0;i<3;i++)L(28+i*5,41,28+i*5,47,C.metal,2);lamp(a,42,43,C.mint);
+ }else if(name==="fotolitografia"){
+  prism(a,10,16,32,13,23,C.steel,C.dark,C.edge);
+  P([[13,18],[39,14],[50,24],[24,29]],C.glass,C.ink);
+  P([[16,19],[35,16],[45,23],[25,26]],C.teal,C.cyan);
+  let x=v===0?36:v===1?20:29,y=v===2?29:18;
+  E(x,y,9,7,C.ink);E(x,y,7,5,C.metal);E(x,y,5,4,C.cyan);E(x,y,2,2,C.white);
+  for(let i=0;i<3;i++){L(x-9+i*3,y+7,x-9+i*3,y+13,C.cyan);a.px(x-9+i*3,y+14,C.white)}
+  prism(a,9,6,8,5,17,C.dark,C.edge,C.shadow);lamp(a,14,10,C.mint);
+  panel(a,25,38,22,13,C.edge,C.steel);R(28,41,11,6,C.teal);L(29,42,37,42,C.cyan);lamp(a,41,43,C.mint);
+ }else if(name==="centro_dados"){
+  prism(a,10,11,32,13,33,C.dark,C.edge,C.shadow);
+  if(v===1){vent(a,24,27,22,20);for(let i=0;i<4;i++)L(13,24+i*5,20,25+i*5,C.metal)}
+  else for(let i=0;i<5;i++){let y=23+i*5;panel(a,24,y,23,5,C.dark,C.steel);R(27,y+2,12,1,C.ink);lamp(a,41,y+1,i%2?C.cyan:C.mint)}
+  P([[13,13],[39,9],[48,17],[23,22]],C.steel,C.ink);
+  for(let i=0;i<3;i++){E(21+i*9,15-i,4,3,C.ink);E(21+i*9,15-i,2,1,C.cyan)}
+  tube(a,12,28,12,44,C.copper);lamp(a,47,47,C.gold);
+ }
+ port(a,v);
+ for(const [x,y] of [[20,49],[40,45],[13,39]])bolt(a,x,y);
+ // Pequenos rebites e brilho nas bordas: detalhes localizados, sem ruído aleatório.
+ L(10,39,19,46,C.steel);L(25,53,49,48,C.metal);
+ return a;
+}
+function item2(name){
+ const a=canvas(24),{rect:R,line:L,poly:P,ellipse:E}=a;
+ if(name==="ceramic"){
+  for(let i=0;i<2;i++){let x=3+i*3,y=11-i*5;P([[x,y],[x+13,y-3],[x+17,y+1],[x+5,y+5]],C.white,C.ink);P([[x+5,y+5],[x+17,y+1],[x+17,y+4],[x+5,y+8]],C.wood2,C.ink);L(x+3,y,x+12,y-2,C.glint)}
+ }else if(name==="glass"){
+  P([[3,7],[16,3],[21,7],[21,17],[8,22],[3,18]],C.ink);
+  P([[4,8],[16,4],[20,8],[20,16],[8,20],[4,17]],C.teal);
+  P([[5,9],[16,5],[19,8],[8,12]],C.cyan);L(5,9,16,5,C.white);L(8,12,8,19,C.light);L(10,16,18,9,C.mint);
+ }else if(name==="gear"){wheel(a,12,12,9,C.steel);E(12,12,4,4,C.ink);E(12,12,2,2,C.dark);L(7,5,11,4,C.light)}
+ else if(name==="bearing"){E(12,12,10,9,C.ink);E(12,11,9,8,C.metal);E(12,11,6,5,C.ink);for(let i=0;i<8;i++){let t=i*Math.PI/4;E(Math.round(12+7*Math.cos(t)),Math.round(11+6*Math.sin(t)),2,2,C.light)}E(12,11,4,3,C.dark);E(12,11,3,2,C.ink)}
+ else if(name==="optical_fiber"){E(12,12,10,8,C.ink);E(12,11,9,7,C.glass);E(12,11,7,5,C.cyan);E(12,11,4,3,C.ink);L(4,16,8,18,C.cyan,2);L(18,15,22,18,C.teal,2);a.px(22,18,C.white);L(6,7,13,5,C.white)}
+ else if(name==="sensor"){P([[3,6],[17,3],[21,7],[21,18],[6,21],[3,17]],C.ink);P([[4,7],[17,4],[20,8],[20,17],[6,20],[4,16]],C.dark);E(12,11,7,6,C.ink);E(12,11,5,4,C.teal);E(12,11,3,3,C.cyan);a.px(11,9,C.white);for(let j=0;j<3;j++)R(7+j*4,18,2,2,C.gold)}
+ else if(name==="memory"){P([[2,5],[20,3],[22,6],[22,17],[3,21],[2,18]],C.ink);P([[3,6],[19,4],[21,7],[21,16],[4,19],[3,17]],C.green);for(let i=0;i<3;i++)panel(a,5+i*5,8,5,7,C.edge,C.steel);for(let i=0;i<6;i++)R(5+i*2,17-i%2,1,2,C.gold)}
+ else if(name==="data_core"){P([[4,6],[12,2],[21,6],[23,14],[17,21],[7,22],[1,15]],C.ink);P([[5,7],[12,3],[20,7],[21,14],[16,20],[8,21],[3,15]],C.dark);E(12,12,8,8,C.glass);E(12,12,6,6,C.cyan);E(12,12,4,4,C.teal);E(12,12,2,2,C.white);for(let i=0;i<4;i++){let t=i*Math.PI/2;L(12+Math.round(5*Math.cos(t)),12+Math.round(5*Math.sin(t)),12+Math.round(9*Math.cos(t)),12+Math.round(9*Math.sin(t)),C.gold)}}
+ return a;
+}
+function paint(name,view=0){
+ if(["forno_ceramico","usinadora","fotolitografia","centro_dados"].includes(name))return industrial2(name,view);
+ if(["ceramic","glass","gear","bearing","optical_fiber","sensor","memory","data_core"].includes(name))return item2(name);
+ return paint_base(name,view);
+}
 if (typeof module !== 'undefined') module.exports = {paint,encodePNG};

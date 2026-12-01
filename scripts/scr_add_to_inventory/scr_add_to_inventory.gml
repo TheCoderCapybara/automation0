@@ -80,7 +80,8 @@ function scr_structure_view(_type,_angle) {
     }
     if (_type == "fundicao" || _type == "triturador" || _type == "prensa" || _type == "fabrica"
         || _type == "extrator_mineral" || _type == "colhedora" || _type == "pedreira" || _type == "carvoaria"
-        || _type == "montadora" || _type == "laboratorio" || _type == "integrador" || _type == "gerador") {
+        || _type == "montadora" || _type == "laboratorio" || _type == "integrador" || _type == "gerador"
+        || _type == "forno_ceramico" || _type == "usinadora" || _type == "fotolitografia" || _type == "centro_dados") {
         return {frame:dir == 1 ? 1 : (dir == 3 ? 2 : 0),flip:dir == 2 ? -1 : 1};
     }
     return undefined;
