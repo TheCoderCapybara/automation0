@@ -13,6 +13,21 @@ pack_size = ITEM_STACK_LIMIT;          // Máximo de itens por slot
 // undefined = vazio; ocupado = { type: "log", qty: 3 }
 inventory = array_create(inventory_cols * inventory_rows, undefined);
 
+// Barra de referências: não contém nem reserva itens.
+hotbar = array_create(10, "");
+hotbar_x = 0;
+hotbar_y = 0;
+hotbar_slot = 36;
+hotbar_hit = function(_mx,_my) {
+    if (_my < hotbar_y || _my >= hotbar_y+hotbar_slot || _mx < hotbar_x || _mx >= hotbar_x+10*hotbar_slot) return -1;
+    return floor((_mx-hotbar_x)/hotbar_slot);
+};
+hotbar_select = function(_index) {
+    var kind = hotbar[_index];
+    if (kind != "" && count_item(kind)>0 && variable_struct_exists(building_objects,kind)) start_placing(kind);
+};
+
+
 // Sprite exibido para cada tipo de item
 item_sprites = {};
 item_sprites[$ "log"] = spr_log;
@@ -311,6 +326,9 @@ panel_h = sprite_get_height(spr_back_inventory);
 update_layout = function() {
     gui_w = display_get_gui_width();
     gui_h = display_get_gui_height();
+    hotbar_slot = min(36,floor(gui_w/10));
+    hotbar_x = floor((gui_w-10*hotbar_slot)/2);
+    hotbar_y = gui_h-hotbar_slot-8;
 
     panel_x = (gui_w - panel_w) / 2;
     panel_y = (gui_h - panel_h) / 2;
@@ -337,7 +355,7 @@ update_layout = function() {
     cancel_w = 200;
     cancel_h = 48;
     cancel_x = (gui_w - cancel_w) / 2;
-    cancel_y = gui_h - cancel_h - 24;
+    cancel_y = hotbar_y - cancel_h - 8;
 };
 update_layout();
 
