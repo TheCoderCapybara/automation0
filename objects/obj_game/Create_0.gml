@@ -48,6 +48,7 @@ item_prices[$ "data_core"] = 7000;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
+world_ready = false;  // Só obj_island libera o mundo após geração/carregamento completo.
 day = 1;
 day_length = day_length_seconds * game_get_speed(gamespeed_fps);  // Em frames
 day_timer = day_length;
