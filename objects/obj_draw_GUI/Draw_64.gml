@@ -20,6 +20,35 @@ if (placing_type != "") {
     draw_set_valign(fa_top);
 }
 
+// Barra permanente, com quantidade real do inventário.
+draw_set_halign(fa_left);
+draw_set_valign(fa_top);
+for (var h = 0; h < 10; h++) {
+    var bx = hotbar_x+h*hotbar_slot;
+    var by = hotbar_y;
+    var kind = hotbar[h];
+    draw_set_color(kind != "" && kind == placing_type ? c_yellow : make_color_rgb(46,51,57));
+    draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,false);
+    draw_set_color(c_gray);
+    draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,true);
+    if (kind != "") {
+        var qty = count_item(kind);
+        draw_item_icon(kind,bx+hotbar_slot/2,by+hotbar_slot/2,hotbar_slot-10,qty>0?1:0.35);
+        draw_set_color(c_white);
+        draw_set_halign(fa_right);
+        draw_set_valign(fa_bottom);
+        draw_text_transformed(bx+hotbar_slot-3,by+hotbar_slot-2,string(qty),0.7,0.7,0);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    }
+    draw_set_color(c_white);
+    draw_text_transformed(bx+2,by+1,string((h+1) mod 10),0.65,0.65,0);
+}
+if (show_inventory && !instance_exists(industrial_target)) {
+    draw_set_halign(fa_center);
+    draw_text_transformed(gui_w/2,hotbar_y-18,"Selecione uma construção e clique na barra para fixar | Direito: limpar",0.75,0.75,0);
+    draw_set_halign(fa_left);
+}
 if (!show_inventory) exit;
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
