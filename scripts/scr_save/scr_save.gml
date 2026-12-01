@@ -29,7 +29,7 @@ function save_has_numbers(_value,_keys) {
 }
 
 function save_valid_stack(_entry) {
-    return is_struct(_entry) && is_string(_entry[$ "type"]) && is_real(_entry[$ "qty"]) && _entry.qty > 0;
+    return is_struct(_entry) && is_string(_entry[$ "type"]) && is_real(_entry[$ "qty"]) && _entry.qty > 0 && floor(_entry.qty) == _entry.qty;
 }
 
 /// Lê exclusivamente o slot indicado (ou o ativo).
@@ -54,9 +54,14 @@ function save_read(_slot = -1) {
     for (var i=0;i<array_length(data.tiles);i++) {
         if (!is_real(data.tiles[i])) return undefined;
     }
+    var _used_slots = {};
     for (var i=0;i<array_length(data.inventory);i++) {
         var entry = data.inventory[i];
         if (!save_valid_stack(entry) || !is_real(entry[$ "slot"])) return undefined;
+        if (entry.slot < 0 || floor(entry.slot) != entry.slot || entry.qty > ITEM_STACK_LIMIT) return undefined;
+        var _slot_key = string(entry.slot);
+        if (variable_struct_exists(_used_slots,_slot_key)) return undefined;
+        _used_slots[$ _slot_key] = true;
     }
     for (var i=0;i<array_length(data.resources);i++) {
         var entry = data.resources[i];
@@ -83,13 +88,20 @@ function save_read(_slot = -1) {
             }
         }
     }
+    if (variable_struct_exists(data,"held") && data.held != undefined && !save_valid_stack(data.held)) return undefined;
+    if (variable_struct_exists(data,"land_owned_ids") && !is_array(data.land_owned_ids)) return undefined;
+    if (variable_struct_exists(data,"tile_frames") && !is_array(data.tile_frames)) return undefined;
     if (variable_struct_exists(data.game,"pending_upgrades") && !is_array(data.game.pending_upgrades)) return undefined;
     if (variable_struct_exists(data,"craft_queue")) {
         if (!is_array(data.craft_queue)) return undefined;
         for (var i=0;i<array_length(data.craft_queue);i++) {
             var job = data.craft_queue[i];
             if (!save_valid_stack(job) || !save_has_numbers(job,["duration","remaining","result_qty"])) return undefined;
-            if (job.duration <= 0 || job.result_qty <= 0) return undefined;
+            if (job.duration <= 0 || job.result_qty <= 0 || floor(job.result_qty) != job.result_qty || job.remaining < 0 || job.remaining > job.duration) return undefined;
+            if (variable_struct_exists(job,"reserved_cost")) {
+                if (!is_array(job.reserved_cost)) return undefined;
+                for (var j=0;j<array_length(job.reserved_cost);j++) if (!save_valid_stack(job.reserved_cost[j])) return undefined;
+            }
         }
     }
     return data;
@@ -97,7 +109,7 @@ function save_read(_slot = -1) {
 
 /// Resumo leve para o menu: um arquivo inválido nunca aparece como vazio.
 function save_slot_summary(_slot) {
-    var exists = file_exists(save_slot_path(_slot));
+    var exists = json_file_exists(save_slot_path(_slot));
     var data = save_read(_slot);
     if (data == undefined) return {status: exists ? "invalid" : "empty", day:0, money:0, economy:""};
     var economy = data.game[$ "economy_mode"];
@@ -112,9 +124,7 @@ function save_write(_data) {
 
 /// Apaga somente o mundo ativo (fim de jogo) ou o slot explicitamente confirmado.
 function save_delete(_slot = -1) {
-    var path = save_slot_path(_slot);
-    if (file_exists(path)) file_delete(path);
-    return !file_exists(path);
+    return json_file_delete(save_slot_path(_slot));
 }
 
 /// @desc Salva o jogo atual. Só funciona com o jogo rodando (não pausado nem em fim de jogo).
@@ -380,7 +390,7 @@ function save_apply(_data) {
         var resource_object = asset_get_index(saved_resource.kind);
 
         // Ignora tipos que não existem mais
-        if (resource_object == -1 || !object_exists(resource_object)) {
+        if (resource_object == -1 || !object_exists(resource_object) || !object_is_ancestor(resource_object,obj_parent_breakable)) {
             continue;
         }
 
@@ -411,7 +421,7 @@ function save_apply(_data) {
             var building_object = asset_get_index(saved_building.kind);
 
             // Ignora tipos que não existem mais
-            if (building_object == -1 || !object_exists(building_object)) {
+            if (building_object == -1 || !object_exists(building_object) || !object_is_ancestor(building_object,obj_parent_construcao)) {
                 continue;
             }
 
@@ -483,7 +493,7 @@ function save_apply(_data) {
         var drop_object = asset_get_index(saved_drop.kind);
 
         // Ignora tipos que não existem mais
-        if (drop_object == -1 || !object_exists(drop_object)) {
+        if (drop_object == -1 || !object_exists(drop_object) || !object_is_ancestor(drop_object,obj_parent_drop_item)) {
             continue;
         }
 
