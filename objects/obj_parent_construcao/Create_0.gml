@@ -34,7 +34,6 @@ footprint_owner = noone;
 active_recipe = -1;
 recipe_mode = 0; // 0 = placas, 1 = fios (prensa)
 export_enabled = false; // Depósitos podem alimentar linhas sob comando.
-research_channel = -1; // Caixa de venda: -1 comercial, demais programas de pesquisa.
 export_filter = "";
 export_reserve = 0;
 supply_cursor = 0;
@@ -253,11 +252,6 @@ put_fuel = function(_type) {
 // Caixa de venda ou pesquisa: retorna a quantidade realmente aceita.
 deposit_box = function(_type,_qty,_automated=false) {
     if (item_type != "sell_box" || !instance_exists(obj_game) || _qty <= 0) return 0;
-    if (research_channel >= 0) {
-        var moved = obj_game.research_submit(research_channel,_type,_qty);
-        if (moved <= 0 && !_automated) obj_game.show_notice("Material não solicitado por esta pesquisa");
-        return moved;
-    }
     return obj_game.sell_item(_type,_qty,_automated) > 0 ? _qty : 0;
 };
 
@@ -437,7 +431,6 @@ can_receive_cargo = function(_type) {
     if (is_belt) return belt_item == "" && (belt_ready || energy_available());
     if (item_type == "sell_box") {
         if (!instance_exists(obj_game)) return false;
-        if (research_channel >= 0) return obj_game.research_accept(research_channel,_type);
         return obj_game.get_item_price(_type) != undefined;
     }
     if (accept_input(_type) && slot_space(input_slots,_type) > 0) return true;
@@ -509,8 +502,8 @@ prospect_cost = function() {
 };
 prospect_deposit = function() {
     if (!is_extractor || !instance_exists(obj_game) || !instance_exists(obj_draw_GUI)) return false;
-    if (obj_game.day < 2 || obj_game.research_level("extraction") < 2) {
-        obj_game.show_notice("Prospecção: pesquisa de mineração N2");
+    if (obj_game.day < 2) {
+        obj_game.show_notice("Prospecção disponível a partir do dia 2");
         return false;
     }
     // Não cria duas jazidas no mesmo centro, inclusive no frame do esgotamento.
