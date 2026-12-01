@@ -197,7 +197,6 @@ function save_game() {
             active_recipe: building.active_recipe,
             recipe_mode: building.recipe_mode,
             export_enabled: building.export_enabled,
-            research_channel: building.research_channel,
             export_filter: building.export_filter,
             export_reserve: building.export_reserve,
             supply_cursor: building.supply_cursor,
@@ -242,7 +241,7 @@ function save_game() {
         tiles: tiles,
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, research_levels:game.research_levels, research_delivered:game.research_delivered, research_selected:game.research_selected, economy_mode:game.economy_mode, contract_choice:game.contract_choice },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         hotbar: gui.hotbar,
@@ -301,7 +300,7 @@ function save_apply(_data) {
         game.money = _data.game.money;
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
-        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals","automated_units","milestones","starting_scenario","research_levels","research_delivered","research_selected","economy_mode","contract_choice"];
+        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","land_purchases","sales_total","sales_units","production_totals","automated_units","milestones","starting_scenario","economy_mode"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
@@ -313,8 +312,6 @@ function save_apply(_data) {
             }
         }
         game.pending_upgrades = restored_upgrades;
-        game.research_selected = clamp(floor(game.research_selected),0,array_length(game.research_programs)-1);
-        game.contract_choice = clamp(floor(game.contract_choice),0,2);
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
     }
 
@@ -403,7 +400,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","research_channel","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
@@ -411,7 +408,6 @@ function save_apply(_data) {
             building.module_efficiency = clamp(floor(building.module_efficiency),0,building.module_limit);
             building.battery_energy = clamp(building.battery_energy,0,building.battery_capacity);
             building.generator_capacity = 4+building.module_speed;
-            building.research_channel = clamp(floor(building.research_channel),-1,array_length(game.research_programs)-1);
             if (building.item_type == "prensa" && !variable_struct_exists(saved_building,"recipe_mode") && building.active_recipe >= 0 && building.active_recipe < array_length(building.industrial_recipes)) {
                 if (string_pos("_wire",building.industrial_recipes[building.active_recipe].product) > 0) building.recipe_mode = 1;
             }
@@ -516,7 +512,6 @@ function profile_catalog() {
         {key:"first_supercomputer",name:"Computação avançada",hint:"Produzir um supercomputador"},
         {key:"five_days",name:"Colônia estável",hint:"Completar cinco dias"},
         {key:"land",name:"Explorador",hint:"Comprar três lotes"},
-        {key:"contracts",name:"Fornecedor",hint:"Entregar cinco contratos"},
         {key:"automation",name:"Comércio automático",hint:"Vender 100 itens automaticamente"}
     ];
 }
