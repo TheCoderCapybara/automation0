@@ -642,14 +642,40 @@ count_item = function(_type) {
     return total;
 };
 
-/// Quantas vezes dá para fabricar a receita com o que há no inventário
-get_max_craft = function(_recipe) {
-    var max_times = 9999;
-    for (var i = 0; i < array_length(_recipe.cost); i++) {
-        var cost = _recipe.cost[i];
-        max_times = min(max_times, count_item(cost.type) div cost.qty);
+/// Totais de estoque para atualizar a grade inteira sem varrer todos os slots por receita.
+inventory_totals = function() {
+    var _totals = {};
+    for (var _i=0;_i<array_length(inventory);_i++) {
+        var _stack = inventory[_i];
+        if (_stack == undefined) continue;
+        var _previous = _totals[$ _stack.type];
+        if (_previous == undefined) _previous = 0;
+        _totals[$ _stack.type] = _previous+_stack.qty;
     }
-    return max_times;
+    return _totals;
+};
+
+/// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
+get_max_craft = function(_recipe,_stock = undefined) {
+    if (_stock == undefined) _stock = inventory_totals();
+    var _required = {};
+    for (var _i=0;_i<array_length(_recipe.cost);_i++) {
+        var _ingredient = _recipe.cost[_i];
+        if (_ingredient.qty<=0) return 0;
+        var _previous = _required[$ _ingredient.type];
+        if (_previous == undefined) _previous = 0;
+        _required[$ _ingredient.type] = _previous+_ingredient.qty;
+    }
+    var _keys = variable_struct_get_names(_required);
+    if (array_length(_keys)==0) return 0;
+    var _max_lots = 9999;
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _kind = _keys[_i];
+        var _available = _stock[$ _kind];
+        if (_available == undefined) return 0;
+        _max_lots = min(_max_lots,_available div _required[$ _kind]);
+    }
+    return _max_lots;
 };
 
 /// Quantos itens de um tipo ainda cabem no inventário
@@ -760,6 +786,7 @@ build_craft_buttons = function() {
         array_push(list,make_button("tab_"+category.id,category.name,craft_x+ti*(tab_w+tab_gap),craft_y,tab_w,28,true,undefined));
     }
     var rows = get_craft_rows();
+    var _craft_stock = inventory_totals();
     craft_scroll = clamp(craft_scroll,0,max(0,array_length(rows)-craft_rows));
     for (var row_id=craft_scroll;row_id<min(array_length(rows),craft_scroll+craft_rows);row_id++) {
         var line_data = rows[row_id];
@@ -767,7 +794,7 @@ build_craft_buttons = function() {
         for (var col_id=0;col_id<array_length(line_data.items);col_id++) {
             var recipe = line_data.items[col_id];
             var xx = craft_x+craft_label_w+col_id*craft_step;
-            var available = get_max_craft(recipe);
+            var available = get_max_craft(recipe,_craft_stock);
             var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
             entry.available = available;
             array_push(list,entry);
