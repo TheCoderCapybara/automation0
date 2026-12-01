@@ -1,12 +1,12 @@
 # Automation0 — expansão industrial / roteiro de teste
 
-Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fiscal continua encerrando a partida. O save da partida e o perfil de carreira são arquivos separados.
+Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fiscal continua encerrando a partida. Cada um dos quatro mundos tem save independente; o perfil de carreira é compartilhado e separado dos mundos.
 
 ## Executar
 
 1. Atualize a branch ux-hotbar-review (git switch ux-hotbar-review; git pull origin ux-hotbar-review) e abra Automation0.yyp no GameMaker.
 2. Compile e execute pelo IDE. Para um diagnóstico estático adicional, rode python tools/validate_project.py na raiz do projeto.
-3. Faça backup do seu save antes de testar uma versão nova. Crie primeiro um mundo novo; depois teste o carregamento de um save existente.
+3. Faça backup dos arquivos de save antes de testar uma versão nova. O save legado (save.json) aparece no slot 1. Crie um mundo em outro slot e confirme que o slot 1 permanece intacto.
 
 ## Controles
 
@@ -32,6 +32,25 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 | Cancelar pedido pendente | Clique direito no ícone da fila de crafting |
 | Melhoria diária | 1, 2 ou 3; T para sortear novas opções (uma vez, com custo) |
 | Fechar painel / cancelar / pausar | Esc |
+
+## Menu Jogar e quatro mundos
+
+- Os quatro cartões aparecem em uma coluna: mundos vazios têm fundo transparente; mundos ocupados exibem dia atual, moedas e modo econômico.
+- Clique no mundo ocupado para continuar diretamente; clique em um vazio para abrir a criação usual (seed, recursos iniciais e modo econômico).
+- O slot 1 utiliza o arquivo legado `save.json`; os slots 2, 3 e 4 usam `save_2.json`, `save_3.json` e `save_4.json`.
+- O botão Excluir exige confirmação e afeta somente o mundo indicado. Arquivos inválidos ficam identificados, não são tratados como vazios.
+- As conquistas e configurações permanecem compartilhadas entre mundos.
+
+### Checklist de regressão
+- [ ] Abra Jogar sem saves: confira os quatro cartões transparentes, hover e botão Voltar.
+- [ ] Com um save legado, confirme que ele aparece no slot 1 com dia e moedas corretos.
+- [ ] Crie quatro mundos com seeds e modos distintos. Alterne entre eles; confira dia, dinheiro, inventário, hotbar e construções independentes.
+- [ ] Abra um slot vazio, digite seed e volte antes de começar: nenhum arquivo deve ser criado.
+- [ ] Pause, feche a janela e continue em diferentes slots. Teste também a gravação do reroll diário.
+- [ ] Perca um mundo por imposto: apenas o slot ativo deve ficar vazio. Reinicie a partida a partir do fim de jogo e confira o slot reutilizado.
+- [ ] Cancele uma exclusão e depois confirme a exclusão de um mundo de teste. Confira que os outros três e as conquistas não foram alterados.
+- [ ] Com backup, simule um arquivo inválido em um slot: deve aparecer "Save inválido", sem ser sobrescrito automaticamente.
+- [ ] Confira as bordas, textos e hitboxes dos cartões em 1280x720, 1024x768, 1920x1080 e ultrawide.
 
 ## Revisão visual e conquistas
 
