@@ -199,48 +199,231 @@ check_progress = function() {
         show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
     }
 };
-// Ilhas compráveis em setores fixos de 8x8 tiles, separados por água.
-land_owned = {};
-land_key = function(_col,_row) { return string(_col)+":"+string(_row); };
-land_rebuild = function() {
-    land_owned = {};
-    with (obj_chao_grama) {
-        var key = other.land_key(floor(x/512),floor(y/512));
-        other.land_owned[$ key] = true;
+// Arquipélago procedural v2: planejamento independente do RNG de drops e máquinas.
+land_sectors = [];
+land_cols = 0;
+land_rows = 0;
+land_width = floor(room_width/64);
+land_height = floor(room_height/64);
+land_origin_x = 0;
+land_origin_y = 0;
+land_start_area = 0;
+land_total_area = 0;
+land_start_col = 0;
+land_start_row = 0;
+
+// Park-Miller: produto máximo abaixo de 2^53, sem alteração da seed global.
+land_random = function(_rng) {
+    _rng.value = (_rng.value * 16807) mod 2147483647;
+    return _rng.value / 2147483647;
+};
+
+// Divisões irregulares, sem perder tiles nas bordas da sala.
+// Mantém setores suficientemente largos para uma ilha cercada de água.
+land_axis = function(_total,_rng) {
+    var count = max(1,floor(_total/10));
+    if (count > 1 && count mod 2 == 0) count -= 1;
+    var cuts = [0];
+    for (var k=1;k<count;k++) {
+        var jitter = floor(land_random(_rng)*5)-2;
+        var low = cuts[k-1]+8;
+        var high = _total-(count-k)*8;
+        array_push(cuts,clamp(round(k*_total/count)+jitter,low,high));
     }
+    array_push(cuts,_total);
+    return cuts;
 };
-land_has = function(_col,_row) {
-    return land_owned[$ land_key(_col,_row)] == true;
+
+land_get = function(_col,_row) {
+    if (_col<0 || _row<0 || _col>=land_cols || _row>=land_rows) return undefined;
+    return land_sectors[_row*land_cols+_col];
 };
-land_can_buy = function(_col,_row) {
-    if (_col<0 || _row<0 || _col>=floor(room_width/512) || _row>=floor(room_height/512)) return false;
-    if (land_has(_col,_row)) return false;
-    return land_has(_col-1,_row) || land_has(_col+1,_row) || land_has(_col,_row-1) || land_has(_col,_row+1);
+
+land_at = function(_tx,_ty) {
+    if (_tx<0 || _ty<0 || _tx>=land_width || _ty>=land_height) return undefined;
+    for (var n=0;n<array_length(land_sectors);n++) {
+        var sector = land_sectors[n];
+        if (_tx>=sector.left && _tx<sector.right && _ty>=sector.top && _ty<sector.bottom) return sector;
+    }
+    return undefined;
 };
-land_price = function() { return 20 + land_purchases*15; };
-land_create = function(_col,_row) {
-    for (var yy=1;yy<=6;yy++) {
-        for (var xx=1;xx<=6;xx++) {
-            // Varia os cantos por seed e setor sem alterar a conexão central.
-            if ((xx==1 || xx==6) && (yy==1 || yy==6)) {
-                var corner = (xx==6 ? 1 : 0)+(yy==6 ? 2 : 0);
-                var variant = abs(floor(global.world_seed)+_col*31+_row*17+corner*13) mod 5;
-                if (variant != 0) continue;
+
+// Crescimento por fronteira conectada. O campo elíptico, a orientação e
+// o ruído espacial formam costas irregulares sem gerar terra isolada.
+land_shape = function(_sector,_rng,_starter) {
+    var iw = _sector.right-_sector.left-2;
+    var ih = _sector.bottom-_sector.top-2;
+    var cx = floor(iw/2);
+    var cy = floor(ih/2);
+    var mask = array_create(iw*ih,false);
+    var scores = array_create(iw*ih,0);
+    var phase = land_random(_rng)*2*pi;
+    var skew = (land_random(_rng)-0.5)*0.75;
+    var freq = 2+floor(land_random(_rng)*3);
+    var fraction = 0.43+land_random(_rng)*0.39;
+    if (_starter) fraction = max(fraction,0.72);
+    var target = clamp(round(iw*ih*fraction),9,iw*ih);
+    var core = _starter ? 2 : 1;
+    var count = 0;
+    for (var yy=0;yy<ih;yy++) {
+        for (var xx=0;xx<iw;xx++) {
+            var idx = yy*iw+xx;
+            var dx = (xx-cx)/max(1,iw*0.5);
+            var dy = (yy-cy)/max(1,ih*0.5);
+            var theta = arctan2(dy,dx);
+            var radius = sqrt(sqr(dx+skew*dy)+sqr(dy));
+            scores[idx] = radius*(1+0.20*sin(theta*freq+phase))+0.17*land_random(_rng);
+            if (abs(xx-cx)<=core && abs(yy-cy)<=core) {
+                mask[idx] = true;
+                count += 1;
             }
-            var tx=_col*512+xx*64;
-            var ty=_row*512+yy*64;
-            if (!position_meeting(tx+32,ty+32,obj_chao_grama) && !position_meeting(tx+32,ty+32,obj_chao_jangada)) instance_create_layer(tx,ty,"Instances",obj_chao_grama);
         }
     }
-    land_owned[$ land_key(_col,_row)] = true;
+    target = max(count,target);
+    while (count<target) {
+        var best = -1;
+        var best_score = 1e30;
+        for (var yy=0;yy<ih;yy++) {
+            for (var xx=0;xx<iw;xx++) {
+                var idx = yy*iw+xx;
+                if (mask[idx]) continue;
+                var neighbor = false;
+                if (xx>0 && mask[idx-1]) neighbor = true;
+                if (xx+1<iw && mask[idx+1]) neighbor = true;
+                if (yy>0 && mask[idx-iw]) neighbor = true;
+                if (yy+1<ih && mask[idx+iw]) neighbor = true;
+                if (neighbor && scores[idx]<best_score) {
+                    best = idx;
+                    best_score = scores[idx];
+                }
+            }
+        }
+        if (best<0) break;
+        mask[best] = true;
+        count += 1;
+    }
+    var tiles = [];
+    var sx = 0;
+    var sy = 0;
+    for (var yy=0;yy<ih;yy++) {
+        for (var xx=0;xx<iw;xx++) {
+            if (!mask[yy*iw+xx]) continue;
+            var tx = _sector.left+1+xx;
+            var ty = _sector.top+1+yy;
+            // Frame estável pela seed, independente da ordem de compra.
+            var frame = 0;
+            if (land_random(_rng)<0.25) frame = 1+floor(land_random(_rng)*3);
+            array_push(tiles,{tx:tx,ty:ty,frame:frame});
+            sx += tx+0.5;
+            sy += ty+0.5;
+        }
+    }
+    _sector.tiles = tiles;
+    _sector.area = array_length(tiles);
+    _sector.cx = sx/max(1,_sector.area);
+    _sector.cy = sy/max(1,_sector.area);
+    _sector.spawn_x = (_sector.left+1+cx)*64+32;
+    _sector.spawn_y = (_sector.top+1+cy)*64+32;
+};
+
+land_generate = function(_seed) {
+    land_sectors = [];
+    land_total_area = 0;
+    var rng = {value:1+(abs(floor(_seed)) mod 2147483646)};
+    var cuts_x = land_axis(land_width,rng);
+    var cuts_y = land_axis(land_height,rng);
+    land_cols = array_length(cuts_x)-1;
+    land_rows = array_length(cuts_y)-1;
+    land_start_col = floor(land_cols/2);
+    land_start_row = floor(land_rows/2);
+    for (var row=0;row<land_rows;row++) {
+        for (var col=0;col<land_cols;col++) {
+            var sector = {col:col,row:row,left:cuts_x[col],right:cuts_x[col+1],
+                top:cuts_y[row],bottom:cuts_y[row+1],tiles:[],owned_tiles:[],
+                area:0,cx:0,cy:0,spawn_x:0,spawn_y:0,owned:false,price:0,distance:0};
+            land_shape(sector,rng,col==land_start_col && row==land_start_row);
+            array_push(land_sectors,sector);
+        }
+    }
+    var starter = land_get(land_start_col,land_start_row);
+    land_origin_x = starter.cx;
+    land_origin_y = starter.cy;
+    land_start_area = starter.area;
+    for (var n=0;n<array_length(land_sectors);n++) {
+        var sector = land_sectors[n];
+        sector.distance = point_distance(sector.cx,sector.cy,land_origin_x,land_origin_y);
+        // Área de terra real + distância euclidiana ao centro da ilha inicial.
+        sector.price = ceil((10+sector.area+0.8*sector.distance)/5)*5;
+    }
+};
+
+// O terreno salvo é fonte de verdade. Saves legados mantêm exatamente os
+// tiles existentes; setores que contêm terra já adquirida ficam desbloqueados.
+land_rebuild = function(_saved_owned = undefined) {
+    land_generate(global.world_seed);
+    if (is_array(_saved_owned)) {
+        for (var n=0;n<array_length(_saved_owned);n++) {
+            var idx = _saved_owned[n];
+            if (is_real(idx) && idx>=0 && idx<array_length(land_sectors) && floor(idx)==idx) land_sectors[idx].owned = true;
+        }
+    }
+    for (var n=0;n<instance_number(obj_chao_grama);n++) {
+        var grass = instance_find(obj_chao_grama,n);
+        var sector = land_at(floor(grass.x/64),floor(grass.y/64));
+        if (sector == undefined) continue;
+        sector.owned = true;
+        array_push(sector.owned_tiles,{tx:floor(grass.x/64),ty:floor(grass.y/64),frame:grass.image_index});
+        land_total_area += 1;
+    }
+};
+
+land_owned_ids = function() {
+    var owned = [];
+    for (var n=0;n<array_length(land_sectors);n++) if (land_sectors[n].owned) array_push(owned,n);
+    return owned;
+};
+land_has = function(_col,_row) {
+    var sector = land_get(_col,_row);
+    if (sector == undefined) return false;
+    return sector.owned;
+};
+land_can_buy = function(_col,_row) {
+    var sector = land_get(_col,_row);
+    if (sector == undefined) return false;
+    if (sector.owned) return false;
+    return land_has(_col-1,_row) || land_has(_col+1,_row) || land_has(_col,_row-1) || land_has(_col,_row+1);
+};
+land_price = function(_col,_row) {
+    var sector = land_get(_col,_row);
+    if (sector == undefined) return 0;
+    return sector.price;
+};
+land_create = function(_col,_row) {
+    var sector = land_get(_col,_row);
+    if (sector == undefined) return false;
+    if (sector.owned) return false;
+    for (var n=0;n<array_length(sector.tiles);n++) {
+        var cell = sector.tiles[n];
+        var px = cell.tx*64;
+        var py = cell.ty*64;
+        // Pontes preexistentes continuam intactas; nunca sobrepor dois chãos.
+        if (position_meeting(px+32,py+32,obj_chao_jangada)) continue;
+        if (position_meeting(px+32,py+32,obj_chao_grama)) continue;
+        var grass = instance_create_layer(px,py,"Instances",obj_chao_grama);
+        grass.image_index = cell.frame;
+        array_push(sector.owned_tiles,cell);
+        land_total_area += 1;
+    }
+    sector.owned = true;
+    return true;
 };
 buy_land = function(_col,_row) {
     if (!land_can_buy(_col,_row)) return false;
-    var price = land_price();
-    if (money < price) { show_notice("Moedas insuficientes"); return false; }
+    var price = land_price(_col,_row);
+    if (money<price) { show_notice("Moedas insuficientes"); return false; }
+    if (!land_create(_col,_row)) return false;
     money -= price;
     land_purchases += 1;
-    land_create(_col,_row);
     show_notice("Ilha adquirida");
     return true;
 };
