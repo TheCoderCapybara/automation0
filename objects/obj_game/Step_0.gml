@@ -35,7 +35,7 @@ if (save_after_activation) {
 show_power_network = false;
 if (instance_exists(obj_draw_GUI)) {
     var gui = obj_draw_GUI;
-    if (!gui.land_mode && !gui.bridge_mode) {
+    if (!gui.land_mode) {
         if (gui.placing_type != "") show_power_network = scr_uses_power(gui.placing_type);
         else if (instance_exists(gui.industrial_target)) show_power_network = scr_uses_power(gui.industrial_target.item_type);
         else if (gui.held != undefined && variable_struct_exists(gui.building_objects,gui.held.type)) show_power_network = scr_uses_power(gui.held.type);
@@ -45,7 +45,7 @@ if (instance_exists(obj_draw_GUI)) {
 // Esc: cancela o posicionamento de uma construção, ou pausa e salva
 if (keyboard_check_pressed(vk_escape)) {
     var gui = instance_find(obj_draw_GUI, 0);
-    if (gui != noone && (gui.land_mode || gui.bridge_mode)) { gui.land_mode = false; gui.bridge_mode = false; gui.placement_attack_blocked = true; exit; }
+    if (gui != noone && gui.land_mode) { gui.land_mode = false; gui.placement_attack_blocked = true; exit; }
     if (gui != noone && gui.placing_type != "") {
         gui.stop_placing();
         exit;
