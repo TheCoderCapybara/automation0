@@ -24,20 +24,20 @@ if (is_built) {
     }
 
     // Barra de construção, centralizada acima do sprite (mesmo posicionamento da barra de vida)
-    var bar_w = sprite_get_width(spr_health_bar);
+    var bar_w = min(sprite_get_width(spr_health_bar), grid_w*32-4);
     var bar_h = sprite_get_height(spr_health_bar);
     var fill_h = sprite_get_height(spr_build_progress);
     var bar_x = x - bar_w / 2;
     var bar_y = y - grid_h * 16 - 6;
 
-    draw_sprite(spr_health_bar, 0, bar_x, bar_y);
+    draw_sprite_stretched(spr_health_bar, 0, bar_x, bar_y, bar_w, bar_h);
 
     // Preenchimento proporcional ao progresso: começa vazio e enche
     var fill_w = clamp(build_progress / build_time, 0, 1) * bar_w;
     draw_sprite_stretched(spr_build_progress, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
 
     // Dica da tecla
-    if (player_near) {
+    if (player_near && instance_exists(obj_draw_GUI) && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_bottom);
         draw_text(x, bar_y - 4, "[" + key_get_name(global.settings.controls.interact) + "] Construir");
@@ -67,7 +67,7 @@ if (instance_exists(obj_player)
 
 // Barra de vida, somente após concluir a construção e receber dano
 if (is_built && alarm[0] > 0) {
-    var bar_w = sprite_get_width(spr_health_bar);
+    var bar_w = min(sprite_get_width(spr_health_bar), grid_w*32-4);
     var bar_h = sprite_get_height(spr_health_bar);
     var fill_h = sprite_get_height(spr_health);
 
@@ -75,7 +75,7 @@ if (is_built && alarm[0] > 0) {
     var bar_x = x - bar_w / 2;
     var bar_y = y - grid_h * 16 - 6;
 
-    draw_sprite(spr_health_bar, 0, bar_x, bar_y);
+    draw_sprite_stretched(spr_health_bar, 0, bar_x, bar_y, bar_w, bar_h);
 
     // Preenchimento proporcional à vida, centralizado verticalmente na borda
     var fill_w = clamp(hp / hp_max, 0, 1) * bar_w;
@@ -86,21 +86,23 @@ if (is_built) {
     draw_set_color(c_white);
     var entry_port = get_port(false);
     var exit_port = get_port(true);
-    if (port_count(false) > 0) {
+    // Setas somente na estrutura sob o cursor; evita poluir linhas densas.
+    var inspect_ports = instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id;
+    if (inspect_ports && port_count(false) > 0) {
         draw_set_color(c_lime);
         draw_arrow(entry_port.x-lengthdir_x(14,port_angle),entry_port.y-lengthdir_y(14,port_angle),entry_port.x,entry_port.y,5);
     }
     var out_angle = get_port_angle(true);
-    if (port_count(true) > 0) {
+    if (inspect_ports && port_count(true) > 0) {
         draw_set_color(c_yellow);
         draw_arrow(exit_port.x,exit_port.y,exit_port.x+lengthdir_x(14,out_angle),exit_port.y+lengthdir_y(14,out_angle),5);
     }
-    if (item_type == "divisor") {
+    if (inspect_ports && item_type == "divisor") {
         draw_set_color(c_yellow);
         var dir = route_angle(true,1);
         draw_arrow(x,y,x+lengthdir_x(14,dir),y+lengthdir_y(14,dir),5);
     }
-    if (item_type == "unificador") {
+    if (inspect_ports && item_type == "unificador") {
         draw_set_color(c_lime);
         var dir = route_angle(false,1);
         draw_arrow(x-lengthdir_x(14,dir),y-lengthdir_y(14,dir),x,y,5);
@@ -110,7 +112,7 @@ if (is_built) {
         var offset = (belt_progress-0.5)*32;
         var dir = route_angle(false,route_input);
         if (offset >= 0) dir = route_angle(true,route_output);
-        obj_draw_GUI.draw_item_icon(belt_item,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir),32,1);
+        obj_draw_GUI.draw_item_icon(belt_item,x+lengthdir_x(offset,dir),y+lengthdir_y(offset,dir),20,1);
     }
 }
 
@@ -149,12 +151,15 @@ if (module_supported() && instance_exists(obj_game) && obj_game.show_factory_sta
     draw_set_halign(fa_center);
     draw_set_valign(fa_bottom);
     var title = "U: velocidade N"+string(module_speed)+" | I: eficiência N"+string(module_efficiency);
-    var tw = string_width(title)*0.75+10;
+    var a = module_cost("speed",module_speed);
+    var b = module_cost("efficiency",module_efficiency);
+    var costs = (module_speed < module_limit ? string(a.qty)+" "+obj_draw_GUI.item_names[$ a.type] : "Máx.")+" / "+(module_efficiency < module_limit ? string(b.qty)+" "+obj_draw_GUI.item_names[$ b.type] : "Máx.");
+    var tw = max(string_width(title)*0.75,string_width(costs)*0.7)+16;
+    var tip_bottom = y-grid_h*16-15;
     draw_set_color(c_black); draw_set_alpha(0.85);
-    draw_rectangle(x-tw/2,y-70,x+tw/2,y-40,false);
+    draw_rectangle(x-tw/2,tip_bottom-36,x+tw/2,tip_bottom,false);
     draw_set_alpha(1); draw_set_color(c_white);
-    draw_text_transformed(x,y-55,title,0.75,0.75,0);
-    var a = module_cost("speed",module_speed); var b = module_cost("efficiency",module_efficiency);
-    draw_text_transformed(x,y-42,(module_speed < module_limit ? string(a.qty)+" "+obj_draw_GUI.item_names[$ a.type] : "Máx.")+" / "+(module_efficiency < module_limit ? string(b.qty)+" "+obj_draw_GUI.item_names[$ b.type] : "Máx."),0.7,0.7,0);
+    draw_text_transformed(x,tip_bottom-19,title,0.75,0.75,0);
+    draw_text_transformed(x,tip_bottom-3,costs,0.7,0.7,0);
     draw_set_halign(fa_left); draw_set_valign(fa_top);
 }
