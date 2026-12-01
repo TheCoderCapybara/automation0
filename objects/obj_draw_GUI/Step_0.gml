@@ -56,6 +56,7 @@ if (!show_inventory && !land_mode) {
 }
 // Compra de terra: não compartilha cliques com ataques ou construção.
 if (land_mode) {
+    if (placement_attack_blocked && mouse_check_button(mb_left)) exit;
     if (mouse_check_button_pressed(mb_right)) { land_mode = false; placement_attack_blocked = true; }
     else if (mouse_check_button_pressed(mb_left) && instance_exists(obj_game)) {
         placement_attack_blocked = true;
@@ -100,6 +101,7 @@ if (!show_inventory && placing_type == "" && mouse_check_button_pressed(mb_right
         industrial_target = building;
         show_inventory = true;
         sell_open = building.item_type == "sell_box";
+        if (building.is_power_node && instance_exists(obj_game)) obj_game.show_power_network = true;
     }
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
