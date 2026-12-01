@@ -198,39 +198,44 @@ check_progress = function() {
         show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
     }
 };
-land_price = function() { return 20 + land_purchases*15; };
-// O lote começa em um tile de água vizinho à ilha e se estende em cruz.
-get_land_plan = function(_x,_y) {
-    var tx = floor(_x/64)*64;
-    var ty = floor(_y/64)*64;
-    var result = [];
-    if (tx < 0 || ty < 0 || tx+64 > room_width || ty+64 > room_height) return result;
-    if (position_meeting(tx+32,ty+32,obj_chao_grama)) return result;
-    var dirs = [[0,0],[1,0],[-1,0],[0,1],[0,-1]];
-    var adjacent = false;
-    for (var i = 1; i < array_length(dirs); i++) {
-        if (position_meeting(tx+32+dirs[i][0]*64,ty+32+dirs[i][1]*64,obj_chao_grama)) adjacent = true;
+// Ilhas compráveis em setores fixos de 8x8 tiles, separados por água.
+land_owned = {};
+land_key = function(_col,_row) { return string(_col)+":"+string(_row); };
+land_rebuild = function() {
+    land_owned = {};
+    with (obj_chao_grama) {
+        var key = other.land_key(floor(x/512),floor(y/512));
+        other.land_owned[$ key] = true;
     }
-    if (!adjacent) return result;
-    for (var i = 0; i < array_length(dirs); i++) {
-        var px = tx + dirs[i][0]*64;
-        var py = ty + dirs[i][1]*64;
-        if (px < 0 || py < 0 || px+64 > room_width || py+64 > room_height) continue;
-        if (!position_meeting(px+32,py+32,obj_chao_grama)) array_push(result,{x:px,y:py});
-    }
-    return result;
 };
-buy_land = function(_x,_y) {
-    var plan = get_land_plan(_x,_y);
-    if (array_length(plan) == 0) return false;
+land_has = function(_col,_row) {
+    return land_owned[$ land_key(_col,_row)] == true;
+};
+land_can_buy = function(_col,_row) {
+    if (_col<0 || _row<0 || _col>=floor(room_width/512) || _row>=floor(room_height/512)) return false;
+    if (land_has(_col,_row)) return false;
+    return land_has(_col-1,_row) || land_has(_col+1,_row) || land_has(_col,_row-1) || land_has(_col,_row+1);
+};
+land_price = function() { return 20 + land_purchases*15; };
+land_create = function(_col,_row) {
+    for (var yy=1;yy<=6;yy++) {
+        for (var xx=1;xx<=6;xx++) {
+            if ((xx==1 || xx==6) && (yy==1 || yy==6)) continue;
+            var tx=_col*512+xx*64;
+            var ty=_row*512+yy*64;
+            if (!position_meeting(tx+32,ty+32,obj_chao_grama) && !position_meeting(tx+32,ty+32,obj_chao_jangada)) instance_create_layer(tx,ty,"Instances",obj_chao_grama);
+        }
+    }
+    land_owned[$ land_key(_col,_row)] = true;
+};
+buy_land = function(_col,_row) {
+    if (!land_can_buy(_col,_row)) return false;
     var price = land_price();
     if (money < price) { show_notice("Moedas insuficientes"); return false; }
     money -= price;
     land_purchases += 1;
-    for (var i = 0; i < array_length(plan); i++) {
-        instance_create_layer(plan[i].x,plan[i].y,"Instances",obj_chao_grama);
-    }
-    show_notice("Território ampliado: "+string(array_length(plan))+" tiles");
+    land_create(_col,_row);
+    show_notice("Ilha adquirida");
     return true;
 };
 
