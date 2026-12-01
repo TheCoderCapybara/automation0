@@ -38,7 +38,7 @@ if (screen == "main" && !in_game) {
     draw_set_halign(fa_left);
     draw_set_color(c_white);
     draw_text(900,238,"Carreira");
-    draw_text_transformed(900,265,"Maior dia: "+string(global.automation_profile.best_day),0.9,0.9,0);
+    draw_text_transformed(900,265,"Recorde clássico: "+string(global.automation_profile.best_day),0.9,0.9,0);
     for (var i = 0; i < array_length(catalog); i++) {
         var goal = catalog[i];
         var done = profile_has(goal.key);
@@ -50,6 +50,10 @@ if (screen == "main" && !in_game) {
 }
 if (screen == "new_game") {
     draw_text(172,328,"Recursos iniciais");
+    draw_text(1107,328,"Economia");
+    draw_text_transformed(1107,436,"Impostos originais",0.8,0.8,0);
+    draw_text_transformed(1107,520,"Impostos de crescimento gradual",0.8,0.8,0);
+    draw_text_transformed(1107,604,"Sem impostos",0.8,0.8,0);
     draw_text_transformed(172,436,"2 árvores / 2 rochas",0.8,0.8,0);
     draw_text_transformed(172,520,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
     draw_text_transformed(172,604,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);

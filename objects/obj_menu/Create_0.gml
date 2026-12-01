@@ -14,6 +14,7 @@ if (!variable_instance_exists(id, "game_over")) {
 settings_init();
 profile_init();
 selected_scenario = "standard";
+selected_economy = "classic";
 
 // O menu é montado numa área de 1280x720 que fica centralizada na interface,
 // seja qual for a proporção da tela (ver ui_x e ui_y no Step e no Draw)
@@ -141,6 +142,9 @@ build_buttons = function() {
         array_push(list, make_button("scenario_standard", selected_scenario == "standard" ? "> Equilibrado" : "Equilibrado", 50, 370, 245, true, ""));
         array_push(list, make_button("scenario_forest", selected_scenario == "forest" ? "> Florestal" : "Florestal", 50, 454, 245, profile_has("five_days"), ""));
         array_push(list, make_button("scenario_stone", selected_scenario == "stone" ? "> Rochoso" : "Rochoso", 50, 538, 245, profile_has("first_iron"), ""));
+        array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 370, 245, true, ""));
+        array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 454, 245, true, ""));
+        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Livre" : "Livre", 985, 538, 245, true, ""));
         array_push(list, make_button("roll_seed", "Sortear seed", left, 400, button_w, true, ""));
         array_push(list, make_button("start", "Começar", left, 400 + step, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step * 2, button_w, true, ""));
@@ -245,6 +249,9 @@ run_action = function(_id) {
     }
 
     switch (_id) {
+        case "economy_classic": selected_economy = "classic"; break;
+        case "economy_industry": selected_economy = "industry"; break;
+        case "economy_free": selected_economy = "free"; break;
         case "scenario_standard": selected_scenario = "standard"; break;
         case "scenario_forest": if (profile_has("five_days")) selected_scenario = "forest"; break;
         case "scenario_stone": if (profile_has("first_iron")) selected_scenario = "stone"; break;
@@ -315,6 +322,7 @@ run_action = function(_id) {
             randomize();
             global.world_seed = irandom_range(1, 999999999);
             global.start_scenario = "standard";
+            global.start_economy = "classic";
             global.continue_game = false;
             room_goto(Room1);
             break;
@@ -334,6 +342,7 @@ run_action = function(_id) {
                 global.world_seed = real(seed_input);
             }
             global.start_scenario = selected_scenario;
+            global.start_economy = selected_economy;
             global.continue_game = false;
             room_goto(Room1);
             break;

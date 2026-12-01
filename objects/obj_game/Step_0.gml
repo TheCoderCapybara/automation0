@@ -41,6 +41,7 @@ if (instance_exists(obj_draw_GUI)) {
         gui.placement_attack_blocked = true;
     }
     if (keyboard_check_pressed(ord("J")) && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") claim_contract();
+    if (keyboard_check_pressed(ord("N")) && !gui.show_inventory && !gui.land_mode && gui.placing_type == "" && contract_claimed_day != day) contract_choice = (contract_choice+1) mod 3;
     if (show_research && !gui.show_inventory && !gui.land_mode && gui.placing_type == "") {
         if (keyboard_check_pressed(vk_pageup)) research_selected = (research_selected+array_length(research_programs)-1) mod array_length(research_programs);
         if (keyboard_check_pressed(vk_pagedown)) research_selected = (research_selected+1) mod array_length(research_programs);

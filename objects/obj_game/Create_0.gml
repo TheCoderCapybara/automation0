@@ -11,6 +11,7 @@ tax_step_b = 1000;         // Aumento por dia depois de tax_step_a_limit
 starting_money = 0;
 profile_init();
 starting_scenario = variable_global_exists("start_scenario") ? global.start_scenario : "standard";
+economy_mode = variable_global_exists("start_economy") ? global.start_economy : "classic";
 
 // Preço de venda de cada tipo de item
 item_prices = {};
@@ -81,7 +82,7 @@ upgrade_factor = function(_key,_amount) {
 roll_upgrades = function() {
     var candidates = [];
     for (var i = 0; i < array_length(upgrade_pool); i++) {
-        if (upgrade_pool[i].key == "tax" && upgrade_level("tax") >= 8) continue;
+        if (upgrade_pool[i].key == "tax" && (economy_mode == "free" || upgrade_level("tax") >= 8)) continue;
         if (upgrade_pool[i].key == "movement" && upgrade_level("movement") >= 10) continue;
         array_push(candidates,i);
     }
@@ -185,6 +186,7 @@ research_manual = function() {
 
 // Contratos opcionais: objetivos menores para orientar o início e a indústria.
 contract_claimed_day = 0;
+contract_choice = 0;
 land_purchases = 0;
 sales_total = 0;
 sales_units = 0;
@@ -217,12 +219,20 @@ get_milestones = function() {
         {key:"precision",name:"Precisão",description:"Produzir 20 rolamentos",progress:production_count("bearing"),goal:20,reward:120},
         {key:"optics",name:"Fotônica",description:"Produzir 20 sensores",progress:production_count("sensor"),goal:20,reward:450},
         {key:"memory",name:"Armazenamento digital",description:"Produzir 20 módulos de memória",progress:production_count("memory"),goal:20,reward:850},
-        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1,reward:1200}
+        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1,reward:1200},
+        {key:"wood100",name:"Rede de madeira",description:"Produzir 100 tábuas",progress:production_count("plank"),goal:100,reward:100},
+        {key:"metal100",name:"Metalurgia em escala",description:"Produzir 100 barras de ferro",progress:production_count("bar_iron"),goal:100,reward:350},
+        {key:"copper100",name:"Indústria de cobre",description:"Produzir 100 barras de cobre",progress:production_count("bar_copper"),goal:100,reward:350},
+        {key:"trade500",name:"Centro comercial",description:"Vender 500 itens automaticamente",progress:automated_units,goal:500,reward:250},
+        {key:"trade2500",name:"Exportador",description:"Vender 2500 itens automaticamente",progress:automated_units,goal:2500,reward:1000},
+        {key:"component100",name:"Produção em série",description:"Produzir 100 componentes",progress:production_count("component"),goal:100,reward:1000},
+        {key:"server20",name:"Polo tecnológico",description:"Produzir 20 servidores",progress:production_count("server"),goal:20,reward:3000},
+        {key:"core10",name:"Rede de computação",description:"Produzir 10 núcleos de dados",progress:production_count("data_core"),goal:10,reward:15000}
     ];
 };
 check_progress = function() {
     var dirty = false;
-    if (day > global.automation_profile.best_day) {
+    if (economy_mode == "classic" && day > global.automation_profile.best_day) {
         global.automation_profile.best_day = day;
         dirty = true;
     }
@@ -255,15 +265,29 @@ check_progress = function() {
         show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
     }
 };
-get_contract = function() {
-    var options = [
-        {type:"log",qty:6},{type:"stone",qty:4},{type:"plank",qty:10},
-        {type:"ore_iron",qty:8},{type:"bar_iron",qty:4},{type:"copper_wire",qty:8},
-        {type:"component",qty:4}
-    ];
-    var index = (day-1) mod array_length(options);
-    var offer = options[index];
-    var qty = offer.qty + floor((day-1)/8)*2;
+// Três propostas por dia, com alternativas de diferentes cadeias.
+get_contract = function(_choice = -1) {
+    if (_choice < 0) _choice = contract_choice;
+    var basic = [{type:"log",qty:6},{type:"stone",qty:4},{type:"plank",qty:10},{type:"charcoal",qty:6}];
+    var medium = [{type:"ore_iron",qty:8},{type:"ore_copper",qty:8},{type:"bar_iron",qty:4},{type:"copper_wire",qty:8},
+        {type:"gear",qty:8},{type:"ceramic",qty:8},{type:"glass",qty:6},{type:"bearing",qty:4}];
+    var advanced = [{type:"component",qty:4},{type:"motor",qty:3},{type:"circuit",qty:4},{type:"optical_fiber",qty:10},
+        {type:"sensor",qty:3},{type:"processor",qty:2},{type:"memory",qty:2},{type:"server",qty:1},
+        {type:"supercomputer",qty:1},{type:"data_core",qty:1}];
+    var choice = clamp(floor(_choice),0,2);
+    var pool = basic;
+    var index = (day-1+choice) mod (day < 3 ? 2 : array_length(basic));
+    if (choice == 1 && day >= 3) { pool = medium; index = (day-3) mod array_length(pool); }
+    if (choice == 2 && day >= 6) {
+        pool = advanced;
+        index = (day-6) mod min(array_length(pool),max(1,2+floor((day-6)/3)));
+    } else if (choice == 2 && day >= 3) {
+        pool = medium; index = (day-2) mod array_length(pool);
+    } else if (choice == 2) {
+        pool = [{type:"log",qty:9},{type:"stone",qty:6}]; index = (day-1) mod 2;
+    }
+    var offer = pool[index];
+    var qty = ceil(offer.qty*(1+0.10*floor((day-1)/5)));
     return {type:offer.type,qty:qty,reward:ceil(get_item_price(offer.type)*qty*1.35)+3};
 };
 claim_contract = function() {
@@ -424,6 +448,8 @@ round_tax = function(_raw_tax) {
 
 /// Imposto cobrado no fim do dia informado
 get_tax = function(_day) {
+    if (economy_mode == "free") return 0;
+    if (economy_mode == "industry") return max(5,round_tax((10+5*max(0,_day-1)*power(_day,0.65))*(1-min(0.4,0.05*upgrade_level("tax")))));
     var tax = tax_base;
 
     // Calcula dia a dia a partir do primeiro
@@ -436,7 +462,8 @@ get_tax = function(_day) {
             tax = min(tax + tax_step_a, tax_step_a_limit);
         } else {
             // +1000 por dia, constante
-            tax += tax_step_b;
+            tax += tax_step_b*(_day-d+1);
+            break;
         }
     }
     return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))));
@@ -500,6 +527,7 @@ end_day = function() {
         check_progress();
         day_timer = day_length;
         rerolled_today = false;
+        contract_choice = 0;
         roll_upgrades();
         save_game();  // Salva automaticamente no começo de cada dia
     } else {

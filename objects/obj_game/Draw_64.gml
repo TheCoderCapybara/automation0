@@ -20,7 +20,7 @@ if (state == "playing") {
 
     // Imposto de hoje: verde se já dá para pagar, vermelho se ainda falta dinheiro
     draw_set_color((money >= tax) ? c_lime : c_red);
-    draw_text(28, 102, "Imposto de hoje: " + string(tax));
+    draw_text(28, 102, economy_mode == "free" ? "Modo livre: sem imposto" : "Imposto de hoje: " + string(tax));
     draw_set_color(c_white);
 
     // Aviso temporário, com fade nos últimos 30 frames
@@ -41,7 +41,7 @@ if (state == "playing") {
         var offer = get_contract();
         if (contract_claimed_day == day) draw_text_transformed(28,148,"Contrato entregue",0.85,0.85,0);
         else {
-            draw_text_transformed(28,148,"Contrato opcional [J]",0.85,0.85,0);
+            draw_text_transformed(28,148,"Contrato "+string(contract_choice+1)+"/3 [J] | [N] trocar",0.8,0.8,0);
             draw_text_transformed(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),0.8,0.8,0);
         }
         draw_text_transformed(28,192,"[B] Terra: "+string(land_price())+" moedas | [F2] Dados",0.8,0.8,0);
