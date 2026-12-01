@@ -100,7 +100,7 @@ if (instance_exists(industrial_target)) {
             draw_set_color(c_lime); draw_rectangle(craft_x,craft_y+103,craft_x+160*energy,craft_y+109,false);
             draw_set_color(c_white);
         }
-        draw_text_transformed(craft_x,craft_y+116,"[F3] Visualizar rede",0.8,0.8,0);
+        draw_text_transformed(craft_x,craft_y+116,"Rede elétrica exibida automaticamente",0.8,0.8,0);
     } else if (machine.is_harvester) {
         draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
         var status = "Aguardando recurso próximo";
@@ -371,7 +371,7 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
 // Fila abaixo do painel, visível também nas interfaces industriais
 if (array_length(craft_queue) > 0) {
     var queue_x = panel_x;
-    var queue_y = min(panel_y + panel_h + 8, gui_h - 58);
+    var queue_y = min(panel_y + panel_h + 8, hotbar_y - 76);
     var job = craft_queue[0];
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
