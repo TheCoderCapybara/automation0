@@ -209,6 +209,7 @@ land_origin_x = 0;
 land_origin_y = 0;
 land_start_area = 0;
 land_total_area = 0;
+land_topology_revision = 0;
 land_start_col = 0;
 land_start_row = 0;
 
@@ -330,6 +331,8 @@ land_generate = function(_seed) {
     land_sectors = [];
     land_total_area = 0;
     var rng = {value:1+(abs(floor(_seed)) mod 2147483646)};
+    // Mistura seeds sequenciais antes de definir as divisões.
+    repeat (5) land_random(rng);
     var cuts_x = land_axis(land_width,rng);
     var cuts_y = land_axis(land_height,rng);
     land_cols = array_length(cuts_x)-1;
@@ -375,6 +378,7 @@ land_rebuild = function(_saved_owned = undefined) {
         array_push(sector.owned_tiles,{tx:floor(grass.x/64),ty:floor(grass.y/64),frame:grass.image_index});
         land_total_area += 1;
     }
+    land_topology_revision += 1;
 };
 
 land_owned_ids = function() {
@@ -415,6 +419,7 @@ land_create = function(_col,_row) {
         land_total_area += 1;
     }
     sector.owned = true;
+    land_topology_revision += 1;
     return true;
 };
 buy_land = function(_col,_row) {
