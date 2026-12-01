@@ -77,6 +77,7 @@ if (bridge_mode) {
         if (bridge_valid(mouse_x,mouse_y) && count_item("plank")>=BRIDGE_PLANK_COST) {
             remove_item("plank",BRIDGE_PLANK_COST);
             instance_create_layer(floor(mouse_x/64)*64+32,floor(mouse_y/64)*64+32,"Instances",obj_chao_jangada);
+            if (instance_exists(obj_game)) obj_game.land_topology_revision += 1;
         }
         placement_attack_blocked = true;
     }
