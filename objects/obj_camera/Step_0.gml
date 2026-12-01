@@ -1,5 +1,5 @@
 // Zoom só no mundo: a roda continua reservada ao crafting quando o inventário está aberto.
-if (instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory) {
+if (instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && !obj_draw_GUI.land_mode) {
     zoom = clamp(zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
 }
 // A resolução mudou (nas configurações): ajusta a visão à nova proporção
