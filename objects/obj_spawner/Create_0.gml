@@ -57,7 +57,9 @@ get_spawn_interval = function(_resource_count) {
 pick_resource_object = function() {
     var remaining = resource_max - get_resource_count();
     // Evita longos períodos sem acesso aos minérios necessários à indústria.
-    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= 3 && instance_number(obj_jazida) < 3) return obj_jazida;
+    var natural_deposits = 0;
+    with (obj_jazida) { if (!prospected) natural_deposits += 1; }
+    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= 3 && natural_deposits < 3) return obj_jazida;
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];

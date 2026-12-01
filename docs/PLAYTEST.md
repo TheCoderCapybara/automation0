@@ -65,3 +65,54 @@ Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fi
 - A rede opera com quatro consumidores por gerador por frame; a alocação depende da ordem dos eventos e ainda pode receber um escalonador mais justo.
 - Filas legadas sem o custo reservado usam a receita atual no cancelamento; filas novas guardam o custo original.
 - As mudanças passaram por inspeção estática e verificação de referências. Compilação, testes de jogabilidade, economia de longo prazo e validação de FPS ainda exigem o runtime do GameMaker.
+
+
+## Segunda expansão — pesquisa e produção em escala
+
+### Conteúdo
+
+- Seis programas de pesquisa, dez fases de material em cada, com níveis repetíveis depois do núcleo de dados.
+- Quatro novas máquinas de materiais e computação: forno cerâmico, usinadora, fotolitografia e centro de dados; oito produtos adicionais.
+- Painel solar e acumulador; a rede usa sol, armazenamento e combustível nessa ordem. Apenas excedente solar carrega os acumuladores.
+- Módulos locais de velocidade e eficiência, até doze níveis de cada. Eficiência local prolonga combustível próprio; não diminui a demanda da rede.
+- Estoques de reserva configuráveis em depósitos e cópia de configuração entre máquinas iguais.
+- Dezenove marcos industriais, três propostas diárias de contrato, catálogo de receitas e modos econômicos Clássico, Industrial e Livre. O recorde de dias considera somente o Clássico.
+- Prospecção profunda: após pesquisa de mineração N2, renova a reserva de um extrator esgotado mediante engrenagens, cerâmica e moedas. Preserva o minério conhecido; saves antigos sem essa informação sorteiam novamente.
+
+### Novos controles
+
+| Ação | Controle |
+|---|---|
+| Trocar proposta de contrato | N |
+| Programas industriais | F6 |
+| Selecionar programa / página | PgUp / PgDn |
+| Entregar material do inventário | K, com F6 aberto |
+| Vincular/desvincular caixa ao programa selecionado | Y sobre a caixa, com F6 aberto |
+| Catálogo de receitas | F7 |
+| Lista de marcos | F8 |
+| Módulo de velocidade / eficiência | U / I sobre máquina ao alcance |
+| Ver custos dos módulos | F4 e cursor sobre máquina |
+| Copiar / aplicar configuração | C / V sobre estruturas iguais ao alcance |
+| Renovar jazida esgotada | P sobre extrator ao alcance, com inventário fechado |
+
+Caixas vinculadas aceitam apenas o material da fase corrente. Entregas manuais e automáticas usam a mesma regra; desvincule para voltar à venda. A reserva do depósito vale para cada tipo de item.
+
+### Testes adicionais
+
+- [ ] Faça pesquisa parcial com K e com caixa vinculada; ao concluir uma fase, o excedente deve ficar no inventário/esteira.
+- [ ] Teste as seis pesquisas e confirme que os bônus acumulam com as melhorias diárias.
+- [ ] Fabrique as quatro máquinas novas; alterne receitas, compare custos do catálogo e chegue ao núcleo de dados.
+- [ ] Instale módulos, compare duração de combustível e produção, salve/recarregue, desmonte e confira devolução de materiais.
+- [ ] Configure depósito com reserva, filtro e exportação. Verifique retirada por esteira e máquina direta; copie configuração sem duplicar itens.
+- [ ] Ligue painel solar a uma rede; teste excedente, acumulador, noite e fallback para gerador; confira conservação de carga.
+- [ ] Escolha cada modo econômico em mundo novo; carregue save antigo (deve permanecer Clássico).
+- [ ] Teste prospecção em extrator vazio com e sem requisitos; verifique que não cria duas jazidas nem revela o minério pelo sprite.
+- [ ] Complete um marco e um contrato, confirme recompensa única e transição de dia após a produção.
+
+### Referências de design
+
+- Factorio, Friday Facts #376: https://www.factorio.com/blog/post/fff-376 — pesquisas continuadas e produtividade.
+- Shapez 2, milestones: https://shapez2.wiki.gg/wiki/Milestones — objetivos de volume e progressão legível.
+- Discussão de Forager: https://www.reddit.com/r/Forager/comments/1ejakz6 — evitar espera como única forma de prolongar o jogo.
+- Discussão de Factorio: https://www.reddit.com/r/factorio/comments/1y5704k/beacons_in_late_game/ — melhoria de capacidade.
+- Os sprites são gerados no próprio repositório, não extraídos desses jogos.

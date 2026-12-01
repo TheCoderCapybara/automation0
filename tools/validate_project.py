@@ -53,6 +53,10 @@ for entry in resources:
         actual = png_size(png)
         if actual is not None:
             check(actual == size, f"Dimensões incompatíveis: {png.relative_to(ROOT)}")
+        for layer in metadata.get("layers", []):
+            layer_path = ROOT / path.parent / "layers" / frame["name"] / (layer["name"] + ".png")
+            if layer_path.is_file():
+                check(png_size(layer_path) == size, f"Camada incompatível: {layer_path.relative_to(ROOT)}")
 
 gui = read("objects/obj_draw_GUI/Create_0.gml")
 machine = read("scripts/scr_add_to_inventory/scr_add_to_inventory.gml")
@@ -114,6 +118,12 @@ for item in sprites:
 for item in sprites:
     check(item in prices or item in craft, f"Item sem preço de venda: {item}")
 
+for match in re.finditer(r'items:\[(.*?)\],base:\[(.*?)\]', game):
+    items = json.loads("[" + match[1] + "]")
+    quantities = json.loads("[" + match[2] + "]")
+    check(len(items) == len(quantities), "Pesquisa com fases e quantidades incompatíveis")
+    for item, qty in zip(items, quantities):
+        check(item in prices and qty > 0, f"Fase de pesquisa inválida: {item}")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(craft)} receitas de construção; {len(industrial)} receitas industriais.")
 if errors:

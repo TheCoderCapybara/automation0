@@ -103,7 +103,7 @@ if (instance_exists(industrial_target)) {
         draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(rate,0,1)+" blocos/min",0.8,0.8,0);
         if (reserve <= 0) {
             var cost = machine.prospect_cost();
-            draw_text_transformed(craft_x,craft_y+106,"[P] Prospecção | Pesquisa mineração N2",0.7,0.7,0);
+            draw_text_transformed(craft_x,craft_y+106,"Prospecção [P no mundo] | Mineração N2",0.7,0.7,0);
             draw_text_transformed(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",0.7,0.7,0);
             draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
         }

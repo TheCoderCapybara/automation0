@@ -128,6 +128,8 @@ research_delivered = {};
 research_selected = 0;
 show_research = false;
 show_catalog = false;
+show_goals = false;
+goals_page = 0;
 catalog_page = 0;
 catalog_entries = [];
 rebuild_catalog = function() {
@@ -163,9 +165,9 @@ research_goal = function(_index) {
     var p = research_programs[_index];
     var level = research_level(p.key);
     var phase = min(level,array_length(p.items)-1);
-    // Após o último produto, a escala cresce continuamente. Limite numérico
-    // evita overflow em saves extremos, não limita o número de níveis.
-    var qty = min(1000000,ceil(p.base[phase]*power(1.35,min(45,max(0,level-(array_length(p.items)-1))))));
+    // Crescimento moderado no pós-jogo: exponencial inicial e linear depois.
+    var extra = max(0,level-(array_length(p.items)-1));
+    var qty = min(1000000,ceil(p.base[phase]*(power(1.25,min(16,extra))+2*max(0,extra-16))));
     var progress = research_delivered[$ p.key];
     if (progress == undefined) progress = 0;
     return {key:p.key,type:p.items[phase],qty:qty,delivered:clamp(progress,0,qty),level:level,reward:ceil(get_item_price(p.items[phase])*qty*0.35)};

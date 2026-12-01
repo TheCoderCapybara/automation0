@@ -131,7 +131,27 @@ if (state == "playing") {
             }
             draw_set_color(c_white);
         }
-        if (show_statistics && !show_research && !show_catalog) {
+        if (show_goals) {
+            var gx = max(304,gui_w-470);
+            var gy = 16;
+            var goals = get_milestones();
+            draw_set_color(c_black); draw_set_alpha(0.9);
+            draw_rectangle(gx,gy,gui_w-16,gy+380,false);
+            draw_set_alpha(1); draw_set_color(c_white);
+            draw_text(gx+12,gy+10,"Marcos industriais [F8]");
+            draw_text_transformed(gx+12,gy+34,"PgUp/PgDn | Página "+string(goals_page+1)+"/"+string(ceil(array_length(goals)/6)),0.8,0.8,0);
+            for (var i=goals_page*6; i<min(array_length(goals),goals_page*6+6); i++) {
+                var goal = goals[i];
+                var yy = gy+60+(i mod 6)*50;
+                var done = milestones[$ goal.key] == true;
+                draw_set_color(done ? c_lime : c_white);
+                draw_text_transformed(gx+12,yy,goal.name+(done ? " | Concluído" : ""),0.85,0.85,0);
+                draw_text_transformed(gx+12,yy+18,goal.description+" | "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal),0.72,0.72,0);
+                draw_text_transformed(gx+12,yy+32,"Recompensa: "+string(goal.reward),0.72,0.72,0);
+            }
+            draw_set_color(c_white);
+        }
+        if (show_statistics && !show_research && !show_catalog && !show_goals) {
             var sx = max(304,gui_w-328);
             draw_set_alpha(0.8);
             draw_set_color(c_black);
@@ -150,7 +170,7 @@ if (state == "playing") {
                 draw_text_transformed(sx+12,172+i*18,gui.item_names[$ key]+": "+string(production_totals[$ key]),0.8,0.8,0);
             }
         }
-        if (show_minimap && !show_catalog && !show_research) {
+        if (show_minimap && !show_catalog && !show_research && !show_goals) {
             // Mapa em escala da sala; minérios continuam sem revelar o tipo.
             var mw = min(260,gui_w*0.26);
             var mh = mw*room_height/max(1,room_width);
