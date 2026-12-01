@@ -796,12 +796,34 @@ accept_slot = function(_slot, _type) {
 };
 
 /// Desenha o ícone centralizado, preservando a proporção e a resolução nativa dos sprites pequenos
+// Ajuste horizontal comum: nenhum rótulo extrapola sua coluna.
+draw_fit_label = function(_x,_y,_text,_width,_scale) {
+    var fit = min(_scale, max(1,_width) / max(1,string_width(_text)));
+    draw_text_transformed(_x,_y,_text,fit,fit,0);
+};
+
+// Contagem com contraste próprio, reservando a borda inferior do slot.
+draw_slot_count = function(_x,_y,_size,_qty) {
+    var value = string(_qty);
+    var fit = min(0.72, (_size-4)/max(1,string_width(value)));
+    var tw = string_width(value)*fit;
+    var th = string_height(value)*fit;
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_bottom);
+    draw_set_color(c_black);
+    draw_rectangle(_x+_size-2-tw-3,_y+_size-2-th,_x+_size-1,_y+_size-1,false);
+    draw_set_color(c_white);
+    draw_text_transformed(_x+_size-2,_y+_size-1,value,fit,fit,0);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+};
+
 draw_item_icon = function(_type, _x, _y, _size, _alpha) {
     var spr = item_sprites[$ _type];
     if (spr == undefined) return;
     var w = sprite_get_width(spr);
     var h = sprite_get_height(spr);
-    var scale = min(1, (_size - 4) / max(w, h));
+    var scale = min(1, max(1, _size - 4) / max(1, max(w, h)));
     var dx = _x + (sprite_get_xoffset(spr) - w / 2) * scale;
     var dy = _y + (sprite_get_yoffset(spr) - h / 2) * scale;
     draw_sprite_ext(spr, 0, dx, dy, scale, scale, 0, c_white, _alpha);
