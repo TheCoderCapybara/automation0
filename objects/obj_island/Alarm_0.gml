@@ -28,8 +28,10 @@ if (!continued) {
 
     // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
     if (instance_exists(obj_spawner)) {
-        repeat (2) obj_spawner.spawn_resource(obj_tree);
-        repeat (2) obj_spawner.spawn_resource(obj_rock);
+        var scenario = instance_exists(obj_game) ? obj_game.starting_scenario : "standard";
+        var trees = scenario == "forest" ? 3 : (scenario == "stone" ? 1 : 2);
+        repeat (trees) obj_spawner.spawn_resource(obj_tree);
+        repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
     }
 
     // Primeiro save do mundo, para o botão Continuar já funcionar

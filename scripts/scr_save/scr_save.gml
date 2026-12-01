@@ -153,7 +153,7 @@ function save_game() {
         tiles: tiles,
         tile_frames: tile_frames,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         craft_queue: gui.craft_queue,
@@ -209,7 +209,7 @@ function save_apply(_data) {
         game.day = _data.game.day;
         game.day_timer = _data.game.day_timer;
         game.money = _data.game.money;
-        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals"];
+        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","contract_claimed_day","land_purchases","sales_total","sales_units","contract_total","production_totals","automated_units","milestones","starting_scenario"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
@@ -363,4 +363,44 @@ function save_apply(_data) {
         drop.attraction = saved_drop.attraction; // false = inventário estava cheio (fica parado)
         drop.speed = saved_drop.attraction ? 2 : 0;
     }
+}
+
+
+// Progresso de carreira separado do mundo: não é apagado no fim de jogo.
+#macro PROFILE_FILE "automation_profile.json"
+function profile_init() {
+    if (variable_global_exists("automation_profile")) return;
+    global.automation_profile = {best_day:1,achievements:{}};
+    var data = json_file_read(PROFILE_FILE);
+    if (!is_struct(data)) return;
+    if (is_real(data[$ "best_day"])) global.automation_profile.best_day = max(1,data.best_day);
+    if (is_struct(data[$ "achievements"])) global.automation_profile.achievements = data.achievements;
+}
+function profile_save() {
+    profile_init();
+    json_file_write(PROFILE_FILE,global.automation_profile);
+}
+function profile_has(_key) {
+    profile_init();
+    return global.automation_profile.achievements[$ _key] == true;
+}
+function profile_unlock(_key) {
+    profile_init();
+    if (profile_has(_key)) return false;
+    global.automation_profile.achievements[$ _key] = true;
+    return true;
+}
+function profile_catalog() {
+    return [
+        {key:"first_plank",name:"Primeira oficina",hint:"Produzir a primeira tábua"},
+        {key:"first_iron",name:"Metalurgia",hint:"Produzir a primeira barra de ferro"},
+        {key:"first_component",name:"Industrialização",hint:"Produzir um componente"},
+        {key:"first_motor",name:"Engenharia de precisão",hint:"Produzir um motor"},
+        {key:"first_server",name:"Era digital",hint:"Produzir um servidor"},
+        {key:"first_supercomputer",name:"Computação avançada",hint:"Produzir um supercomputador"},
+        {key:"five_days",name:"Colônia estável",hint:"Completar cinco dias"},
+        {key:"land",name:"Explorador",hint:"Comprar três lotes"},
+        {key:"contracts",name:"Fornecedor",hint:"Entregar cinco contratos"},
+        {key:"automation",name:"Comércio automático",hint:"Vender 100 itens automaticamente"}
+    ];
 }

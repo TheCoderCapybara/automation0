@@ -568,7 +568,7 @@ craft = function(_recipe, _times) {
     if (last >= 0 && craft_queue[last].type == _recipe.result) {
         craft_queue[last].qty += amount;
     } else {
-        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames});
+        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames, reserved_cost: _recipe.cost});
     }
     craft_queue_qty += amount;
 };
@@ -585,6 +585,28 @@ update_craft_queue = function() {
     craft_queue_qty -= 1;
     if (job.qty <= 0) array_delete(craft_queue, 0, 1);
     else job.remaining = job.duration;
+};
+
+/// Cancela pedidos ainda não concluídos e devolve os materiais reservados.
+cancel_craft_job = function(_index) {
+    if (_index < 0 || _index >= array_length(craft_queue) || !instance_exists(obj_player)) return false;
+    var job = craft_queue[_index];
+    var costs = job[$ "reserved_cost"];
+    if (!is_array(costs)) {
+        // Compatibilidade com filas salvas antes de guardar a receita original.
+        for (var i = 0; i < array_length(recipes); i++) {
+            if (recipes[i].result == job.type) { costs = recipes[i].cost; break; }
+        }
+    }
+    if (!is_array(costs)) return false;
+    array_delete(craft_queue,_index,1);
+    craft_queue_qty -= job.qty;
+    for (var i = 0; i < array_length(costs); i++) {
+        var cost = costs[i];
+        scr_refund_item(cost.type,cost.qty*job.qty,obj_player.x,obj_player.y);
+    }
+    if (instance_exists(obj_game)) obj_game.show_notice("Pedido cancelado; materiais devolvidos");
+    return true;
 };
 
 /// Receitas da categoria aberta

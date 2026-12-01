@@ -12,6 +12,8 @@ if (!variable_instance_exists(id, "game_over")) {
 
 // Carrega as configurações (só na primeira vez) e aplica o vídeo e o som escolhidos
 settings_init();
+profile_init();
+selected_scenario = "standard";
 
 // O menu é montado numa área de 1280x720 que fica centralizada na interface,
 // seja qual for a proporção da tela (ver ui_x e ui_y no Step e no Draw)
@@ -136,6 +138,9 @@ build_buttons = function() {
     }
 
     if (screen == "new_game") {
+        array_push(list, make_button("scenario_standard", selected_scenario == "standard" ? "> Equilibrado" : "Equilibrado", 50, 370, 245, true, ""));
+        array_push(list, make_button("scenario_forest", selected_scenario == "forest" ? "> Florestal" : "Florestal", 50, 454, 245, profile_has("five_days"), ""));
+        array_push(list, make_button("scenario_stone", selected_scenario == "stone" ? "> Rochoso" : "Rochoso", 50, 538, 245, profile_has("first_iron"), ""));
         array_push(list, make_button("roll_seed", "Sortear seed", left, 400, button_w, true, ""));
         array_push(list, make_button("start", "Começar", left, 400 + step, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step * 2, button_w, true, ""));
@@ -240,6 +245,9 @@ run_action = function(_id) {
     }
 
     switch (_id) {
+        case "scenario_standard": selected_scenario = "standard"; break;
+        case "scenario_forest": if (profile_has("five_days")) selected_scenario = "forest"; break;
+        case "scenario_stone": if (profile_has("first_iron")) selected_scenario = "stone"; break;
         case "resume":
             // Volta ao jogo e fecha este menu de pausa
             with (obj_game) {
@@ -306,6 +314,7 @@ run_action = function(_id) {
             // Novo mundo com uma seed sorteada (a ilha é gerada ao entrar na sala)
             randomize();
             global.world_seed = irandom_range(1, 999999999);
+            global.start_scenario = "standard";
             global.continue_game = false;
             room_goto(Room1);
             break;
@@ -324,6 +333,7 @@ run_action = function(_id) {
             } else {
                 global.world_seed = real(seed_input);
             }
+            global.start_scenario = selected_scenario;
             global.continue_game = false;
             room_goto(Room1);
             break;

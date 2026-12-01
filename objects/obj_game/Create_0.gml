@@ -9,6 +9,8 @@ tax_step_a = 500;          // Aumento por dia depois do limite, até tax_step_a_
 tax_step_a_limit = 2000;   // A partir daqui o aumento passa a ser tax_step_b
 tax_step_b = 1000;         // Aumento por dia depois de tax_step_a_limit
 starting_money = 0;
+profile_init();
+starting_scenario = variable_global_exists("start_scenario") ? global.start_scenario : "standard";
 
 // Preço de venda de cada tipo de item
 item_prices = {};
@@ -117,12 +119,65 @@ sales_total = 0;
 sales_units = 0;
 contract_total = 0;
 production_totals = {};
+automated_units = 0;
+milestones = {};
+progress_check_timer = 0;
 show_statistics = false;
 save_after_activation = false;
 record_production = function(_type,_qty) {
     var previous = production_totals[$ _type];
     if (previous == undefined) previous = 0;
     production_totals[$ _type] = previous + _qty;
+};
+// Objetivos de progresso da partida e conquistas permanentes.
+production_count = function(_key) {
+    var amount = production_totals[$ _key];
+    return amount == undefined ? 0 : amount;
+};
+get_milestones = function() {
+    return [
+        {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10,reward:15},
+        {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3,reward:25},
+        {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3,reward:50},
+        {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30,reward:35},
+        {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1,reward:120},
+        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1,reward:500}
+    ];
+};
+check_progress = function() {
+    var dirty = false;
+    if (day > global.automation_profile.best_day) {
+        global.automation_profile.best_day = day;
+        dirty = true;
+    }
+    var achievements = [
+        ["first_plank",production_count("plank") >= 1],
+        ["first_iron",production_count("bar_iron") >= 1],
+        ["first_component",production_count("component") >= 1],
+        ["first_motor",production_count("motor") >= 1],
+        ["first_server",production_count("server") >= 1],
+        ["first_supercomputer",production_count("supercomputer") >= 1],
+        ["five_days",day >= 6],
+        ["land",land_purchases >= 3],
+        ["contracts",contract_total >= 5],
+        ["automation",automated_units >= 100]
+    ];
+    for (var i = 0; i < array_length(achievements); i++) {
+        if (achievements[i][1] && profile_unlock(achievements[i][0])) dirty = true;
+    }
+    if (dirty) profile_save();
+    var goals = get_milestones();
+    var bonus = 0;
+    for (var i = 0; i < array_length(goals); i++) {
+        var goal = goals[i];
+        if (milestones[$ goal.key] == true || goal.progress < goal.goal) continue;
+        milestones[$ goal.key] = true;
+        bonus += goal.reward;
+    }
+    if (bonus > 0) {
+        money += bonus;
+        show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
+    }
 };
 get_contract = function() {
     var options = [
@@ -351,6 +406,7 @@ sell_item = function(_type, _qty, _silent = false) {
     money += total;
     sales_total += total;
     sales_units += _qty;
+    if (_silent) automated_units += _qty;
     if (!_silent) show_notice("Vendido: +" + string(total) + " moedas");
     return total;
 };
@@ -363,11 +419,13 @@ end_day = function() {
         money -= tax;
         show_notice("Dia " + string(day) + " completo - imposto pago: " + string(tax));
         day += 1;
+        check_progress();
         day_timer = day_length;
         rerolled_today = false;
         roll_upgrades();
         save_game();  // Salva automaticamente no começo de cada dia
     } else {
+        check_progress();
         state = "game_over";
         save_delete();  // Quem morre não pode continuar aquele jogo
         failed_tax = tax;

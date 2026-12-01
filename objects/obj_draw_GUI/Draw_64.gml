@@ -281,7 +281,8 @@ if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
         var cost = hovered_recipe.cost[i];
         var owned = count_item(cost.type);
         draw_set_color((owned >= cost.qty) ? c_lime : c_red);
-        draw_text_transformed(detail_x, craft_detail_y + 40 + i * 16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), 0.8, 0.8, 0);
+        var col_w = craft_w / 2;
+        draw_text_transformed(detail_x + (i mod 2)*col_w, craft_detail_y + 40 + (i div 2)*16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), 0.7, 0.7, 0);
     }
     draw_set_color(c_white);
 } else if (array_length(get_craft_recipes()) == 0) {
@@ -320,7 +321,7 @@ if (array_length(craft_queue) > 0) {
     draw_set_color(c_white);
     var status = string_format(job.remaining / game_get_speed(gamespeed_fps), 0, 1) + " s";
     if (job.remaining <= 0) status = "Inventário cheio";
-    draw_text(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status);
+    draw_text(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status + " | Direito: cancelar");
     var visible_jobs = min(array_length(craft_queue), max(1, floor((gui_w - queue_x - 8) / 36)));
     for (var i = 0; i < visible_jobs; i++) {
         var queued = craft_queue[i];

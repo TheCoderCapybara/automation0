@@ -45,6 +45,13 @@ if (state == "playing") {
             draw_text_transformed(28,168,gui.item_names[$ offer.type]+": "+string(gui.count_item(offer.type))+"/"+string(offer.qty)+"  +"+string(offer.reward),0.8,0.8,0);
         }
         draw_text_transformed(28,192,"[B] Terra: "+string(land_price())+" moedas | [F2] Dados",0.8,0.8,0);
+        var goals = get_milestones();
+        for (var i = 0; i < array_length(goals); i++) {
+            var goal = goals[i];
+            if (milestones[$ goal.key] == true) continue;
+            draw_text_transformed(28,210,goal.description+" "+string(min(goal.progress,goal.goal))+"/"+string(goal.goal)+"  +"+string(goal.reward),0.75,0.75,0);
+            break;
+        }
         if (gui.land_mode) {
             draw_set_halign(fa_center);
             draw_text(gui_w/2,56,"Comprar terreno adjacente: "+string(land_price())+" moedas");

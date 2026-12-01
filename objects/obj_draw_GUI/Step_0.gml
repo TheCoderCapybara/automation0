@@ -78,6 +78,18 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
+// Clique direito sobre um pedido cancela somente a quantidade pendente.
+if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft_queue) > 0) {
+    var qx = panel_x;
+    var qy = min(panel_y + panel_h + 8, gui_h - 58) + 20;
+    var qi = floor((mx-qx)/36);
+    if (qi >= 0 && qi < min(array_length(craft_queue),max(1,floor((gui_w-qx-8)/36)))
+        && point_in_rectangle(mx,my,qx+qi*36,qy,qx+qi*36+31,qy+31)) {
+        cancel_craft_job(qi);
+        exit;
+    }
+}
+
 // Posicionando uma construção: o tile sob o mouse (no mapa) é o escolhido
 if (placing_type != "") {
     var left = floor(mouse_x / placing_tile) * placing_tile;

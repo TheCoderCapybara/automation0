@@ -70,6 +70,7 @@ harvest_target = noone;
 find_harvest_target = function() {
     if (instance_exists(harvest_target) && harvest_target.hp > 0
         && point_distance(x,y,harvest_target.x,harvest_target.y) <= harvest_range) return harvest_target;
+    if (harvest_target != noone) machine_timer = 0;
     harvest_target = noone;
     var best = harvest_range;
     with (harvest_object) {
@@ -331,6 +332,7 @@ accept_input = function(_type) {
     if (is_extractor || is_harvester) return false;
     if (item_type == "deposito") return true;
     for (var i = 0; i < array_length(industrial_recipes); i++) {
+        if (!recipe_allowed(industrial_recipes[i])) continue;
         var ingredients = industrial_recipes[i].ingredients;
         for (var j = 0; j < array_length(ingredients); j++) {
             if (ingredients[j].type == _type) return true;

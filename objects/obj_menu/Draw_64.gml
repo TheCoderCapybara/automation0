@@ -32,6 +32,28 @@ if (screen == "game_over") {
     draw_text_transformed(cx, 315, "Seed deste mundo: " + string(global.world_seed), 1.5, 1.5, 0);
 }
 
+// Carreira: conquistas ficam no perfil mesmo depois de perder um mundo.
+if (screen == "main" && !in_game) {
+    var catalog = profile_catalog();
+    draw_set_halign(fa_left);
+    draw_set_color(c_white);
+    draw_text(900,238,"Carreira");
+    draw_text_transformed(900,265,"Maior dia: "+string(global.automation_profile.best_day),0.9,0.9,0);
+    for (var i = 0; i < array_length(catalog); i++) {
+        var goal = catalog[i];
+        var done = profile_has(goal.key);
+        draw_set_color(done ? c_lime : c_gray);
+        draw_text_transformed(900,300+i*29,(done ? "[x] " : "[ ] ")+goal.name,0.82,0.82,0);
+    }
+    draw_set_halign(fa_center);
+    draw_set_color(c_white);
+}
+if (screen == "new_game") {
+    draw_text(172,328,"Recursos iniciais");
+    draw_text_transformed(172,436,"2 árvores / 2 rochas",0.8,0.8,0);
+    draw_text_transformed(172,520,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
+    draw_text_transformed(172,604,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);
+}
 // Subtítulo da tela atual
 if (screen == "new_game") {
     draw_text_transformed(cx, 250, "Novo jogo", 2, 2, 0);
