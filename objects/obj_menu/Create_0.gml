@@ -32,7 +32,7 @@ title_y = 150;
 button_w = 360;
 button_h = 64;
 button_gap = 20;
-first_button_y = 300;  // Y do botão mais acima do menu principal
+first_button_y = 240;  // Y do botão mais acima do menu principal
 
 // --- Linhas da tela de configurações (legenda à esquerda e controle à direita) ---
 row_x = gui_w / 2 + 20;
@@ -121,7 +121,12 @@ build_buttons = function() {
         array_push(list, make_button("continue", "Continuar", left, first_button_y, button_w, has_save, ""));
         array_push(list, make_button("new_game", "Criar novo jogo", left, first_button_y + step, button_w, true, ""));
         array_push(list, make_button("settings", "Configurações", left, first_button_y + step * 2, button_w, true, ""));
-        array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
+        array_push(list, make_button("achievements", "Conquistas", left, first_button_y + step * 3, button_w, true, ""));
+        array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 4, button_w, true, ""));
+    }
+
+    if (screen == "achievements") {
+        array_push(list, make_button("back", "Voltar", left, 640, button_w, true, ""));
     }
 
     if (screen == "game_over") {
@@ -292,6 +297,11 @@ run_action = function(_id) {
             screen = "new_game";
             seed_input = "";
             keyboard_string = "";
+            break;
+
+        case "achievements":
+            profile_init();
+            screen = "achievements";
             break;
 
         case "settings":
