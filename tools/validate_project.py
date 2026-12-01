@@ -47,6 +47,16 @@ for entry in resources:
         continue
     metadata = read_yy(path)
     size = (metadata["width"], metadata["height"])
+    w, h = size
+    check(w > 0 and h > 0, f"Dimensão inválida: {path}")
+    left, top = metadata["bbox_left"], metadata["bbox_top"]
+    right, bottom = metadata["bbox_right"], metadata["bbox_bottom"]
+    check(0 <= left <= right < w and 0 <= top <= bottom < h,
+          f"Máscara de colisão fora da imagem: {path} ({left}, {top}, {right}, {bottom})")
+    seq = metadata.get("sequence", {})
+    if "xorigin" in seq and "yorigin" in seq:
+        check(0 <= seq["xorigin"] <= w and 0 <= seq["yorigin"] <= h,
+              f"Origem fora da imagem: {path}")
     for frame in metadata.get("frames", []):
         frames += 1
         png = ROOT / path.parent / (frame["name"] + ".png")
