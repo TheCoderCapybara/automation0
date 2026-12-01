@@ -70,7 +70,7 @@ function save_game() {
     }
 
     // Não salva depois do fim de jogo nem com o mundo congelado (pausa)
-    if (game.state != "playing") {
+    if (!game.world_ready || game.state != "playing") {
         return false;
     }
 
