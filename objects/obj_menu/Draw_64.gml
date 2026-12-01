@@ -42,7 +42,10 @@ if (screen == "save_slots" || screen == "delete_save") {
     draw_set_color(make_color_rgb(119, 142, 156));
     draw_line(cx-260,110,cx-25,110);
     draw_line(cx+25,110,cx+260,110);
-    draw_diamond(cx-7,103,cx+7,117,true);
+    draw_line(cx,103,cx+7,110);
+    draw_line(cx+7,110,cx,117);
+    draw_line(cx,117,cx-7,110);
+    draw_line(cx-7,110,cx,103);
     if (screen == "save_slots") {
         if (slot_notice != "") {
             draw_set_color(c_yellow);
@@ -199,8 +202,12 @@ for (var i = 0; i < array_length(buttons); i++) {
         draw_rectangle(card_x,card_y,card_x+card_w,card_y+card_h,true);
         draw_line(card_x+8,card_y+8,card_x+card_w-8,card_y+8);
         draw_line(card_x+8,card_y+card_h-8,card_x+card_w-8,card_y+card_h-8);
-        draw_diamond(card_x-6,card_y+card_h/2-6,card_x+6,card_y+card_h/2+6,false);
-        draw_diamond(card_x+card_w-6,card_y+card_h/2-6,card_x+card_w+6,card_y+card_h/2+6,false);
+        var mid_y = card_y+card_h/2;
+        draw_triangle(card_x,mid_y-6,card_x+6,mid_y,card_x,mid_y+6,false);
+        draw_triangle(card_x,mid_y-6,card_x-6,mid_y,card_x,mid_y+6,false);
+        var end_x = card_x+card_w;
+        draw_triangle(end_x,mid_y-6,end_x+6,mid_y,end_x,mid_y+6,false);
+        draw_triangle(end_x,mid_y-6,end_x-6,mid_y,end_x,mid_y+6,false);
 
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
