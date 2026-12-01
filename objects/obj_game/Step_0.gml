@@ -50,7 +50,6 @@ if (instance_exists(obj_draw_GUI) && mouse_check_button_pressed(mb_left)) {
     }
 }
 if (show_goals) { show_research = false; show_catalog = false; }
-}
 if (show_goals && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory) {
     if (keyboard_check_pressed(vk_pageup)) goals_page = max(0,goals_page-1);
     if (keyboard_check_pressed(vk_pagedown)) goals_page = min(max(0,ceil(array_length(get_milestones())/6)-1),goals_page+1);
