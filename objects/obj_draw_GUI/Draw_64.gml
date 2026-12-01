@@ -33,13 +33,8 @@ for (var h = 0; h < 10; h++) {
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,true);
     if (kind != "") {
         var qty = count_item(kind);
-        draw_item_icon(kind,bx+hotbar_slot/2,by+hotbar_slot/2,hotbar_slot-10,qty>0?1:0.35);
-        draw_set_color(c_white);
-        draw_set_halign(fa_right);
-        draw_set_valign(fa_bottom);
-        draw_text_transformed(bx+hotbar_slot-3,by+hotbar_slot-2,string(qty),0.7,0.7,0);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_top);
+        draw_item_icon(kind,bx+hotbar_slot/2,by+hotbar_slot/2-2,hotbar_slot-14,qty>0?1:0.35);
+        draw_slot_count(bx,by,hotbar_slot,qty);
     }
     draw_set_color(c_white);
     draw_text_transformed(bx+2,by+1,string((h+1) mod 10),0.65,0.65,0);
@@ -126,14 +121,14 @@ if (instance_exists(industrial_target)) {
             if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
             else if (!machine.energy_available()) status = "Sem combustível";
         }
-        draw_text(craft_x,craft_y+56,status);
+        draw_fit_label(craft_x,craft_y+48,status,168,0.85);
         var rate = 60*game_get_speed(gamespeed_fps)*machine.local_speed()/machine.extraction_time;
         if (instance_exists(obj_game)) rate *= obj_game.upgrade_factor("extraction",0.2);
-        draw_text_transformed(craft_x,craft_y+90,"Capacidade: "+string_format(rate,0,1)+" blocos/min",0.8,0.8,0);
+        draw_fit_label(craft_x,craft_y+72,"Capacidade: "+string_format(rate,0,1)+"/min",168,0.75);
         if (reserve <= 0) {
             var cost = machine.prospect_cost();
-            draw_text_transformed(craft_x,craft_y+106,"Prospecção [P no mundo] | Mineração N2",0.7,0.7,0);
-            draw_text_transformed(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",0.7,0.7,0);
+            draw_fit_label(craft_x,craft_y+90,"Prospecção: P | Mineração N2",168,0.7);
+            draw_fit_label(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",craft_w-180,0.7);
             draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
         }
     } else {
@@ -147,12 +142,8 @@ if (instance_exists(industrial_target)) {
         draw_text_transformed(fx, fy-18, "Combustível", 0.8, 0.8, 0);
         draw_sprite(spr_inventory,0,fx,fy);
         if (machine.fuel_slot != undefined) {
-            draw_item_icon(machine.fuel_slot.type,fx+16,fy+16,32,1);
-            draw_set_halign(fa_right);
-            draw_set_valign(fa_bottom);
-            draw_text_transformed(fx+30,fy+31,string(machine.fuel_slot.qty),0.8,0.8,0);
-            draw_set_halign(fa_left);
-            draw_set_valign(fa_top);
+            draw_item_icon(machine.fuel_slot.type,fx+16,fy+13,24,1);
+            draw_slot_count(fx,fy,32,machine.fuel_slot.qty);
         }
         draw_set_color(c_gray);
         draw_rectangle(fx,fy+38,fx+96,fy+44,false);
@@ -167,8 +158,8 @@ if (instance_exists(industrial_target)) {
         draw_sprite(spr_inventory,0,sx,sy);
         var entry = machine.input_slots[i];
         if (entry != undefined) {
-            draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
-            draw_text(sx+16,sy+16,string(entry.qty));
+            draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2 - 3, slot_size - 8, 1);
+            draw_slot_count(sx,sy,slot_size,entry.qty);
         }
     }
     if (machine.item_type == "deposito") {
@@ -180,7 +171,7 @@ if (instance_exists(industrial_target)) {
         draw_rectangle(craft_x,craft_y+132,craft_x+160,craft_y+156,false);
         draw_rectangle(craft_x,craft_y+160,craft_x+160,craft_y+184,false);
         draw_set_color(c_white);
-        draw_text_transformed(craft_x+6,craft_y+136,"Filtro: "+(machine.export_filter == "" ? "Todos" : item_names[$ machine.export_filter]),0.75,0.75,0);
+        draw_fit_label(craft_x+6,craft_y+136,"Filtro: "+(machine.export_filter == "" ? "Todos" : item_names[$ machine.export_filter]),148,0.75);
         draw_text_transformed(craft_x+6,craft_y+164,"Reserva por tipo: "+string(machine.export_reserve),0.75,0.75,0);
         draw_text_transformed(craft_x,craft_y+188,"Item na mão define o filtro",0.7,0.7,0);
     }
@@ -189,7 +180,7 @@ if (instance_exists(industrial_target)) {
         draw_rectangle(craft_x,craft_y+126,craft_x+176,craft_y+152,false);
         draw_set_color(c_white);
         var name = machine.filter_type == "" ? "Alternar saídas" : item_names[$ machine.filter_type];
-        draw_text_transformed(craft_x+6,craft_y+130,name,0.8,0.8,0);
+        draw_fit_label(craft_x+6,craft_y+130,name,164,0.8);
         draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
     }
     if (machine.item_type == "sell_box") {
@@ -279,7 +270,7 @@ if (instance_exists(industrial_target)) {
             if (machine.output_space(recipe.product) < recipe.qty) status = "Saída cheia";
         }
         if (!machine.energy_available()) status = "Sem combustível";
-        draw_text_transformed(craft_x,craft_y+164,recipe.name + " - " + status,0.8,0.8,0);
+        draw_fit_label(craft_x,craft_y+164,recipe.name + " - " + status,craft_w-8,0.8);
         draw_set_color(c_gray);
         draw_rectangle(craft_x,craft_y+184,craft_x+craft_w-8,craft_y+192,false);
         draw_set_color(c_lime);
@@ -287,7 +278,7 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_white);
         var rate = recipe.qty*60/recipe.seconds;
         var actual = machine.produced_total*60*game_get_speed(gamespeed_fps)/max(1,machine.industrial_frames);
-        draw_text_transformed(craft_x,craft_y+198,"Capacidade: " + string_format(rate,0,1) + " | Média: " + string_format(actual,0,1) + " un/min",0.75,0.75,0);
+        draw_fit_label(craft_x,craft_y+198,"Capacidade: " + string_format(rate,0,1) + " | Média: " + string_format(actual,0,1) + " un/min",craft_w-8,0.75);
         if (instance_exists(obj_game)) {
             var price = obj_game.item_prices[$ recipe.product];
             if (price != undefined) {
@@ -299,8 +290,8 @@ if (instance_exists(industrial_target)) {
                     if (value == undefined) known = false;
                     else cost += value*ingredient.qty;
                 }
-                draw_text_transformed(craft_x,craft_y+216,"Venda: " + string(price) + "/un | Bruto: " + string_format(rate*price,0,1) + "/min",0.75,0.75,0);
-                if (known) draw_text_transformed(craft_x,craft_y+234,"Margem teórica: " + string_format((price*recipe.qty-cost)*60/recipe.seconds,0,1) + "/min",0.75,0.75,0);
+                draw_fit_label(craft_x,craft_y+216,"Venda: " + string(price) + "/un | Bruto: " + string_format(rate*price,0,1) + "/min",craft_w-8,0.75);
+                if (known) draw_fit_label(craft_x,craft_y+234,"Margem teórica: " + string_format((price*recipe.qty-cost)*60/recipe.seconds,0,1) + "/min",craft_w-8,0.75);
             }
         }
     }
@@ -316,7 +307,7 @@ for (var i = 0; i < array_length(craft_buttons); i++) {
     if (craft_button.recipe == undefined) {
         // Aba: a categoria aberta fica em amarelo
         draw_set_color((craft_button.id == "tab_" + craft_tab) ? c_yellow : c_white);
-        draw_text_transformed(craft_button.x + craft_button.w / 2, craft_button.y + craft_button.h / 2, craft_button.label, 0.8, 0.8, 0);
+        draw_fit_label(craft_button.x + craft_button.w / 2, craft_button.y + craft_button.h / 2, craft_button.label, craft_button.w - 8, 0.8);
         draw_set_color(c_white);
     } else {
         // Receita: o ícone do item, o mesmo do inventário
@@ -330,8 +321,8 @@ var detail_x = craft_x;
 if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
 
-    draw_text_transformed(detail_x, craft_detail_y, hovered_recipe.name + " (" + string(hovered_recipe.seconds) + " s)", 1, 1, 0);
-    draw_text_transformed(detail_x, craft_detail_y + 20, hovered_recipe.description, 0.8, 0.8, 0);
+    draw_fit_label(detail_x, craft_detail_y, hovered_recipe.name + " (" + string(hovered_recipe.seconds) + " s)", craft_w-4, 1);
+    draw_fit_label(detail_x, craft_detail_y + 20, hovered_recipe.description, craft_w-4, 0.8);
 
     // Materiais: verde se tem o bastante, vermelho se falta
     for (var i = 0; i < array_length(hovered_recipe.cost); i++) {
@@ -339,7 +330,7 @@ if (craft_hover != -1 && craft_buttons[craft_hover].recipe != undefined) {
         var owned = count_item(cost.type);
         draw_set_color((owned >= cost.qty) ? c_lime : c_red);
         var col_w = craft_w / 2;
-        draw_text_transformed(detail_x + (i mod 2)*col_w, craft_detail_y + 40 + (i div 2)*16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), 0.7, 0.7, 0);
+        draw_fit_label(detail_x + (i mod 2)*col_w, craft_detail_y + 40 + (i div 2)*16, item_names[$ cost.type] + ": " + string(owned) + "/" + string(cost.qty), col_w-8, 0.7);
     }
     draw_set_color(c_white);
 } else if (array_length(get_craft_recipes()) == 0) {
@@ -361,10 +352,10 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
     if (slot == undefined) continue;
 
     // Os sprites dos itens têm origem no centro
-    draw_item_icon(slot.type, slot_x + slot_size / 2, slot_y + slot_size / 2, slot_size, 1);
+    draw_item_icon(slot.type, slot_x + slot_size / 2, slot_y + slot_size / 2 - 3, slot_size - 8, 1);
 
     if (slot.qty > 1) {
-        draw_text_transformed(slot_x + 30, slot_y + 31, string(slot.qty), 0.8, 0.8, 0);
+        draw_slot_count(slot_x,slot_y,slot_size,slot.qty);
     }
 }
 
@@ -378,17 +369,15 @@ if (array_length(craft_queue) > 0) {
     draw_set_color(c_white);
     var status = string_format(job.remaining / game_get_speed(gamespeed_fps), 0, 1) + " s";
     if (job.remaining <= 0) status = "Inventário cheio";
-    draw_text(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status + " | Direito: cancelar");
+    draw_fit_label(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status + " | Direito: cancelar", gui_w-queue_x-8, 1);
     var visible_jobs = min(array_length(craft_queue), max(1, floor((gui_w - queue_x - 8) / 36)));
     for (var i = 0; i < visible_jobs; i++) {
         var queued = craft_queue[i];
         var sx = queue_x + i * 36;
         var sy = queue_y + 20;
         draw_sprite(spr_inventory, 0, sx, sy);
-        draw_item_icon(queued.type, sx + 16, sy + 16, 32, 1);
-        draw_set_halign(fa_right);
-        draw_set_valign(fa_bottom);
-        draw_text_transformed(sx + 30, sy + 31, string(queued.qty), 0.8, 0.8, 0);
+        draw_item_icon(queued.type, sx + 16, sy + 13, 24, 1);
+        draw_slot_count(sx,sy,32,queued.qty);
         if (i == 0) {
             var progress = clamp(1 - queued.remaining / queued.duration, 0, 1);
             draw_set_color(c_gray);
@@ -408,9 +397,7 @@ if (held != undefined) {
     var held_y = device_mouse_y_to_gui(0);
 
     draw_item_icon(held.type, held_x, held_y, slot_size, 1);
-    if (held.qty > 1) {
-        draw_text_transformed(held_x + 14, held_y + 15, string(held.qty), 0.8, 0.8, 0);
-    }
+    if (held.qty > 1) draw_slot_count(held_x-16,held_y-16,32,held.qty);
 }
 
 draw_set_halign(fa_left);
@@ -443,8 +430,9 @@ if (hover_type != "") {
         var price = obj_game.get_item_price(hover_type);
         if (price != undefined) name += " | Venda: "+string(price);
     }
-    var tip_w = string_width(name)+16;
-    var tip_h = string_height(name)+10;
+    var tip_scale = min(1,(gui_w-24)/max(1,string_width(name)));
+    var tip_w = string_width(name)*tip_scale+16;
+    var tip_h = string_height(name)*tip_scale+10;
     var tip_x = clamp(hover_x+14,0,max(0,gui_w-tip_w));
     var tip_y = clamp(hover_y+18,0,max(0,gui_h-tip_h));
     draw_set_color(c_black);
@@ -453,5 +441,5 @@ if (hover_type != "") {
     draw_set_alpha(1);
     draw_set_color(c_white);
     draw_rectangle(tip_x,tip_y,tip_x+tip_w,tip_y+tip_h,true);
-    draw_text(tip_x+8,tip_y+5,name);
+    draw_text_transformed(tip_x+8,tip_y+5,name,tip_scale,tip_scale,0);
 }
