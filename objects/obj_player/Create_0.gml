@@ -15,10 +15,10 @@ is_on_land = function(_x, _y) {
     var top = bbox_top - y;
     var bottom = bbox_bottom - y;
 
-    return position_meeting(_x + left, _y + top, obj_chao_grama)
-        && position_meeting(_x + right, _y + top, obj_chao_grama)
-        && position_meeting(_x + left, _y + bottom, obj_chao_grama)
-        && position_meeting(_x + right, _y + bottom, obj_chao_grama);
+    return (position_meeting(_x + left, _y + top, obj_chao_grama) || position_meeting(_x + left, _y + top, obj_chao_jangada))
+        && (position_meeting(_x + right, _y + top, obj_chao_grama) || position_meeting(_x + right, _y + top, obj_chao_jangada))
+        && (position_meeting(_x + left, _y + bottom, obj_chao_grama) || position_meeting(_x + left, _y + bottom, obj_chao_jangada))
+        && (position_meeting(_x + right, _y + bottom, obj_chao_grama) || position_meeting(_x + right, _y + bottom, obj_chao_jangada));
 };
 
 /// Diz se a máscara de colisão, com a origem em (_x, _y), bate em uma construção, na caixa de venda ou em um recurso
