@@ -154,44 +154,84 @@ pick_jazida_type = function(_exclude) {
     return candidates[irandom(array_length(candidates)-1)];
 };
 
-/// Cria um recurso (_object) em um tile de grama livre. Retorna true se conseguiu
+// Busca somente terra alcançável pela rede de grama e pontes do jogador.
+// A busca acontece no momento de gerar recursos, não a cada frame.
+reachable_grass = function() {
+    var result = [];
+    if (!instance_exists(obj_player)) return result;
+    var cols = floor(room_width/64);
+    var rows = floor(room_height/64);
+    var total = cols*rows;
+    var ground = array_create(total,0);
+    var seen = array_create(total,false);
+    for (var n=0;n<instance_number(obj_chao_grama);n++) {
+        var grass = instance_find(obj_chao_grama,n);
+        var tx = floor(grass.x/64);
+        var ty = floor(grass.y/64);
+        if (tx>=0 && tx<cols && ty>=0 && ty<rows) ground[ty*cols+tx] = 1;
+    }
+    for (var n=0;n<instance_number(obj_chao_jangada);n++) {
+        var bridge = instance_find(obj_chao_jangada,n);
+        var tx = floor(bridge.x/64);
+        var ty = floor(bridge.y/64);
+        if (tx>=0 && tx<cols && ty>=0 && ty<rows) ground[ty*cols+tx] = 2;
+    }
+    var px = floor(obj_player.x/64);
+    var py = floor(obj_player.y/64);
+    if (px<0 || px>=cols || py<0 || py>=rows) return result;
+    var start = py*cols+px;
+    if (ground[start]==0) return result;
+    var pending = [start];
+    seen[start] = true;
+    var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (var n=0;n<array_length(pending);n++) {
+        var idx = pending[n];
+        var tx = idx mod cols;
+        var ty = idx div cols;
+        if (ground[idx]==1) array_push(result,{px:tx*64+32,py:ty*64+32});
+        for (var d=0;d<4;d++) {
+            var xx = tx+dirs[d][0];
+            var yy = ty+dirs[d][1];
+            if (xx<0 || xx>=cols || yy<0 || yy>=rows) continue;
+            var next = yy*cols+xx;
+            if (seen[next] || ground[next]==0) continue;
+            seen[next] = true;
+            array_push(pending,next);
+        }
+    }
+    return result;
+};
+
+/// Cria um recurso (_object) em terra alcançável e livre.
 spawn_resource = function(_object) {
-    // A regra de duas vagas também vale para chamadas diretas ao gerador.
     var weight = 1;
     if (_object == obj_jazida) {
         if (!can_spawn_jazida()) return false;
         weight = 2;
     }
-    if (get_resource_count() + weight > resource_max) return false;
-    var grass_count = instance_number(obj_chao_grama);
-    if (grass_count == 0) {
-        return false;
-    }
-
-    for (var i = 0; i < spawn_attempts; i++) {
-        // Sorteia um tile de grama e calcula o centro dele
-        var grass = instance_find(obj_chao_grama, irandom(grass_count - 1));
-        var tile_x = grass.x - grass.sprite_xoffset + grass.sprite_width / 2;
-        var tile_y = grass.y - grass.sprite_yoffset + grass.sprite_height / 2;
-
-        // Ignora o tile se já estiver ocupado
-        if (!is_tile_free(tile_x, tile_y)) {
-            continue;
-        }
-
-        // Cria o recurso e confere se ele cabe inteiro sobre a grama
-        var resource = instance_create_layer(tile_x, tile_y, "Instances", _object);
+    if (get_resource_count()+weight>resource_max) return false;
+    var candidates = reachable_grass();
+    var total = array_length(candidates);
+    if (total==0) return false;
+    // Percurso aleatório sem repetir candidatos: evita falhas artificiais em ilhas pequenas.
+    // Fisher-Yates parcial: cada posição é sorteada apenas uma vez.
+    for (var n=0;n<total;n++) {
+        var picked = irandom_range(n,total-1);
+        var cell = candidates[picked];
+        candidates[picked] = candidates[n];
+        candidates[n] = cell;
+        var tile_x = cell.px;
+        var tile_y = cell.py;
+        if (!is_tile_free(tile_x,tile_y)) continue;
+        var resource = instance_create_layer(tile_x,tile_y,"Instances",_object);
         if (is_on_grass(resource)) {
-            if (_object == obj_jazida) {
+            if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
                 spawns_without_jazida = 0;
             } else if (can_spawn_jazida()) spawns_without_jazida += 1;
             return true;
         }
-
-        // Não coube: remove sem executar o evento Destroy (para não soltar itens)
-        instance_destroy(resource, false);
+        instance_destroy(resource,false);
     }
-
     return false;
 };
