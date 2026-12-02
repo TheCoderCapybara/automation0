@@ -5,6 +5,7 @@ var ui_x = (display_get_gui_width() - gui_w) / 2;
 var ui_y = (display_get_gui_height() - gui_h) / 2;
 var mouse_gui_x = device_mouse_x_to_gui(0) - ui_x;
 var mouse_gui_y = device_mouse_y_to_gui(0) - ui_y;
+var _sync_consumed=false;
 
 // Lista de resoluções aberta: a roda do mouse rola a lista
 if (dropdown_open) {
@@ -71,10 +72,57 @@ if (online_field!="") {
 }
 if (screen!="online_sync" && online_request!=-1 && current_time-sync_request_started>20000) { online_notice=online_route=="/auth/logout"?"Conta desconectada neste dispositivo. Não foi possível confirmar a revogação no servidor.":"Tempo de conexão excedido. Tente novamente."; online_request=-1; online_route=""; }
 if (screen=="online_sync") {
-    if (sync_build!="" && sync_target=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended && mouse_check_button_pressed(mb_left) && point_in_rectangle(mouse_gui_x,mouse_gui_y,72,225,864,543)) {
-        var _p=sync_players[$ global.online_account.id];
-        if (_p!=undefined) { var _cat=sync_catalog_pick(); if(sync_build!="build_industry" || _cat!=undefined) sync_queue(sync_build,sync_build=="build_industry"?_cat.id:"",sync_dir,mouse_gui_x-470+_p.x,mouse_gui_y-385+_p.y); }
-    }
+    sync_camera_step();
+    if(is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended && !sync_paused && !sync_need_resume){
+        var _keys=global.settings.controls;
+        var _left=mouse_check_button_pressed(mb_left),_right=mouse_check_button_pressed(mb_right);
+        var _hi=(mouse_gui_y>=sync_hot_y&&mouse_gui_y<sync_hot_y+36&&mouse_gui_x>=sync_hot_x&&mouse_gui_x<sync_hot_x+360)?floor((mouse_gui_x-sync_hot_x)/36):-1;
+        if(keyboard_check_pressed(_keys.inventory)){
+            if(sync_target!="")sync_queue("close",sync_target);
+            else{sync_panel=sync_panel=="inventory"?"":"inventory";sync_clear_build();}
+        }
+        if(sync_panel=="inventory"){
+            sync_craft_scroll=clamp(sync_craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,ceil(array_length(sync_factory.catalog)/10)-8));
+            var _inv=sync_inventory_hit(mouse_gui_x,mouse_gui_y);
+            var _cat=sync_craft_hit(mouse_gui_x,mouse_gui_y);
+            var _pin=_inv!=undefined&&sync_cat(_inv.id)!=undefined?_inv.id:(_cat!=undefined?_cat.id:"");
+            if(_left&&_pin!="")sync_pin=_pin;
+            for(var _h=0;_h<10;_h++)if(_pin!=""&&keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_pin_slot(_h,_pin);
+            if(_left&&_cat!=undefined)sync_queue("craft_industry",_cat.id);
+            if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
+            if(_left||_right)_sync_consumed=true;
+        }else if(sync_panel==""&&sync_target==""){
+            sync_zoom=clamp(sync_zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
+            for(var _h=0;_h<10;_h++)if(keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_select_slot(_h);
+            if(sync_build!=""&&keyboard_check_pressed(ord("R")))sync_dir=(sync_dir+1) mod 4;
+            if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80)){
+                var _wx=sync_world_x(mouse_gui_x),_wy=sync_world_y(mouse_gui_y);
+                if(_right&&sync_build!=""){sync_clear_build();_sync_consumed=true;}
+                else if(_left&&sync_build!=""&&sync_selected>=0){
+                    var _kind=sync_hotbar[sync_selected];
+                    if(sync_qty(_kind)>0)sync_queue(sync_build,sync_build=="build_industry"?_kind:"",sync_dir,_wx,_wy);
+                    else sync_clear_build();
+                    _sync_consumed=true;
+                }else if(_left){
+                    var _rid=sync_hit("resource",_wx,_wy);
+                    if(_rid!="")sync_queue("gather",_rid);
+                    _sync_consumed=true;
+                }else if(_right||keyboard_check_pressed(_keys.interact)){
+                    var _self=sync_players[$ global.online_account.id];
+                    var _sell=sync_factory.sell;
+                    if(_self!=undefined&&point_distance(_wx,_wy,_sell.x,_sell.y)<=54&&point_distance(_self.x,_self.y,_sell.x,_sell.y)<=150)sync_panel="sell";
+                    else{var _mid=sync_hit("machine",_wx,_wy);if(_mid!="")sync_queue("open",_mid);}
+                    _sync_consumed=true;
+                }
+            }
+        }
+        if(_hi>=0&&(_left||_right)&&sync_target==""){
+            if(_right){sync_pin_slot(_hi,"");if(sync_selected==_hi)sync_clear_build();}
+            else if(sync_panel=="inventory"&&sync_pin!="")sync_pin_slot(_hi,sync_pin);
+            else if(sync_panel=="")sync_select_slot(_hi);
+            _sync_consumed=true;
+        }
+    }else if(is_struct(sync_factory)&&is_struct(sync_factory.vote)){sync_clear_build();sync_panel="";}
     if (online_request!=-1 && current_time-sync_request_started>5000) {
         online_request=-1; online_route=""; sync_retry+=1; online_notice="Conexão instável. Repetindo solicitação...";
     }
@@ -87,7 +135,7 @@ if (screen=="online_sync") {
         if (sync_pending==undefined) {
             if (sync_target!="" && current_time-sync_last_success<5000) {
                 if (current_time-sync_last_renew>=2000) { if (sync_queue("renew",sync_target)) sync_last_renew=current_time; }
-            } else {
+            } else if (!sync_paused && sync_panel=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended) {
                 var _keys=global.settings.controls;
                 var _dx=keyboard_check(_keys.right)-keyboard_check(_keys.left);
                 var _dy=keyboard_check(_keys.down)-keyboard_check(_keys.up);
@@ -160,8 +208,8 @@ for (var i = 0; i < array_length(buttons); i++) {
     }
 }
 
-// Clique
-if (mouse_check_button_pressed(mb_left)) {
+// Clique (as células da hotbar/inventário não atravessam para os botões).
+if (mouse_check_button_pressed(mb_left) && !_sync_consumed) {
     // Com a lista de resoluções aberta, só ela e a caixa respondem; um clique fora só fecha a lista
     if (dropdown_open) {
         var clicked_id = (hover_index != -1) ? buttons[hover_index].id : "";

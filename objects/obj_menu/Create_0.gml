@@ -197,6 +197,93 @@ sync_auto_reconnect=false;
 sync_last_renew=0;
 sync_need_resume=false;
 sync_paused=false;
+sync_panel="";
+sync_zoom=1.5;
+sync_cam_x=0; sync_cam_y=0;
+sync_visual={};
+sync_hotbar=array_create(10,"");
+sync_selected=-1;
+sync_craft_scroll=0;
+sync_pin="";
+sync_hot_x=floor((gui_w-360)/2);
+sync_hot_y=gui_h-44;
+ini_open("online_hotbar.ini");
+for(var _h=0;_h<10;_h++) sync_hotbar[_h]=ini_read_string("hotbar",string(_h),"");
+ini_close();
+sync_pin_slot=function(_h,_kind) {
+    if(_h<0 || _h>=10) return;
+    sync_hotbar[_h]=_kind;
+    ini_open("online_hotbar.ini"); ini_write_string("hotbar",string(_h),_kind); ini_close();
+};
+sync_qty=function(_kind) { var _q=sync_inventory[$ _kind]; return is_real(_q)?_q:0; };
+sync_icon=function(_kind,_x,_y,_size,_alpha=1) {
+    var _spr=asset_get_index("spr_"+_kind);
+    if(_spr<0) return;
+    var _w=sprite_get_width(_spr), _h=sprite_get_height(_spr);
+    var _z=min((_size-6)/max(1,_w),(_size-6)/max(1,_h));
+    draw_sprite_ext(_spr,0,_x+(sprite_get_xoffset(_spr)-_w/2)*_z,_y+(sprite_get_yoffset(_spr)-_h/2)*_z,_z,_z,0,c_white,_alpha);
+};
+sync_cat=function(_kind) {
+    if(!is_struct(sync_factory)||!is_array(sync_factory[$ "catalog"])) return undefined;
+    for(var _j=0;_j<array_length(sync_factory.catalog);_j++) if(sync_factory.catalog[_j].id==_kind) return sync_factory.catalog[_j];
+    return undefined;
+};
+sync_select_slot=function(_h) {
+    sync_build=""; sync_selected=-1;
+    if(_h<0||_h>=10) return;
+    var _kind=sync_hotbar[_h];
+    if(_kind=="" || sync_qty(_kind)<=0 || sync_cat(_kind)==undefined) return;
+    sync_selected=_h;
+    sync_build=_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry");
+};
+sync_clear_build=function(){sync_build="";sync_selected=-1;};
+sync_world_x=function(_x){return sync_cam_x+(_x-gui_w/2)/sync_zoom;};
+sync_world_y=function(_y){return sync_cam_y+(_y-gui_h/2)/sync_zoom;};
+sync_screen_x=function(_x){return gui_w/2+(_x-sync_cam_x)*sync_zoom;};
+sync_screen_y=function(_y){return gui_h/2+(_y-sync_cam_y)*sync_zoom;};
+sync_visible=function(_x,_y){return _x>=-96&&_x<=gui_w+96&&_y>=-96&&_y<=gui_h+96;};
+sync_camera_step=function(){
+    var _ids=variable_struct_get_names(sync_players);
+    for(var _j=0;_j<array_length(_ids);_j++){
+        var _p=sync_players[$ _ids[_j]],_v=sync_visual[$ _ids[_j]];
+        if(_v==undefined){_v={x:_p.x,y:_p.y,frame:0,flip:1,moving:false};sync_visual[$ _ids[_j]]=_v;}
+        var _dx=_p.x-_v.x,_dy=_p.y-_v.y;
+        _v.moving=point_distance(_v.x,_v.y,_p.x,_p.y)>1;
+        if(_v.moving){if(abs(_dx)>1)_v.flip=sign(_dx);_v.frame=abs(_dx)<1?(_dy>0?0:4):(abs(_dy)<1?2:(_dy>0?1:3));}
+        _v.x=lerp(_v.x,_p.x,0.25); _v.y=lerp(_v.y,_p.y,0.25);
+    }
+    var _self=sync_visual[$ global.online_account.id];
+    if(_self!=undefined){sync_cam_x=_self.x;sync_cam_y=_self.y;}
+};
+sync_hit=function(_kind,_wx,_wy){
+    var _self=sync_players[$ global.online_account.id];
+    if(_self==undefined||!is_struct(sync_factory))return "";
+    var _best="",_dist=1e9;
+    if(_kind=="resource"){
+        for(var _j=0;_j<array_length(sync_factory.resources);_j++){
+            var _r=sync_factory.resources[_j],_dd=point_distance(_wx,_wy,_r.x,_r.y);
+            if(_dd<=42&&_dd<_dist&&point_distance(_self.x,_self.y,_r.x,_r.y)<=112){_best=_r.id;_dist=_dd;}
+        }
+    }else{
+        var _ids=variable_struct_get_names(sync_machines);
+        for(var _j=0;_j<array_length(_ids);_j++){
+            var _m=sync_machines[$ _ids[_j]],_dd=point_distance(_wx,_wy,_m.x,_m.y);
+            if(_dd<=54&&_dd<_dist&&point_distance(_self.x,_self.y,_m.x,_m.y)<=180){_best=_m.id;_dist=_dd;}
+        }
+    }
+    return _best;
+};
+sync_inventory_hit=function(_x,_y){
+    if(_x<36||_x>=356||_y<220||_y>=476)return undefined;
+    var _j=floor((_x-36)/32)+10*floor((_y-220)/32);
+    if(!is_struct(sync_factory)||!is_array(sync_factory[$ "inventoryLabels"])||_j>=array_length(sync_factory.inventoryLabels))return undefined;
+    return sync_factory.inventoryLabels[_j];
+};
+sync_craft_hit=function(_x,_y){
+    if(_x<392||_x>=712||_y<220||_y>=476||!is_struct(sync_factory)||!is_array(sync_factory[$ "catalog"]))return undefined;
+    var _j=sync_craft_scroll*10+floor((_x-392)/32)+10*floor((_y-220)/32);
+    return _j<array_length(sync_factory.catalog)?sync_factory.catalog[_j]:undefined;
+};
 sync_world_w=1024;
 sync_world_h=576;
 sync_apply=function(_data) {
@@ -222,7 +309,7 @@ sync_apply=function(_data) {
         sync_seq=max(sync_seq,_data.ack);
         if (sync_pending!=undefined && _data.ack>=sync_pending.seq) {
             if (is_struct(_data[$ "result"]) && !_data.result.ok) online_notice=_data.result.error;
-            else if (sync_pending.kind=="open") { sync_target=sync_pending.machine; sync_build=""; }
+            else if (sync_pending.kind=="open") { sync_target=sync_pending.machine; sync_clear_build(); sync_panel=""; }
             else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt" || sync_pending.kind=="build_industry") online_notice="Construção realizada.";
             sync_pending=undefined;
         }
@@ -393,59 +480,49 @@ build_buttons = function() {
     if (screen=="online_sync") {
         var _ready=sync_connection!="" && !sync_need_resume && current_time-sync_last_success<5000;
         var _idle=sync_pending==undefined && _ready;
-        var _near=_ready?sync_nearest():"";
         var _m=sync_target==""?undefined:sync_machines[$ sync_target];
         var _f=is_struct(sync_factory);
         var _vote=_f && is_struct(sync_factory.vote);
         var _ended=_f && sync_factory.ended;
-        var _play=_idle && !_vote && !_ended;
+        var _play=_idle && !_vote && !_ended && !sync_paused;
         if (_vote) {
             for(var _i=0;_i<array_length(sync_factory.vote.choices);_i++) {
                 var _key=sync_factory.vote.choices[_i];
                 var _label=_key=="production"?"Produção +25%":(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":sync_factory.technologyLabels[$ _key]));
                 var _chosen=sync_factory.vote.selected==_i;
-                var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",935,270+_i*52,310,_idle && !sync_factory.vote.ownConfirmed,""); _b.h=44; array_push(list,_b);
+                var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",185+_i*305,330,300,_idle && !sync_factory.vote.ownConfirmed,""); _b.h=110; array_push(list,_b);
             }
-        } else if (!_ended) {
-            if (_m!=undefined && _m[$ "type"]!=undefined) {
-                var _b=make_button("sync_ind_insert","Inserir insumos da receita",935,295,310,_play,""); _b.h=34; array_push(list,_b);
-                _b=make_button("sync_ind_take","Retirar produtos",935,334,310,_play,""); _b.h=34; array_push(list,_b);
-                _b=make_button("sync_ind_unload","Retirar insumos / combustível",935,373,310,_play,""); _b.h=34; array_push(list,_b);
-                _b=make_button("sync_ind_recipe","Próxima receita",935,412,310,_play && _m.recipeCount>1,""); _b.h=34; array_push(list,_b);
-                _b=make_button("sync_close","Fechar interface",935,451,310,_idle,""); _b.h=34; array_push(list,_b);
-                if(_m.canFuel){_b=make_button("sync_ind_fuel","Abastecer combustível (até 10)",935,486,310,_play,""); _b.h=28; array_push(list,_b);}
-                var _mod=sync_module_pick(); if(_mod!=undefined){
-                    _b=make_button("sync_mod_prev","<",36,645,45,_play,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_mod_next",">",404,645,45,_play,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_mod_install","Instalar "+_mod.name+" ("+string(_mod.owned)+")",85,645,315,_play && _mod.owned>0,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_mod_remove","Remover módulo deste slot",455,645,310,_play,""); _b.h=36; array_push(list,_b);
+        } else if (_ended || sync_paused || sync_need_resume) {
+            if(sync_need_resume) array_push(list,online_button("sync_resume","Reconectar à partida",gui_w/2-160,295,320));
+            else if(!_ended) array_push(list,online_button("sync_unpause","Continuar",gui_w/2-160,295,320));
+            array_push(list,online_button("sync_exit","Salvar e voltar ao menu",gui_w/2-160,355,320));
+        } else if (_m!=undefined) {
+            if (_m[$ "type"]!=undefined) {
+                array_push(list,online_button("sync_ind_insert","Inserir insumos",935,294,310,_play));
+                array_push(list,online_button("sync_ind_take","Retirar produtos",935,342,310,_play));
+                array_push(list,online_button("sync_ind_unload","Retirar insumos / combustível",935,390,310,_play));
+                array_push(list,online_button("sync_ind_recipe","Próxima receita",935,438,310,_play && _m.recipeCount>1));
+                if(_m.canFuel)array_push(list,online_button("sync_ind_fuel","Abastecer combustível",935,486,310,_play));
+                var _mod=sync_module_pick();
+                if(_mod!=undefined){
+                    array_push(list,online_button("sync_mod_prev","<",935,540,36,_play));
+                    array_push(list,online_button("sync_mod_next",">",1209,540,36,_play));
+                    array_push(list,online_button("sync_mod_install","Instalar "+_mod.name,975,540,230,_play && _mod.owned>0));
+                    array_push(list,online_button("sync_mod_remove","Remover módulo",935,588,310,_play));
                 }
-            } else if (_m!=undefined) {
-                var _b=make_button("sync_insert","Inserir até 10 madeiras",935,264,310,_play && sync_inventory.log>0 && _m.input<100,""); _b.h=44; array_push(list,_b);
-                _b=make_button("sync_take","Retirar até 10 tábuas",935,316,310,_play && _m.output>0 && sync_inventory.plank<100,""); _b.h=44; array_push(list,_b);
-                _b=make_button("sync_close","Fechar interface",935,368,310,_idle,""); _b.h=44; array_push(list,_b);
             } else {
-                var _b=make_button("sync_open","Abrir máquina próxima",935,248,310,_play && _near!="",""); _b.h=40; array_push(list,_b);
-                _b=make_button("sync_gather","Coletar recurso próximo",935,293,310,_play && sync_resource_near()!="",""); _b.h=40; array_push(list,_b);
-                _b=make_button("sync_saw",sync_build=="build_saw"?"Cancelar serraria":"Serraria (4 madeira + 4 pedra)",935,338,310,_play && _f,""); _b.h=40; array_push(list,_b);
-                _b=make_button("sync_belt",sync_build=="build_belt"?"Cancelar esteira":"Esteira (2 tábuas)",935,383,310,_play && _f,""); _b.h=40; array_push(list,_b);
-                var _dirs=["Leste","Sul","Oeste","Norte"];
-                _b=make_button("sync_rotate","Direção: "+_dirs[sync_dir],935,428,310,_play && _f,""); _b.h=40; array_push(list,_b);
-                var _sale=sync_sell_pick();
-                _b=make_button("sync_sell_prev","<",935,473,38,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
-                _b=make_button("sync_sell_all",_sale==undefined?"Sem produto vendável":"Vender "+_sale.name+" ("+string(_sale.qty)+")",977,473,226,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
-                _b=make_button("sync_sell_next",">",1207,473,38,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
-                var _cat=sync_catalog_pick();
-                if(_cat!=undefined){
-                    _b=make_button("sync_catalog_prev","<",36,645,45,_play,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_catalog_next",">",404,645,45,_play,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_ind_build",sync_build=="build_industry"?"Cancelar construção":_cat.name,85,645,315,_play,""); _b.h=36; array_push(list,_b);
-                    _b=make_button("sync_ind_craft","Fabricar para inventário",455,645,310,_play,""); _b.h=36; array_push(list,_b);
-                }
+                array_push(list,online_button("sync_insert","Inserir madeira",935,294,310,_play && sync_qty("log")>0 && _m.input<100));
+                array_push(list,online_button("sync_take","Retirar tábuas",935,342,310,_play && _m.output>0 && sync_qty("plank")<100));
             }
+            array_push(list,online_button("sync_close","Fechar",935,638,310,_idle));
+        } else if(sync_panel=="sell") {
+            var _sale=sync_sell_pick();
+            array_push(list,online_button("sync_sell_prev","<",935,330,38,_play && _sale!=undefined));
+            array_push(list,online_button("sync_sell_all",_sale==undefined?"Sem produto vendável":"Vender "+_sale.name+" ("+string(_sale.qty)+")",977,330,226,_play && _sale!=undefined));
+            array_push(list,online_button("sync_sell_next",">",1207,330,38,_play && _sale!=undefined));
+            array_push(list,online_button("sync_panel_close","Fechar",935,390,310));
         }
-        var _b=make_button("sync_resume","Reconectar",935,518,310,sync_need_resume && online_request==-1,""); _b.h=38; array_push(list,_b);
-        _b=make_button("sync_exit","Voltar ao menu",935,562,310,online_request==-1,""); _b.h=38; array_push(list,_b);
+        if(!_vote&&!_ended&&!sync_paused&&!sync_need_resume)array_push(list,online_button("sync_pause","Pausa",gui_w-116,16,100));
     }
     if (screen=="online_friends") {
         array_push(list,online_button("online_friend_code",online_friend_code==""?"Código de amizade (10 dígitos)":online_friend_code,cx-240,220,480));
@@ -755,6 +832,9 @@ run_action = function(_id) {
             sync_auto_reconnect=false;
             if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id});
             break;
+        case "sync_pause": sync_clear_build(); sync_panel=""; if(sync_target!="")sync_queue("close",sync_target); sync_paused=true; break;
+        case "sync_unpause": sync_paused=false; break;
+        case "sync_panel_close": sync_panel=""; break;
         case "sync_open": sync_queue("open",sync_nearest()); break;
         case "sync_insert": var _insert_m=sync_machines[$ sync_target]; if (_insert_m!=undefined) sync_queue("insert",sync_target,min(10,min(sync_inventory.log,100-_insert_m.input))); break;
         case "sync_take": var _take_m=sync_machines[$ sync_target]; if (_take_m!=undefined) sync_queue("take",sync_target,min(10,min(_take_m.output,100-sync_inventory.plank))); break;
@@ -906,7 +986,7 @@ run_action = function(_id) {
             if (screen=="online_server") { if(online_request==-1){online_clear_field(); screen="game_type"; online_notice="";} break; }
             if (online_field!="") { online_clear_field(); break; }
             if (online_request!=-1) break;
-            if (screen=="online_sync") { if (sync_build!="") sync_build=""; else if (sync_target!="") sync_queue("close",sync_target); else run_action("sync_exit"); break; }
+            if (screen=="online_sync") { if (sync_build!="") sync_clear_build(); else if (sync_target!="") sync_queue("close",sync_target); else if(sync_panel!="")sync_panel=""; else sync_paused=!sync_paused; break; }
             if (screen=="online_lobby") { if (online_room!=undefined && online_room.phase=="sync_test") { screen="game_type"; online_room=undefined; } else run_action("online_leave"); break; }
             if (screen=="online_friends" || screen=="online_cloud") { screen="online_account"; online_notice=""; break; }
             if (screen=="online_account") { screen=online_return=="settings"?"settings":"game_type"; online_notice=""; break; }

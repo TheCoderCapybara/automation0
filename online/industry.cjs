@@ -11,7 +11,8 @@ const unlocked=(f,k)=>{const m=k.match(/^(capacity|speed|efficiency)_module(?:_(
 const costLabel=o=>Object.entries(o).map(([k,v])=>v+' '+name(k)).join(' + ');
 const labels=o=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>name(k)+': '+v).join(' | ');
 function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&relevantTech.has(k));}
-function list(f){return Object.entries(C.machines).filter(([k])=>unlocked(f,k)).map(([id,m])=>({id,name:m.name,cost:costLabel(m.cost)}));}
+const basic={serraria:{name:'Serraria',cost:{log:6,stone:3}},esteira:{name:'Esteira',cost:{plank:1,stone:1}}};
+function list(f){return Object.entries({...basic,...C.machines}).filter(([k])=>unlocked(f,k)).map(([id,m])=>({id,name:m.name,cost:costLabel(m.cost)}));}
 function available(f,m){return C.machines[m.type].recipes.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product));}
 function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
 function pay(p,cost){for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes: '+costLabel(cost));for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
@@ -27,7 +28,7 @@ function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlo
  if((p.inventory[k]||0)>0)p.inventory[k]--;else pay(p,C.machines[k].cost);
  const id='industry-'+f.next++;w.machines[id]={id,...pt,type:k,recipe:0,inputs:{},outputs:{},progress:0,lock:null};return [id];
 }
-function craft(w,p,k){if(!own(C.crafts,k)||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
+function craft(w,p,k){if((!own(C.crafts,k)&&!own(basic,k))||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,own(basic,k)?basic[k].cost:C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
 function transfer(src,dst,keys,limit=100){for(const k of keys){const q=Math.min(src[k]||0,limit-(dst[k]||0));if(q>0){src[k]-=q;dst[k]=(dst[k]||0)+q;}}}
 function action(w,p,m,kind,qty){
  P.state(m);const r=selected(w.factory,m);

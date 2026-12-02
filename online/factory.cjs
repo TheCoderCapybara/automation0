@@ -100,8 +100,10 @@ function apply(w,id,p,c,now){
   if(Object.keys(w.machines).length+Object.keys(f.belts).length>=96)D.fail(409,'Limite de construções da versão cooperativa.');
   const cost=saw?{log:4,stone:4}:{plank:2};
   const dir=saw?0:D.requireInt(c.qty,0,3);
-  for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes.');
-  for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;
+  const item=saw?'serraria':'esteira';
+  if((p.inventory[item]||0)>0)p.inventory[item]--;
+  else {for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes.');
+  for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
   const key=(saw?'saw-':'belt-')+f.next++;
   if(saw){w.machines[key]={id:key,...pt,input:0,output:0,progress:0,lock:null};return [key];}
   f.belts[key]={id:key,...pt,dir,buffer:0};return [];

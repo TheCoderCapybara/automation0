@@ -79,6 +79,7 @@ function apply(w,id,p,c,now){
   if(p.connection===null)fail(409,'Conexão expirada.');
   changed.push(...F.apply(w,id,p,c,now));
  }else if(c.kind==='move'){
+  if(w.factory?.ended||w.factory?.vote)fail(409,'Partida pausada ou encerrada.');
   if(!D.int(c.dx,-1,1)||!D.int(c.dy,-1,1))fail(400,'Direção inválida.');
   const dt=Math.min(250,Math.max(0,now-p.lastMoveAt));p.lastMoveAt=now;
   const norm=Math.max(1,Math.hypot(c.dx,c.dy)),dist=220*dt/1000;

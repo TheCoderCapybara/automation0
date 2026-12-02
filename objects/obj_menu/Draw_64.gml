@@ -18,7 +18,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "online_sync" && screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -38,9 +38,9 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         case "online_cloud": _title="Backups da conta"; break;
         case "online_sync": _title="Automation0 cooperativo — beta"; break;
     }
-    draw_text_transformed(cx,88,_title,2,2,0);
+    if(screen!="online_sync")draw_text_transformed(cx,88,_title,2,2,0);
     if (screen!="game_type") {
-        draw_text(cx,143,screen=="online_sync"?"Colete, construa, automatize e pague os impostos.":"Modo cooperativo privado em desenvolvimento.");
+        if(screen!="online_sync")draw_text(cx,143,"Modo cooperativo privado em desenvolvimento.");
         if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
         if (screen=="online_account" && global.online_account!=undefined) {
             draw_text(cx,206,"Conta: "+global.online_account.email);
@@ -53,78 +53,134 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
             if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
         }
         if (screen=="online_sync") {
+            // Mesmos sprites do single-player, câmera individual, sem executar a simulação local.
             var _self=sync_players[$ global.online_account.id];
-            if (_self!=undefined) {
-                // Each display follows its own authenticated avatar. No local world instances created.
-                var _ox=470-_self.x; var _oy=385-_self.y;
-                draw_set_color(make_color_rgb(45,76,52)); draw_rectangle(32,185,904,583,false);
-                draw_set_color(make_color_rgb(68,97,64));
-                for (var _gx=32+((floor(_ox) mod 64)+64) mod 64;_gx<904;_gx+=64) draw_line(_gx,185,_gx,583);
-                for (var _gy=185+((floor(_oy) mod 64)+64) mod 64;_gy<583;_gy+=64) draw_line(32,_gy,904,_gy);
-                if (is_struct(sync_factory)) {
-                    for(var _i=0;_i<array_length(sync_factory.resources);_i++) {
-                        var _r=sync_factory.resources[_i], _rx=_r.x+_ox, _ry=_r.y+_oy;
-                        if (_rx<72 || _rx>864 || _ry<225 || _ry>543) continue;
-                        draw_set_color(c_white); var _rs=(_r.kind=="log")?spr_arvore:((_r.kind=="stone" || string_pos("block_",_r.kind)==1)?spr_stone:asset_get_index("spr_"+_r.kind)); if(_rs>=0) draw_sprite(_rs,0,_rx,_ry);
-                    }
-                    var _sx=sync_factory.sell.x+_ox, _sy=sync_factory.sell.y+_oy;
-                    if (_sx>=72 && _sx<=864 && _sy>=225 && _sy<=543) { draw_set_color(c_white); draw_sprite(spr_sell_box,0,_sx,_sy); draw_text(_sx,_sy+40,"Venda"); }
-                    for(var _i=0;_i<array_length(sync_factory.belts);_i++) {
-                        var _b=sync_factory.belts[_i], _bx=_b.x+_ox, _by=_b.y+_oy;
-                        if (_bx<72 || _bx>864 || _by<225 || _by>543) continue;
-                        draw_set_color(c_white); draw_sprite_ext(spr_esteira,0,_bx,_by,1,1,-90*_b.dir,c_white,1);
-                        draw_text(_bx,_by+26,string(_b.buffer));
+            if(_self!=undefined && is_struct(sync_factory)){
+                var _z=sync_zoom;
+                var _x0=floor(sync_world_x(0)/64)*64,_y0=floor(sync_world_y(0)/64)*64;
+                var _x1=sync_world_x(gui_w),_y1=sync_world_y(gui_h);
+                for(var _tx=_x0;_tx<_x1;_tx+=64)for(var _ty=_y0;_ty<_y1;_ty+=64){
+                    var _sx=sync_screen_x(_tx),_sy=sync_screen_y(_ty);
+                    draw_sprite_ext(spr_oceano,0,_sx,_sy,_z,_z,0,c_white,1);
+                    if(_tx>=0&&_ty>=0&&_tx<sync_world_w&&_ty<sync_world_h){
+                        var _frame=abs((_tx div 64)*37+(_ty div 64)*73) mod 16;
+                        _frame=_frame<12?0:1+(_frame mod 3);
+                        draw_sprite_part_ext(spr_chao_grama,_frame,0,0,min(64,sync_world_w-_tx),min(64,sync_world_h-_ty),_sx,_sy,_z,_z,c_white,1);
                     }
                 }
+                for(var _j=0;_j<array_length(sync_factory.belts);_j++){
+                    var _b=sync_factory.belts[_j],_x=sync_screen_x(_b.x),_y=sync_screen_y(_b.y);
+                    if(!sync_visible(_x,_y))continue;
+                    draw_sprite_ext(spr_esteira,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);
+                    if(_b.buffer>0)sync_icon("plank",_x,_y,18,1);
+                }
+                // Ordenação por Y como no mundo local, sem recriar instâncias de produção.
+                var _entities=[];
+                for(var _j=0;_j<array_length(sync_factory.resources);_j++){
+                    var _r=sync_factory.resources[_j];
+                    var _spr=_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+_r.kind));
+                    if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false});
+                }
+                var _sell=sync_factory.sell;
+                array_push(_entities,{x:_sell.x,y:_sell.y,spr:spr_sell_box,frame:0,flip:1,who:"",own:false});
                 var _ms=variable_struct_get_names(sync_machines);
-                var _spr=asset_get_index("spr_serraria");
-                for (var _i=0;_i<array_length(_ms);_i++) {
-                    var _m=sync_machines[$ _ms[_i]];
-                    var _x=_m.x+_ox; var _y=_m.y+_oy;
-                    if (_x<72 || _x>864 || _y<225 || _y>543) continue;
-                    draw_set_color(_m.lockedBy==undefined?make_color_rgb(120,151,120):(_m.lockedBy==global.online_account.id?c_lime:c_orange));
-                    draw_rectangle(_x-32,_y-32,_x+32,_y+32,true);
-                    var _mspr=_m[$ "type"]==undefined?_spr:asset_get_index("spr_"+_m.type); if (_mspr>=0) draw_sprite(_mspr,0,_x,_y);
-                    draw_set_color(c_white); draw_text(_x,_y-43,_m[$ "name"]==undefined?_m.id:_m.name);
-                    draw_text(_x,_y+44,string(_m.input)+" / "+string(_m.output));
+                for(var _j=0;_j<array_length(_ms);_j++){
+                    var _m=sync_machines[$ _ms[_j]];
+                    var _spr=_m[$ "type"]==undefined?spr_serraria:asset_get_index("spr_"+_m.type);
+                    if(_spr>=0)array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:0,flip:1,who:"",own:false});
                 }
                 var _ps=variable_struct_get_names(sync_players);
-                for (var _i=0;_i<array_length(_ps);_i++) {
-                    var _p=sync_players[$ _ps[_i]];
-                    if (!_p.online) continue;
-                    var _x=_p.x+_ox; var _y=_p.y+_oy;
-                    if (_x<52 || _x>884 || _y<205 || _y>563) continue;
-                    draw_sprite(spr_player,0,_x,_y);
-                    draw_set_color(c_white); draw_text(_x,_y-28,_p.id==global.online_account.id?"Você":"Colono "+string(_i+1));
+                var _run=[spr_player_running1,spr_player_running2,spr_player_running3,spr_player_running4,spr_player_running5];
+                for(var _j=0;_j<array_length(_ps);_j++){
+                    var _p=sync_players[$ _ps[_j]],_v=sync_visual[$ _ps[_j]];
+                    if(!_p.online)continue;
+                    if(_v==undefined)_v={x:_p.x,y:_p.y,frame:0,flip:1,moving:false};
+                    var _spr=_v.moving?_run[_v.frame]:spr_player;
+                    var _frame=_v.moving?(floor(current_time/100) mod max(1,sprite_get_number(_spr))):_v.frame;
+                    array_push(_entities,{x:_v.x,y:_v.y,spr:_spr,frame:_frame,flip:_v.flip,who:"Colono "+string(_j+1),own:_p.id==global.online_account.id});
                 }
+                array_sort(_entities,function(_a,_b){return sign(_a.y-_b.y);});
+                for(var _j=0;_j<array_length(_entities);_j++){
+                    var _e=_entities[_j],_x=sync_screen_x(_e.x),_y=sync_screen_y(_e.y);
+                    if(!sync_visible(_x,_y))continue;
+                    draw_sprite_ext(_e.spr,_e.frame,_x,_y,_z*_e.flip,_z,0,c_white,1);
+                    if(_e.who!=""&&!_e.own){draw_set_color(c_black);draw_text(_x+1,_y-35,_e.who);draw_set_color(c_white);draw_text(_x,_y-36,_e.who);}
+                }
+                if(sync_selected>=0&&sync_build!=""&&!sync_paused){
+                    var _mx=device_mouse_x_to_gui(0)-ui_x,_my=device_mouse_y_to_gui(0)-ui_y;
+                    var _wx=round(sync_world_x(_mx)/64)*64,_wy=round(sync_world_y(_my)/64)*64;
+                    var _kind=sync_hotbar[sync_selected],_spr=asset_get_index("spr_"+_kind);
+                    var _ok=point_distance(_self.x,_self.y,_wx,_wy)<=180&&_wx>=48&&_wy>=48&&_wx<=sync_world_w-48&&_wy<=sync_world_h-48&&sync_qty(_kind)>0;
+                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx),sync_screen_y(_wy),_z,_z,_kind=="esteira"?-90*sync_dir:0,_ok?c_white:c_red,0.55);
+                }
+                // HUD com o mesmo layout de dia, tempo, moedas e imposto do jogo local.
+                draw_set_halign(fa_left);draw_set_valign(fa_top);
+                draw_set_color(c_black);draw_set_alpha(0.55);draw_rectangle(16,16,292,132,false);draw_set_alpha(1);
+                draw_set_color(c_white);draw_text_transformed(28,24,"Dia "+string(sync_factory.day),1.5,1.5,0);
+                var _secs=sync_factory.seconds mod 60;
+                draw_text(28,58,"Tempo: "+string(sync_factory.seconds div 60)+":"+(_secs<10?"0":"")+string(_secs));
+                draw_text(28,80,"Moedas: "+string(sync_factory.money));
+                draw_set_color(sync_factory.money>=sync_factory.tax?c_lime:c_red);draw_text(28,102,"Imposto de hoje: "+string(sync_factory.tax));
+                draw_set_color(make_color_rgb(49,59,63));draw_rectangle(28,123,280,127,false);
+                draw_set_color(sync_factory.money>=sync_factory.tax?make_color_rgb(111,194,142):make_color_rgb(210,168,84));
+                draw_rectangle(28,123,28+252*clamp(sync_factory.money/max(1,sync_factory.tax),0,1),127,false);
+                draw_set_color(c_white);
+                for(var _h=0;_h<10;_h++){
+                    var _bx=sync_hot_x+_h*36,_by=sync_hot_y,_kind=sync_hotbar[_h];
+                    draw_set_color(_h==sync_selected?c_yellow:make_color_rgb(46,51,57));draw_rectangle(_bx,_by,_bx+34,_by+34,false);
+                    draw_set_color(c_gray);draw_rectangle(_bx,_by,_bx+34,_by+34,true);
+                    if(_kind!=""){var _qty=sync_qty(_kind);sync_icon(_kind,_bx+17,_by+17,34,_qty>0?1:0.35);draw_set_color(c_white);draw_text_transformed(_bx+17,_by+20,string(_qty),0.65,0.65,0);}
+                    draw_set_color(c_white);draw_text_transformed(_bx+2,_by+1,string((_h+1) mod 10),0.65,0.65,0);
+                }
+                var _m=sync_target==""?undefined:sync_machines[$ sync_target];
+                if(is_struct(sync_factory.vote)||sync_paused||sync_factory.ended||sync_need_resume){
+                    draw_set_color(c_black);draw_set_alpha(0.7);draw_rectangle(0,0,gui_w,gui_h,false);draw_set_alpha(1);
+                    draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
+                    if(is_struct(sync_factory.vote)){
+                        draw_text_transformed(gui_w/2,235,"Melhoria diária",2,2,0);
+                        draw_text(gui_w/2,282,"Escolha e confirme sua melhoria — "+string(ceil(sync_factory.vote.remainingMs/1000))+"s");
+                    }else{
+                        draw_text_transformed(gui_w/2,220,sync_need_resume?"Conexão interrompida":(sync_factory.ended?"Expedição encerrada":"Jogo pausado"),2,2,0);
+                        if(sync_paused&&!sync_factory.ended&&!sync_need_resume)draw_text(gui_w/2,260,"A fábrica continua funcionando para os outros jogadores.");
+                    }
+                }else if(_m!=undefined||sync_panel=="sell"){
+                    draw_set_color(make_color_rgb(28,36,43));draw_rectangle(920,180,1260,686,false);
+                    draw_set_color(c_gray);draw_rectangle(920,180,1260,686,true);
+                    draw_set_color(c_white);draw_set_halign(fa_center);draw_set_valign(fa_middle);
+                    if(_m!=undefined){
+                        draw_text_transformed(1090,203,_m[$ "name"]==undefined?"Serraria":_m.name,1.2,1.2,0);
+                        if(_m[$ "type"]!=undefined){
+                            var _rows=[_m.recipe,_m.ingredients,_m.inputs,_m.outputs,_m.powerStatus];
+                            for(var _j=0;_j<array_length(_rows);_j++){var _line=string(_rows[_j]);var _fit=min(0.8,310/max(1,string_width(_line)));draw_text_transformed(1090,224+_j*14,_line,_fit,_fit,0);}
+                        }else draw_text(1090,245,"Madeira: "+string(_m.input)+" | Tábuas: "+string(_m.output));
+                    }else{
+                        draw_text_transformed(1090,220,"Caixa de venda",1.2,1.2,0);
+                        var _sale=sync_sell_pick();if(_sale!=undefined)draw_text(1090,275,string(_sale.price)+" moeda(s) por unidade");
+                    }
+                }else if(sync_panel=="inventory"){
+                    draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,180,730,520,false);
+                    draw_set_color(c_gray);draw_rectangle(24,180,730,520,true);
+                    draw_set_color(c_white);draw_set_halign(fa_left);draw_set_valign(fa_top);
+                    draw_text(36,190,"Inventário");draw_text(392,190,"Fabricação");
+                    for(var _j=0;_j<80;_j++){
+                        var _ix=36+(_j mod 10)*32,_iy=220+(_j div 10)*32,_cx=392+(_j mod 10)*32;
+                        draw_sprite(spr_inventory,0,_ix,_iy);draw_sprite(spr_inventory,0,_cx,_iy);
+                        if(_j<array_length(sync_factory.inventoryLabels)){var _it=sync_factory.inventoryLabels[_j];sync_icon(_it.id,_ix+16,_iy+16,32);draw_set_color(c_white);draw_text_transformed(_ix+14,_iy+18,string(_it.qty),0.65,0.65,0);}
+                        var _idx=sync_craft_scroll*10+_j;
+                        if(_idx<array_length(sync_factory.catalog)){var _cat=sync_factory.catalog[_idx];sync_icon(_cat.id,_cx+16,_iy+16,32);}
+                    }
+                    var _hover=sync_craft_hit(device_mouse_x_to_gui(0)-ui_x,device_mouse_y_to_gui(0)-ui_y);
+                    if(_hover!=undefined){var _line=_hover.name+" — "+_hover.cost;draw_set_color(c_white);var _fit=min(0.85,676/max(1,string_width(_line)));draw_text_transformed(36,481,_line,_fit,_fit,0);}
+                    draw_set_color(c_white);draw_text_transformed(36,504,"Clique para fabricar | Passe o mouse e pressione 1–0 para fixar na barra",0.75,0.75,0);
+                }
+                draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
             }
-            draw_set_color(c_white); draw_text(1090,192,"Madeira: "+string(sync_inventory.log)+" | Pedra: "+string(sync_inventory.stone)+" | Tábuas: "+string(sync_inventory.plank));
-            if (is_struct(sync_factory)) {
-                draw_text(470,172,"Dia "+string(sync_factory.day)+" | "+string(sync_factory.seconds)+"s | Moedas "+string(sync_factory.money)+" | Imposto "+string(sync_factory.tax));
-                if (is_struct(sync_factory.vote)) draw_text(1090,244,"Votação: "+string(ceil(sync_factory.vote.remainingMs/1000))+"s — clique 2 vezes");
-                if (sync_factory.ended) draw_text(1090,330,"Expedição encerrada: imposto não pago.");
-                else if(sync_factory[$ "goalReached"]==true)draw_text(470,152,"Objetivo industrial atingido: núcleo de dados.");
-            }
-            draw_text(1090,218,sync_need_resume?"Reconexão necessária":(sync_target==""?"Sem máquina aberta":"Em uso: "+sync_target));
-            var _machine=sync_target==""?undefined:sync_machines[$ sync_target];
-            if(_machine!=undefined && _machine[$ "type"]!=undefined){
-                draw_text(1090,244,_machine.recipe); var _il=_machine.ingredients; var _ol=_machine.outputs; var _sl=_machine.inputs;
-                var _fscale=min(0.7,305/max(1,string_width(_il))); draw_text_transformed(1090,260,_il,_fscale,_fscale,0);
-                _fscale=min(0.7,305/max(1,string_width(_sl))); draw_text_transformed(1090,276,_sl,_fscale,_fscale,0);
-                _fscale=min(0.7,305/max(1,string_width(_ol))); draw_text_transformed(1090,289,_ol,_fscale,_fscale,0);
-                var _power=_machine.powerStatus; draw_text_transformed(470,570,_power+" | Combustível: "+string(_machine.fuelSeconds)+"s",0.8,0.8,0);
-                var _ml=_machine.moduleSummary; draw_text_transformed(400,690,_ml,min(0.8,730/max(1,string_width(_ml))),min(0.8,730/max(1,string_width(_ml))),0);
-            }
-            var _sale=sync_sell_pick(); if(_sale!=undefined && sync_target=="")draw_text_transformed(1090,466,string(_sale.price)+" moeda(s) por unidade",0.7,0.7,0);
-            var _cat=sync_catalog_pick(); if(_cat!=undefined && sync_target==""){var _cost=_cat.cost; var _fitc=min(0.8,730/max(1,string_width(_cost))); draw_text_transformed(400,690,_cost,_fitc,_fitc,0);}
-            if(is_struct(sync_factory) && is_array(sync_factory[$ "inventoryLabels"])){var _st=""; for(var _i=0;_i<array_length(sync_factory.inventoryLabels);_i++){var _it=sync_factory.inventoryLabels[_i]; if(_it.name!="Tronco" && _it.name!="Pedra" && _it.name!="Tábua") _st+=_it.name+":"+string(_it.qty)+"  ";} var _fs=min(0.78,850/max(1,string_width(_st))); draw_text_transformed(470,210,_st,_fs,_fs,0);}
-            draw_text(470,596,sync_build!=""?"Clique no mapa para construir na grade; Esc cancela.":"Aproxime-se dos recursos, serrarias e caixa de venda.");
         }
         if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));
         if (online_notice!="") {
             draw_set_color(c_yellow);
             var _fit=min(0.9,1100/max(1,string_width(online_notice)));
-            draw_text_transformed(cx,620,online_notice,_fit,_fit,0);
+            draw_text_transformed(cx,screen=="online_sync"?158:620,online_notice,_fit,_fit,0);
         }
         draw_set_color(c_white);
     }

@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('./domain.cjs'),S=require('./sync.cjs'),I=require('./industry.cjs');
+const l=D.createLobby({id:'parity',host:'a',maxPlayers:1,listed:false,seed:15,scenario:'standard',economy:'classic'},1000);
+const w=S.start(l,'a',1000),p=w.players.a,f=w.factory;S.resume(l,'a','c',1000);
+assert.ok(I.list(f).some(x=>x.id==='serraria'));assert.ok(I.list(f).some(x=>x.id==='esteira'));
+p.inventory={log:6,stone:3,plank:1};I.craft(w,p,'serraria');assert.equal(p.inventory.serraria,1);assert.equal(p.inventory.log,0);assert.equal(p.inventory.stone,0);
+p.inventory.stone=1;I.craft(w,p,'esteira');assert.equal(p.inventory.esteira,1);assert.equal(p.inventory.plank,0);assert.equal(p.inventory.stone,0);
+const F=require('./factory.cjs');f.resources={};w.machines={};p.x=128;p.y=192;f.sell={x:800,y:400};
+F.apply(w,'a',p,{kind:'build_saw',dx:128,dy:128},1100);assert.equal(p.inventory.serraria,0);assert.equal(Object.keys(w.machines).length,1);
+F.apply(w,'a',p,{kind:'build_belt',dx:192,dy:192,qty:0},1101);assert.equal(p.inventory.esteira,0);assert.equal(Object.keys(f.belts).length,1);
+assert.throws(()=>I.craft(w,p,'serraria'));console.log('online parity checks passed');
