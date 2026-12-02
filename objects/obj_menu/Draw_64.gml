@@ -69,7 +69,12 @@ if (screen == "achievements") {
     }
     draw_text_transformed(cx, 72, "Conquistas", 2.5, 2.5, 0);
     draw_text(cx, 114, string(unlocked) + " / " + string(array_length(catalog)) + " desbloqueadas");
-    var _next_island=unlocked<3?3:(unlocked<5?5:(unlocked<7?7:(unlocked<9?9:(unlocked<12?12:0))));
+    var _next_island=0;
+    var _island_types=["forest","mineral","plants","fauna","highlands"];
+    for (var _j=0;_j<array_length(_island_types);_j++) {
+        var _need=profile_island_requirement(_island_types[_j]);
+        if (_need>unlocked && (_next_island==0 || _need<_next_island)) _next_island=_need;
+    }
     draw_text(cx,140,"Recorde clássico: dia "+string(global.automation_profile.best_day)+" | "+(_next_island>0?"Próxima ilha: "+string(unlocked)+"/"+string(_next_island)+" conquistas":"Todos os tipos liberados"));
     draw_set_color(make_color_rgb(42, 52, 62));
     draw_rectangle(180, 162, 1100, 174, false);
