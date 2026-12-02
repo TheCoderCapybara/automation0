@@ -65,6 +65,9 @@ if (!continued) {
         repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
     }
 
+    // Kit inicial material (não dinheiro): acelera a primeira linha sem alterar a escolha da ilha.
+    repeat (6) scr_add_to_inventory("log");
+    repeat (4) scr_add_to_inventory("stone");
     randomize();
 
     // O mundo só aceita save depois que todos os elementos foram criados.

@@ -407,7 +407,26 @@ item_names[$ "esteira_expressa"] = "Esteira expressa";
 item_sprites[$ "esteira_expressa"] = spr_esteira_expressa;
 building_objects[$ "esteira_expressa"] = obj_esteira_expressa;
 building_sizes[$ "esteira_expressa"] = {w:1,h:1};
+item_names[$ "forno_eletrico"] = "Forno elétrico";
+item_sprites[$ "forno_eletrico"] = spr_forno_eletrico;
+building_objects[$ "forno_eletrico"] = obj_forno_eletrico;
+building_sizes[$ "forno_eletrico"] = {w:2,h:2};
+item_names[$ "prensa_industrial"] = "Prensa industrial";
+item_sprites[$ "prensa_industrial"] = spr_prensa_industrial;
+building_objects[$ "prensa_industrial"] = obj_prensa_industrial;
+building_sizes[$ "prensa_industrial"] = {w:2,h:2};
+item_names[$ "montadora_logistica"] = "Montadora logística";
+item_sprites[$ "montadora_logistica"] = spr_montadora_logistica;
+building_objects[$ "montadora_logistica"] = obj_montadora_logistica;
+building_sizes[$ "montadora_logistica"] = {w:2,h:2};
+item_names[$ "reinforced_gear"] = "Engrenagem reforçada";
+item_sprites[$ "reinforced_gear"] = spr_reinforced_gear;
+item_names[$ "busbar"] = "Barramento industrial";
+item_sprites[$ "busbar"] = spr_busbar;
 recipes = [
+    {result:"forno_eletrico",name:"Forno elétrico",description:"Fundição 2x mais rápida; precisa de rede elétrica, sem combustível local.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fundicao",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
+    {result:"prensa_industrial",name:"Prensa industrial",description:"1,5x velocidade e 3 chapas ou fios por barra, em vez de 2. Requer energia elétrica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"prensa",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
+    {result:"montadora_logistica",name:"Montadora logística",description:"Produz esteiras, curvas, pontes e kits de reparo automaticamente.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fabrica",qty:1},{type:"frame",qty:2},{type:"gear",qty:4},{type:"circuit",qty:2}]},
     {result:"upgrade_wrench",name:"Chave de melhoria",description:"Equipe na hotbar ou clique duas vezes no inventário. Direito em uma máquina abre os módulos.",seconds:4,category:"tools",result_qty:1,cost:[{type:"bar_iron",qty:2},{type:"gear",qty:1}]},
     {result:"quimica",name:"Indústria química",description:"Processa resinas em plástico e borracha.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"glass",qty:4}]},
     {result:"eletrolise",name:"Oficina de cabos",description:"Produz composto eletrolítico e cabos isolados.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"coil",qty:2},{type:"plastic",qty:4}]},
@@ -438,30 +457,31 @@ recipes = [
     { result: "gerador", name: "Gerador", description: "Converte combustível em energia para até quatro máquinas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 5 }, { type: "copper_wire", qty: 4 } ] },
     { result: "poste", name: "Poste elétrico", description: "Estende a rede elétrica a até 128 pixels.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "copper_wire", qty: 2 } ] },
     { result: "carvoaria", name: "Carvoaria", description: "Transforma madeira em combustível concentrado.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "plank", qty: 8 }, { type: "stone", qty: 8 } ] },
-    { result: "colhedora", name: "Colhedora", description: "Colhe árvores próximas e armazena os troncos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 2 } ] },
-    { result: "pedreira", name: "Pedreira", description: "Extrai pedras de rochas próximas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 10 }, { type: "iron_plate", qty: 3 } ] },
+    { result: "colhedora", name: "Colhedora", description: "Colhe árvores próximas e armazena os troncos.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:4}] },
+    { result: "pedreira", name: "Pedreira", description: "Extrai pedras de rochas próximas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:6}] },
     { result: "montadora", name: "Montadora", description: "Produz motores ou circuitos a partir de componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 12 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 3 } ] },
-    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 30 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "log", qty: 6 }, { type: "stone", qty: 6 } ] },
+    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore a cada 20 segundos.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:4},{type:"log",qty:3},{type:"stone",qty:3}] },
     { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },
-    { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
-    { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 2 }, { type: "stone", qty: 1 }] },
-    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 2 }, { type: "stone", qty: 1 }] },
+    { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"log",qty:6},{type:"stone",qty:3}] },
+    { result: "esteira", name: "Esteira", description: "Transporta itens sem consumir combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:1},{type:"stone",qty:1}] },
+    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}] },
+    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}] },
     { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 5 }, { type: "stone", qty: 3 }] },
     { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 5 }, { type: "stone", qty: 3 }] },
-    { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 8 }, { type: "plank", qty: 12 }, { type: "stone", qty: 10 } ] },
-    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
-    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
+    { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"log",qty:4},{type:"plank",qty:6},{type:"stone",qty:6}] },
+    { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:4}] },
+    { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:5}] },
     { result: "prensa", name: "Prensa", description: "Produz chapas e fios de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 5 } ] },
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 // Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
-var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"];
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","forno_eletrico","prensa_industrial"];
 for (var mi = 0; mi < array_length(manual_types); mi++) {
     var industrial = scr_industrial_recipes(manual_types[mi]);
     for (var ri = 0; ri < array_length(industrial); ri++) {
         var source = industrial[ri];
+        if ((manual_types[mi]=="forno_eletrico" || manual_types[mi]=="prensa_industrial") && source.product!="reinforced_gear" && source.product!="busbar") continue;
         var label = item_names[$ source.product];
         array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
     }
@@ -492,7 +512,8 @@ craft_categories = [
         {label:"Materiais",items:["compactadora","metalurgia","extrusora","caldeiraria"]},
         {label:"Precisão",items:["eletrotecnica","automacao"]},
         {label:"Química",items:["quimica","eletrolise","estruturas_leves"]},
-        {label:"Avançadas",items:["montadora_avancada","laboratorio_avancado","fabrica_modulos","montadora_rapida"]}
+        {label:"Avançadas",items:["montadora_avancada","laboratorio_avancado","fabrica_modulos","montadora_rapida"]},
+        {label:"Escala industrial",items:["forno_eletrico","prensa_industrial","montadora_logistica"]}
     ]},
     {id:"tools",name:"Componentes",families:[
         {label:"Básicos",items:["plank","charcoal","ceramic","glass"]},
@@ -504,7 +525,7 @@ craft_categories = [
         {label:"Compostos",items:["reinforced_plank","briquette","steel","alloy","resin","insulation"]},
         {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]},
         {label:"Polímeros",items:["plastic","rubber","electrolyte","insulated_wire","light_structure","heat_sink"]},
-        {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board"]},
+        {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board","reinforced_gear","busbar"]},
         {label:"Módulos",items:["upgrade_wrench","capacity_module","speed_module","efficiency_module","capacity_module_2","capacity_module_3","capacity_module_4","speed_module_2","speed_module_3","speed_module_4","efficiency_module_2","efficiency_module_3","efficiency_module_4"]}
     ]}
 ];

@@ -515,6 +515,11 @@ function save_apply(_data) {
                 if (is_struct(saved_building.fuel_slot)) building.fuel_slot = saved_building.fuel_slot;
             }
             if (building.is_belt) {
+                // Esteiras antigas eram abastecidas individualmente; devolve combustível e módulo de eficiência.
+                if (building.fuel_slot!=undefined) { scr_refund_item(building.fuel_slot.type,building.fuel_slot.qty,building.x,building.y); building.fuel_slot=undefined; }
+                building.fuel_timer=0;
+                var _old_modules=saved_building[$ "installed_modules"];
+                if (is_array(_old_modules) && array_length(_old_modules)==3 && _old_modules[2]>0) scr_refund_item(scr_module_item(2,_old_modules[2]),1,building.x,building.y);
                 for (var k = 0; k < array_length(building.input_slots); k++) {
                     var old_fuel = building.input_slots[k];
                     if (!is_struct(old_fuel)) continue;

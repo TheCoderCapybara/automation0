@@ -1,7 +1,7 @@
 // Controlador do jogo: dia, dinheiro, imposto e fim de jogo.
 
 // --- Valores ajustáveis (placeholders de balanceamento) ---
-day_length_seconds = 120;  // Duração de cada dia, em segundos
+day_length_seconds = 180;  // Duração de cada dia, em segundos
 // Parâmetros econômicos centralizados em scr_economy_rules.
 starting_money = 0;
 profile_init();
@@ -11,13 +11,29 @@ economy_mode = variable_global_exists("start_economy") ? global.start_economy : 
 // Preço de venda de cada tipo de item
 item_prices = {};
 item_prices[$ "log"] = 1;
+item_prices[$ "reinforced_gear"] = 36;
+item_prices[$ "busbar"] = 22;
+item_prices[$ "esteira"] = 2;
+item_prices[$ "esteira_direita"] = 2;
+item_prices[$ "esteira_esquerda"] = 2;
+item_prices[$ "bridge"] = 3;
+item_prices[$ "repair_kit"] = 3;
+item_prices[$ "esteira_rapida"] = 12;
+item_prices[$ "fundicao"] = 8;
+item_prices[$ "prensa"] = 30;
+item_prices[$ "fabrica"] = 45;
+item_prices[$ "montadora"] = 65;
+item_prices[$ "montadora_avancada"] = 170;
+item_prices[$ "laboratorio"] = 90;
+item_prices[$ "integrador"] = 160;
+item_prices[$ "caldeiraria"] = 70;
 item_prices[$ "stone"] = 2;
 item_prices[$ "plank"] = 1;
 item_prices[$ "component"] = 32;
-item_prices[$ "copper_wire"] = 5;
-item_prices[$ "iron_plate"] = 5;
-item_prices[$ "copper_plate"] = 5;
-item_prices[$ "iron_wire"] = 5;
+item_prices[$ "copper_wire"] = 6;
+item_prices[$ "iron_plate"] = 6;
+item_prices[$ "copper_plate"] = 6;
+item_prices[$ "iron_wire"] = 6;
 item_prices[$ "block_iron"] = 2;
 item_prices[$ "ore_iron"] = 3;
 item_prices[$ "bar_iron"] = 10;
@@ -27,9 +43,9 @@ item_prices[$ "bar_copper"] = 10;
 item_prices[$ "block_coal"] = 2;
 item_prices[$ "ore_coal"] = 3;
 item_prices[$ "charcoal"] = 4;
-item_prices[$ "motor"] = 60;
-item_prices[$ "circuit"] = 60;
-item_prices[$ "processor"] = 190;
+item_prices[$ "motor"] = 61;
+item_prices[$ "circuit"] = 64;
+item_prices[$ "processor"] = 192;
 item_prices[$ "server"] = 600;
 item_prices[$ "supercomputer"] = 4800;
 item_prices[$ "ceramic"] = 5;
@@ -39,7 +55,7 @@ item_prices[$ "bearing"] = 24;
 item_prices[$ "optical_fiber"] = 9;
 item_prices[$ "sensor"] = 100;
 item_prices[$ "memory"] = 260;
-item_prices[$ "data_core"] = 7000;
+item_prices[$ "data_core"] = 7100;
 item_prices[$ "reinforced_plank"] = 4;
 item_prices[$ "briquette"] = 4;
 item_prices[$ "steel"] = 15;
@@ -52,29 +68,29 @@ item_prices[$ "coil"] = 15;
 item_prices[$ "battery_cell"] = 15;
 item_prices[$ "actuator"] = 110;
 item_prices[$ "controller"] = 110;
-item_prices[$ "plastic"] = 7;
-item_prices[$ "rubber"] = 9;
+item_prices[$ "plastic"] = 9;
+item_prices[$ "rubber"] = 11;
 item_prices[$ "electrolyte"] = 12;
-item_prices[$ "insulated_wire"] = 12;
-item_prices[$ "advanced_circuit"] = 100;
+item_prices[$ "insulated_wire"] = 14;
+item_prices[$ "advanced_circuit"] = 114;
 item_prices[$ "electric_motor"] = 130;
 item_prices[$ "upgrade_wrench"] = 18;
-item_prices[$ "capacity_module"] = 95;
+item_prices[$ "capacity_module"] = 123;
 item_prices[$ "capacity_module_2"] = 400;
 item_prices[$ "capacity_module_3"] = 1000;
-item_prices[$ "capacity_module_4"] = 2400;
+item_prices[$ "capacity_module_4"] = 2640;
 item_prices[$ "speed_module_2"] = 400;
 item_prices[$ "speed_module_3"] = 1000;
-item_prices[$ "speed_module_4"] = 2400;
+item_prices[$ "speed_module_4"] = 2640;
 item_prices[$ "efficiency_module_2"] = 400;
 item_prices[$ "efficiency_module_3"] = 1000;
-item_prices[$ "efficiency_module_4"] = 2400;
+item_prices[$ "efficiency_module_4"] = 2640;
 item_prices[$ "speed_module"] = 180;
 item_prices[$ "efficiency_module"] = 180;
-item_prices[$ "light_structure"] = 65;
+item_prices[$ "light_structure"] = 69;
 item_prices[$ "heat_sink"] = 28;
-item_prices[$ "processing_unit"] = 340;
-item_prices[$ "logic_board"] = 180;
+item_prices[$ "processing_unit"] = 485;
+item_prices[$ "logic_board"] = 192;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
@@ -160,8 +176,14 @@ roll_upgrades = function() {
         array_push(_bonuses,_i);
     }
     pending_upgrades=[];
-    // Até duas tecnologias diferentes e pelo menos uma melhoria de desempenho.
-    repeat (min(2,array_length(_technologies))) {
+    // Prioridade ao próximo passo essencial; segunda escolha tecnológica permanece variável.
+    var _priority=["mining","mechanics","automation1","power"];
+    for (var _pi=0;_pi<array_length(_priority);_pi++) {
+        var _found=-1;
+        for (var _ti=0;_ti<array_length(_technologies);_ti++) if (upgrade_pool[_technologies[_ti]][$ "technology"]==_priority[_pi]) { _found=_ti; break; }
+        if (_found>=0) { array_push(pending_upgrades,_technologies[_found]); array_delete(_technologies,_found,1); break; }
+    }
+    repeat (min(2-array_length(pending_upgrades),array_length(_technologies))) {
         var _pick=irandom(array_length(_technologies)-1);
         array_push(pending_upgrades,_technologies[_pick]);
         array_delete(_technologies,_pick,1);

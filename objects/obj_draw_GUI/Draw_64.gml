@@ -203,8 +203,8 @@ if (instance_exists(industrial_target)) {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type]);
     } else if (machine.item_type == "replantadora") {
         draw_text(craft_x,craft_y,"Replantadora");
-        draw_text(craft_x,craft_y+32,"Cresce uma árvore a cada 30 s.");
-        var progress = clamp(machine.machine_timer/(30*game_get_speed(gamespeed_fps)),0,1);
+        draw_text(craft_x,craft_y+32,"Cresce uma árvore a cada 20 s.");
+        var progress = clamp(machine.machine_timer/(20*game_get_speed(gamespeed_fps)),0,1);
         if (machine.find_planted_tree() != noone) progress = 1;
         draw_set_color(c_gray);
         draw_rectangle(craft_x,craft_y+64,craft_x+160,craft_y+70,false);
@@ -254,7 +254,7 @@ if (instance_exists(industrial_target)) {
         if (reserve > 0) {
             status = "Extraindo";
             if (machine.output_space(deposit.block_type) <= 0) status = "Saída cheia";
-            else if (!machine.energy_available()) status = "Sem combustível";
+            else if (!machine.energy_available()) status = machine.electric_only ? "Sem energia elétrica" : "Sem combustível";
         }
         draw_fit_label(craft_x,craft_y+48,status,168,0.85);
         var rate = 60*game_get_speed(gamespeed_fps)*machine.local_speed()/machine.extraction_time;
@@ -268,6 +268,10 @@ if (instance_exists(industrial_target)) {
         }
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
+    }
+    if (machine.electric_only) {
+        draw_fit_label(craft_x+176,craft_y+33,"Rede elétrica",craft_w-180,0.85);
+        draw_fit_label(craft_x+176,craft_y+50,machine.grid_powered()?"Ativa":"Aguardando energia",craft_w-180,0.75);
     }
     if (machine.has_fuel_slot) {
         var fx = craft_x + 176;
@@ -422,7 +426,8 @@ if (instance_exists(industrial_target)) {
         draw_set_color(c_lime);
         draw_rectangle(craft_x,craft_y+184,craft_x+(craft_w-8)*progress,craft_y+192,false);
         draw_set_color(c_white);
-        var rate = recipe.qty*60/recipe.seconds;
+        var rate = recipe.qty*60/recipe.seconds*machine.local_speed();
+        if (instance_exists(obj_game)) rate*=obj_game.upgrade_factor("production",0.1);
         var actual = machine.produced_total*60*game_get_speed(gamespeed_fps)/max(1,machine.industrial_frames);
         draw_fit_label(craft_x,craft_y+198,"Capacidade: " + string_format(rate,0,1) + " | Média: " + string_format(actual,0,1) + " un/min",craft_w-8,0.75);
         if (instance_exists(obj_game)) {
@@ -437,7 +442,7 @@ if (instance_exists(industrial_target)) {
                     else cost += value*ingredient.qty;
                 }
                 draw_fit_label(craft_x,craft_y+216,"Venda: " + string(price) + "/un | Bruto: " + string_format(rate*price,0,1) + "/min",craft_w-8,0.75);
-                if (known) draw_fit_label(craft_x,craft_y+234,"Margem teórica: " + string_format((price*recipe.qty-cost)*60/recipe.seconds,0,1) + "/min",craft_w-8,0.75);
+                if (known) draw_fit_label(craft_x,craft_y+234,"Margem teórica: " + string_format((price*recipe.qty-cost)*rate/recipe.qty,0,1) + "/min",craft_w-8,0.75);
             }
         }
     }

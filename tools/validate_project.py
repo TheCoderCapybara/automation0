@@ -185,6 +185,8 @@ check("installed_modules: building.installed_modules" in save_code, "Módulos n�
 check("module_target" in gui and "open_module_panel(" in bridge_step, "Painel exclusivo de módulos ausente")
 check('building.module_upgrade(' not in bridge_step, "Atalhos antigos de melhoria ainda ativos")
 check("craft_orders: gui.craft_orders" in save_code, "Estoque reservado não persistido")
+check("electric_only" in read("objects/obj_parent_construcao/Create_0.gml"), "Indústria elétrica não implementada")
+check("!is_belt && !electric_only" in read("objects/obj_parent_construcao/Create_0.gml"), "Esteiras passivas divergentes")
 check("scr_craft_plan(" in gui and "function scr_craft_require(" in machine, "Planejamento recursivo ausente")
 for base in ("capacity_module", "speed_module", "efficiency_module"):
     for tier in range(2, 5):

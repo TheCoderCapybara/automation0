@@ -47,7 +47,7 @@ module_cap = function(_slot) {
     if (item_type=="deposito") return _slot==0 ? 1 : 0;
     if (item_type=="gerador") return _slot==1 ? 0 : 1;
     if (item_type=="replantadora") return _slot==1 ? 1 : 0;
-    if (is_belt) return _slot==0 ? 0 : 1;
+    if (is_belt) return _slot==1 ? 1 : 0;
     if (item_type=="estacao_manutencao" || is_extractor || is_harvester || array_length(industrial_recipes)>0) return 1;
     return 0;
 };
@@ -68,7 +68,7 @@ module_can_remove = function(_slot) {
     for (var _i=0;_i<array_length(_all);_i++) if (_all[_i]!=undefined && _all[_i].qty>_limit) return false;
     return true;
 };
-local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*module_speed+0.25*installed_modules[1]); };
+local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" || item_type=="forno_eletrico" ? 2 : (item_type=="montadora_rapida" ? 1.8 : (item_type=="prensa_industrial" ? 1.5 : 1))))*(1+0.15*module_speed+0.25*installed_modules[1]); };
 local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency+0.25*installed_modules[2]); };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
@@ -109,7 +109,8 @@ belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
 if (item_type == "esteira_esquerda") belt_turn = 90;
 // Combustível separado dos ingredientes, inclusive nas esteiras.
-has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste" && item_type != "painel_solar" && item_type != "acumulador";
+electric_only = item_type=="forno_eletrico" || item_type=="prensa_industrial";
+has_fuel_slot = !is_belt && !electric_only && item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste" && item_type != "painel_solar" && item_type != "acumulador";
 fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
 if (item_type == "estacao_manutencao") input_slots = array_create(5, undefined);
@@ -245,6 +246,10 @@ provide_power = function(_frame) {
     return true;
 };
 use_fuel = function() {
+    if (electric_only) {
+        if (instance_exists(obj_game) && obj_game.request_power(id)) { last_grid_frame=obj_game.power_frame; return true; }
+        return false;
+    }
     if (!has_fuel_slot) return true;
     if (item_type != "gerador" && instance_exists(obj_game) && obj_game.request_power(id)) {
         last_grid_frame = obj_game.power_frame;
@@ -255,7 +260,7 @@ use_fuel = function() {
 grid_powered = function() {
     return instance_exists(obj_game) && obj_game.power_frame-last_grid_frame <= 1;
 };
-energy_available = function() { return grid_powered() || fuel_timer > 0 || fuel_slot != undefined; };
+energy_available = function() { return electric_only ? grid_powered() : (!has_fuel_slot || grid_powered() || fuel_timer > 0 || fuel_slot != undefined); };
 
 // Combustível nunca participa dos ingredientes da receita.
 fuel_space = function(_type) {

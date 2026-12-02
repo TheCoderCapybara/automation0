@@ -156,12 +156,25 @@ function scr_industrial_recipes(_type) {
     if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência II",ingredients:[{type:"efficiency_module",qty:1},{type:"controller",qty:1},{type:"steel",qty:2}],product:"efficiency_module_2",qty:1,seconds:12,complexity:5});
     if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência III",ingredients:[{type:"efficiency_module_2",qty:1},{type:"advanced_circuit",qty:2},{type:"electric_motor",qty:1}],product:"efficiency_module_3",qty:1,seconds:16,complexity:6});
     if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência IV",ingredients:[{type:"efficiency_module_3",qty:1},{type:"processing_unit",qty:2},{type:"logic_board",qty:2}],product:"efficiency_module_4",qty:1,seconds:20,complexity:7});
+    if (_type == "forno_eletrico") array_push(recipes,{name:"Barra de ferro",ingredients:[{type:"ore_iron",qty:2}],product:"bar_iron",qty:1,seconds:4,complexity:4});
+    if (_type == "forno_eletrico") array_push(recipes,{name:"Barra de cobre",ingredients:[{type:"ore_copper",qty:2}],product:"bar_copper",qty:1,seconds:4,complexity:4});
+    if (_type == "forno_eletrico") array_push(recipes,{name:"Engrenagem reforçada",ingredients:[{type:"gear",qty:2},{type:"steel",qty:1}],product:"reinforced_gear",qty:1,seconds:5,complexity:4});
+    if (_type == "prensa_industrial") array_push(recipes,{name:"Chapa de ferro",ingredients:[{type:"bar_iron",qty:1}],product:"iron_plate",qty:3,seconds:3,complexity:4});
+    if (_type == "prensa_industrial") array_push(recipes,{name:"Fio de cobre",ingredients:[{type:"bar_copper",qty:1}],product:"copper_wire",qty:3,seconds:3,complexity:4});
+    if (_type == "prensa_industrial") array_push(recipes,{name:"Chapa de cobre",ingredients:[{type:"bar_copper",qty:1}],product:"copper_plate",qty:3,seconds:3,complexity:4});
+    if (_type == "prensa_industrial") array_push(recipes,{name:"Fio de ferro",ingredients:[{type:"bar_iron",qty:1}],product:"iron_wire",qty:3,seconds:3,complexity:4});
+    if (_type == "prensa_industrial") array_push(recipes,{name:"Barramento industrial",ingredients:[{type:"copper_plate",qty:2},{type:"iron_wire",qty:1}],product:"busbar",qty:1,seconds:5,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira",ingredients:[{type:"plank",qty:1},{type:"stone",qty:1}],product:"esteira",qty:1,seconds:1,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à direita",ingredients:[{type:"esteira",qty:1}],product:"esteira_direita",qty:1,seconds:1,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à esquerda",ingredients:[{type:"esteira",qty:1}],product:"esteira_esquerda",qty:1,seconds:1,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Kit de reparo",ingredients:[{type:"plank",qty:2},{type:"stone",qty:1}],product:"repair_kit",qty:1,seconds:2,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Ponte",ingredients:[{type:"plank",qty:5}],product:"bridge",qty:1,seconds:2,complexity:4});
     return recipes;
 }
 
 // Rede elétrica contextual: mesmas exceções das máquinas com slot de combustível.
 function scr_uses_power(_type) {
-    return _type != "" && !array_contains(["deposito","sell_box","replantadora","bridge"],_type);
+    return _type != "" && !array_contains(["deposito","sell_box","replantadora","bridge","esteira","esteira_direita","esteira_esquerda","esteira_rapida","esteira_expressa","divisor","unificador"],_type);
 }
 
 // Tecnologia determinística: o dia é a única fonte de progresso; saves não exigem novos campos.
@@ -236,8 +249,8 @@ function scr_legacy_unlock_day(_type) {
     }
     return 999999;
 }
-function scr_new_processor(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"],_type); }
-function scr_new_structure(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","esteira_expressa"],_type); }
+function scr_new_processor(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
+function scr_new_structure(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","esteira_expressa","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
 // Catálogo de pesquisa por escolha diária. Cada produto pertence a no máximo um pacote.
 // IDs estáveis: novos pacotes devem ser acrescentados ao final.
 function scr_tech_catalog() {
@@ -245,7 +258,7 @@ function scr_tech_catalog() {
         {key:"mining",name:"Mineração e fundição",requires:[],items:["extrator_mineral","triturador","fundicao","ore_iron","ore_copper","ore_coal","bar_iron","bar_copper"]},
         {key:"mechanics",name:"Mecânica e compactação",requires:["mining"],items:["prensa","usinadora","gear","bearing","iron_plate","copper_plate","iron_wire","copper_wire","compactadora","reinforced_plank","briquette"]},
         {key:"ceramics",name:"Cerâmica e vidro",requires:["mining"],items:["forno_ceramico","ceramic","glass"]},
-        {key:"automation1",name:"Automação básica",requires:["mechanics"],items:["colhedora","pedreira","fabrica","component"]},
+        {key:"automation1",name:"Automação básica",requires:["mechanics"],items:["fabrica","component"]},
         {key:"steelwork",name:"Siderurgia e estruturas",requires:["mechanics"],items:["metalurgia","steel","alloy","caldeiraria","frame","pipe"]},
         {key:"logistics2",name:"Logística rápida",requires:["steelwork"],items:["divisor","unificador","esteira_rapida"]},
         {key:"power",name:"Rede elétrica",requires:["automation1"],items:["gerador","poste"]},
@@ -261,7 +274,9 @@ function scr_tech_catalog() {
         {key:"processing",name:"Processamento avançado",requires:["advanced_electronics","lightweight","computing"],items:["laboratorio_avancado","processing_unit","logic_board"]},
         {key:"modules",name:"Módulos",requires:["electronics","steelwork"],items:["fabrica_modulos","speed_module","efficiency_module","capacity_module","upgrade_wrench"]},
         {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2","processing"],items:["montadora_rapida","esteira_expressa"]},
-        {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]}
+        {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]},
+        {key:"electric_industry",name:"Indústria elétrica",requires:["power","steelwork","electronics"],items:["forno_eletrico","prensa_industrial","reinforced_gear","busbar"]},
+        {key:"industrial_logistics",name:"Produção de infraestrutura",requires:["logistics2","electronics"],items:["montadora_logistica"]}
     ];
 }
 function scr_craft_available(_type) {
@@ -312,9 +327,9 @@ function scr_current_island_rules() {
 function scr_economy_rules(_kind) {
     switch (_kind) {
         case "free": return {base:0,growth:1,percent_limit:0,step_a:0,step_a_limit:0,step_b:0};
-        case "industry": return {base:20,growth:1.65,percent_limit:1500,step_a:750,step_a_limit:3000,step_b:1500};
+        case "industry": return {base:20,growth:1.30,percent_limit:1500,step_a:250,step_a_limit:3000,step_b:500};
     }
-    return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
+    return {base:10,growth:1.18,percent_limit:1000,step_a:120,step_a_limit:2000,step_b:250};
 }
 
 function scr_module_item(_slot,_tier=1) {

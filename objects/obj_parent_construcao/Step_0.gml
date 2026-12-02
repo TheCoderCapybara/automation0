@@ -58,7 +58,7 @@ if (item_type == "replantadora") {
         machine_timer = 0;
     } else {
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
-        if (machine_timer >= 30 * game_get_speed(gamespeed_fps)) {
+        if (machine_timer >= 20 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             // Garante o centro exato e a sobreposição após o Create.
             planted.x = x;
@@ -121,7 +121,7 @@ if (item_type == "estacao_manutencao") {
     }
 }
 
-// Esteiras e junções consomem energia continuamente.
+// Esteiras passivas não queimam combustível por célula.
 var belt_powered = false;
 if (is_belt) {
     belt_powered = use_fuel();
