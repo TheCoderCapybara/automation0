@@ -1,7 +1,7 @@
 // Controlador do jogo: dia, dinheiro, imposto e fim de jogo.
 
 // --- Valores ajustáveis (placeholders de balanceamento) ---
-day_length_seconds = 180;  // Duração de cada dia, em segundos
+day_length_seconds = 120;  // Duração de cada dia, em segundos
 // Parâmetros econômicos centralizados em scr_economy_rules.
 starting_money = 0;
 profile_init();
@@ -112,16 +112,16 @@ upgrade_levels = {};
 pending_upgrades = [];
 rerolled_today = false;
 upgrade_pool = [
-    {key:"production",name:"Engenharia",description:"+10% velocidade de processamento",rarity:"Comum",weight:6},
-    {key:"fuel",name:"Eficiência térmica",description:"+15% duração dos combustíveis",rarity:"Comum",weight:6},
-    {key:"harvest",name:"Ferramentas reforçadas",description:"+10% dano a recursos",rarity:"Comum",weight:6},
-    {key:"belts",name:"Logística",description:"+15% velocidade das esteiras",rarity:"Comum",weight:6},
-    {key:"nature",name:"Silvicultura",description:"+10% velocidade de replantio",rarity:"Comum",weight:6},
-    {key:"capacity",name:"Abundância",description:"+2 vagas de recursos naturais",rarity:"Rara",weight:3},
-    {key:"extraction",name:"Perfuração",description:"+20% velocidade de extração",rarity:"Rara",weight:3},
-    {key:"craft",name:"Oficina organizada",description:"+20% velocidade de crafting",rarity:"Rara",weight:3},
-    {key:"movement",name:"Mobilidade",description:"+10% velocidade de movimento",rarity:"Rara",weight:3},
-    {key:"tax",name:"Incentivo fiscal",description:"-5% imposto, até -40%",rarity:"Épica",weight:1}
+    {key:"production",name:"Engenharia",description:"Produção +10%",rarity:"Comum",weight:6},
+    {key:"fuel",name:"Eficiência térmica",description:"Combustível dura +15%",rarity:"Comum",weight:6},
+    {key:"harvest",name:"Ferramentas reforçadas",description:"Coleta +10%",rarity:"Comum",weight:6},
+    {key:"belts",name:"Logística",description:"Esteiras +15%",rarity:"Comum",weight:6},
+    {key:"nature",name:"Silvicultura",description:"Replantio +10%",rarity:"Comum",weight:6},
+    {key:"capacity",name:"Abundância",description:"+2 recursos naturais",rarity:"Rara",weight:3},
+    {key:"extraction",name:"Perfuração",description:"Extração +20%",rarity:"Rara",weight:3},
+    {key:"craft",name:"Oficina organizada",description:"Fabricação +20%",rarity:"Rara",weight:3},
+    {key:"movement",name:"Mobilidade",description:"Movimento +10%",rarity:"Rara",weight:3},
+    {key:"tax",name:"Incentivo fiscal",description:"Imposto −5%",rarity:"Épica",weight:1}
 ];
 // A tabela de melhorias numéricas mantém seus índices originais para os saves.
 tech_catalog = scr_tech_catalog();
@@ -172,13 +172,13 @@ roll_upgrades = function() {
             if (tech_ready(_key)) array_push(_technologies,_i);
             continue;
         }
-        if (_entry.key=="tax" && (economy_mode=="free" || upgrade_level("tax")>=8)) continue;
+        if (_entry.key=="tax" && (upgrade_level("tax")>=8)) continue;
         if (_entry.key=="movement" && upgrade_level("movement")>=10) continue;
         array_push(_bonuses,_i);
     }
     pending_upgrades=[];
     // Prioridade ao próximo passo essencial; segunda escolha tecnológica permanece variável.
-    var _priority=["mining","mechanics","automation1","power"];
+    var _priority=["mining","mechanics","automation1","power","ceramics","electronics","steelwork","electric_industry","industrial_logistics"];
     for (var _pi=0;_pi<array_length(_priority);_pi++) {
         var _found=-1;
         for (var _ti=0;_ti<array_length(_technologies);_ti++) if (upgrade_pool[_technologies[_ti]][$ "technology"]==_priority[_pi]) { _found=_ti; break; }
@@ -276,7 +276,7 @@ get_milestones = function() {
         {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10},
         {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3},
         {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3},
-        {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30},
+        {key:"trade",name:"Logística",description:"Esteiras +15%",progress:automated_units,goal:30},
         {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1},
         {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1},
         {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20},
@@ -723,7 +723,7 @@ round_tax = function(_raw_tax) {
 
 /// Imposto cobrado no fim do dia informado
 get_tax = function(_day) {
-    if (economy_mode == "free") return 0;
+    
     var _rules = scr_economy_rules(economy_mode);
     var tax = _rules.base;
     for (var d=2;d<=_day;d++) {

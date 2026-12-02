@@ -24,7 +24,7 @@ if (state == "playing") {
 
     // Imposto de hoje: verde se já dá para pagar, vermelho se ainda falta dinheiro
     draw_set_color((money >= tax) ? c_lime : c_red);
-    draw_text(28, 102, economy_mode == "free" ? "Modo livre: sem imposto" : "Imposto de hoje: " + string(tax));
+    draw_text(28, 102, "Imposto de hoje: " + string(tax));
     draw_set_color(c_white);
 
     // Informação contextual, sem novo painel permanente: próxima meta e imposto.
@@ -38,7 +38,7 @@ if (state == "playing") {
         draw_set_color(c_white);
         var _fit=min(0.88,(_tw-20)/max(1,string_width(_hint)));
         draw_text_transformed(26,149,_hint,_fit,_fit,0);
-        var _next_tax=economy_mode=="free" ? "Modo livre: sem imposto" : "Próximo imposto: "+string(get_tax(day+1))+" moedas";
+        var _next_tax="Próximo imposto: "+string(get_tax(day+1))+" moedas";
         draw_text_transformed(26,174,_next_tax,0.85,0.85,0);
     }
     // Aviso temporário, com fade nos últimos 30 frames
@@ -128,27 +128,18 @@ if (state == "playing") {
         draw_text_transformed(bx,_card.top+43,choice.name,name_fit,name_fit,0);
         if (_technology!=undefined) {
             var _entry=tech_by_key[$ _technology];
-            var _items_text="";
-            // A GUI está desativada neste estado; os rótulos foram armazenados antes da pausa.
-            for (var _j=0;_j<array_length(_entry.items);_j++) {
-                var _label=tech_item_labels[$ _entry.items[_j]];
-                if (_label==undefined) _label=_entry.items[_j];
-                if (_j>0) _items_text+=", ";
-                _items_text+=_label;
-            }
-            // Níveis superiores aparecem como consequência das pesquisas industriais, nunca como cartão próprio.
-            var _module_tiers=["","I","II","III","IV"];
-            for (var _tier=2;_tier<=4;_tier++) {
-                var _require=scr_module_research(_tier);
-                if ((_technology==_require && tech_has("modules")) || (_technology=="modules" && tech_has(_require))) {
-                    _items_text+=", módulos "+_module_tiers[_tier]+" (+"+string(_tier*25)+"%)";
+            var _items_text=_entry[$ "summary"];
+            if (_items_text==undefined) {
+                _items_text="";
+                for (var _j=0;_j<min(3,array_length(_entry.items));_j++) {
+                    var _label=tech_item_labels[$ _entry.items[_j]];
+                    if (_label==undefined) _label=_entry.items[_j];
+                    if (_j>0) _items_text+=", ";
+                    _items_text+=_label;
                 }
+                if (array_length(_entry.items)>3) _items_text+=" e mais";
             }
-            var _space=max(24,_card.bottom-_card.top-96);
-            var _fit=0.8;
-            var _text_height=string_height_ext(_items_text,14,(cw-20)/_fit)*_fit;
-            if (_text_height>_space) _fit=max(0.5,_fit*_space/_text_height);
-            draw_text_ext_transformed(bx,by+3,_items_text,14,(cw-20)/_fit,_fit,_fit,0);
+            draw_text_ext_transformed(bx,by+3,_items_text,16,(cw-24)/0.85,0.85,0.85,0);
         } else {
             var _fit=min(0.9,(cw-20)/max(1,string_width(choice.description)));
             draw_text_ext_transformed(bx,by,choice.description,16,(cw-20)/max(0.7,_fit),max(0.7,_fit),max(0.7,_fit),0);

@@ -557,6 +557,7 @@ prospect_deposit = function() {
     obj_draw_GUI.remove_item("ceramic",cost.ceramic);
     var resource = instance_create_layer(x,y,"Instances",obj_jazida);
     resource.prospected = true;
+    resource.natural_resource = false;
     if (deposit_last_type != "") resource.block_type = deposit_last_type;
     resource.depth = depth+1;
     deposit_target = resource;

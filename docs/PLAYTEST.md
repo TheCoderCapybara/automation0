@@ -262,3 +262,10 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Substituição direta: posicione esteira rápida sobre comum, expressa sobre rápida, forno sobre fundição, prensa industrial sobre prensa ou montadora/laboratório avançados sobre predecessores. Confirme orientação, itens em trânsito, buffers, módulos, combustível devolvido se incompatível e construção antiga devolvida como item. O ciclo atual de fabricação reinicia sem consumir ingredientes. Não deve aceitar máquina de tamanho/tipo incompatível.
 
 - Engrenagem reforçada é produzida na metalúrgica e barramento na caldeiraria após Indústria elétrica, sem exigir construção prévia das máquinas elétricas. Testar os modos adicionais nas duas máquinas.
+
+
+## Atualização: recursos naturais, economia e escolhas diárias
+- Dias de 120 s; Leve (antigo Livre), Clássico e Industrial cobram impostos mais exigentes. Base/fator: 5/1,20; 15/1,42; 25/1,60. Saves de dias mais longos limitam o relógio a 120 s.
+- Árvores replantadas e jazidas prospectadas não ocupam vagas de geração natural, inclusive depois de desmontagem e restauração do save.
+- Cartões de pesquisa exibem até três destaques e um resumo; a oferta prioriza os gargalos tecnológicos.
+- [ ] Testar o limite natural antes/depois de destruir replantadora e salvar/recarregar; verificar imposto nos três modos e cartões de pesquisa.

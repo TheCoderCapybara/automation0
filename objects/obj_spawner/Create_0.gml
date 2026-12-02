@@ -33,13 +33,9 @@ resource_types = [
 
 // Jazidas herdam obj_parent_breakable: a segunda contagem representa a vaga extra.
 get_resource_count = function() {
-    var count = instance_number(obj_parent_breakable) + instance_number(obj_jazida);
-    with (obj_jazida) { if (prospected) count -= 2; }
-    if (instance_exists(obj_draw_GUI)) {
-        with (obj_tree) {
-            var building = obj_draw_GUI.get_building_at(x,y);
-            if (building != noone && building.item_type == "replantadora" && building.x == x && (building.y == y || building.y + 12 == y)) count -= 1;
-        }
+    var count = 0;
+    with (obj_parent_breakable) {
+        if (natural_resource) count += object_index == obj_jazida ? 2 : 1;
     }
     return count;
 };
@@ -60,7 +56,7 @@ pick_resource_object = function() {
     var remaining = resource_max - get_resource_count();
     // Evita longos períodos sem acesso aos minérios necessários à indústria.
     var natural_deposits = 0;
-    with (obj_jazida) { if (!prospected) natural_deposits += 1; }
+    with (obj_jazida) { if (natural_resource) natural_deposits += 1; }
     var _rules=scr_current_island_rules();
     if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= _rules.rare_guarantee && natural_deposits < 3) return obj_jazida;
     var total_weight = 0;
@@ -228,6 +224,7 @@ spawn_resource = function(_object) {
         if (!is_tile_free(tile_x,tile_y)) continue;
         var resource = instance_create_layer(tile_x,tile_y,"Instances",_object);
         if (is_on_grass(resource)) {
+            resource.natural_resource = true;
             if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
                 spawns_without_jazida = 0;

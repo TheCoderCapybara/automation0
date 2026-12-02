@@ -328,10 +328,10 @@ function scr_current_island_rules() {
 }
 function scr_economy_rules(_kind) {
     switch (_kind) {
-        case "free": return {base:0,growth:1,percent_limit:0,step_a:0,step_a_limit:0,step_b:0};
-        case "industry": return {base:20,growth:1.30,percent_limit:1500,step_a:250,step_a_limit:3000,step_b:500};
+        case "free": return {base:5,growth:1.20,percent_limit:750,step_a:125,step_a_limit:1500,step_b:250};
+        case "industry": return {base:25,growth:1.60,percent_limit:2000,step_a:750,step_a_limit:4000,step_b:1500};
     }
-    return {base:10,growth:1.18,percent_limit:1000,step_a:120,step_a_limit:2000,step_b:250};
+    return {base:15,growth:1.42,percent_limit:1500,step_a:400,step_a_limit:3000,step_b:800};
 }
 
 function scr_module_item(_slot,_tier=1) {

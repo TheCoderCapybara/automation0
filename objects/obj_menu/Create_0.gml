@@ -193,7 +193,7 @@ build_buttons = function() {
         array_push(list, make_button("scenario_standard", selected_scenario == "standard" ? "> Equilibrado" : "Equilibrado", 50, 370, 245, true, ""));
         array_push(list, make_button("scenario_forest", selected_scenario == "forest" ? "> Florestal" : "Florestal", 50, 454, 245, profile_has("five_days"), ""));
         array_push(list, make_button("scenario_stone", selected_scenario == "stone" ? "> Rochoso" : "Rochoso", 50, 538, 245, profile_has("first_iron"), ""));
-        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Livre" : "Livre", 985, 370, 245, true, ""));
+        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Leve" : "Leve", 985, 370, 245, true, ""));
         array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 454, 245, true, ""));
         array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 538, 245, true, ""));
         array_push(list, make_button("start", "Começar", left, 400, button_w, true, ""));

@@ -218,7 +218,8 @@ function save_game() {
             reserve: reserve,
             reserve_max: _reserve_max,
             block_type: block_type,
-            prospected: prospected
+            prospected: prospected,
+            natural_resource: resource.natural_resource
         });
     }
 
@@ -355,7 +356,7 @@ function save_apply(_data) {
     var game = instance_find(obj_game, 0);
     if (game != noone) {
         game.day = _data.game.day;
-        game.day_timer = _data.game.day_timer;
+        game.day_timer = clamp(_data.game.day_timer,0,game.day_length);
         game.money = _data.game.money;
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
@@ -459,6 +460,7 @@ function save_apply(_data) {
             resource.depth = -resource.bbox_bottom;
         }
         resource.hp = saved_resource.hp;
+        resource.natural_resource = variable_struct_exists(saved_resource,"natural_resource") ? saved_resource.natural_resource == true : saved_resource[$ "prospected"] != true;
         if (resource.object_index == obj_jazida) {
             if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;
             // Reservas existentes não são reduzidas ao migrar um save antigo.
@@ -552,6 +554,14 @@ function save_apply(_data) {
                 }
             }
             if (!variable_struct_exists(saved_building,"active_recipe") && building.item_type == "serraria" && building.machine_timer > 0) building.active_recipe = 0;
+        }
+    }
+
+    // Migra árvores de replantadoras anteriores ao registro de origem.
+    with (obj_parent_construcao) {
+        if (item_type == "replantadora") {
+            var _tree = find_planted_tree();
+            if (_tree != noone) _tree.natural_resource = false;
         }
     }
 

@@ -242,7 +242,7 @@ for (var i = 0; i < array_length(buttons); i++) {
             draw_set_color(make_color_rgb(194, 208, 219));
             var mode_text = "Clássico";
             if (info.economy == "industry") mode_text = "Industrial";
-            if (info.economy == "free") mode_text = "Livre";
+            if (info.economy == "free") mode_text = "Leve";
             draw_text_transformed(card_x+132,card_y+67,mode_text,0.9,0.9,0);
             draw_set_halign(fa_right);
             draw_set_color(c_white);
@@ -331,10 +331,8 @@ if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
     } else if (_tip_button.enabled && string_pos("economy_",_tip_id)==1) {
         var _kind=string_delete(_tip_id,1,8);
         var _tax=scr_economy_rules(_kind);
-        _tip_title=_kind=="free" ? "Livre" : (_kind=="industry" ? "Industrial — difícil" : "Clássico");
-        if (_kind=="free") {
-            _tip_lines=[{label:"Sem impostos ou derrota por falta de pagamento.",tone:1},{label:"Explore e automatize sem pressão econômica.",tone:0}];
-        } else {
+        _tip_title=_kind=="free" ? "Leve" : (_kind=="industry" ? "Industrial — difícil" : "Clássico");
+        {
             _tip_lines=[
                 {label:"Imposto inicial: "+string(_tax.base)+" moedas",tone:_kind=="industry"?-1:0},
                 {label:"Crescimento inicial: +"+string(round((_tax.growth-1)*100))+"% ao dia",tone:_kind=="industry"?-1:0},

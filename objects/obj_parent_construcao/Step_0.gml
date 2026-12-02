@@ -50,6 +50,7 @@ register_ports();
 if (item_type == "replantadora") {
     var tree = find_planted_tree();
     if (tree != noone) {
+        tree.natural_resource = false;
         // Atualiza também árvores de saves anteriores, sem duplicá-las.
         tree.x = x;
         tree.y = y;
@@ -60,6 +61,7 @@ if (item_type == "replantadora") {
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
         if (machine_timer >= 20 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
+            planted.natural_resource = false;
             // Garante o centro exato e a sobreposição após o Create.
             planted.x = x;
             planted.y = y;
