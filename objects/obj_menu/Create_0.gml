@@ -128,6 +128,7 @@ online_show_password=false;
 online_cloud_slot=1;
 online_cloud_revision=-1;
 online_cloud_data=undefined;
+online_cloud_confirm=false;
 online_clear_field=function() { online_field=""; keyboard_string=""; };
 online_focus=function(_field,_value) { online_field=_field; keyboard_string=_value; };
 online_call=function(_route,_body) {
@@ -140,7 +141,8 @@ online_call=function(_route,_body) {
     online_route=_route;
     online_request=http_request(online_url+_route,"POST",_headers,json_stringify(_body));
     ds_map_destroy(_headers);
-    online_notice="Conectando...";
+    if (online_request<0) { online_request=-1; online_notice="Não foi possível iniciar a conexão."; }
+    else online_notice="Conectando...";
 };
 online_enter=function(_target) {
     online_clear_field();
@@ -265,7 +267,7 @@ build_buttons = function() {
     if (screen=="online_cloud") {
         array_push(list,online_button("online_cloud_slot","Backup: "+(online_cloud_slot==5?"Conquistas":("Mundo "+string(online_cloud_slot))),cx-240,245,480));
         array_push(list,online_button("online_cloud_get","Consultar backup na conta",cx-240,300,480));
-        array_push(list,online_button("online_cloud_put","Enviar cópia local (somente backup vazio)",cx-240,355,480,online_cloud_revision==0));
+        array_push(list,online_button("online_cloud_put",online_cloud_revision>0?(online_cloud_confirm?"Confirmar atualização do backup":"Atualizar backup com cópia local"):"Enviar cópia local",cx-240,355,480,online_cloud_revision>=0));
         array_push(list,online_button("online_cloud_restore","Restaurar em slot local vazio / unir conquistas",cx-240,410,480,online_cloud_revision>0 && online_cloud_data!=undefined));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
@@ -430,7 +432,8 @@ run_action = function(_id) {
         return;
     }
     if (string_pos("online_accept_",_id)==1 || string_pos("online_remove_",_id)==1 || string_pos("online_block_",_id)==1) {
-        var _i=real(string_delete(_id,1,14));
+        var _prefix=string_pos("online_block_",_id)==1?13:14;
+        var _i=real(string_delete(_id,1,_prefix));
         if (_i>=0 && _i<array_length(online_friends)) {
             var _route=string_pos("online_accept_",_id)==1?"/friends/accept":(string_pos("online_remove_",_id)==1?"/friends/remove":"/friends/block");
             online_call(_route,{id:online_friends[_i].id});
@@ -534,16 +537,19 @@ run_action = function(_id) {
         case "online_friend_refresh": online_call("/friends",{}); break;
         case "online_friends_prev": online_page=max(0,online_page-1); break;
         case "online_friends_next": online_page+=1; break;
-        case "online_cloud_open": screen="online_cloud"; online_cloud_revision=-1; online_cloud_data=undefined; break;
-        case "online_cloud_slot": online_cloud_slot=1+(online_cloud_slot mod 5); online_cloud_revision=-1; online_cloud_data=undefined; break;
+        case "online_cloud_open": screen="online_cloud"; online_cloud_revision=-1; online_cloud_data=undefined; online_cloud_confirm=false; break;
+        case "online_cloud_slot": online_cloud_slot=1+(online_cloud_slot mod 5); online_cloud_revision=-1; online_cloud_data=undefined; online_cloud_confirm=false; break;
         case "online_cloud_get":
+            online_cloud_confirm=false;
             online_call("/cloud/get",{slot:online_cloud_slot==5?"profile":string(online_cloud_slot)});
             break;
         case "online_cloud_put":
-            if (online_cloud_revision!=0 || in_game) break;
+            if (online_cloud_revision<0 || in_game) break;
+            if (online_cloud_revision>0 && !online_cloud_confirm) { online_cloud_confirm=true; online_notice="A próxima confirmação substitui o backup remoto desta revisão."; break; }
+            online_cloud_confirm=false;
             var _data=online_cloud_slot==5?global.automation_profile:save_read(online_cloud_slot);
             if (_data==undefined) { online_notice="Não há backup local válido neste slot."; break; }
-            online_call("/cloud/put",{slot:online_cloud_slot==5?"profile":string(online_cloud_slot),revision:0,data:_data});
+            online_call("/cloud/put",{slot:online_cloud_slot==5?"profile":string(online_cloud_slot),revision:online_cloud_revision,data:_data});
             break;
         case "online_cloud_restore":
             if (in_game || online_cloud_data==undefined || online_cloud_revision<=0) break;
