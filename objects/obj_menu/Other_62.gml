@@ -5,7 +5,7 @@ if (_status>0) exit;
 var _route=online_route;
 online_request=-1;
 online_route="";
-if (_status<0) { if (_route=="/sync/exchange") sync_retry+=1; online_notice="Servidor indisponível."; exit; }
+if (_status<0) { if (_route=="/sync/exchange") sync_retry+=1; online_notice=_route=="/auth/logout"?"Conta desconectada neste dispositivo. Sessão não revogada no servidor.":"Servidor indisponível."; exit; }
 var _http=async_load[? "http_status"];
 if (_http==502 || _http==503 || _http==504) { online_notice="Hospedagem indisponível (HTTP "+string(_http)+")."; if(_route=="/sync/exchange")sync_retry+=1; exit; }
 var _data=undefined;
@@ -15,7 +15,7 @@ if (_data[$ "error"]!=undefined) {
     online_notice=string(_data.error);
     var _http=async_load[? "http_status"];
     if (_http==401 && _route!="/auth/verify" && _route!="/auth/send") {
-        global.online_session=""; global.online_account=undefined;
+        online_forget_session();
         online_password=""; online_show_password=false; online_room=undefined;
         screen="online_account"; online_return="game_type";
     } else if (_route=="/sync/exchange" && (_http==409 || _http==403 || _http==404)) {
@@ -33,14 +33,25 @@ switch (_route) {
     case "/health": online_notice=(_data[$ "ok"]==true && _data[$ "protocol"]==1 && _data[$ "cooperativeBetaReady"]==true)?"Servidor cooperativo conectado.":"Servidor incompatível com esta versão."; break;
     case "/auth/send": online_notice="Código enviado. Confira seu e-mail."; break;
     case "/auth/verify":
-        if (!is_string(_data[$ "session"]) || !is_struct(_data[$ "account"])) { online_notice="Sessão inválida."; break; }
+        if (!online_token_valid(_data[$ "session"]) || !is_struct(_data[$ "account"])) { online_notice="Sessão inválida."; break; }
         global.online_session=_data.session; global.online_account=_data.account;
+        online_store_session(global.online_session);
         online_code=""; online_email="";
         if (online_return=="online_create" || online_return=="online_join") online_enter(online_return);
         else online_notice="Conta conectada.";
         break;
+    case "/account":
+        // A conta vem do servidor, nunca do arquivo local.
+        if (!online_token_valid(online_saved_session) || !is_string(_data[$ "id"]) || !is_string(_data[$ "email"]) || !is_string(_data[$ "friendCode"]) || !is_string(_data[$ "alias"])) {
+            online_notice="Não foi possível restaurar a sessão."; break;
+        }
+        global.online_session=online_saved_session; global.online_account=_data; global.online_session_url=online_url;
+        online_code=""; online_email="";
+        if (online_return=="online_create" || online_return=="online_join") online_enter(online_return);
+        else online_notice="Conta reconectada.";
+        break;
     case "/auth/logout":
-        global.online_session=""; global.online_account=undefined; online_notice="Conta desconectada."; break;
+        online_forget_session(); online_notice="Conta desconectada."; break;
     case "/lobby/mine":
     case "/lobbies":
         if (is_array(_data[$ "rooms"])) online_rooms=_data.rooms;

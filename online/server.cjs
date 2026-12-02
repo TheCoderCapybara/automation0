@@ -24,6 +24,8 @@ db.prepare('INSERT OR IGNORE INTO state(id,body) VALUES(1,?)').run(JSON.stringif
 function mutate(fn){db.exec('BEGIN IMMEDIATE');try{const s=JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body);const result=fn(s);db.prepare('UPDATE state SET body=? WHERE id=1').run(JSON.stringify(s));db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
 // Migrate identifiers transactionally; relationships remain keyed by account ID.
 mutate(s=>F.migrate(s.accounts));
+// Absolute expiration; logout revokes the token immediately. No OTP is stored by the game.
+const SESSION_TTL_MS=30*24*3600000;
 const token=()=>crypto.randomBytes(32).toString('hex'),digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const emailOK=e=>typeof e==='string'&&e.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function pwHash(p){if(typeof p!=='string'||p.length>64)D.fail(400,'Senha inválida.');if(!p)return null;const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(p,salt,32).toString('hex');}
@@ -52,7 +54,7 @@ const handler=async(req,res)=>{
    if(!u||!u.id||!u.email||!u.email_confirmed_at||u.email.toLowerCase()!==b.email.toLowerCase()||!permitted(u.email))D.fail(401,'E-mail não confirmado.');
    const raw=token();const answer=mutate(s=>{const id=u.id;for(const [k,v] of Object.entries(s.sessions))if(v.expires<now)delete s.sessions[k];
     if(!s.accounts[id])s.accounts[id]={email:u.email,friendCode:F.allocate(s.accounts),alias:'Colono-'+crypto.randomBytes(5).toString('hex')};
-    s.accounts[id].email=u.email;s.sessions[digest(raw)]={id,expires:now+24*3600000};return {session:raw,account:accountView(s,id)};});return send(200,answer);
+    s.accounts[id].email=u.email;s.sessions[digest(raw)]={id,expires:now+SESSION_TTL_MS};return {session:raw,account:accountView(s,id)};});return send(200,answer);
   }
   const result=mutate(s=>{
    const id=identity(s,req,now);limit('account:'+id+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?600:90);

@@ -104,11 +104,50 @@ if (slot_notice != "" && !in_game) open_save_slots();
 // Infraestrutura online experimental, isolada do mundo local.
 if (!variable_global_exists("online_session")) global.online_session="";
 if (!variable_global_exists("online_account")) global.online_account=undefined;
+if (!variable_global_exists("online_session_url")) global.online_session_url="";
 online_url=environment_get_variable("AUTOMATION_ONLINE_URL");
 if (online_url=="") { ini_open("online.ini"); online_url=ini_read_string("server","url","http://127.0.0.1:8787"); ini_close(); }
 while (string_length(online_url)>0 && string_char_at(online_url,string_length(online_url))=="/") online_url=string_delete(online_url,string_length(online_url),1);
 online_url_input=online_url;
 online_allowed=string_pos("https://",online_url)==1 || online_url=="http://127.0.0.1:8787";
+// Sessão local, separada dos mundos e dos backups privados. Nunca grave OTPs.
+online_saved_session="";
+online_token_valid=function(_token) {
+    if (!is_string(_token) || string_length(_token)!=64) return false;
+    for (var _i=1;_i<=64;_i++) {
+        if (string_pos(string_char_at(_token,_i),"0123456789abcdef")==0) return false;
+    }
+    return true;
+};
+online_forget_session=function() {
+    global.online_session=""; global.online_account=undefined; global.online_session_url="";
+    online_saved_session="";
+    if (file_exists("online_session.ini")) file_delete("online_session.ini");
+};
+online_store_session=function(_token) {
+    if (!online_allowed || !online_token_valid(_token)) return;
+    online_saved_session=_token;
+    global.online_session_url=online_url;
+    ini_open("online_session.ini");
+    ini_write_string("session","server",online_url);
+    ini_write_string("session","token",_token);
+    ini_close();
+};
+// Não reutilizar credenciais de outro servidor, mesmo após recriar o menu.
+if (global.online_session!="" && (global.online_session_url!=online_url || !online_allowed)) {
+    global.online_session=""; global.online_account=undefined; global.online_session_url="";
+}
+if (file_exists("online_session.ini")) {
+    ini_open("online_session.ini");
+    var _saved_server=ini_read_string("session","server","");
+    var _saved_token=ini_read_string("session","token","");
+    ini_close();
+    if (online_allowed && _saved_server==online_url && online_token_valid(_saved_token)) {
+        online_saved_session=_saved_token;
+    } else {
+        file_delete("online_session.ini");
+    }
+}
 online_request=-1;
 online_route="";
 online_notice="";
@@ -222,7 +261,9 @@ online_call=function(_route,_body) {
     online_clear_field();
     var _headers=ds_map_create();
     _headers[? "Content-Type"]="application/json";
-    if (_route!="/health" && global.online_session!="") _headers[? "Authorization"]="Bearer "+global.online_session;
+    var _bearer=global.online_session;
+    if (_route=="/account" && _bearer=="") _bearer=online_saved_session;
+    if (_route!="/health" && _bearer!="") _headers[? "Authorization"]="Bearer "+_bearer;
     online_route=_route;
     sync_request_started=current_time;
     online_request=http_request(online_url+_route,_route=="/health"?"GET":"POST",_headers,_route=="/health"?"":json_stringify(_body));
@@ -230,10 +271,13 @@ online_call=function(_route,_body) {
     if (online_request<0) { online_request=-1; online_notice="Não foi possível iniciar a conexão."; }
     else if (_route!="/sync/exchange") online_notice="Conectando...";
 };
+online_restore=function() {
+    if (global.online_session=="" && online_saved_session!="" && online_request==-1) online_call("/account",{});
+};
 online_enter=function(_target) {
     online_clear_field();
     online_notice="";
-    if (global.online_session=="") { online_return=_target; screen="online_account"; }
+    if (global.online_session=="") { online_return=_target; screen="online_account"; online_restore(); }
     else { screen=_target; if (_target=="online_join") online_call("/lobbies",{}); }
 };
 online_button=function(_id,_text,_x,_yy,_w,_ok=true) {
@@ -312,6 +356,7 @@ build_buttons = function() {
             array_push(list,online_button("online_send","Enviar código por e-mail",cx-240,326,480,online_email!=""));
             array_push(list,online_button("online_code",online_code==""?"Código (6 a 12 dígitos)":string_repeat("*",string_length(online_code)),cx-240,382,480));
             array_push(list,online_button("online_verify","Confirmar e entrar",cx-240,438,480,online_email!="" && string_length(online_code)>=6 && string_length(online_code)<=12));
+            if (online_saved_session!="") array_push(list,online_button("online_restore","Restaurar sessão salva",cx-240,494,480));
         } else {
             array_push(list,online_button("online_friends_open","Amigos",cx-220,310,440));
             array_push(list,online_button("online_cloud_open","Backups privados",cx-220,366,440,!in_game));
@@ -665,7 +710,7 @@ run_action = function(_id) {
             screen="game_type";
             break;
         case "local_worlds": open_save_slots(); break;
-        case "online_account_open": screen="online_account"; online_return="settings"; break;
+        case "online_account_open": screen="online_account"; online_return="settings"; online_restore(); break;
         case "online_join_open": online_enter("online_join"); break;
         case "online_create_open": online_enter("online_create"); break;
         case "online_server_open": online_url_input=online_url; screen="online_server"; online_notice=""; break;
@@ -680,7 +725,7 @@ run_action = function(_id) {
                 for(var _i=1;_i<=string_length(_host);_i++) if(string_pos(string_char_at(_host,_i),"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:")==0) _valid=false;
             }
             if (!_valid) { online_notice="Use o endereço HTTPS do servidor, sem /health."; break; }
-            if (_url!=online_url) { global.online_session=""; global.online_account=undefined; online_room=undefined; sync_connection=""; sync_pending=undefined; }
+            if (_url!=online_url) { online_forget_session(); online_room=undefined; sync_connection=""; sync_pending=undefined; online_friends=[]; online_rooms=[]; }
             online_url=_url; online_url_input=_url; online_allowed=true;
             ini_open("online.ini"); ini_write_string("server","url",_url); ini_close();
             online_call("/health",{}); break;
@@ -688,7 +733,13 @@ run_action = function(_id) {
         case "online_code": online_focus("code",online_code); break;
         case "online_send": online_call("/auth/send",{email:online_email}); break;
         case "online_verify": online_call("/auth/verify",{email:online_email,code:online_code}); online_code=""; break;
-        case "online_logout": online_call("/auth/logout",{}); break;
+        case "online_restore": online_restore(); break;
+        case "online_logout":
+            online_call("/auth/logout",{});
+            online_forget_session();
+            online_friends=[]; online_rooms=[]; online_room=undefined;
+            if (online_request==-1) online_notice="Conta desconectada neste dispositivo. Sessão não revogada no servidor.";
+            break;
         case "online_players": online_members=1+(online_members mod 4); break;
         case "online_economy": online_economy=online_economy=="classic"?"free":(online_economy=="free"?"industry":"classic"); break;
         case "online_scenario": var _sc=["standard","forest","stone","fertile","highlands"]; var _idx=0; for(var _j=0;_j<array_length(_sc);_j++)if(_sc[_j]==online_scenario)_idx=_j; online_scenario=_sc[(_idx+1) mod array_length(_sc)]; break;
