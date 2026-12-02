@@ -81,6 +81,17 @@ industrial_frames = 0;
 
 // Receitas: ingredientes de tipos distintos, produto único e complexidade
 industrial_recipes = scr_industrial_recipes(item_type);
+last_crop="";
+worker_roles=array_create(5,0); // 0 coleta, 1 transporte, 2 manutenção
+worker_vis_x=array_create(5,x);
+worker_vis_y=array_create(5,y);
+worker_cargo=array_create(5,"");
+worker_task_x=array_create(5,x);
+worker_task_y=array_create(5,y);
+worker_task_age=array_create(5,0);
+demand_priority=false;
+alt_indices=[];
+for (var _ai=0;_ai<array_length(industrial_recipes);_ai++) if (industrial_recipes[_ai][$ "alt"]!=undefined) array_push(alt_indices,_ai);
 is_harvester = item_type == "colhedora" || item_type == "pedreira";
 harvest_object = item_type == "colhedora" ? obj_tree : obj_rock;
 harvest_product = item_type == "colhedora" ? "log" : "stone";
@@ -134,6 +145,12 @@ worker_clock=array_create(5,0);
 worker_retry=array_create(5,0);
 worker_food_retry=0;
 worker_limit=function() { return instance_exists(obj_game) && obj_game.tech_has("monkey_mastery") ? 5 : 3; };
+worker_role=function(_i) {
+    if (!instance_exists(obj_game) || obj_game.upgrade_level("worker_roles")<=0) return 0;
+    var _role=worker_roles[_i];
+    if (_role==2 && obj_game.upgrade_level("worker_repair")<=0) return 0;
+    return clamp(_role,0,2);
+};
 worker_count=function() {
     if (item_type!="cabana_extracao" || input_slots[0]==undefined || input_slots[0].type!="monkey") return 0;
     return min(worker_limit(),input_slots[0].qty);
@@ -233,6 +250,62 @@ worker_restock=function() {
         if (put_fuel(_type)) _source.take_supply(_slot);
     }
 };
+// Transporta apenas estoque real autorizado; consome alimento antes da transação.
+worker_service=function(_i) {
+    var _role=worker_role(_i);
+    if (_role==0) return;
+    worker_targets[_i]=noone;
+    worker_task_age[_i]=max(0,worker_task_age[_i]-1);
+    if (worker_task_age[_i]>0) return;
+    worker_retry[_i]=max(0,worker_retry[_i]-1);
+    if (worker_retry[_i]>0) return;
+    worker_retry[_i]=20;
+    var _source=noone; var _target=noone; var _slot=-1; var _kind=""; var _best=infinity;
+    // Uma busca por tentativa, limitada ao quadrado da cabana.
+    var _sources=[]; var _targets=[];
+    with (obj_parent_construcao) {
+        if (id==other.id || !is_built || hp<=0 || !other.worker_in_range(x,y) || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
+        if (array_length(get_supply_slots())>0) array_push(_sources,id);
+        if (_role==2 ? hp<hp_max : item_type!="deposito") array_push(_targets,id);
+    }
+    // Limite por tentativa preserva desempenho; não modifica estoque enquanto procura.
+    for (var _s=0;_s<min(16,array_length(_sources));_s++) {
+        var _src=_sources[(_s+_i) mod array_length(_sources)];
+        var _slots=_src.get_supply_slots();
+        for (var _j=0;_j<array_length(_slots);_j++) {
+            if (!_src.supply_allowed(_j)) continue;
+            var _type=_slots[_j].type;
+            if (_role==2 && _type!="repair_kit") continue;
+            for (var _t=0;_t<min(16,array_length(_targets));_t++) {
+                var _dst=_targets[(_t+_i) mod array_length(_targets)];
+                if (_dst==_src || (_role==1 && !_dst.can_receive_cargo(_type))) continue;
+                var _d=point_distance(x,y,_src.x,_src.y)+point_distance(_src.x,_src.y,_dst.x,_dst.y);
+                if (_d<_best) { _best=_d; _source=_src; _target=_dst; _slot=_j; _kind=_type; }
+            }
+        }
+    }
+    if (_source==noone || _target==noone) return;
+    worker_restock();
+    // Reserva custo de uma tarefa (segundos de trabalho), sem atravessar estoque vazio.
+    if (fuel_timer<=0 && !food_work(1)) return;
+    var _cost=round(3*game_get_speed(gamespeed_fps)/specialty_eff());
+    if (fuel_timer<_cost) { fuel_timer=max(0,fuel_timer-1); return; }
+    if (!_source.supply_allowed(_slot)) return;
+    if (_role==2) {
+        if (_target.hp>=_target.hp_max) return;
+        if (_source.take_supply(_slot)!="repair_kit") return;
+        _target.hp=min(_target.hp_max,_target.hp+25);
+        _target.alarm[0]=_target.health_bar_duration;
+    } else {
+        if (!_target.put_item(_kind,false)) return;
+        _source.take_supply(_slot);
+    }
+    fuel_timer-=_cost;
+    worker_cargo[_i]=_kind;
+    worker_task_x[_i]=_target.x; worker_task_y[_i]=_target.y;
+    worker_vis_x[_i]=_source.x; worker_vis_y[_i]=_source.y;
+    worker_task_age[_i]=max(1,round(3*game_get_speed(gamespeed_fps)/specialty_speed()));
+};
 food_work=function(_workers) {
     if (fuel_timer<=0 && fuel_slot!=undefined && is_fuel(fuel_slot.type)) {
         fuel_duration=get_fuel_duration(fuel_slot.type);
@@ -287,20 +360,40 @@ is_fuel = function(_type) {
     return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal" || _type == "briquette";
 };
 
-// Modos de produção: famílias existentes e seletores de duas receitas.
+// Modos anteriores permanecem nos mesmos índices; alternativas são anexadas.
+legacy_modes=function() {
+    if (item_type=="prensa" || item_type=="montadora" || item_type=="integrador" || item_type=="forno_ceramico" || item_type=="usinadora" || item_type=="fotolitografia" || item_type=="centro_dados") return 2;
+    return 1;
+};
+rotation_mode=function() { return item_type=="plantacao" && recipe_mode==array_length(industrial_recipes) && instance_exists(obj_game) && obj_game.upgrade_level("crop_rotation")>0; };
+recipe_batch_qty=function(_recipe) {
+    return _recipe.qty+(rotation_mode() && last_crop!="" && last_crop!=_recipe.product ? 1 : 0);
+};
 recipe_mode_count = function() {
-    if (scr_new_processor(item_type)) return array_length(industrial_recipes);
+    if (scr_new_processor(item_type)) return array_length(industrial_recipes)+(item_type=="plantacao" && instance_exists(obj_game) && obj_game.upgrade_level("crop_rotation")>0 ? 1:0);
+    if (array_length(alt_indices)>0) return legacy_modes()+array_length(alt_indices);
     if (item_type == "prensa" || item_type == "montadora" || item_type == "integrador"
         || item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") return 2;
     return 0;
 };
 recipe_mode_available = function(_mode) {
+    if (item_type=="plantacao" && _mode==array_length(industrial_recipes)) return instance_exists(obj_game) && obj_game.upgrade_level("crop_rotation")>0;
+    if (scr_new_processor(item_type)) return _mode>=0 && _mode<array_length(industrial_recipes) && scr_industrial_recipe_ready(item_type,industrial_recipes[_mode]);
+    if (array_length(alt_indices)>0 && _mode>=legacy_modes()) {
+        var _idx=_mode-legacy_modes();
+        return _idx<array_length(alt_indices) && scr_industrial_recipe_ready(item_type,industrial_recipes[alt_indices[_idx]]);
+    }
     if (item_type == "integrador") return scr_recipe_available(item_type,_mode==0 ? "server" : "supercomputer");
     if (item_type == "centro_dados") return scr_recipe_available(item_type,_mode==0 ? "memory" : "data_core");
     if (scr_new_processor(item_type)) return scr_recipe_available(item_type,industrial_recipes[clamp(_mode,0,array_length(industrial_recipes)-1)].product);
     return true;
 };
 recipe_mode_name = function(_mode) {
+    if (item_type=="plantacao" && _mode==array_length(industrial_recipes)) return "Rotação";
+    if (!scr_new_processor(item_type) && array_length(alt_indices)>0) {
+        if (_mode>=legacy_modes()) return industrial_recipes[alt_indices[clamp(_mode-legacy_modes(),0,array_length(alt_indices)-1)]].name;
+        if (legacy_modes()==1) return "Padrão";
+    }
     if (scr_new_processor(item_type)) return industrial_recipes[clamp(_mode,0,array_length(industrial_recipes)-1)].name;
     if (item_type == "prensa") return _mode == 0 ? "Placas" : "Fios";
     if (item_type == "montadora") return _mode == 0 ? "Motores" : "Circuitos";
@@ -312,8 +405,14 @@ recipe_mode_name = function(_mode) {
     return "";
 };
 recipe_allowed = function(_recipe) {
-    if (!scr_recipe_available(item_type,_recipe.product)) return false;
-    if (scr_new_processor(item_type)) return _recipe.product == industrial_recipes[clamp(recipe_mode,0,array_length(industrial_recipes)-1)].product;
+    if (!scr_industrial_recipe_ready(item_type,_recipe)) return false;
+    if (rotation_mode()) return true;
+    if (scr_new_processor(item_type)) return _recipe.name==industrial_recipes[clamp(recipe_mode,0,array_length(industrial_recipes)-1)].name;
+    if (array_length(alt_indices)>0 && recipe_mode>=legacy_modes()) {
+        var _idx=recipe_mode-legacy_modes();
+        return _idx<array_length(alt_indices) && _recipe.name==industrial_recipes[alt_indices[_idx]].name;
+    }
+    if (_recipe[$ "alt"]!=undefined) return false;
     if (item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") {
         return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
     }
@@ -599,12 +698,14 @@ consume_recipe = function(_recipe) {
             if (entry.qty <= 0) input_slots[j] = undefined;
         }
     }
-    repeat (_recipe.qty) put_item(_recipe.product,true);
-    produced_total += _recipe.qty;
+    var _qty=recipe_batch_qty(_recipe);
+    repeat (_qty) put_item(_recipe.product,true);
+    if (item_type=="plantacao") last_crop=_recipe.product;
+    produced_total += _qty;
     production_flash = 24;
     production_flash_type = _recipe.product;
-    production_flash_qty=_recipe.qty;
-    if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
+    production_flash_qty=_qty;
+    if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_qty);
 };
 can_receive_cargo = function(_type) {
     if (is_belt) return belt_item == "" && (belt_ready || energy_available());
@@ -622,6 +723,22 @@ choose_route = function() {
         var target = get_route(true,idx);
         if (target != noone && target.can_receive_cargo(belt_item)) return idx;
         return -1;
+    }
+    if (item_type=="divisor" && demand_priority && instance_exists(obj_game) && obj_game.upgrade_level("demand_routes")>0) {
+        var _best=-1; var _score=-1;
+        for (var _i=0;_i<count;_i++) {
+            var _idx=(route_next+_i) mod count;
+            var _dst=get_route(true,_idx);
+            if (_dst==noone || !_dst.can_receive_cargo(belt_item)) continue;
+            var _need=0;
+            if (!_dst.is_belt && _dst.item_type!="deposito" && _dst.item_type!="sell_box" && _dst.accept_input(belt_item)) {
+                var _held=0;
+                for (var _s=0;_s<array_length(_dst.input_slots);_s++) if (_dst.input_slots[_s]!=undefined && _dst.input_slots[_s].type==belt_item) _held+=_dst.input_slots[_s].qty;
+                _need=1000/(1+_held);
+            } else if (_dst.is_belt) _need=1;
+            if (_need>_score) { _score=_need; _best=_idx; }
+        }
+        return _best;
     }
     for (var k = 0; k < count; k++) {
         var idx = (route_next+k) mod count;

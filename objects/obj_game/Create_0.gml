@@ -178,6 +178,18 @@ var _specialties=[
 {key:"spec_maintenance",name:"Manutenção de precisão",description:"Estação de manutenção: +30% velocidade",family:"industry",requires:"precision",cap:3,rarity:"Especialização",weight:3}
 ];
 for (var _si=0;_si<array_length(_specialties);_si++) array_push(upgrade_pool,_specialties[_si]);
+var _new_specialties=[
+    {key:"recycling",name:"Reciclagem",description:"Recupere materiais em serraria, carvoaria e fundição",family:"wood",requires:"",cap:1,rarity:"Especialização",weight:4},
+    {key:"ore_sort",name:"Triagem mineral",description:"Receitas minerais em lote",family:"mineral",requires:"mining",cap:1,rarity:"Especialização",weight:4},
+    {key:"bio_industry",name:"Bioindústria",description:"Receitas com fibras e resinas",family:"industry",requires:"automation1",cap:1,rarity:"Especialização",weight:4},
+    {key:"food_variety",name:"Culinária regional",description:"Novas receitas de alimento",family:"farm",requires:"food_processing",cap:1,rarity:"Especialização",weight:4},
+    {key:"crop_rotation",name:"Rotação de culturas",description:"Alterne colheitas: +1 produto",family:"farm",requires:"farming",cap:1,rarity:"Especialização",weight:4},
+    {key:"worker_roles",name:"Treinamento de funções",description:"Macacos coletam ou transportam",family:"fauna",requires:"monkey_logistics",cap:1,rarity:"Especialização",weight:4},
+    {key:"worker_repair",name:"Ajudantes de manutenção",description:"Macacos usam kits de reparo",family:"fauna",requires:"monkey_tools",cap:1,rarity:"Especialização",weight:4},
+    {key:"demand_routes",name:"Logística por demanda",description:"Divisores priorizam entradas carentes",family:"logistics",requires:"logistics2",cap:1,rarity:"Especialização",weight:4},
+    {key:"bulk_transfer",name:"Transferência em lote",description:"Máquinas e depósitos entregam até 3 itens",family:"logistics",requires:"logistics2",cap:2,rarity:"Especialização",weight:4}
+];
+for (var _si=0;_si<array_length(_new_specialties);_si++) array_push(upgrade_pool,_new_specialties[_si]);
 tech_has = function(_key) { return tech_unlocked[$ _key]==true; };
 tech_ready = function(_key) {
     if (tech_has(_key)) return false;
@@ -331,6 +343,23 @@ sales_total = 0;
 sales_units = 0;
 sales_by_family={};
 trade_credit=0;
+expedition_won="";
+expedition_catalog=[{key:"wood",name:"Exportação florestal",goal:5000},{key:"mineral",name:"Polo mineral",goal:5000},{key:"farm",name:"Polo agrícola",goal:5000},{key:"fauna",name:"Reserva produtiva",goal:5000},{key:"industry",name:"Polo industrial",goal:5000}];
+expedition_progress=function() {
+    var _best=0; var _name=""; var _key="";
+    for (var _i=0;_i<array_length(expedition_catalog);_i++) {
+        var _e=expedition_catalog[_i]; var _value=sales_by_family[$ _e.key]; if (_value==undefined) _value=0;
+        var _p=min(1,_value/_e.goal);
+        if (_p>_best || _key=="") { _best=_p; _key=_e.key; _name=_e.name; }
+    }
+    var _auto=min(1,automated_units/1000);
+    var _hybrid=0; var _keys=variable_struct_get_names(sales_by_family);
+    for (var _i=0;_i<array_length(_keys);_i++) _hybrid+=min(2000,sales_by_family[$ _keys[_i]]);
+    _hybrid=min(1,_hybrid/6000);
+    if (_auto>_best) { _best=_auto; _key="logistics"; _name="Rede autônoma"; }
+    if (_hybrid>_best) { _best=_hybrid; _key="hybrid"; _name="Economia diversificada"; }
+    return {key:_key,name:_name,progress:_best};
+};
 production_totals = {};
 automated_units = 0;
 milestones = {};
@@ -409,6 +438,12 @@ queue_achievement_toast = function(_key) {
 };
 check_progress = function() {
     var dirty = false;
+    var _exp=expedition_progress();
+    if (expedition_won=="" && day>=11 && _exp.progress>=1) {
+        expedition_won=_exp.key;
+        show_notice("Expedição concluída: "+_exp.name+" — modo livre de expansão");
+        if (profile_unlock("expedition_"+_exp.key)) { dirty=true; queue_achievement_toast("expedition_"+_exp.key); }
+    }
     if (economy_mode == "classic" && day > global.automation_profile.best_day) {
         global.automation_profile.best_day = day;
         dirty = true;
@@ -934,7 +969,7 @@ sell_item = function(_type, _qty, _silent = false) {
 
 /// Cobra o imposto do dia: paga e começa o próximo dia, ou termina o jogo
 end_day = function() {
-    var tax = get_tax(day);
+    var tax = expedition_won!="" ? 0 : get_tax(day);
 
     if (money >= tax) {
         money -= tax;

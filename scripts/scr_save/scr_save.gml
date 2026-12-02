@@ -242,6 +242,7 @@ function save_game() {
             belt_item: building.belt_item,
             active_recipe: building.active_recipe,
             recipe_mode: building.recipe_mode,
+            last_crop:building.last_crop,worker_roles:building.worker_roles,demand_priority:building.demand_priority,
             export_enabled: building.export_enabled,
             export_filter: building.export_filter,
             export_reserve: building.export_reserve,
@@ -292,7 +293,7 @@ function save_game() {
         tile_frames: tile_frames,
         bridges: bridges,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, sales_by_family:game.sales_by_family, trade_credit:game.trade_credit, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, sales_by_family:game.sales_by_family, trade_credit:game.trade_credit, expedition_won:game.expedition_won, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida, wild_spawn_turn:spawner.wild_spawn_turn, wild_spawn_cursor:spawner.wild_spawn_cursor },
         inventory: inventory,
         hotbar: gui.hotbar,
@@ -385,7 +386,7 @@ function save_apply(_data) {
                 }
             }
         }
-        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","land_purchases","sales_total","sales_units","sales_by_family","trade_credit","production_totals","automated_units","milestones","starting_scenario","economy_mode"];
+        var fields = ["upgrade_levels","pending_upgrades","rerolled_today","land_purchases","sales_total","sales_units","sales_by_family","trade_credit","expedition_won","production_totals","automated_units","milestones","starting_scenario","economy_mode"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);
         }
@@ -401,7 +402,7 @@ function save_apply(_data) {
         }
         game.pending_upgrades = restored_upgrades;
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
-        if (!array_contains(["standard","forest","stone"],game.starting_scenario)) game.starting_scenario="standard";
+        if (!array_contains(["standard","forest","stone","fertile","highlands"],game.starting_scenario)) game.starting_scenario="standard";
     }
 
     // Contador do gerador de recursos
@@ -498,10 +499,11 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_enabled","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","last_crop","worker_roles","demand_priority","export_enabled","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
+            if (!is_array(building.worker_roles) || array_length(building.worker_roles)!=5) building.worker_roles=array_create(5,0);
             var _installed=saved_building[$ "installed_modules"];
             if (is_array(_installed)) {
                 for (var _mi=0;_mi<min(3,array_length(_installed));_mi++) {
@@ -802,6 +804,9 @@ function profile_catalog() {
 {key:"no_industry",name:"Economia rural",hint:"Completar 8 dias, vender 500 em agricultura/fauna, sem Mineração",category:"Especialização",metric:"rural",target:"",goal:8},
 {key:"autonomous",name:"Exportação autônoma",hint:"Vender 1000 itens; pelo menos 90% automaticamente",category:"Logística",metric:"auto_share",target:"",goal:1000}
     ];
+    var _exp_names=["Exportação florestal","Polo mineral","Polo agrícola","Reserva produtiva","Polo industrial","Rede autônoma","Economia diversificada"];
+    var _exp_keys=["wood","mineral","farm","fauna","industry","logistics","hybrid"];
+    for (var _ei=0;_ei<array_length(_exp_keys);_ei++) array_push(_catalog,{key:"expedition_"+_exp_keys[_ei],name:_exp_names[_ei],hint:"Concluir a expedição no dia 11 ou depois",category:"Expedição"});
     var _techs=scr_tech_catalog();
     for (var _i=0;_i<array_length(_techs);_i++) {
         var _t=_techs[_i];

@@ -9,9 +9,9 @@ if (instance_exists(obj_game)) {
         reachable_revision = obj_game.land_topology_revision;
     }
     resource_max += floor(max(0,reachable_area-obj_game.land_start_area)/16) + obj_game.upgrade_level("capacity")*2;
-    if (obj_game.tech_has("animals")) wild_capacity += 9;
-    if (obj_game.tech_has("plants")) wild_capacity += 3;
-    if (obj_game.tech_has("small_ores")) wild_capacity += 3;
+    if (obj_game.tech_has("animals")) wild_capacity += obj_game.starting_scenario=="fertile"?12:9;
+    if (obj_game.tech_has("plants")) wild_capacity += obj_game.starting_scenario=="fertile"?6:3;
+    if (obj_game.tech_has("small_ores")) wild_capacity += obj_game.starting_scenario=="highlands"?6:3;
     resource_max+=wild_capacity;
 }
 

@@ -369,6 +369,18 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
         machine.export_reserve = machine.export_reserve == 0 ? 10 : (machine.export_reserve == 10 ? 25 : (machine.export_reserve == 25 ? 50 : 0));
         exit;
     }
+    if (machine.item_type=="cabana_extracao" && instance_exists(obj_game) && obj_game.upgrade_level("worker_roles")>0 && point_in_rectangle(mx,my,craft_x,craft_y+167,craft_x+machine.worker_count()*32,craft_y+188)) {
+        var _idx=floor((mx-craft_x)/32);
+        if (_idx>=0 && _idx<machine.worker_count()) {
+            machine.worker_roles[_idx]=(machine.worker_role(_idx)+1) mod (obj_game.upgrade_level("worker_repair")>0?3:2);
+            machine.worker_targets[_idx]=noone; machine.worker_clock[_idx]=0; machine.worker_task_age[_idx]=0;
+        }
+        exit;
+    }
+    if (machine.item_type=="divisor" && instance_exists(obj_game) && obj_game.upgrade_level("demand_routes")>0 && point_in_rectangle(mx,my,craft_x,craft_y+182,craft_x+176,craft_y+206)) {
+        machine.demand_priority=!machine.demand_priority;
+        exit;
+    }
     if (machine.item_type == "divisor" && point_in_rectangle(mx,my,craft_x,craft_y+126,craft_x+176,craft_y+152)) {
         machine.filter_type = held != undefined ? held.type : "";
         return_held();

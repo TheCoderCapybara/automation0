@@ -68,21 +68,21 @@ pick_resource_object = function() {
         if (obj_game.tech_has("animals")) {
             if (instance_number(obj_wild_banana)<2) array_push(_wild,obj_wild_banana);
             if (instance_number(obj_wild_monkey)<2) array_push(_wild,obj_wild_monkey);
-            if (instance_number(obj_wild_cow)<1) array_push(_wild,obj_wild_cow);
-            if (instance_number(obj_wild_chicken)<1) array_push(_wild,obj_wild_chicken);
-            if (instance_number(obj_wild_pig)<1) array_push(_wild,obj_wild_pig);
+            if (instance_number(obj_wild_cow)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_cow);
+            if (instance_number(obj_wild_chicken)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_chicken);
+            if (instance_number(obj_wild_pig)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_pig);
             if (instance_number(obj_wild_branch)<1) array_push(_wild,obj_wild_branch);
             if (instance_number(obj_wild_pebble)<1) array_push(_wild,obj_wild_pebble);
         }
         if (obj_game.tech_has("plants")) {
-            if (instance_number(obj_wild_carrot)<1) array_push(_wild,obj_wild_carrot);
-            if (instance_number(obj_wild_wheat)<1) array_push(_wild,obj_wild_wheat);
-            if (instance_number(obj_wild_cotton)<1) array_push(_wild,obj_wild_cotton);
+            if (instance_number(obj_wild_carrot)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_carrot);
+            if (instance_number(obj_wild_wheat)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_wheat);
+            if (instance_number(obj_wild_cotton)<(obj_game.starting_scenario=="fertile"?2:1)) array_push(_wild,obj_wild_cotton);
         }
         if (obj_game.tech_has("small_ores")) {
-            if (instance_number(obj_wild_iron)<1) array_push(_wild,obj_wild_iron);
-            if (instance_number(obj_wild_copper)<1) array_push(_wild,obj_wild_copper);
-            if (instance_number(obj_wild_coal)<1) array_push(_wild,obj_wild_coal);
+            if (instance_number(obj_wild_iron)<(obj_game.starting_scenario=="highlands"?2:1)) array_push(_wild,obj_wild_iron);
+            if (instance_number(obj_wild_copper)<(obj_game.starting_scenario=="highlands"?2:1)) array_push(_wild,obj_wild_copper);
+            if (instance_number(obj_wild_coal)<(obj_game.starting_scenario=="highlands"?2:1)) array_push(_wild,obj_wild_coal);
         }
     }
     if (array_length(_wild)>0 && (wild_spawn_turn || _ordinary_remaining<=0)) {

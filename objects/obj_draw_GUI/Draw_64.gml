@@ -236,7 +236,18 @@ if (instance_exists(industrial_target)) {
         draw_text(craft_x,craft_y,"Cabana de extração");
         draw_fit_label(craft_x,craft_y+76,"Macacos: "+string(machine.worker_count())+"/"+string(machine.worker_limit()),164,0.85);
         draw_fit_label(craft_x,craft_y+94,machine.energy_available()?"Área: 4 × 4 tiles":"Sem alimentação",164,0.8);
-        if (obj_game.tech_has("monkey_tools")) draw_fit_label(craft_x,craft_y+110,"2º slot: ferramenta",164,0.7);
+        if (obj_game.tech_has("monkey_tools")) draw_fit_label(craft_x+176,craft_y+90,"2º slot: ferramenta",164,0.7);
+        if (obj_game.upgrade_level("worker_roles")>0) {
+            for (var _w=0;_w<machine.worker_count();_w++) {
+                var _role=machine.worker_role(_w);
+                var _wx=craft_x+_w*32;
+                draw_set_color(_role==0?make_color_rgb(63,102,73):(_role==1?make_color_rgb(51,97,130):make_color_rgb(130,98,51)));
+                draw_rectangle(_wx,craft_y+167,_wx+29,craft_y+188,false);
+                draw_set_color(c_white);
+                draw_fit_label(_wx+3,craft_y+169,(_role==0?"C":(_role==1?"T":"M"))+string(_w+1),25,0.8);
+            }
+            draw_fit_label(craft_x,craft_y+191,"Clique: coleta / transporte / manutenção",craft_w-8,0.7);
+        }
     } else if (machine.item_type=="curral") {
         draw_text(craft_x,craft_y,"Curral");
         draw_fit_label(craft_x,craft_y+76,"Animal domesticado + ração",164,0.8);
@@ -330,6 +341,10 @@ if (instance_exists(industrial_target)) {
         var name = machine.filter_type == "" ? "Alternar saídas" : item_names[$ machine.filter_type];
         draw_fit_label(craft_x+6,craft_y+130,name,164,0.8);
         draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
+        if (instance_exists(obj_game) && obj_game.upgrade_level("demand_routes")>0) {
+            draw_set_color(make_color_rgb(52,64,76)); draw_rectangle(craft_x,craft_y+182,craft_x+176,craft_y+206,false);
+            draw_set_color(c_white); draw_fit_label(craft_x+4,craft_y+185,machine.demand_priority?"Prioridade: demanda":"Prioridade: alternada",168,0.8);
+        }
     }
     if (machine.item_type == "estacao_manutencao") {
         draw_fit_label(craft_x,craft_y+108,"Alcance: 112 px | 25 HP por kit",craft_w-8,0.8);

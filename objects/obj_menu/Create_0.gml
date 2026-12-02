@@ -194,9 +194,13 @@ build_buttons = function() {
     }
 
     if (screen == "new_game") {
-        array_push(list, make_button("scenario_standard", selected_scenario == "standard" ? "> Equilibrado" : "Equilibrado", 50, 370, 245, true, ""));
-        array_push(list, make_button("scenario_forest", selected_scenario == "forest" ? "> Florestal" : "Florestal", 50, 454, 245, profile_has("five_days"), ""));
-        array_push(list, make_button("scenario_stone", selected_scenario == "stone" ? "> Rochoso" : "Rochoso", 50, 538, 245, profile_has("first_iron"), ""));
+        var _scenarios=["standard","forest","stone","fertile","highlands"];
+        var _labels=["Equilibrado","Florestal","Rochoso","Fértil","Terras altas"];
+        for (var _si=0;_si<5;_si++) {
+            var _button=make_button("scenario_"+_scenarios[_si],(selected_scenario==_scenarios[_si]?"> ":"")+_labels[_si],50,350+_si*65,245,true,"");
+            _button.h=52;
+            array_push(list,_button);
+        }
         array_push(list, make_button("economy_free", selected_economy == "free" ? "> Leve" : "Leve", 985, 370, 245, true, ""));
         array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 454, 245, true, ""));
         array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 538, 245, true, ""));
@@ -339,8 +343,10 @@ run_action = function(_id) {
         case "economy_industry": selected_economy = "industry"; break;
         case "economy_free": selected_economy = "free"; break;
         case "scenario_standard": selected_scenario = "standard"; break;
-        case "scenario_forest": if (profile_has("five_days")) selected_scenario = "forest"; break;
-        case "scenario_stone": if (profile_has("first_iron")) selected_scenario = "stone"; break;
+        case "scenario_forest": selected_scenario="forest"; break;
+        case "scenario_stone": selected_scenario="stone"; break;
+        case "scenario_fertile": selected_scenario="fertile"; break;
+        case "scenario_highlands": selected_scenario="highlands"; break;
         case "resume":
             // Volta ao jogo e fecha este menu de pausa
             with (obj_game) {
@@ -472,8 +478,7 @@ run_action = function(_id) {
             } else {
                 global.world_seed = real(seed_input);
             }
-            if (selected_scenario == "forest" && !profile_has("five_days")) selected_scenario = "standard";
-            if (selected_scenario == "stone" && !profile_has("first_iron")) selected_scenario = "standard";
+            if (!array_contains(["standard","forest","stone","fertile","highlands"],selected_scenario)) selected_scenario="standard";
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
             global.continue_game = false;

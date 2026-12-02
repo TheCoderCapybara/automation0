@@ -136,12 +136,14 @@ if (item_type=="cabana_extracao") {
     var _active=0;
     for (var _i=0;_i<5;_i++) {
         if (_i>=_workers) { worker_targets[_i]=noone; worker_clock[_i]=0; worker_retry[_i]=0; continue; }
+        if (worker_role(_i)!=0) { worker_service(_i); continue; }
         var _r=worker_target(_i);
         if (_r!=noone && worker_room(scr_wild_yield(_r.object_index))) _active+=1;
     }
     if (_active>0) worker_restock();
     if (_active>0 && food_work(_active)) {
         for (var _i=0;_i<_workers;_i++) {
+            if (worker_role(_i)!=0) continue;
             var _r=worker_targets[_i];
             if (!worker_eligible(_r)) continue;
             var _loot=scr_wild_yield(_r.object_index);
@@ -263,15 +265,16 @@ if (array_length(industrial_recipes) > 0) {
         var best = -1;
         for (var i = 0; i < array_length(industrial_recipes); i++) {
             var recipe = industrial_recipes[i];
-            if (!recipe_allowed(recipe) || !has_ingredients(recipe) || output_space(recipe.product) < recipe.qty) continue;
+            if (!recipe_allowed(recipe) || !has_ingredients(recipe) || output_space(recipe.product) < recipe_batch_qty(recipe)) continue;
             if (best < 0) best = i;
-            else if (recipe.complexity > industrial_recipes[best].complexity) best = i;
+            else if (rotation_mode() && industrial_recipes[best].product==last_crop && recipe.product!=last_crop) best=i;
+            else if (!rotation_mode() && recipe.complexity > industrial_recipes[best].complexity) best = i;
         }
         if (best >= 0) {
             active_recipe = best;
             var recipe = industrial_recipes[best];
             production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
-            production_qty = recipe.qty;
+            production_qty = recipe_batch_qty(recipe);
             output_interval = max(1,production_time/(production_qty*2));
             machine_timer = production_time;
         } else machine_timer = 0;
@@ -281,7 +284,7 @@ if (array_length(industrial_recipes) > 0) {
         if (!recipe_allowed(recipe) || !has_ingredients(recipe)) {
             active_recipe = -1;
             machine_timer = 0;
-        } else if (output_space(recipe.product) >= recipe.qty && use_fuel()) {
+        } else if (output_space(recipe.product) >= recipe_batch_qty(recipe) && use_fuel()) {
             machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
             if (machine_timer == 0) {
                 consume_recipe(recipe);
@@ -306,6 +309,13 @@ if (array_length(supply) > 0 && output_timer <= 0) {
             if (target.put_item(entry.type, false)) {
                 output_timer = max(1,output_interval/local_speed());
                 take_supply(i);
+                var _extra=instance_exists(obj_game)?obj_game.upgrade_level("bulk_transfer"):0;
+                repeat (_extra) {
+                    if (!supply_allowed(i)) break;
+                    var _more=get_supply_slots()[i];
+                    if (_more==undefined || !target.put_item(_more.type,false)) break;
+                    take_supply(i);
+                }
                 break;
             }
         }

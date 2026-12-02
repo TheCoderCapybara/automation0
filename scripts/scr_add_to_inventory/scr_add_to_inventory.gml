@@ -182,6 +182,23 @@ function scr_industrial_recipes(_type) {
     if (_type == "tecelagem") array_push(recipes,{name:"Tecido",ingredients:[{type:"cotton",qty:2}],product:"fabric",qty:1,seconds:5,complexity:1});
     if (_type == "tecelagem") array_push(recipes,{name:"Corda",ingredients:[{type:"cotton",qty:1},{type:"feather",qty:1}],product:"rope",qty:1,seconds:3,complexity:1});
     if (_type == "tecelagem") array_push(recipes,{name:"Roupa",ingredients:[{type:"fabric",qty:2},{type:"leather",qty:1}],product:"clothing",qty:1,seconds:6,complexity:1});
+    if (_type=="serraria") array_push(recipes,{name:"Desmontar tábua reforçada",ingredients:[{type:"reinforced_plank",qty:1}],product:"plank",qty:2,seconds:3,complexity:2,alt:"recycling",required_tech:"mechanics"});
+    if (_type=="carvoaria") array_push(recipes,{name:"Carvão de aparas",ingredients:[{type:"plank",qty:3}],product:"charcoal",qty:1,seconds:5,complexity:2,alt:"recycling",required_tech:""});
+    if (_type=="triturador") array_push(recipes,{name:"Triagem de ferro",ingredients:[{type:"block_iron",qty:2}],product:"ore_iron",qty:5,seconds:9,complexity:2,alt:"ore_sort",required_tech:"mining"});
+    if (_type=="triturador") array_push(recipes,{name:"Triagem de cobre",ingredients:[{type:"block_copper",qty:2}],product:"ore_copper",qty:5,seconds:9,complexity:2,alt:"ore_sort",required_tech:"mining"});
+    if (_type=="triturador") array_push(recipes,{name:"Triagem de carvão",ingredients:[{type:"block_coal",qty:2}],product:"ore_coal",qty:5,seconds:9,complexity:2,alt:"ore_sort",required_tech:"mining"});
+    if (_type=="fundicao") array_push(recipes,{name:"Ferro em lote",ingredients:[{type:"ore_iron",qty:3},{type:"charcoal",qty:1}],product:"bar_iron",qty:2,seconds:11,complexity:2,alt:"ore_sort",required_tech:"mining"});
+    if (_type=="fundicao") array_push(recipes,{name:"Cobre em lote",ingredients:[{type:"ore_copper",qty:3},{type:"charcoal",qty:1}],product:"bar_copper",qty:2,seconds:11,complexity:2,alt:"ore_sort",required_tech:"mining"});
+    if (_type=="fundicao") array_push(recipes,{name:"Recuperar engrenagens",ingredients:[{type:"gear",qty:2}],product:"bar_iron",qty:1,seconds:5,complexity:2,alt:"recycling",required_tech:"mechanics"});
+    if (_type=="fabrica") array_push(recipes,{name:"Componente têxtil",ingredients:[{type:"iron_plate",qty:1},{type:"fabric",qty:2}],product:"component",qty:1,seconds:7,complexity:2,alt:"bio_industry",required_tech:"textile"});
+    if (_type=="fabrica") array_push(recipes,{name:"Componente de resina",ingredients:[{type:"iron_plate",qty:2},{type:"resin",qty:1}],product:"component",qty:1,seconds:6,complexity:2,alt:"bio_industry",required_tech:"chemistry"});
+    if (_type=="montadora") array_push(recipes,{name:"Circuito com fibra",ingredients:[{type:"component",qty:1},{type:"copper_wire",qty:2},{type:"fabric",qty:1}],product:"circuit",qty:1,seconds:8,complexity:2,alt:"bio_industry",required_tech:"textile"});
+    if (_type=="cozinha") array_push(recipes,{name:"Refeição de ovos",ingredients:[{type:"egg",qty:1},{type:"banana",qty:1},{type:"carrot",qty:1}],product:"meal",qty:1,seconds:6,complexity:2,alt:"food_variety",required_tech:"husbandry"});
+    if (_type=="cozinha") array_push(recipes,{name:"Pão de leite",ingredients:[{type:"wheat",qty:1},{type:"milk",qty:1}],product:"bread",qty:2,seconds:8,complexity:2,alt:"food_variety",required_tech:"husbandry"});
+    if (_type=="cozinha") array_push(recipes,{name:"Ração de banana",ingredients:[{type:"banana",qty:2}],product:"animal_feed",qty:2,seconds:5,complexity:2,alt:"food_variety",required_tech:"food_processing"});
+    if (_type=="tecelagem") array_push(recipes,{name:"Corda de algodão",ingredients:[{type:"cotton",qty:2}],product:"rope",qty:1,seconds:5,complexity:2,alt:"bio_industry",required_tech:"textile"});
+    if (_type=="tecelagem") array_push(recipes,{name:"Tecido misto",ingredients:[{type:"cotton",qty:1},{type:"feather",qty:2}],product:"fabric",qty:1,seconds:6,complexity:2,alt:"bio_industry",required_tech:"textile"});
+    if (_type=="extrusora") array_push(recipes,{name:"Resina vegetal",ingredients:[{type:"cotton",qty:2},{type:"charcoal",qty:1}],product:"resin",qty:2,seconds:6,complexity:2,alt:"bio_industry",required_tech:"plants"});
     return recipes;
 }
 
@@ -326,6 +343,15 @@ function scr_recipe_available(_owner,_product) {
 }
 
 // Receitas alternativas em lote também exigem a pesquisa que as introduz.
+function scr_industrial_recipe_ready(_owner,_recipe) {
+    if (!scr_recipe_available(_owner,_recipe.product)) return false;
+    var _alt=_recipe[$ "alt"];
+    if (_alt==undefined) return true;
+    if (!instance_exists(obj_game) || obj_game.upgrade_level(_alt)<=0) return false;
+    var _required=_recipe[$ "required_tech"];
+    if (_required!="" && !obj_game.tech_has(_required)) return false;
+    return true;
+}
 function scr_manual_recipe_available(_recipe) {
     if (!scr_craft_available(_recipe.result)) return false;
     var _required=_recipe[$ "unlock_type"];
@@ -342,6 +368,8 @@ function scr_island_rules(_kind) {
     switch (_kind) {
         case "forest": return {spawn_speed:1.25,base_capacity:12,reserve_factor:0.7,rare_weight:1,rare_guarantee:3};
         case "stone": return {spawn_speed:0.8,base_capacity:8,reserve_factor:1.5,rare_weight:2.5,rare_guarantee:2};
+        case "fertile": return {spawn_speed:1.1,base_capacity:10,reserve_factor:0.8,rare_weight:0.8,rare_guarantee:4};
+        case "highlands": return {spawn_speed:0.95,base_capacity:9,reserve_factor:1.25,rare_weight:1.8,rare_guarantee:3};
     }
     return {spawn_speed:1,base_capacity:8,reserve_factor:1,rare_weight:1,rare_guarantee:3};
 }
