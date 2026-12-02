@@ -304,6 +304,11 @@ if (array_length(industrial_recipes) > 0) {
     }
 }
 
+// Som somente ao concluir um lote real, limitado globalmente e por distância.
+if (production_flash==24 && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=256) {
+    var _family=(is_extractor || string_pos("forno",item_type)>0 || string_pos("prensa",item_type)>0)?"mineral":"wood";
+    scr_fx_sound(_family=="mineral" || _family=="industry"?"metal":"wood",0.3);
+}
 // Limita a saída ao dobro da taxa de produção
 if (output_timer > 0) output_timer = max(0, output_timer - 1);
 

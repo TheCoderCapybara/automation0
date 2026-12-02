@@ -1,7 +1,7 @@
 if (scr_fx_near(x,y)) {
     var _animal=scr_wild_animal(object_index)!="";
-    var _frame=_animal && sprite_get_number(sprite_index)>=3 ? ((floor((visual_age+id mod 53)/13) mod 8)<2?1+(floor(visual_age/9) mod 2):0) : image_index;
-    var _bob=_animal?dsin((visual_age+id mod 47)*6)*0.75:0;
+    var _frame=_animal && sprite_get_number(sprite_index)>=3 ? ((floor((visual_age+floor(x+y) mod 53)/13) mod 8)<2?1+(floor(visual_age/9) mod 2):0) : image_index;
+    var _bob=_animal?dsin((visual_age+floor(x+y) mod 47)*6)*0.75:0;
     var _shake=visual_hit>0?dsin(visual_hit*95)*1.5:0;
     var _pop=0.87+0.13*clamp(visual_age/12,0,1);
     draw_set_color(make_color_rgb(27,39,36)); draw_set_alpha(0.18);

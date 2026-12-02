@@ -326,12 +326,18 @@ if (is_built && hp>0 && scr_fx_near(x,y)) {
             obj_draw_GUI.draw_item_icon(_recipe.product,x-12+_ci*12,y+6+dsin(_phase+_ci*70)*0.8,_sz,1);
         }
     }
+    if (_kind=="curral" && array_length(input_slots)>0 && input_slots[0]!=undefined) {
+        var _pet=input_slots[0].type;
+        var _pet_spr=_pet=="cow"?spr_cow:(_pet=="chicken"?spr_chicken:spr_pig);
+        var _pet_f=visual_work?floor(visual_phase/15) mod 3:0;
+        draw_sprite_ext(_pet_spr,_pet_f,x+6,y+8,0.72,0.72,0,c_white,1);
+    }
     if (production_flash>0 && production_flash_type!="") {
         // Pequeno anel de conclusão, sem flashes de tela.
         var _t=1-production_flash/24;
         draw_set_color(_gold); draw_set_alpha((1-_t)*0.50);
         for(var _i=0;_i<5;_i++) {
-            var _a=_i*72+(id mod 31);
+            var _a=_i*72+(floor(x+y) mod 31);
             draw_rectangle(x+lengthdir_x(8+12*_t,_a),y+lengthdir_y(8+12*_t,_a),x+lengthdir_x(8+12*_t,_a)+2,y+lengthdir_y(8+12*_t,_a)+2,false);
         }
         draw_set_alpha(1);

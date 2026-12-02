@@ -89,6 +89,7 @@ worker_cargo=array_create(5,"");
 worker_task_x=array_create(5,x);
 worker_task_y=array_create(5,y);
 worker_task_age=array_create(5,0);
+worker_scan_cursor=array_create(5,0);
 demand_priority=false;
 alt_indices=[];
 for (var _ai=0;_ai<array_length(industrial_recipes);_ai++) if (industrial_recipes[_ai][$ "alt"]!=undefined) array_push(alt_indices,_ai);
@@ -266,20 +267,21 @@ worker_service=function(_i) {
     with (obj_parent_construcao) {
         if (id==other.id || !is_built || hp<=0 || !other.worker_in_range(x,y) || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
         if (array_length(get_supply_slots())>0) array_push(_sources,id);
-        if (_role==2 ? hp<hp_max : item_type!="deposito") array_push(_targets,id);
+        if (_role==2 ? hp<hp_max : true) array_push(_targets,id);
     }
     // Limite por tentativa preserva desempenho; não modifica estoque enquanto procura.
+    worker_scan_cursor[_i]=(worker_scan_cursor[_i]+17) mod max(1,array_length(_sources)*max(1,array_length(_targets)));
     for (var _s=0;_s<min(16,array_length(_sources));_s++) {
-        var _src=_sources[(_s+_i) mod array_length(_sources)];
+        var _src=_sources[(_s+worker_scan_cursor[_i]) mod array_length(_sources)];
         var _slots=_src.get_supply_slots();
         for (var _j=0;_j<array_length(_slots);_j++) {
             if (!_src.supply_allowed(_j)) continue;
             var _type=_slots[_j].type;
             if (_role==2 && _type!="repair_kit") continue;
             for (var _t=0;_t<min(16,array_length(_targets));_t++) {
-                var _dst=_targets[(_t+_i) mod array_length(_targets)];
-                if (_dst==_src || (_role==1 && !_dst.can_receive_cargo(_type))) continue;
-                var _d=point_distance(x,y,_src.x,_src.y)+point_distance(_src.x,_src.y,_dst.x,_dst.y);
+                var _dst=_targets[(_t+floor(worker_scan_cursor[_i]/max(1,array_length(_sources)))) mod array_length(_targets)];
+                if (_dst==_src || (_role==1 && (!_dst.can_receive_cargo(_type) || (_src.item_type=="deposito" && _dst.item_type=="deposito")))) continue;
+                var _d=point_distance(x,y,_src.x,_src.y)+point_distance(_src.x,_src.y,_dst.x,_dst.y)+(_role==1 && _dst.item_type=="deposito"?512:0);
                 if (_d<_best) { _best=_d; _source=_src; _target=_dst; _slot=_j; _kind=_type; }
             }
         }

@@ -1287,6 +1287,7 @@ place_building = function() {
         return;
     }
     remove_item(placing_type, 1);
+    scr_fx_sound("wood",0.5);
 
     // A ponte é uma construção de piso: não registra portas, energia ou colisão industrial.
     if (placing_type == "bridge") {

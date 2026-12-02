@@ -357,7 +357,7 @@ expedition_progress=function() {
         var _p=min(1,_value/_e.goal);
         if (_p>_best || _key=="") { _best=_p; _key=_e.key; _name=_e.name; }
     }
-    var _auto=min(1,automated_units/1000);
+    var _auto=min(1,automated_units/1000,sales_total/5000);
     var _hybrid=0; var _keys=variable_struct_get_names(sales_by_family);
     for (var _i=0;_i<array_length(_keys);_i++) _hybrid+=min(2000,sales_by_family[$ _keys[_i]]);
     _hybrid=min(1,_hybrid/6000);

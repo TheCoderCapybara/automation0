@@ -25,6 +25,9 @@ if (state == "playing") {
     // Imposto de hoje: verde se já dá para pagar, vermelho se ainda falta dinheiro
     draw_set_color((money >= tax) ? c_lime : c_red);
     draw_text(28, 102, "Imposto de hoje: " + string(tax));
+    draw_set_color(make_color_rgb(49,59,63)); draw_rectangle(28,123,280,127,false);
+    draw_set_color(money>=tax?make_color_rgb(111,194,142):make_color_rgb(210,168,84));
+    draw_rectangle(28,123,28+252*clamp(money/max(1,tax),0,1),127,false);
     draw_set_color(c_white);
 
     // Informação contextual, sem novo painel permanente: próxima meta e imposto.
@@ -129,6 +132,28 @@ if (state == "playing") {
         draw_set_color(c_white);
         var name_fit=min(1,(cw-20)/max(1,string_width(choice.name)));
         draw_text_transformed(bx,_card.top+43,choice.name,name_fit,name_fit,0);
+        // Marca de categoria e níveis sem mudar a área clicável.
+        var _family=choice[$ "family"];
+        var _symbol=-1;
+        if (_family!=undefined) {
+            if (_family=="wood") _symbol=asset_get_index("spr_wood");
+            else if (_family=="mineral") _symbol=asset_get_index("spr_ore_iron");
+            else if (_family=="farm") _symbol=asset_get_index("spr_wheat");
+            else if (_family=="fauna") _symbol=asset_get_index("spr_monkey");
+        }
+        if (_card.bottom-_card.top>205 && _symbol>=0) {
+            var _scale=24/max(sprite_get_width(_symbol),sprite_get_height(_symbol));
+            draw_sprite_ext(_symbol,0,bx,by-28,_scale,_scale,0,c_white,1);
+        }
+        if (_technology==undefined && choice[$ "cap"]!=undefined && _card.bottom-_card.top>205) {
+            var _cap=choice.cap; var _level=upgrade_level(choice.key);
+            for (var _j=0;_j<_cap;_j++) {
+                var _px=bx-(_cap-1)*7+_j*14;
+                draw_set_color(_j<_level?col:make_color_rgb(73,91,99));
+                draw_rectangle(_px-4,_card.bottom-45,_px+4,_card.bottom-41,false);
+            }
+            draw_set_color(c_white);
+        }
         if (_technology!=undefined) {
             var _entry=tech_by_key[$ _technology];
             var _items_text=_entry[$ "summary"];
