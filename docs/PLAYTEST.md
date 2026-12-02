@@ -80,11 +80,11 @@ Status: revisão estática; compilação e testes no GameMaker pendentes.
 
 ## Progressão sugerida
 
-- **Início:** colher troncos/pedras, vender recursos, fabricar serraria, depósito e replantadora. Observe a primeira recompensa por produzir tábuas. Reserve moedas para o imposto.
+- **Início:** colher troncos/pedras, vender recursos, fabricar serraria, depósito e replantadora. Observe o primeiro marco por produzir tábuas, sem recompensa em moedas. Reserve moedas para o imposto.
 - **Mineração:** a partir do dia 2, procure jazidas. Triture os blocos; funda minério de ferro/cobre e selecione o modo de placas/fios na prensa. A caixa de venda pode receber carga por uma entrada direcional.
 - **Automação:** colhedora próxima a árvores, pedreira próxima a rochas, carvoaria para carvão vegetal, depósitos com exportação ligada e filtros de divisor. Use um gerador e postes para alimentar máquinas sem abastecer cada uma manualmente. Um gerador atende até quatro consumidores simultaneamente.
 - **Computação:** fábrica de componentes, montadora de motores/circuitos, laboratório de processadores e integrador de servidores/supercomputadores. Continue a produzir, vender e ampliar a ilha após produzir o primeiro supercomputador.
-- **Carreira:** conquistas ficam em automation_profile.json mesmo após perder um mundo. Complete cinco dias para desbloquear a abertura florestal; produza ferro para desbloquear a abertura rochosa. São alternativas de distribuição, sem bônus permanentes de poder.
+- **Carreira:** conquistas ficam em automation_profile.json mesmo após perder um mundo. Complete cinco dias para desbloquear a abertura florestal; produza ferro para desbloquear a abertura rochosa. São perfis permanentes do mundo, com bônus e penalidades na geração natural.
 
 ## Checklist de integração no GameMaker
 
@@ -218,3 +218,14 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - Mineração escolhida como pesquisa habilita a geração de novas jazidas e prospecção; passar de dia sem pesquisá-la não habilita. Receitas alternativas da montadora de alto rendimento exigem Logística expressa, além de Eletrônica avançada. A análise estática das 98 receitas e dos 20 pacotes não encontrou dependências cíclicas nem ingredientes indisponíveis para a pesquisa correspondente.
 
 - [ ] Em mundo novo, verifique que somente receitas desbloqueadas aparecem nas abas de crafting; famílias vazias somem, linhas se compactam e rolagem acompanha a quantidade visível. Selecione uma pesquisa diária, reabra o inventário e confira os novos itens. Receitas já liberadas sem ingredientes continuam visíveis e escurecidas. Confira também após salvar e recarregar.
+
+## Perfis de ilha, economia e limpeza de dados
+
+- Conquistas e marcos de produção não concedem moedas. As moedas já salvas permanecem; não há desconto retroativo. Venda de itens permanece como fonte de renda.
+- Equilibrado: geração 1x, 8 vagas iniciais, 150 blocos por jazida, peso padrão de jazidas. Florestal: geração 1,25x, 12 vagas, 105 blocos por jazida. Rochoso: geração 0,8x, 8 vagas, 225 blocos por jazida, peso de sorteio 2,5x e garantia de jazida após duas gerações comuns (quando há espaço e menos de três jazidas naturais). A expansão e melhorias continuam somando capacidade.
+- Economia: Livre, Clássico e Industrial nas caixas originais. Industrial começa em 15 moedas, cresce 65% ao dia até 1500 e depois soma 750/dia até 3000, passando a somar 1500/dia. Clássico mantém seus parâmetros anteriores; Livre não cobra imposto. Arredondamento em múltiplos de cinco e desconto de melhorias mantidos.
+- Passe o mouse sobre opções habilitadas para conferir os bônus/penalidades. Opções de ilha bloqueadas não mostram pop-up e mantêm a indicação de conquista exigida.
+- Configurações → Dados → Apagar todos os dados exige confirmação e está disponível no menu inicial. Remove quatro mundos, respectivos .bak/.tmp, perfil de carreira e cópias. Preferências de vídeo, áudio e controles permanecem. Falha parcial é informada. A partir da pausa, retorne ao menu inicial para evitar recriação acidental do save.
+- [ ] Compare o mesmo seed nos três perfis: distribuição inicial, intervalo de geração, capacidade, frequência de jazidas e reservas; teste prospecção e persistência. As reservas antigas já existentes não são reduzidas.
+- [ ] Compare impostos nos três modos, inclusive após os limites de crescimento e descontos. Confira que Industrial é sempre superior ao Clássico sem bônus.
+- [ ] Confirme ausência de moedas ao alcançar conquistas/marcos. Cancele uma limpeza total, depois confirme em cópias de teste e verifique slots, backups, perfil, desbloqueios e configurações após reiniciar.

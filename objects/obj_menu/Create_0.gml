@@ -59,7 +59,8 @@ revert_y = (gui_h - revert_h) / 2;
 // --- Estado ---
 start_screen = game_over ? "game_over" : "main";  // Tela inicial (e para onde o Voltar leva)
 screen = start_screen;   // "main", "game_over", "new_game", "settings" ou "quit"
-settings_tab = "controls";  // "controls", "video" ou "audio"
+settings_tab = "controls";  // "controls", "video", "audio" ou "data"
+data_notice = "";
 waiting_key = "";        // Ação que espera uma tecla nova (vazio = nenhuma)
 buttons = [];            // Botões da tela atual (refeitos todo frame)
 hover_index = -1;        // Botão sob o mouse (-1 = nenhum)
@@ -193,21 +194,30 @@ build_buttons = function() {
         array_push(list, make_button("scenario_standard", selected_scenario == "standard" ? "> Equilibrado" : "Equilibrado", 50, 370, 245, true, ""));
         array_push(list, make_button("scenario_forest", selected_scenario == "forest" ? "> Florestal" : "Florestal", 50, 454, 245, profile_has("five_days"), ""));
         array_push(list, make_button("scenario_stone", selected_scenario == "stone" ? "> Rochoso" : "Rochoso", 50, 538, 245, profile_has("first_iron"), ""));
-        array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 370, 245, true, ""));
-        array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 454, 245, true, ""));
-        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Livre" : "Livre", 985, 538, 245, true, ""));
+        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Livre" : "Livre", 985, 370, 245, true, ""));
+        array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 454, 245, true, ""));
+        array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 538, 245, true, ""));
         array_push(list, make_button("roll_seed", "Sortear seed", left, 400, button_w, true, ""));
         array_push(list, make_button("start", "Começar", left, 400 + step, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step * 2, button_w, true, ""));
     }
 
+    if (screen == "delete_all_data") {
+        array_push(list, make_button("delete_all_confirm", "Apagar tudo", cx-270, 400, 250, !in_game, ""));
+        array_push(list, make_button("delete_all_cancel", "Cancelar", cx+20, 400, 250, true, ""));
+    }
+
     if (screen == "settings") {
         // Abas
         var tab_w = 200;
-        var tab_x = cx - (tab_w * 3 + button_gap * 2) / 2;
+        var tab_x = cx - (tab_w * 4 + button_gap * 3) / 2;
         array_push(list, make_button("tab_controls", "Controles", tab_x, 130, tab_w, true, ""));
         array_push(list, make_button("tab_video", "Vídeo", tab_x + tab_w + button_gap, 130, tab_w, true, ""));
         array_push(list, make_button("tab_audio", "Som", tab_x + (tab_w + button_gap) * 2, 130, tab_w, true, ""));
+        array_push(list, make_button("tab_data", "Dados", tab_x + (tab_w + button_gap) * 3, 130, tab_w, true, ""));
+        if (settings_tab == "data") {
+            array_push(list, make_button("delete_all_data", "Apagar todos os dados", cx-220, 370, 440, !in_game, ""));
+        }
 
         // Linhas da aba atual: legenda à esquerda e botão à direita
         if (settings_tab == "controls") {
@@ -387,13 +397,38 @@ run_action = function(_id) {
             break;
 
         case "settings":
+            data_notice = "";
             screen = "settings";
             settings_tab = "controls";
             waiting_key = "";
             dropdown_open = false;
             break;
 
+        case "delete_all_data":
+            if (!in_game) screen = "delete_all_data";
+            break;
+        case "delete_all_cancel":
+            screen = "settings";
+            settings_tab = "data";
+            break;
+        case "delete_all_confirm":
+            if (screen != "delete_all_data" || in_game) break;
+            if (save_delete_all()) {
+                data_notice = "Todos os mundos, conquistas e recordes foram apagados.";
+                selected_scenario = "standard";
+                selected_economy = "classic";
+                selected_save_slot = 1;
+            } else data_notice = "Não foi possível apagar tudo. Alguns dados podem já ter sido excluídos.";
+            refresh_save_slots();
+            screen = "settings";
+            settings_tab = "data";
+            break;
         case "back":
+            if (screen == "delete_all_data") {
+                screen = "settings";
+                settings_tab = "data";
+                break;
+            }
             if (screen == "settings") {
                 settings_save();
             }
@@ -450,6 +485,8 @@ run_action = function(_id) {
             } else {
                 global.world_seed = real(seed_input);
             }
+            if (selected_scenario == "forest" && !profile_has("five_days")) selected_scenario = "standard";
+            if (selected_scenario == "stone" && !profile_has("first_iron")) selected_scenario = "standard";
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
             global.continue_game = false;
@@ -468,6 +505,12 @@ run_action = function(_id) {
             break;
         case "tab_audio":
             settings_tab = "audio";
+            waiting_key = "";
+            dropdown_open = false;
+            break;
+
+        case "tab_data":
+            settings_tab = "data";
             waiting_key = "";
             dropdown_open = false;
             break;

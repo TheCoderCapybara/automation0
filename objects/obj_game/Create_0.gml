@@ -2,12 +2,7 @@
 
 // --- Valores ajustáveis (placeholders de balanceamento) ---
 day_length_seconds = 120;  // Duração de cada dia, em segundos
-tax_base = 10;             // Imposto cobrado no fim do dia 1
-tax_growth = 1.5;          // Multiplicador do imposto a cada dia até tax_percent_limit (1.5 = +50%)
-tax_percent_limit = 1000;  // A partir daqui o imposto deixa de crescer em porcentagem
-tax_step_a = 500;          // Aumento por dia depois do limite, até tax_step_a_limit
-tax_step_a_limit = 2000;   // A partir daqui o aumento passa a ser tax_step_b
-tax_step_b = 1000;         // Aumento por dia depois de tax_step_a_limit
+// Parâmetros econômicos centralizados em scr_economy_rules.
 starting_money = 0;
 profile_init();
 starting_scenario = variable_global_exists("start_scenario") ? global.start_scenario : "standard";
@@ -228,25 +223,25 @@ production_count = function(_key) {
 };
 get_milestones = function() {
     return [
-        {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10,reward:15},
-        {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3,reward:25},
-        {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3,reward:50},
-        {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30,reward:35},
-        {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1,reward:120},
-        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1,reward:500},
-        {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20,reward:45},
-        {key:"precision",name:"Precisão",description:"Produzir 20 rolamentos",progress:production_count("bearing"),goal:20,reward:120},
-        {key:"optics",name:"Fotônica",description:"Produzir 20 sensores",progress:production_count("sensor"),goal:20,reward:450},
-        {key:"memory",name:"Armazenamento digital",description:"Produzir 20 módulos de memória",progress:production_count("memory"),goal:20,reward:850},
-        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1,reward:1200},
-        {key:"wood100",name:"Rede de madeira",description:"Produzir 100 tábuas",progress:production_count("plank"),goal:100,reward:100},
-        {key:"metal100",name:"Metalurgia em escala",description:"Produzir 100 barras de ferro",progress:production_count("bar_iron"),goal:100,reward:350},
-        {key:"copper100",name:"Indústria de cobre",description:"Produzir 100 barras de cobre",progress:production_count("bar_copper"),goal:100,reward:350},
-        {key:"trade500",name:"Centro comercial",description:"Vender 500 itens automaticamente",progress:automated_units,goal:500,reward:250},
-        {key:"trade2500",name:"Exportador",description:"Vender 2500 itens automaticamente",progress:automated_units,goal:2500,reward:1000},
-        {key:"component100",name:"Produção em série",description:"Produzir 100 componentes",progress:production_count("component"),goal:100,reward:1000},
-        {key:"server20",name:"Polo tecnológico",description:"Produzir 20 servidores",progress:production_count("server"),goal:20,reward:3000},
-        {key:"core10",name:"Rede de computação",description:"Produzir 10 núcleos de dados",progress:production_count("data_core"),goal:10,reward:15000}
+        {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10},
+        {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3},
+        {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3},
+        {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30},
+        {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1},
+        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1},
+        {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20},
+        {key:"precision",name:"Precisão",description:"Produzir 20 rolamentos",progress:production_count("bearing"),goal:20},
+        {key:"optics",name:"Fotônica",description:"Produzir 20 sensores",progress:production_count("sensor"),goal:20},
+        {key:"memory",name:"Armazenamento digital",description:"Produzir 20 módulos de memória",progress:production_count("memory"),goal:20},
+        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1},
+        {key:"wood100",name:"Rede de madeira",description:"Produzir 100 tábuas",progress:production_count("plank"),goal:100},
+        {key:"metal100",name:"Metalurgia em escala",description:"Produzir 100 barras de ferro",progress:production_count("bar_iron"),goal:100},
+        {key:"copper100",name:"Indústria de cobre",description:"Produzir 100 barras de cobre",progress:production_count("bar_copper"),goal:100},
+        {key:"trade500",name:"Centro comercial",description:"Vender 500 itens automaticamente",progress:automated_units,goal:500},
+        {key:"trade2500",name:"Exportador",description:"Vender 2500 itens automaticamente",progress:automated_units,goal:2500},
+        {key:"component100",name:"Produção em série",description:"Produzir 100 componentes",progress:production_count("component"),goal:100},
+        {key:"server20",name:"Polo tecnológico",description:"Produzir 20 servidores",progress:production_count("server"),goal:20},
+        {key:"core10",name:"Rede de computação",description:"Produzir 10 núcleos de dados",progress:production_count("data_core"),goal:10}
     ];
 };
 check_progress = function() {
@@ -271,17 +266,16 @@ check_progress = function() {
     }
     if (dirty) profile_save();
     var goals = get_milestones();
-    var bonus = 0;
+    var _completed = 0;
+    var _last_name = "";
     for (var i = 0; i < array_length(goals); i++) {
         var goal = goals[i];
         if (milestones[$ goal.key] == true || goal.progress < goal.goal) continue;
         milestones[$ goal.key] = true;
-        bonus += goal.reward;
+        _completed += 1;
+        _last_name = goal.name;
     }
-    if (bonus > 0) {
-        money += bonus;
-        show_notice("Objetivo de progresso: +" + string(bonus) + " moedas");
-    }
+    if (_completed>0) show_notice(_completed==1 ? "Marco alcançado: "+_last_name : string(_completed)+" marcos alcançados");
 };
 // Arquipélago procedural v2: planejamento independente do RNG de drops e máquinas.
 land_sectors = [];
@@ -665,20 +659,15 @@ round_tax = function(_raw_tax) {
 /// Imposto cobrado no fim do dia informado
 get_tax = function(_day) {
     if (economy_mode == "free") return 0;
-    if (economy_mode == "industry") return max(5,round_tax((10+5*max(0,_day-1)*power(_day,0.65))*(1-min(0.4,0.05*upgrade_level("tax")))));
-    var tax = tax_base;
-
-    // Calcula dia a dia a partir do primeiro
-    for (var d = 2; d <= _day; d++) {
-        if (tax < tax_percent_limit) {
-            // +50% por dia, sem passar do limite
-            tax = min(round_tax(tax * tax_growth), tax_percent_limit);
-        } else if (tax < tax_step_a_limit) {
-            // +500 por dia, sem passar de 2000
-            tax = min(tax + tax_step_a, tax_step_a_limit);
+    var _rules = scr_economy_rules(economy_mode);
+    var tax = _rules.base;
+    for (var d=2;d<=_day;d++) {
+        if (tax<_rules.percent_limit) {
+            tax=min(round_tax(tax*_rules.growth),_rules.percent_limit);
+        } else if (tax<_rules.step_a_limit) {
+            tax=min(tax+_rules.step_a,_rules.step_a_limit);
         } else {
-            // +1000 por dia, constante
-            tax += tax_step_b*(_day-d+1);
+            tax+=_rules.step_b*(_day-d+1);
             break;
         }
     }

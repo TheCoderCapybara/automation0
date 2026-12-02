@@ -177,10 +177,12 @@ function save_game() {
     for (var i = 0; i < instance_number(obj_parent_breakable); i++) {
         var resource = instance_find(obj_parent_breakable, i);
         var reserve = 0;
+        var _reserve_max = 0;
         var block_type = "";
         var prospected = false;
         if (resource.object_index == obj_jazida) {
             reserve = resource.reserve;
+            _reserve_max = resource.reserve_max;
             block_type = resource.block_type;
             prospected = resource.prospected;
         }
@@ -191,6 +193,7 @@ function save_game() {
             hp: resource.hp,
             frame: resource.image_index,
             reserve: reserve,
+            reserve_max: _reserve_max,
             block_type: block_type,
             prospected: prospected
         });
@@ -366,6 +369,7 @@ function save_apply(_data) {
         }
         game.pending_upgrades = restored_upgrades;
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
+        if (!array_contains(["standard","forest","stone"],game.starting_scenario)) game.starting_scenario="standard";
     }
 
     // Contador do gerador de recursos
@@ -427,6 +431,10 @@ function save_apply(_data) {
         resource.hp = saved_resource.hp;
         if (resource.object_index == obj_jazida) {
             if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;
+            // Reservas existentes não são reduzidas ao migrar um save antigo.
+            var _saved_max=saved_resource[$ "reserve_max"];
+            if (is_real(_saved_max) && _saved_max>0) resource.reserve_max=max(resource.reserve,_saved_max);
+            else resource.reserve_max=max(resource.reserve,resource.reserve_max);
             if (variable_struct_exists(saved_resource,"block_type")) resource.block_type = saved_resource.block_type;
             if (variable_struct_exists(saved_resource,"prospected")) resource.prospected = saved_resource.prospected;
         }
@@ -533,6 +541,27 @@ function save_apply(_data) {
 
 // Progresso de carreira separado do mundo: não é apagado no fim de jogo.
 #macro PROFILE_FILE "automation_profile.json"
+
+// Só o menu inicial chama esta função: nenhum mundo ativo pode recriar o save.
+function save_delete_all() {
+    var _ok=true;
+    for (var _slot=1;_slot<=SAVE_SLOT_COUNT;_slot++) {
+        try {
+            if (!save_delete(_slot)) _ok=false;
+        } catch (_delete_error) { _ok=false; }
+    }
+    if (!_ok) return false;
+    try {
+        if (!json_file_delete(PROFILE_FILE)) return false;
+    } catch (_delete_error) { return false; }
+    global.automation_profile={best_day:1,achievements:{}};
+    global.active_save_slot=1;
+    global.continue_game=false;
+    global.save_menu_error="";
+    global.start_scenario="standard";
+    global.start_economy="classic";
+    return true;
+}
 function profile_init() {
     if (variable_global_exists("automation_profile")) return;
     global.automation_profile = {best_day:1,achievements:{}};

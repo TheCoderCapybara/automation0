@@ -283,3 +283,22 @@ function scr_manual_recipe_tech(_recipe) {
     var _required=_recipe[$ "unlock_type"];
     return scr_tech_name(_required==undefined ? _recipe.result : _required);
 }
+
+// Perfis fixos por mundo. Valores compartilhados pelo jogo e pelo tooltip.
+function scr_island_rules(_kind) {
+    switch (_kind) {
+        case "forest": return {spawn_speed:1.25,base_capacity:12,reserve_factor:0.7,rare_weight:1,rare_guarantee:3};
+        case "stone": return {spawn_speed:0.8,base_capacity:8,reserve_factor:1.5,rare_weight:2.5,rare_guarantee:2};
+    }
+    return {spawn_speed:1,base_capacity:8,reserve_factor:1,rare_weight:1,rare_guarantee:3};
+}
+function scr_current_island_rules() {
+    return scr_island_rules(instance_exists(obj_game) ? obj_game.starting_scenario : "standard");
+}
+function scr_economy_rules(_kind) {
+    switch (_kind) {
+        case "free": return {base:0,growth:1,percent_limit:0,step_a:0,step_a_limit:0,step_b:0};
+        case "industry": return {base:15,growth:1.65,percent_limit:1500,step_a:750,step_a_limit:3000,step_b:1500};
+    }
+    return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
+}

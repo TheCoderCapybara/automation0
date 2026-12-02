@@ -1,5 +1,5 @@
 // A expansão e as melhorias sustentam mais recursos naturais.
-resource_max = 8;
+resource_max = scr_current_island_rules().base_capacity;
 if (instance_exists(obj_game)) {
     if (!obj_game.world_ready) exit;
     // Recalcula a área acessível apenas quando uma ilha ou ponte muda a topologia.

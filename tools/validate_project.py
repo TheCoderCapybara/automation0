@@ -177,6 +177,10 @@ check("if (!scr_manual_recipe_available(_recipe)) continue;" in gui, "Receitas b
 check("tech_unlocked:game.tech_unlocked" in save_code, "Pesquisa não persistida")
 check("tech_ready(" in game and "tech_unlocked[$ _technology]=true" in game, "Escolha de pesquisa ausente")
 check("upgrade_card_rect(" in read("objects/obj_game/Step_0.gml"), "Seleção diária por mouse ausente")
+check("money += bonus" not in game and "goal.reward" not in game, "Marcos não devem premiar moedas")
+check("function save_delete_all()" in save_code, "Limpeza total ausente")
+check("scr_current_island_rules()" in read("objects/obj_spawner/Create_0.gml"), "Perfil da ilha ausente na geração")
+check("scr_economy_rules(economy_mode)" in game, "Parâmetros econômicos divergentes")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(buildings)} receitas de construção; {len(craft)-len(buildings)} utilitárias; {len(industrial)} receitas industriais.")
 if errors:

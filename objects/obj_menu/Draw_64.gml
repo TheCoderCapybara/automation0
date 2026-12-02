@@ -18,7 +18,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save") {
+if (screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -97,11 +97,11 @@ if (screen == "achievements") {
     draw_set_color(c_white);
 }
 if (screen == "new_game") {
-    draw_text(172,328,"Recursos iniciais");
+    draw_text(172,328,"Tipo de ilha");
     draw_text(1107,328,"Economia");
-    draw_text_transformed(1107,444,"Impostos originais",0.8,0.8,0);
-    draw_text_transformed(1107,528,"Impostos graduais",0.8,0.8,0);
-    draw_text_transformed(1107,612,"Sem impostos",0.8,0.8,0);
+    draw_text_transformed(1107,444,"Sem impostos",0.8,0.8,0);
+    draw_text_transformed(1107,528,"Dificuldade padrão",0.8,0.8,0);
+    draw_text_transformed(1107,612,"Dificuldade alta",0.8,0.8,0);
     draw_text_transformed(172,444,"2 árvores / 2 rochas",0.8,0.8,0);
     draw_text_transformed(172,528,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
     draw_text_transformed(172,612,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);
@@ -112,6 +112,32 @@ if (screen == "new_game") {
 }
 if (screen == "settings") {
     draw_text_transformed(cx, 80, "Configurações", 2, 2, 0);
+}
+
+if (screen == "settings" && settings_tab == "data") {
+    draw_set_color(c_white);
+    draw_text_transformed(cx,245,"Dados de progresso",1.45,1.45,0);
+    draw_text(cx,285,"Todos os quatro mundos, conquistas, recordes e desbloqueios.");
+    draw_text(cx,310,"As preferências de vídeo, som e controles serão mantidas.");
+    if (in_game) {
+        draw_set_color(c_yellow);
+        draw_text(cx,450,"Volte ao menu inicial para apagar os dados com segurança.");
+    }
+    if (data_notice != "") {
+        draw_set_color(c_yellow);
+        var _data_scale=min(0.9,1000/max(1,string_width(data_notice)));
+        draw_text_transformed(cx,475,data_notice,_data_scale,_data_scale,0);
+    }
+    draw_set_color(c_white);
+}
+if (screen == "delete_all_data") {
+    draw_set_color(make_color_rgb(19,27,36));
+    draw_rectangle(0,0,gui_w,gui_h,false);
+    draw_set_color(c_red);
+    draw_text_transformed(cx,245,"Apagar todos os dados?",1.8,1.8,0);
+    draw_set_color(c_white);
+    draw_text(cx,300,"Todos os mundos, cópias de recuperação, conquistas e recordes serão excluídos.");
+    draw_text(cx,330,"As preferências do jogo permanecem. Esta ação não pode ser desfeita.");
 }
 
 // Tela de saída: pergunta de confirmação
@@ -286,6 +312,65 @@ for (var i = 0; i < array_length(buttons); i++) {
         } else {
             draw_triangle(arrow_x - 8, arrow_y - 4, arrow_x + 8, arrow_y - 4, arrow_x, arrow_y + 6, false);
         }
+    }
+}
+
+// Tooltip sobre as opções disponíveis, desenhado por último sobre o menu.
+if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
+    var _tip_button=buttons[hover_index];
+    var _tip_id=_tip_button.id;
+    var _tip_lines=[];
+    var _tip_title="";
+    var _tip_island=string_pos("scenario_",_tip_id)==1;
+    if (_tip_button.enabled && _tip_island) {
+        var _kind=string_delete(_tip_id,1,9);
+        var _rules=scr_island_rules(_kind);
+        _tip_title=_kind=="forest" ? "Ilha florestal" : (_kind=="stone" ? "Ilha rochosa" : "Ilha equilibrada");
+        _tip_lines=[
+            {label:"Geração: "+string(round(_rules.spawn_speed*100))+"% da padrão",tone:_rules.spawn_speed>1?1:(_rules.spawn_speed<1?-1:0)},
+            {label:"Capacidade inicial: "+string(_rules.base_capacity)+" vagas",tone:_rules.base_capacity>8?1:0},
+            {label:"Reserva por jazida: "+string(round(150*_rules.reserve_factor))+" blocos",tone:_rules.reserve_factor>1?1:(_rules.reserve_factor<1?-1:0)},
+            {label:"Peso de sorteio de jazidas: "+string(round(_rules.rare_weight*100))+"% do padrão",tone:_rules.rare_weight>1?1:0}
+        ];
+        if (_kind=="standard") array_push(_tip_lines,{label:"Sem bônus ou penalidades.",tone:0});
+        if (_kind=="stone") array_push(_tip_lines,{label:"Garantia de jazida após 2 gerações comuns.",tone:1});
+    } else if (_tip_button.enabled && string_pos("economy_",_tip_id)==1) {
+        var _kind=string_delete(_tip_id,1,8);
+        var _tax=scr_economy_rules(_kind);
+        _tip_title=_kind=="free" ? "Livre" : (_kind=="industry" ? "Industrial — difícil" : "Clássico");
+        if (_kind=="free") {
+            _tip_lines=[{label:"Sem impostos ou derrota por dívida.",tone:1},{label:"Explore e automatize sem pressão econômica.",tone:0}];
+        } else {
+            _tip_lines=[
+                {label:"Imposto inicial: "+string(_tax.base)+" moedas",tone:_kind=="industry"?-1:0},
+                {label:"Crescimento inicial: +"+string(round((_tax.growth-1)*100))+"% ao dia",tone:_kind=="industry"?-1:0},
+                {label:"Depois de "+string(_tax.percent_limit)+": +"+string(_tax.step_a)+" moedas/dia",tone:_kind=="industry"?-1:0},
+                {label:"Depois de "+string(_tax.step_a_limit)+": +"+string(_tax.step_b)+" moedas/dia",tone:_kind=="industry"?-1:0},
+                {label:"Falhar no pagamento encerra a partida.",tone:0}
+            ];
+        }
+    }
+    if (array_length(_tip_lines)>0) {
+        var _tw=375;
+        var _th=48+array_length(_tip_lines)*24;
+        var _tx=_tip_island ? _tip_button.x+_tip_button.w+12 : _tip_button.x-_tw-12;
+        var _ty=clamp(_tip_button.y+_tip_button.h/2-_th/2,12,gui_h-_th-12);
+        draw_set_color(make_color_rgb(17,26,35));
+        draw_rectangle(_tx,_ty,_tx+_tw,_ty+_th,false);
+        draw_set_color(make_color_rgb(112,143,163));
+        draw_rectangle(_tx,_ty,_tx+_tw,_ty+_th,true);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+        draw_set_color(c_white);
+        draw_text_transformed(_tx+14,_ty+20,_tip_title,1,1,0);
+        for (var _i=0;_i<array_length(_tip_lines);_i++) {
+            var _line=_tip_lines[_i];
+            draw_set_color(_line.tone>0?make_color_rgb(127,222,159):(_line.tone<0?make_color_rgb(238,145,134):c_white));
+            var _fit=min(0.82,(_tw-28)/max(1,string_width(_line.label)));
+            draw_text_transformed(_tx+14,_ty+48+_i*24,_line.label,_fit,_fit,0);
+        }
+        draw_set_color(c_white);
+        draw_set_halign(fa_center);
     }
 }
 

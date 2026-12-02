@@ -16,7 +16,7 @@ min_interval = 8;     // Segundos até o próximo recurso com a ilha vazia
 max_interval = 24;    // Segundos até o próximo recurso com a ilha cheia (a curva é linear)
 jazidas_enabled = true; // Controle adicional para futuras evoluções diárias
 
-// Jazidas só entram na geração a partir do segundo dia.
+// Jazidas entram na geração após pesquisar mineração.
 can_spawn_jazida = function() {
     return jazidas_enabled && instance_exists(obj_game) && scr_craft_available("extrator_mineral");
 };
@@ -51,7 +51,8 @@ get_spawn_interval = function(_resource_count) {
     var fill = clamp(_resource_count / max(1,resource_max),0,1);
 
     // Vai do menor ao maior intervalo conforme a ilha enche
-    return lerp(min_interval, max_interval, fill);
+    var _rules=scr_current_island_rules();
+    return lerp(min_interval, max_interval, fill)/_rules.spawn_speed;
 };
 
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
@@ -60,19 +61,20 @@ pick_resource_object = function() {
     // Evita longos períodos sem acesso aos minérios necessários à indústria.
     var natural_deposits = 0;
     with (obj_jazida) { if (!prospected) natural_deposits += 1; }
-    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= 3 && natural_deposits < 3) return obj_jazida;
+    var _rules=scr_current_island_rules();
+    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= _rules.rare_guarantee && natural_deposits < 3) return obj_jazida;
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
         if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
-        total_weight += 1 / resource.quality;
+        total_weight += (resource.resource_object==obj_jazida ? _rules.rare_weight : 1) / resource.quality;
     }
     var roll = random(total_weight);
     var accumulated = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
         if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
-        accumulated += 1 / resource.quality;
+        accumulated += (resource.resource_object==obj_jazida ? _rules.rare_weight : 1) / resource.quality;
         if (roll < accumulated) return resource.resource_object;
     }
     return obj_tree;
