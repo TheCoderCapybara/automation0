@@ -18,7 +18,7 @@ jazidas_enabled = true; // Controle adicional para futuras evoluções diárias
 
 // Jazidas só entram na geração a partir do segundo dia.
 can_spawn_jazida = function() {
-    return jazidas_enabled && instance_exists(obj_game) && obj_game.day >= 2;
+    return jazidas_enabled && instance_exists(obj_game) && scr_craft_available("extrator_mineral");
 };
 spawn_timer = 0;      // Frames desde o último recurso gerado
 spawns_without_jazida = 0;

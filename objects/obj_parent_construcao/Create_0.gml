@@ -521,8 +521,8 @@ prospect_cost = function() {
 };
 prospect_deposit = function() {
     if (!is_extractor || !instance_exists(obj_game) || !instance_exists(obj_draw_GUI)) return false;
-    if (obj_game.day < 2) {
-        obj_game.show_notice("Prospecção disponível a partir do dia 2");
+    if (!scr_craft_available("extrator_mineral")) {
+        obj_game.show_notice("Prospecção exige Mineração e fundição");
         return false;
     }
     // Não cria duas jazidas no mesmo centro, inclusive no frame do esgotamento.

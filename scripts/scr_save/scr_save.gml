@@ -332,7 +332,8 @@ function save_apply(_data) {
         game.legacy_technology = !variable_struct_exists(_data.game,"legacy_technology") || _data.game[$ "legacy_technology"] == true;
         if (is_struct(_data.game[$ "tech_unlocked"])) {
             game.tech_unlocked=_data.game.tech_unlocked;
-            game.technology_legacy_day=max(0,_data.game[$ "technology_legacy_day"]);
+            var _legacy_day=_data.game[$ "technology_legacy_day"];
+            game.technology_legacy_day=is_real(_legacy_day) ? clamp(floor(_legacy_day),0,8) : 0;
         } else {
             // Preserva receitas que já estavam disponíveis pelo dia no sistema anterior.
             game.technology_legacy_day=clamp(floor(game.day),1,8);

@@ -271,3 +271,15 @@ function scr_recipe_available(_owner,_product) {
     // Apenas saves anteriores à progressão original mantêm receitas antigas nas máquinas.
     return instance_exists(obj_game) && obj_game.legacy_technology && scr_legacy_unlock_day(_product)<999999 && !scr_new_structure(_owner);
 }
+
+// Receitas alternativas em lote também exigem a pesquisa que as introduz.
+function scr_manual_recipe_available(_recipe) {
+    if (!scr_craft_available(_recipe.result)) return false;
+    var _required=_recipe[$ "unlock_type"];
+    return _required==undefined || scr_craft_available(_required);
+}
+function scr_manual_recipe_tech(_recipe) {
+    if (!scr_craft_available(_recipe.result)) return scr_tech_name(_recipe.result);
+    var _required=_recipe[$ "unlock_type"];
+    return scr_tech_name(_required==undefined ? _recipe.result : _required);
+}

@@ -214,3 +214,5 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Dia 2: escolha um bônus, confirme que nenhuma receita nova foi liberada; em outro mundo, escolha Mineração, confirme somente as receitas desse pacote. Teste escolha, reroll, save e reload, pré-requisitos, ausência de pesquisa repetida e desbloqueios industriais.
 - [ ] Teste cadeia de plástico/cabos → circuitos avançados/motores → módulos/unidades de processamento → logística expressa e montadora de alto rendimento. Compare as taxas e verifique o consumo de combustível, kits, saídas e ícones.
 - Referências de design: https://wiki.factorio.com/Technologies ; https://wiki.factorio.com/Chemical_plant ; https://wiki.factorio.com/Upgrade_planner ; https://wiki.factorio.com/Foundry .
+
+- Mineração escolhida como pesquisa habilita a geração de novas jazidas e prospecção; passar de dia sem pesquisá-la não habilita. Receitas alternativas da montadora de alto rendimento exigem Logística expressa, além de Eletrônica avançada. A análise estática das 98 receitas e dos 20 pacotes não encontrou dependências cíclicas nem ingredientes indisponíveis para a pesquisa correspondente.

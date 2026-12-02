@@ -431,7 +431,7 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
     for (var ri = 0; ri < array_length(industrial); ri++) {
         var source = industrial[ri];
         var label = item_names[$ source.product];
-        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri)});
+        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
     }
 }
 // Cada grupo possui famílias em ordem estável, independentemente do estoque.
@@ -808,7 +808,7 @@ inventory_totals = function() {
 
 /// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
 get_max_craft = function(_recipe,_stock = undefined) {
-    if (!scr_craft_available(_recipe.result)) return 0;
+    if (!scr_manual_recipe_available(_recipe)) return 0;
     if (_stock == undefined) _stock = inventory_totals();
     var _required = {};
     for (var _i=0;_i<array_length(_recipe.cost);_i++) {
@@ -863,8 +863,8 @@ remove_item = function(_type, _qty) {
 /// Adiciona pedidos à fila e reserva os materiais imediatamente
 craft = function(_recipe, _times) {
     var game = instance_find(obj_game, 0);
-    if (game != noone && !scr_craft_available(_recipe.result)) {
-        game.show_notice("Tecnologia necessária: "+scr_tech_name(_recipe.result));
+    if (game != noone && !scr_manual_recipe_available(_recipe)) {
+        game.show_notice("Tecnologia necessária: "+scr_manual_recipe_tech(_recipe));
         return;
     }
     var amount = min(max(0,floor(_times)), get_max_craft(_recipe));
@@ -953,8 +953,8 @@ build_craft_buttons = function() {
             var available = get_max_craft(recipe,_craft_stock);
             var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
             entry.available = available;
-            entry.locked = !scr_craft_available(recipe.result);
-            entry.technology = scr_tech_name(recipe.result);
+            entry.locked = !scr_manual_recipe_available(recipe);
+            entry.technology = scr_manual_recipe_tech(recipe);
             array_push(list,entry);
         }
     }

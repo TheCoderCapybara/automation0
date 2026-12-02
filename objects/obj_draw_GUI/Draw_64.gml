@@ -214,7 +214,7 @@ if (instance_exists(industrial_target)) {
         draw_fit_label(craft_x,craft_y+72,"Capacidade: "+string_format(rate,0,1)+"/min",168,0.75);
         if (reserve <= 0) {
             var cost = machine.prospect_cost();
-            draw_fit_label(craft_x,craft_y+90,"Prospecção: P (dia 2+)",168,0.7);
+            draw_fit_label(craft_x,craft_y+90,"Prospecção: P",168,0.7);
             draw_fit_label(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",craft_w-180,0.7);
             draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
         }
@@ -445,7 +445,7 @@ if (craft_hover >= 0 && craft_hover<array_length(craft_buttons) && craft_buttons
     draw_fit_label(detail_x,craft_detail_y,hovered_recipe.name+" | "+string(hovered_recipe.result_qty)+" un. / "+string(hovered_recipe.seconds)+" s",craft_w-4,0.85);
     var _locked=craft_buttons[craft_hover].locked;
     if (_locked) draw_set_color(c_yellow);
-    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Pesquisa: "+scr_tech_name(hovered_recipe.result) : hovered_recipe.description,craft_w-4,0.72);
+    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Pesquisa: "+scr_manual_recipe_tech(hovered_recipe) : hovered_recipe.description,craft_w-4,0.72);
     for (var ci=0;ci<array_length(hovered_recipe.cost);ci++) {
         var cost = hovered_recipe.cost[ci];
         var owned = count_item(cost.type);
