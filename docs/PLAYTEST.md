@@ -286,3 +286,12 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Conferir bônus de venda: vender 50 individualmente ou em lote deve gerar o mesmo valor, inclusive depois de salvar. Conferir cada bônus de velocidade, alimentação, capacidade e produção.
 - [ ] Abrir todas as páginas de conquistas, testar os modos de economia e a persistência; concluir várias conquistas simultaneamente, sem fila longa.
 - [ ] Comparar lucro líquido e capacidade produtiva por dia em cada ramo; valores ainda experimentais. A animação de lote é contextual, sem alteração de câmera. Áudio, receitas alternativas e cenário de vitória são propostas documentadas para outra revisão.
+
+## Arquipélago por bioma e conquistas (2026-12-02)
+- Ilha inicial mista; quatro biomas especializados nas compradas, determinados pela seed sem alterar o formato do terreno. As quatro vizinhas iniciais têm tipos diferentes. Ilhas sem pontes também geram recursos.
+- Cada ilha tem uma instância dedicada de obj_spawner, contagem e relógio próprios. Clássico/Industrial começam com quatro vagas; Leve com seis. Abundância dá +2 vagas a cada ilha. Jazidas custam duas vagas; recursos artificiais não ocupam vagas. Geração natural restrita ao bioma e à pesquisa. Saves antigos conservam recursos, inclusive excedentes ou recursos de outro bioma já presentes, e migram o relógio anterior para a ilha inicial.
+- 161 conquistas (75 novas). Títulos escalonados em romanos, descrições com quantidades legíveis; nenhuma conquista de quantidade de um produto individual reintroduzida. Eventos de execução e estado de infraestrutura, além de desafios de conclusão.
+- [ ] Comprar ilhas sem ponte, verificar spawners independentes e capacidade antes/depois de Abundância; preservar saldo e recursos ao salvar/carregar.
+- [ ] Verificar todos os biomas antes/depois da pesquisa; preencher a última vaga, esgotar jazidas e confirmar geração futura sem sobrelotação.
+- [ ] Verificar mapa colorido, labels, migração dos saves antigos e conquistas em ações reais, sem reintroduzir spam de notificações.
+- Verificação nesta revisão: 500 seeds / 7500 setores, 24 arranjos de biomas; modelo de limites local com 330876 combinações. Conferência de chaves, títulos, referências de eventos e delimitadores. Não substitui compilação ou playtest.

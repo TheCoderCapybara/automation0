@@ -27,6 +27,9 @@ for (let i = 0; i < 500; i++) {
   const world = generate(seed);
   assert.deepEqual(world, generate(seed), "Seed deve ser determinística");
   assert.equal(world.sectors.length, world.cols * world.rows);
+  assert.equal(world.start.biome, "mixed");
+  const neighbors = world.sectors.filter(s=>Math.abs(s.col-world.start.col)+Math.abs(s.row-world.start.row)===1);
+  if (neighbors.length===4) assert.equal(new Set(neighbors.map(s=>s.biome)).size,4,"Biomas vizinhos precisam ser distintos");
   const occupied = new Set();
   for (const sector of world.sectors) {
     total++;
@@ -53,6 +56,7 @@ for (let i = 0; i < 500; i++) {
     }
     assert.equal(sector.price, Math.ceil((10+sector.area+0.8*sector.distance)/5)*5);
     minArea=Math.min(minArea,sector.area); maxArea=Math.max(maxArea,sector.area);
+    if (sector !== world.start) assert(["forest","mineral","plants","fauna"].includes(sector.biome), "Bioma inválido");
     if (sector === world.start) {
       const x=Math.floor(sector.spawn_x/64), y=Math.floor(sector.spawn_y/64);
       for(let dx=-2;dx<=2;dx++) for(let dy=-2;dy<=2;dy++) assert(tiles.has((x+dx)+","+(y+dy)), "Núcleo inicial incompleto");

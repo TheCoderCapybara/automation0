@@ -66,11 +66,14 @@ pick_resource_object=function() {
         if (obj_game.tech_has("small_ores")) {
             array_push(_pool,obj_wild_iron); array_push(_pool,obj_wild_copper); array_push(_pool,obj_wild_coal);
         }
-        if (can_spawn_jazida() && _remaining>=2) {
+        if (can_spawn_jazida()) {
             var _deposit_count=0;
             with (obj_jazida) { if (natural_resource && other.owns_position(x,y)) _deposit_count+=1; }
-            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) return obj_jazida;
-            if (_deposit_count==0) array_push(_pool,obj_jazida);
+            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) {
+                // Não preencher a última vaga quando uma jazida já está devida.
+                return _remaining>=2?obj_jazida:noone;
+            }
+            if (_deposit_count==0 && _remaining>=2 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
         }
     }
     if (_biome=="mixed" || _biome=="plants") {
@@ -163,7 +166,7 @@ pick_jazida_type = function(_exclude) {
     var types = ["block_iron","block_copper","block_coal"];
     var counts = [0,0,0];
     with (obj_jazida) {
-        if (id == _exclude || reserve <= 0 || !other.owns_position(x,y) || !natural_resource) continue;
+        if (id == _exclude || reserve <= 0 || !natural_resource) continue;
         for (var j = 0; j < array_length(types); j++) {
             if (block_type == types[j]) counts[j] += 1;
         }
