@@ -41,3 +41,6 @@ Base revisada: 4edd901. Este documento descreve requisitos de aceitação, não 
 - https://manual.gamemaker.io/beta/en/GameMaker_Language/GML_Reference/Asynchronous_Functions/HTTP/http_request.htm
 - https://supabase.com/docs/guides/auth/auth-email-passwordless
 - https://nodejs.org/api/crypto.html
+
+## Progresso: laboratório privado
+O transporte de revisão/deltas, reconexão e lease de máquina agora existe em `online/sync.cjs` e no menu experimental. A integração dos objetos da fábrica GML permanece uma etapa independente. Não considere os critérios acima aprovados pela execução deste cenário reduzido.
