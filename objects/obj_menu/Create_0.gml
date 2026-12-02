@@ -160,7 +160,7 @@ online_room_id="";
 online_friend_code="";
 online_members=2;
 online_listed=true;
-online_room_page=0; online_mine_mode=false;
+online_room_page=0; online_mine_mode=false; online_public_enabled=undefined;
 online_economy="classic";
 online_scenario="standard";
 online_rooms=[];
@@ -474,7 +474,7 @@ build_buttons = function() {
         array_push(list,online_button("online_economy",online_economy=="free"?"Economia: leve":(online_economy=="industry"?"Economia: industrial":"Economia: clássica"),cx-240,326,480));
         array_push(list,online_button("online_password","Senha opcional: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,382,480));
         array_push(list,online_button("online_create","Hostear partida",cx-240,438,480));
-        array_push(list,online_button("online_visibility",online_listed?"Visibilidade: pública":"Visibilidade: privada",cx-240,550,480));
+        array_push(list,online_button("online_visibility",online_listed?"Visibilidade: pública (se disponível)":"Visibilidade: privada",cx-240,550,480));
         array_push(list,online_button("online_scenario","Cenário: "+(online_scenario=="forest"?"Floresta":(online_scenario=="stone"?"Mineral":(online_scenario=="fertile"?"Fértil":(online_scenario=="highlands"?"Montanhas":"Padrão")))),cx-240,494,480));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
@@ -841,6 +841,7 @@ run_action = function(_id) {
         case "online_verify": online_call("/auth/verify",{email:online_email,code:online_code}); online_code=""; break;
         case "online_restore": online_restore(); break;
         case "online_logout":
+            online_statistics=undefined;
             online_call("/auth/logout",{});
             online_forget_session();
             online_friends=[]; online_rooms=[]; online_room=undefined;

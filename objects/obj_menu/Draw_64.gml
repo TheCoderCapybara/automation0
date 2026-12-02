@@ -46,6 +46,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
             draw_text(cx,206,"Conta: "+global.online_account.email);
             draw_text(cx,237,"Código de amizade: "+global.online_account.friendCode);
         }
+        if(screen=="online_join"&&array_length(online_rooms)==0)draw_text(cx,570,online_mine_mode?"Nenhuma sessão salva.":"Nenhuma sala disponível no momento.");
         if (screen=="online_lobby" && online_room!=undefined) {
             draw_text(cx,235,"Código da sala: "+online_room.id);
             draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));

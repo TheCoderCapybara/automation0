@@ -39,16 +39,16 @@ function identity(s,req,now){const raw=(req.headers.authorization||'').replace(/
 function accountView(s,id){const a=s.accounts[id];return {id,email:a.email,friendCode:a.friendCode,alias:a.alias};}
 function lobby(s,id){if(typeof id!=='string'||!Object.hasOwn(s.lobbies,id))D.fail(404,'Sala não encontrada.');return s.lobbies[id];}
 function access(s,id,l){if(!D.member(l,id))D.fail(403,'Não pertence à sala.');}
-function body(req){return new Promise((resolve,reject)=>{let size=0,parts=[];req.on('data',c=>{size+=c.length;if(size>4*1024*1024){reject(Object.assign(Error('Dados grandes demais.'),{code:413}));req.destroy();}else parts.push(c);});req.on('end',()=>{try{const b=parts.length?JSON.parse(Buffer.concat(parts).toString('utf8')):{};if(!b||typeof b!=='object'||Array.isArray(b))D.fail(400,'JSON inválido.');resolve(b);}catch{reject(Object.assign(Error('JSON inválido.'),{code:400}));}});req.on('error',reject);});}
+function body(req,maxBytes=4*1024*1024){return new Promise((resolve,reject)=>{let size=0,parts=[];req.on('data',c=>{size+=c.length;if(size>maxBytes){reject(Object.assign(Error('Dados grandes demais.'),{code:413}));req.destroy();}else parts.push(c);});req.on('end',()=>{try{const b=parts.length?JSON.parse(Buffer.concat(parts).toString('utf8')):{};if(!b||typeof b!=='object'||Array.isArray(b))D.fail(400,'JSON inválido.');resolve(b);}catch{reject(Object.assign(Error('JSON inválido.'),{code:400}));}});req.on('error',reject);});}
 const handler=async(req,res)=>{
  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
  try{
   if(proxy && req.url!=='/health' && req.headers['x-forwarded-proto']!=='https')D.fail(403,'HTTPS obrigatório.');
-  const route=req.url;const now=Date.now();limit((req.socket.remoteAddress||'unknown')+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?2400:120);
+  const route=req.url;const now=Date.now();limit((req.socket.remoteAddress||'unknown')+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?2400:(proxy?1200:120));
   if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true,industrialBetaReady:true,publicLobbies:publicEnabled,privateTls:remote||proxy});
   if(req.method!=='POST')D.fail(405,'Método inválido.');
-  const b=await body(req);
-  if(route==='/auth/send'){if(!emailOK(b.email))D.fail(400,'E-mail inválido.');if(!permitted(b.email))D.fail(403,'Conta não autorizada neste servidor.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}
+  const b=await body(req,route==='/cloud/put'?4*1024*1024:16*1024);
+  if(route==='/auth/send'){limit('auth-ip:'+(req.socket.remoteAddress||'unknown'),proxy?120:20);if(!emailOK(b.email))D.fail(400,'E-mail inválido.');if(!permitted(b.email))D.fail(403,'Conta não autorizada neste servidor.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}
   if(route==='/auth/verify'){
    if(!emailOK(b.email)||typeof b.code!=='string'||!/^\d{6,12}$/.test(b.code))D.fail(400,'Código inválido.');
    if(!permitted(b.email))D.fail(403,'Conta não autorizada neste servidor.');limit('verify:'+digest(b.email.toLowerCase()),8);
@@ -76,14 +76,14 @@ const handler=async(req,res)=>{
     case '/cloud/put':{if(!['1','2','3','4','profile'].includes(b.slot)||!Number.isInteger(b.revision)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))D.fail(400,'Backup inválido.');if(b.slot!=='profile'&&b.data.version!==1)D.fail(400,'Versão de save incompatível.');s.saves[id]??={};const v=D.nextRevision(s.saves[id][b.slot],b.revision,b.data);s.saves[id][b.slot]=v;return {revision:v.revision};}
     case '/lobby/mine':return {rooms:Object.values(s.lobbies).filter(l=>l.phase==='sync_test'&&D.member(l,id)).map(l=>D.view(l,now))};
     case '/lobbies':return {rooms:Directory.rooms(s,id,now,publicEnabled),publicEnabled};
-    case '/lobby/create':{if(Object.values(s.lobbies).filter(l=>l.host===id&&l.phase==='sync_test'&&!l.sync?.factory?.ended).length>=8)D.fail(409,'Limite de mundos ativos da conta.');if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:publicEnabled&&b.listed===true,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return {...D.view(l,now,true),host:l.host};}
+    case '/lobby/create':{if(Object.values(s.lobbies).filter(l=>l.host===id&&l.phase==='sync_test'&&!l.sync?.factory?.ended).length>=8)D.fail(409,'Limite de mundos ativos da conta.');if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');limit('create:'+id,6);const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:publicEnabled&&b.listed===true,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return {...D.view(l,now,true),host:l.host};}
     case '/lobby/join':{const l=lobby(s,b.id);if(Directory.blocked(s,id,l))D.fail(403,'Sala indisponível.');if(l.phase==='sync_test'&&D.member(l,id))return {...D.view(l,now,true),host:l.host};limit('join:'+id,12);if(Object.values(s.lobbies).some(x=>x.phase==='lobby'&&x.id!==l.id&&D.activeMembers(x,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const passwordOK=pwCheck(b.password??'',l.passwordHash);if(l.phase==='sync_test'){if(!publicEnabled)D.fail(409,'Partida indisponível.');S.joinRunning(l,id,now,passwordOK);}else D.join(l,id,now,passwordOK);return {...D.view(l,now,true),host:l.host};}
     case '/lobby/status':{const l=lobby(s,b.id);access(s,id,l);D.heartbeat(l,id,now);return {...D.view(l,now,true),host:l.host};}
     case '/lobby/leave':{const l=lobby(s,b.id);access(s,id,l);if(l.phase==='sync_test')D.fail(409,'Use a saída do ambiente de sincronização.');if(!D.leave(l,id))delete s.lobbies[l.id];return {ok:true};}
     // Private authoritative test environment, never a full factory or a certified run.
     case '/sync/start':{const l=lobby(s,b.id);access(s,id,l);if(!publicEnabled)l.listed=false;S.start(l,id,now);return {...D.view(l,now,true),host:l.host};}
-    case '/sync/resume':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.resume(l,id,token(),now,b.previous);}
-    case '/sync/exchange':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.exchange(l,id,b,now);}
+    case '/sync/resume':{const l=lobby(s,b.id);access(s,id,l);if(Directory.blocked(s,id,l))D.fail(403,'Sala indisponível.');return S.resume(l,id,token(),now,b.previous);}
+    case '/sync/exchange':{const l=lobby(s,b.id);access(s,id,l);if(Directory.blocked(s,id,l))D.fail(403,'Sala indisponível.');return S.exchange(l,id,b,now);}
     case '/sync/disconnect':{const l=lobby(s,b.id);access(s,id,l);return S.disconnect(l,id,b.connection,now);}
     default:D.fail(404,'Operação não disponível.');
    }

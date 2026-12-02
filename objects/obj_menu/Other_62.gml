@@ -55,12 +55,14 @@ switch (_route) {
         online_forget_session(); online_notice="Conta desconectada."; break;
     case "/lobby/mine":
     case "/lobbies":
+        if(_data[$ "publicEnabled"]!=undefined)online_public_enabled=_data.publicEnabled;
         if (is_array(_data[$ "rooms"])) {online_rooms=_data.rooms;online_room_page=min(online_room_page,max(0,ceil(array_length(online_rooms)/4)-1));}
         break;
     case "/lobby/create":
     case "/lobby/join":
         if (!is_string(_data[$ "id"])) { online_notice="Sala inválida."; break; }
         online_room=_data; online_last_poll=current_time; online_show_password=false; screen="online_lobby";
+        if(_route=="/lobby/create"&&online_listed&&!online_room.listed)online_notice="Listagem pública indisponível neste servidor; sala privada criada.";
         if (online_room.phase=="sync_test") online_call("/sync/resume",{id:online_room.id});
         break;
     case "/lobby/status":
