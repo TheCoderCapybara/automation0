@@ -211,7 +211,9 @@ if (item_type=="cabana_extracao" && hp>0) {
     }
     if (instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
         draw_set_color(c_lime); draw_set_alpha(0.3);
-        draw_rectangle(x-128,y-128,x+128,y+128,true);
+        var _left=(floor(x/64)-2)*64;
+        var _top=(floor(y/64)-2)*64;
+        draw_rectangle(_left,_top,_left+256,_top+256,true);
         draw_set_alpha(1); draw_set_color(c_white);
     }
 }

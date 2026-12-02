@@ -5,6 +5,12 @@ if (object_index==obj_wild_monkey && instance_exists(obj_player) && point_distan
     draw_set_halign(fa_left);
 }
 
+if (object_index!=obj_wild_monkey && scr_wild_animal(object_index)!="" && instance_exists(obj_game) && obj_game.tech_has("husbandry") && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range && floor(mouse_x/64)==floor(x/64) && floor(mouse_y/64)==floor(y/64)) {
+    draw_set_halign(fa_center); draw_set_color(c_white);
+    draw_text_transformed(x,y-22,"Direito: domesticar",0.75,0.75,0);
+    draw_set_halign(fa_left);
+}
+
 // Destaca o objeto cujo tile está sob o cursor (não importa a hitbox) quando o jogador está ao alcance
 // (x e y já estão centralizados no tile de 64x64, ver obj_parent_centralize)
 if (instance_exists(obj_player)

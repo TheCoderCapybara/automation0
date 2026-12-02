@@ -28,7 +28,7 @@ item_prices[$ "bread"] = 5;
 item_prices[$ "cheese"] = 10;
 item_prices[$ "fabric"] = 7;
 item_prices[$ "clothing"] = 23;
-item_prices[$ "rope"] = 4;
+item_prices[$ "rope"] = 6;
 item_prices[$ "monkey_tool"] = 12;
 item_prices[$ "log"] = 1;
 item_prices[$ "reinforced_gear"] = 36;
@@ -134,7 +134,7 @@ rerolled_today = false;
 upgrade_pool = [
     {key:"production",name:"Engenharia",description:"Produção +10%",rarity:"Comum",weight:6},
     {key:"fuel",name:"Eficiência térmica",description:"Combustível dura +15%",rarity:"Comum",weight:6},
-    {key:"harvest",name:"Ferramentas reforçadas",description:"Coleta +10%",rarity:"Comum",weight:6},
+    {key:"harvest",name:"Ferramentas reforçadas",description:"Dano de coleta +10%",rarity:"Comum",weight:6},
     {key:"belts",name:"Logística",description:"Esteiras +15%",rarity:"Comum",weight:6},
     {key:"nature",name:"Silvicultura",description:"Replantio +10%",rarity:"Comum",weight:6},
     {key:"capacity",name:"Abundância",description:"+2 recursos naturais",rarity:"Rara",weight:3},
@@ -211,7 +211,7 @@ roll_upgrades = function() {
             if (array_contains(_paths,upgrade_pool[_technologies[_ni]][$ "technology"])) array_push(_options,_ni);
         }
         if (array_length(_options)>0) {
-            var _np=_options[((day div 2)+(rerolled_today?1:0)) mod array_length(_options)];
+            var _np=_options[((day div 2)-1+(rerolled_today?1:0)) mod array_length(_options)];
             array_push(pending_upgrades,_technologies[_np]);
             array_delete(_technologies,_np,1);
         }

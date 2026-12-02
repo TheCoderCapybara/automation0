@@ -1,5 +1,6 @@
 // A expansão e as melhorias sustentam mais recursos naturais.
 resource_max = scr_current_island_rules().base_capacity;
+wild_capacity=0;
 if (instance_exists(obj_game)) {
     if (!obj_game.world_ready) exit;
     // Recalcula a área acessível apenas quando uma ilha ou ponte muda a topologia.
@@ -8,9 +9,10 @@ if (instance_exists(obj_game)) {
         reachable_revision = obj_game.land_topology_revision;
     }
     resource_max += floor(max(0,reachable_area-obj_game.land_start_area)/16) + obj_game.upgrade_level("capacity")*2;
-    if (obj_game.tech_has("animals")) resource_max += 7;
-    if (obj_game.tech_has("plants")) resource_max += 3;
-    if (obj_game.tech_has("small_ores")) resource_max += 3;
+    if (obj_game.tech_has("animals")) wild_capacity += 9;
+    if (obj_game.tech_has("plants")) wild_capacity += 3;
+    if (obj_game.tech_has("small_ores")) wild_capacity += 3;
+    resource_max+=wild_capacity;
 }
 
 // Quantos recursos existem agora (todos os tipos juntos)

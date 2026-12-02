@@ -49,6 +49,8 @@
   },
   "name":"Automation0",
   "resources":[
+    {"id":{"name":"obj_wild_pebble","path":"objects/obj_wild_pebble/obj_wild_pebble.yy",},},
+    {"id":{"name":"obj_wild_branch","path":"objects/obj_wild_branch/obj_wild_branch.yy",},},
     {"id":{"name":"spr_cow","path":"sprites/spr_cow/spr_cow.yy",},},
     {"id":{"name":"spr_chicken","path":"sprites/spr_chicken/spr_chicken.yy",},},
     {"id":{"name":"spr_pig","path":"sprites/spr_pig/spr_pig.yy",},},

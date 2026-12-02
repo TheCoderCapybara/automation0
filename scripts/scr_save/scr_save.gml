@@ -293,7 +293,7 @@ function save_game() {
         bridges: bridges,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
-        spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
+        spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida, wild_spawn_turn:spawner.wild_spawn_turn, wild_spawn_cursor:spawner.wild_spawn_cursor },
         inventory: inventory,
         hotbar: gui.hotbar,
         craft_queue: gui.craft_queue,
@@ -406,6 +406,8 @@ function save_apply(_data) {
     if (spawner != noone) {
         spawner.spawn_timer = _data.spawner.spawn_timer;
         if (variable_struct_exists(_data.spawner,"spawns_without_jazida")) spawner.spawns_without_jazida = _data.spawner.spawns_without_jazida;
+        if (variable_struct_exists(_data.spawner,"wild_spawn_turn")) spawner.wild_spawn_turn=_data.spawner.wild_spawn_turn==true;
+        if (is_real(_data.spawner[$ "wild_spawn_cursor"])) spawner.wild_spawn_cursor=max(0,floor(_data.spawner.wild_spawn_cursor));
         // A evolução diária poderá liberar jazidas sem perder a escolha ao carregar.
         if (variable_struct_exists(_data.spawner,"jazidas_enabled")) spawner.jazidas_enabled = _data.spawner.jazidas_enabled;
     }
@@ -545,6 +547,11 @@ function save_apply(_data) {
                     }
                     building.input_slots[k] = undefined;
                 }
+            }
+            if (building.item_type=="cabana_extracao" && building.input_slots[0]!=undefined && building.input_slots[0].qty>building.worker_limit()) {
+                var _overflow=building.input_slots[0].qty-building.worker_limit();
+                building.input_slots[0].qty=building.worker_limit();
+                scr_refund_item("monkey",_overflow,building.x,building.y);
             }
             // Saves anteriores reservavam o tronco no início do ciclo
             if (building.item_type == "serraria" && building.machine_timer > 0 && !variable_struct_exists(saved_building, "consume_on_finish")) {

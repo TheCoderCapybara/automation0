@@ -275,3 +275,6 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Mais plantas e Mais minérios: cenoura, trigo, algodão e minério superficial de ferro/cobre/carvão; minério pequeno entrega minério direto.
 - [ ] Testar alcance de 4 × 4 tiles, transferência a depósitos/máquinas, ferramenta, treino e cabanas próximas.
 - [ ] Plantações usam uma unidade de cultivo e devolvem três; cozinha e tecelagem possuem receitas selecionáveis; curral usa um animal domesticado por clique direito + trigo após Criação de animais. Testar leite, ovos, penas, carne, ração e venda.
+
+- As vagas da fauna, plantas e minérios de superfície são reservadas para essas espécies. Pequenos galhos e pedras garantem trabalho básico sem ferramentas. Treinamento logístico permite reabastecimento de comida pela própria saída ou depósitos com exportação habilitada, respeitando reserva e filtro.
+- [ ] Testar as quatro células por eixo nos dois alinhamentos da construção; verificar o desbloqueio de Animais na segunda oferta do dia 2, e a persistência da rotação de espécies.

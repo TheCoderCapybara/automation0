@@ -11,6 +11,7 @@ reachable_area = 0;
 retry_delay = 1;      // Segundos para tentar de novo quando não há tile livre
 
 // Quantidade e ritmo (somando todos os tipos de recurso)
+wild_capacity = 0;
 resource_max = 8;     // Máximo de recursos na ilha ao mesmo tempo
 min_interval = 8;     // Segundos até o próximo recurso com a ilha vazia
 max_interval = 24;    // Segundos até o próximo recurso com a ilha cheia (a curva é linear)
@@ -56,30 +57,45 @@ get_spawn_interval = function(_resource_count) {
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
 pick_resource_object = function() {
     var remaining = resource_max - get_resource_count();
-    // Evita longos períodos sem acesso aos minérios necessários à indústria.
-    var natural_deposits = 0;
-    with (obj_jazida) { if (natural_resource) natural_deposits += 1; }
-    var _rules=scr_current_island_rules();
-    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= _rules.rare_guarantee && natural_deposits < 3) return obj_jazida;
-    if (wild_spawn_turn && instance_exists(obj_game)) {
-        var _wild=[];
-        if (obj_game.tech_has("animals") && instance_number(obj_wild_cow)<1) array_push(_wild,obj_wild_cow);
-        if (obj_game.tech_has("animals") && instance_number(obj_wild_chicken)<1) array_push(_wild,obj_wild_chicken);
-        if (obj_game.tech_has("animals") && instance_number(obj_wild_pig)<1) array_push(_wild,obj_wild_pig);
-        if (obj_game.tech_has("animals") && instance_number(obj_wild_monkey)<2) array_push(_wild,obj_wild_monkey);
-        if (obj_game.tech_has("animals") && instance_number(obj_wild_banana)<2) array_push(_wild,obj_wild_banana);
-        if (obj_game.tech_has("plants") && instance_number(obj_wild_carrot)<1) array_push(_wild,obj_wild_carrot);
-        if (obj_game.tech_has("plants") && instance_number(obj_wild_wheat)<1) array_push(_wild,obj_wild_wheat);
-        if (obj_game.tech_has("plants") && instance_number(obj_wild_cotton)<1) array_push(_wild,obj_wild_cotton);
-        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_iron)<1) array_push(_wild,obj_wild_iron);
-        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_copper)<1) array_push(_wild,obj_wild_copper);
-        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_coal)<1) array_push(_wild,obj_wild_coal);
-        if (array_length(_wild)>0) {
-            var _picked=_wild[wild_spawn_cursor mod array_length(_wild)];
-            wild_spawn_cursor+=1;
-            return _picked;
+    // As novas espécies têm vagas próprias; árvores comuns não podem ocupá-las.
+    var _ordinary=0;
+    with (obj_parent_breakable) {
+        if (natural_resource && (object_index==obj_tree || object_index==obj_rock || object_index==obj_jazida)) _ordinary += object_index==obj_jazida?2:1;
+    }
+    var _ordinary_remaining=max(0,resource_max-wild_capacity-_ordinary);
+    var _wild=[];
+    if (instance_exists(obj_game)) {
+        if (obj_game.tech_has("animals")) {
+            if (instance_number(obj_wild_banana)<2) array_push(_wild,obj_wild_banana);
+            if (instance_number(obj_wild_monkey)<2) array_push(_wild,obj_wild_monkey);
+            if (instance_number(obj_wild_cow)<1) array_push(_wild,obj_wild_cow);
+            if (instance_number(obj_wild_chicken)<1) array_push(_wild,obj_wild_chicken);
+            if (instance_number(obj_wild_pig)<1) array_push(_wild,obj_wild_pig);
+            if (instance_number(obj_wild_branch)<1) array_push(_wild,obj_wild_branch);
+            if (instance_number(obj_wild_pebble)<1) array_push(_wild,obj_wild_pebble);
+        }
+        if (obj_game.tech_has("plants")) {
+            if (instance_number(obj_wild_carrot)<1) array_push(_wild,obj_wild_carrot);
+            if (instance_number(obj_wild_wheat)<1) array_push(_wild,obj_wild_wheat);
+            if (instance_number(obj_wild_cotton)<1) array_push(_wild,obj_wild_cotton);
+        }
+        if (obj_game.tech_has("small_ores")) {
+            if (instance_number(obj_wild_iron)<1) array_push(_wild,obj_wild_iron);
+            if (instance_number(obj_wild_copper)<1) array_push(_wild,obj_wild_copper);
+            if (instance_number(obj_wild_coal)<1) array_push(_wild,obj_wild_coal);
         }
     }
+    if (array_length(_wild)>0 && (wild_spawn_turn || _ordinary_remaining<=0)) {
+        var _picked=_wild[wild_spawn_cursor mod array_length(_wild)];
+        wild_spawn_cursor+=1;
+        return _picked;
+    }
+    remaining=min(remaining,_ordinary_remaining);
+    // Preserva a oferta de jazidas no ramo industrial.
+    var natural_deposits=0;
+    with (obj_jazida) { if (natural_resource) natural_deposits+=1; }
+    var _rules=scr_current_island_rules();
+    if (can_spawn_jazida() && remaining>=2 && spawns_without_jazida>=_rules.rare_guarantee && natural_deposits<3) return obj_jazida;
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];

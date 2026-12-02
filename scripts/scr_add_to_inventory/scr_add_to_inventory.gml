@@ -268,28 +268,28 @@ function scr_new_structure(_type) { return array_contains(["cabana_extracao","pl
 // IDs estáveis: novos pacotes devem ser acrescentados ao final.
 function scr_tech_catalog() {
     return [
-        {key:"mining",name:"Mineração e fundição",requires:[],items:["extrator_mineral","triturador","fundicao","ore_iron","ore_copper","ore_coal","bar_iron","bar_copper"]},
-        {key:"mechanics",name:"Mecânica e compactação",requires:["mining"],items:["prensa","usinadora","gear","bearing","iron_plate","copper_plate","iron_wire","copper_wire","compactadora","reinforced_plank","briquette"]},
-        {key:"ceramics",name:"Cerâmica e vidro",requires:["mining"],items:["forno_ceramico","ceramic","glass"]},
-        {key:"automation1",name:"Automação básica",requires:["mechanics"],items:["fabrica","component"]},
-        {key:"steelwork",name:"Siderurgia e estruturas",requires:["mechanics"],items:["metalurgia","steel","alloy","caldeiraria","frame","pipe"]},
-        {key:"logistics2",name:"Logística rápida",requires:["steelwork"],items:["divisor","unificador","esteira_rapida"]},
-        {key:"power",name:"Rede elétrica",requires:["automation1"],items:["gerador","poste"]},
-        {key:"electronics",name:"Eletrônica básica",requires:["automation1"],items:["montadora","motor","circuit"]},
-        {key:"chemistry",name:"Polímeros e química",requires:["steelwork","ceramics"],items:["extrusora","resin","insulation","quimica","plastic","rubber"]},
-        {key:"electricity2",name:"Eletrotécnica",requires:["power","chemistry"],items:["eletrotecnica","coil","battery_cell","eletrolise","electrolyte","insulated_wire"]},
-        {key:"optics",name:"Óptica e sensores",requires:["electronics","ceramics"],items:["fotolitografia","optical_fiber","sensor"]},
-        {key:"solar",name:"Energia solar",requires:["power","optics"],items:["painel_solar","acumulador"]},
-        {key:"computing",name:"Computação",requires:["electronics"],items:["laboratorio","processor","integrador","server"]},
-        {key:"precision",name:"Automação de precisão",requires:["electricity2","electronics"],items:["automacao","actuator","controller","estacao_manutencao"]},
-        {key:"advanced_electronics",name:"Eletrônica avançada",requires:["precision"],items:["montadora_avancada","advanced_circuit","electric_motor"]},
-        {key:"lightweight",name:"Materiais de alto desempenho",requires:["chemistry"],items:["estruturas_leves","light_structure","heat_sink"]},
-        {key:"processing",name:"Processamento avançado",requires:["advanced_electronics","lightweight","computing"],items:["laboratorio_avancado","processing_unit","logic_board"]},
-        {key:"modules",name:"Módulos",requires:["electronics","steelwork"],items:["fabrica_modulos","speed_module","efficiency_module","capacity_module","upgrade_wrench"]},
-        {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2","processing"],items:["montadora_rapida","esteira_expressa"]},
-        {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]},
-        {key:"electric_industry",name:"Indústria elétrica",requires:["power","steelwork","electronics"],items:["forno_eletrico","prensa_industrial","reinforced_gear","busbar"]},
-        {key:"industrial_logistics",name:"Produção de infraestrutura",requires:["logistics2","electronics"],items:["montadora_logistica"]},
+        {key:"mining",name:"Mineração e fundição",requires:[],summary:"Extrator, triturador e fundição",items:["extrator_mineral","triturador","fundicao","ore_iron","ore_copper","ore_coal","bar_iron","bar_copper"]},
+        {key:"mechanics",name:"Mecânica e compactação",requires:["mining"],summary:"Chapas, engrenagens e fios",items:["prensa","usinadora","gear","bearing","iron_plate","copper_plate","iron_wire","copper_wire","compactadora","reinforced_plank","briquette"]},
+        {key:"ceramics",name:"Cerâmica e vidro",requires:["mining"],summary:"Cerâmica e vidro",items:["forno_ceramico","ceramic","glass"]},
+        {key:"automation1",name:"Automação básica",requires:["mechanics"],summary:"Fábrica de componentes",items:["fabrica","component"]},
+        {key:"steelwork",name:"Siderurgia e estruturas",requires:["mechanics"],summary:"Aço, ligas e estruturas",items:["metalurgia","steel","alloy","caldeiraria","frame","pipe"]},
+        {key:"logistics2",name:"Logística rápida",requires:["steelwork"],summary:"Esteiras rápidas e junções",items:["divisor","unificador","esteira_rapida"]},
+        {key:"power",name:"Rede elétrica",requires:["automation1"],summary:"Geração e distribuição elétrica",items:["gerador","poste"]},
+        {key:"electronics",name:"Eletrônica básica",requires:["automation1"],summary:"Motores e circuitos",items:["montadora","motor","circuit"]},
+        {key:"chemistry",name:"Polímeros e química",requires:["steelwork","ceramics"],summary:"Resinas, plástico e borracha",items:["extrusora","resin","insulation","quimica","plastic","rubber"]},
+        {key:"electricity2",name:"Eletrotécnica",requires:["power","chemistry"],summary:"Bobinas, baterias e cabos",items:["eletrotecnica","coil","battery_cell","eletrolise","electrolyte","insulated_wire"]},
+        {key:"optics",name:"Óptica e sensores",requires:["electronics","ceramics"],summary:"Sensores e fibra óptica",items:["fotolitografia","optical_fiber","sensor"]},
+        {key:"solar",name:"Energia solar",requires:["power","optics"],summary:"Energia solar e armazenamento",items:["painel_solar","acumulador"]},
+        {key:"computing",name:"Computação",requires:["electronics"],summary:"Processadores e servidores",items:["laboratorio","processor","integrador","server"]},
+        {key:"precision",name:"Automação de precisão",requires:["electricity2","electronics"],summary:"Controle e manutenção automática",items:["automacao","actuator","controller","estacao_manutencao"]},
+        {key:"advanced_electronics",name:"Eletrônica avançada",requires:["precision"],summary:"Circuitos e motores avançados",items:["montadora_avancada","advanced_circuit","electric_motor"]},
+        {key:"lightweight",name:"Materiais de alto desempenho",requires:["chemistry"],summary:"Estruturas leves e dissipadores",items:["estruturas_leves","light_structure","heat_sink"]},
+        {key:"processing",name:"Processamento avançado",requires:["advanced_electronics","lightweight","computing"],summary:"Unidades e placas lógicas",items:["laboratorio_avancado","processing_unit","logic_board"]},
+        {key:"modules",name:"Módulos",requires:["electronics","steelwork"],summary:"Módulos para máquinas",items:["fabrica_modulos","speed_module","efficiency_module","capacity_module","upgrade_wrench"]},
+        {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2","processing"],summary:"Esteiras expressas e montagem rápida",items:["montadora_rapida","esteira_expressa"]},
+        {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],summary:"Supercomputadores e centros de dados",items:["supercomputer","centro_dados","memory","data_core"]},
+        {key:"electric_industry",name:"Indústria elétrica",requires:["power","steelwork","electronics"],summary:"Forno e prensa de alto rendimento",items:["forno_eletrico","prensa_industrial","reinforced_gear","busbar"]},
+        {key:"industrial_logistics",name:"Produção de infraestrutura",requires:["logistics2","electronics"],summary:"Fabricação de infraestrutura",items:["montadora_logistica"]},
         {key:"animals",name:"Animais",requires:[],summary:"Fauna, bananas e cabana de extração",items:["cabana_extracao","cow","chicken","pig","monkey","banana","meat","leather","feather","egg","milk"]},
         {key:"plants",name:"Mais plantas",requires:[],summary:"Trigo, cenoura e algodão",items:["carrot","wheat","cotton"]},
         {key:"small_ores",name:"Mais minérios",requires:[],summary:"Coleta direta de minérios pequenos",items:[]},
@@ -383,6 +383,49 @@ function scr_module_research(_tier) {
     }
     return "modules";
 }
+// Produção dos recursos de superfície.
+function scr_wild_yield(_object) {
+    switch (_object) {
+        case obj_wild_cow: return [{type:"meat",qty:3},{type:"leather",qty:1}];
+        case obj_wild_chicken: return [{type:"meat",qty:1},{type:"feather",qty:2},{type:"egg",qty:1}];
+        case obj_wild_pig: return [{type:"meat",qty:3}];
+        case obj_wild_banana: return [{type:"banana",qty:3}];
+        case obj_wild_carrot: return [{type:"carrot",qty:3}];
+        case obj_wild_wheat: return [{type:"wheat",qty:3}];
+        case obj_wild_cotton: return [{type:"cotton",qty:3}];
+        case obj_wild_iron: return [{type:"ore_iron",qty:2}];
+        case obj_wild_copper: return [{type:"ore_copper",qty:2}];
+        case obj_wild_coal: return [{type:"ore_coal",qty:2}];
+        case obj_wild_branch: return [{type:"log",qty:2}];
+        case obj_wild_pebble: return [{type:"stone",qty:2}];
+        case obj_tree: return [{type:"log",qty:4}];
+        case obj_rock: return [{type:"stone",qty:2}];
+    }
+    return [];
+}
+function scr_wild_drop(_object,_x,_y) {
+    var _loot=scr_wild_yield(_object);
+    for (var _i=0;_i<array_length(_loot);_i++) {
+        var _entry=_loot[_i];
+        repeat (_entry.qty) scr_drop_item(_entry.type,_x+random_range(-8,8),_y+random_range(-8,8));
+    }
+}
+function scr_wild_animal(_obj) {
+    switch (_obj) {
+        case obj_wild_monkey: return "monkey";
+        case obj_wild_cow: return "cow";
+        case obj_wild_chicken: return "chicken";
+        case obj_wild_pig: return "pig";
+    }
+    return "";
+}
+function scr_worker_food(_type) {
+    return array_contains(["banana","carrot","wheat","bread","meal"],_type);
+}
+function scr_pen_food(_type) {
+    return array_contains(["wheat","carrot","animal_feed"],_type);
+}
+
 // Planejador transacional. O estoque real não é alterado durante a busca.
 // Usa materiais existentes antes de produzir, reutiliza sobras de lotes e ordena dependências.
 function scr_craft_amount(_stock,_kind) {
@@ -443,45 +486,4 @@ function scr_craft_plan(_recipe,_lots,_stock,_index) {
     if (!scr_manual_recipe_available(_recipe) || _lots<1 || _lots>999) return undefined;
     var _plan={stock:scr_craft_copy(_stock),reserved:{},surplus:{},jobs:[]};
     return scr_craft_expand(_plan,_recipe,_lots,_index,[]);
-}
-
-// Produção dos recursos de superfície.
-function scr_wild_yield(_object) {
-    switch (_object) {
-        case obj_wild_cow: return [{type:"meat",qty:3},{type:"leather",qty:1}];
-        case obj_wild_chicken: return [{type:"meat",qty:1},{type:"feather",qty:2},{type:"egg",qty:1}];
-        case obj_wild_pig: return [{type:"meat",qty:3}];
-        case obj_wild_banana: return [{type:"banana",qty:3}];
-        case obj_wild_carrot: return [{type:"carrot",qty:3}];
-        case obj_wild_wheat: return [{type:"wheat",qty:3}];
-        case obj_wild_cotton: return [{type:"cotton",qty:3}];
-        case obj_wild_iron: return [{type:"ore_iron",qty:2}];
-        case obj_wild_copper: return [{type:"ore_copper",qty:2}];
-        case obj_wild_coal: return [{type:"ore_coal",qty:2}];
-        case obj_tree: return [{type:"log",qty:4}];
-        case obj_rock: return [{type:"stone",qty:2}];
-    }
-    return [];
-}
-function scr_wild_drop(_object,_x,_y) {
-    var _loot=scr_wild_yield(_object);
-    for (var _i=0;_i<array_length(_loot);_i++) {
-        var _entry=_loot[_i];
-        repeat (_entry.qty) scr_drop_item(_entry.type,_x+random_range(-8,8),_y+random_range(-8,8));
-    }
-}
-function scr_wild_animal(_obj) {
-    switch (_obj) {
-        case obj_wild_monkey: return "monkey";
-        case obj_wild_cow: return "cow";
-        case obj_wild_chicken: return "chicken";
-        case obj_wild_pig: return "pig";
-    }
-    return "";
-}
-function scr_worker_food(_type) {
-    return array_contains(["banana","carrot","wheat","bread","meal"],_type);
-}
-function scr_pen_food(_type) {
-    return array_contains(["wheat","carrot","animal_feed"],_type);
 }

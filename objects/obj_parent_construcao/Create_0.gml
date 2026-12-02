@@ -47,6 +47,7 @@ module_cap = function(_slot) {
     if (item_type=="deposito") return _slot==0 ? 1 : 0;
     if (item_type=="gerador") return _slot==1 ? 0 : 1;
     if (item_type=="replantadora") return _slot==1 ? 1 : 0;
+    if (item_type=="plantacao") return _slot==2 ? 0 : 1;
     if (is_belt) return _slot==1 ? 1 : 0;
     if (item_type=="estacao_manutencao" || is_extractor || is_harvester || array_length(industrial_recipes)>0) return 1;
     return 0;
@@ -127,6 +128,8 @@ if (item_type=="curral") { input_slots=array_create(1,undefined); output_slots=a
 if (item_type=="plantacao") has_fuel_slot=false;
 worker_targets=array_create(5,noone);
 worker_clock=array_create(5,0);
+worker_retry=array_create(5,0);
+worker_food_retry=0;
 worker_limit=function() { return instance_exists(obj_game) && obj_game.tech_has("monkey_mastery") ? 5 : 3; };
 worker_count=function() {
     if (item_type!="cabana_extracao" || input_slots[0]==undefined || input_slots[0].type!="monkey") return 0;
@@ -135,9 +138,14 @@ worker_count=function() {
 worker_tool=function() {
     return item_type=="cabana_extracao" && instance_exists(obj_game) && obj_game.tech_has("monkey_tools") && input_slots[1]!=undefined && input_slots[1].type=="monkey_tool";
 };
+worker_in_range=function(_x,_y) {
+    var _left=(floor(x/64)-2)*64;
+    var _top=(floor(y/64)-2)*64;
+    return _x>=_left && _x<_left+256 && _y>=_top && _y<_top+256;
+};
 worker_eligible=function(_r) {
     if (!instance_exists(_r) || _r.hp<=0 || _r.object_index==obj_jazida || _r.object_index==obj_wild_monkey) return false;
-    if (abs(_r.x-x)>=128 || abs(_r.y-y)>=128) return false;
+    if (!worker_in_range(_r.x,_r.y)) return false;
     if (_r.object_index==obj_tree || _r.object_index==obj_rock) return worker_tool();
     if (scr_wild_animal(_r.object_index)!="") return false;
     return array_length(scr_wild_yield(_r.object_index))>0;
@@ -145,6 +153,8 @@ worker_eligible=function(_r) {
 worker_target=function(_index) {
     var _target=worker_targets[_index];
     if (worker_eligible(_target)) return _target;
+    if (worker_retry[_index]>0) { worker_retry[_index]-=1; return noone; }
+    worker_retry[_index]=15;
     _target=noone;
     var _best=infinity;
     with (obj_parent_breakable) {
@@ -181,13 +191,44 @@ worker_deliver=function(_type) {
         with (obj_parent_construcao) {
             if (id==other.id || hp<=0 || !is_built || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
             if (item_type!="deposito" && !_advanced) continue;
-            if (abs(x-other.x)>=128 || abs(y-other.y)>=128 || !can_receive_cargo(_type)) continue;
+            if (!other.worker_in_range(x,y) || !can_receive_cargo(_type)) continue;
             var _d=point_distance(x,y,other.x,other.y)+(item_type=="deposito"?256:0);
             if (_d<_dist) { _best=id; _dist=_d; }
         }
         if (_best!=noone && _best.put_item(_type,false)) return true;
     }
     return put_item(_type,true);
+};
+// A especialização logística também permite abastecimento a partir da saída e de depósitos que autorizam exportação.
+worker_restock=function() {
+    if (fuel_timer>0 || fuel_slot!=undefined || !instance_exists(obj_game) || !obj_game.tech_has("monkey_logistics")) return;
+    if (worker_food_retry>0) { worker_food_retry-=1; return; }
+    worker_food_retry=30;
+    for (var _i=0;_i<array_length(output_slots);_i++) {
+        var _entry=output_slots[_i];
+        if (_entry!=undefined && scr_worker_food(_entry.type)) {
+            if (put_fuel(_entry.type)) take_supply(_i);
+            return;
+        }
+    }
+    var _source=noone;
+    var _slot=-1;
+    var _best=infinity;
+    with (obj_parent_construcao) {
+        if (item_type!="deposito" || !export_enabled || hp<=0 || !is_built || !other.worker_in_range(x,y)) continue;
+        var _d=point_distance(x,y,other.x,other.y);
+        if (_d>=_best) continue;
+        for (var _j=0;_j<array_length(input_slots);_j++) {
+            var _entry=input_slots[_j];
+            if (_entry!=undefined && scr_worker_food(_entry.type) && supply_allowed(_j)) {
+                _source=id; _slot=_j; _best=_d; break;
+            }
+        }
+    }
+    if (_source!=noone && _source.supply_allowed(_slot)) {
+        var _type=_source.input_slots[_slot].type;
+        if (put_fuel(_type)) _source.take_supply(_slot);
+    }
 };
 food_work=function(_workers) {
     if (fuel_timer<=0 && fuel_slot!=undefined && is_fuel(fuel_slot.type)) {

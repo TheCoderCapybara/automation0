@@ -135,10 +135,11 @@ if (item_type=="cabana_extracao") {
     var _workers=worker_count();
     var _active=0;
     for (var _i=0;_i<5;_i++) {
-        if (_i>=_workers) { worker_targets[_i]=noone; worker_clock[_i]=0; continue; }
+        if (_i>=_workers) { worker_targets[_i]=noone; worker_clock[_i]=0; worker_retry[_i]=0; continue; }
         var _r=worker_target(_i);
         if (_r!=noone && worker_room(scr_wild_yield(_r.object_index))) _active+=1;
     }
+    if (_active>0) worker_restock();
     if (_active>0 && food_work(_active)) {
         for (var _i=0;_i<_workers;_i++) {
             var _r=worker_targets[_i];
