@@ -221,6 +221,13 @@ if (placing_type != "") {
     var bottom = top + placing_h * placing_tile;
     placing_x = (left + right) / 2;
     placing_y = (top + bottom) / 2;
+    placing_replace=noone;
+    placing_display_angle=placing_angle;
+    var _candidate=get_building_at(placing_x,placing_y);
+    if (replacement_valid(_candidate)) {
+        placing_replace=_candidate;
+        placing_display_angle=_candidate.port_angle;
+    }
 
     // Toda a área precisa estar dentro da sala, em grama livre e ao alcance do jogador
     placing_valid = instance_exists(obj_player)
@@ -258,7 +265,8 @@ if (placing_type != "") {
         // Cada célula já possui um índice de ocupação (inclusive em obra).
         for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
             for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-                if (get_building_at(gx+placing_tile/2,gy+placing_tile/2) != noone) placing_valid = false;
+                var _occupant=get_building_at(gx+placing_tile/2,gy+placing_tile/2);
+                if (_occupant!=noone && _occupant!=placing_replace) placing_valid=false;
             }
         }
 

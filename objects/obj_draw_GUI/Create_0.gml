@@ -102,6 +102,8 @@ settings_buffer = undefined; // Copia configuração, nunca materiais, módulos 
 placing_x = 0;           // Centro do tile sob o mouse
 placing_y = 0;
 placing_valid = false;   // true se dá para construir nesse tile
+placing_replace = noone;
+placing_display_angle = 0;
 placing_tile = 32;       // Tamanho de uma célula de construção (independente do terreno)
 building_sizes = {};     // Tipo -> { w, h }, em células. Sem configuração, ocupa 1x1
 placing_w = 1;
@@ -1109,8 +1111,94 @@ start_placing = function(_type) {
 
 /// Cancela o posicionamento
 stop_placing = function() {
+    placing_replace = noone;
     placing_type = "";
     placing_wait_release = false;
+};
+
+// Evoluções diretas de mesma área podem substituir a máquina existente.
+replacement_base = function(_type) {
+    switch (_type) {
+        case "esteira_rapida": return "esteira";
+        case "esteira_expressa": return "esteira_rapida";
+        case "forno_eletrico": return "fundicao";
+        case "prensa_industrial": return "prensa";
+        case "montadora_avancada": return "montadora";
+        case "montadora_rapida": return "montadora_avancada";
+        case "laboratorio_avancado": return "laboratorio";
+    }
+    return "";
+};
+replacement_valid = function(_old) {
+    return instance_exists(_old) && _old.is_built && _old.hp>0
+        && _old.item_type==replacement_base(placing_type)
+        && _old.x==placing_x && _old.y==placing_y
+        && _old.grid_w==placing_w && _old.grid_h==placing_h;
+};
+replace_building = function(_old) {
+    if (!replacement_valid(_old) || count_item(placing_type)<1) return false;
+    var _type=placing_type;
+    var _new=instance_create_layer(placing_x,placing_y,"Instances",building_objects[$ _type],{grid_w:placing_w,grid_h:placing_h,initial_angle:_old.port_angle});
+    if (!instance_exists(_new)) return false;
+    remove_item(_type,1);
+    // Mesmo tamanho/portas; os buffers não são consumidos enquanto a máquina trabalha.
+    // Excedentes e módulos incompatíveis são devolvidos, nunca descartados.
+    _new.module_speed=_old.module_speed;
+    _new.module_efficiency=_old.module_efficiency;
+    for (var _mi=0;_mi<3;_mi++) {
+        var _tier=_old.installed_modules[_mi];
+        if (_tier<=0) continue;
+        if (_new.module_cap(_mi)>0) _new.installed_modules[_mi]=_tier;
+        else scr_refund_item(scr_module_item(_mi,_tier),1,_old.x,_old.y);
+    }
+    // Mantém a seleção de receita pelo produto, não pelo índice que pode ter mudado.
+    if (_old.recipe_mode_count()>0 && _new.recipe_mode_count()>0) {
+        var _selected="";
+        for (var _ri=0;_ri<array_length(_old.industrial_recipes);_ri++) {
+            if (_old.recipe_allowed(_old.industrial_recipes[_ri])) { _selected=_old.industrial_recipes[_ri].product; break; }
+        }
+        for (var _ri=0;_ri<array_length(_new.industrial_recipes);_ri++) {
+            if (_new.industrial_recipes[_ri].product==_selected && _new.recipe_mode_available(_ri)) { _new.recipe_mode=_ri; break; }
+        }
+    }
+    for (var _side=0;_side<2;_side++) {
+        var _source=_side==0 ? _old.input_slots : _old.output_slots;
+        var _dest=_side==0 ? _new.input_slots : _new.output_slots;
+        for (var _j=0;_j<array_length(_source);_j++) {
+            var _entry=_source[_j];
+            if (_entry==undefined) continue;
+            if (_j<array_length(_dest)) {
+                var _qty=min(_entry.qty,_new.local_stack_limit());
+                _dest[_j]={type:_entry.type,qty:_qty};
+                if (_entry.qty>_qty) scr_refund_item(_entry.type,_entry.qty-_qty,_old.x,_old.y);
+            } else scr_refund_item(_entry.type,_entry.qty,_old.x,_old.y);
+        }
+        if (_side==0) _new.input_slots=_dest; else _new.output_slots=_dest;
+    }
+    if (_old.fuel_slot!=undefined) {
+        if (_new.has_fuel_slot) _new.fuel_slot=_old.fuel_slot;
+        else scr_refund_item(_old.fuel_slot.type,_old.fuel_slot.qty,_old.x,_old.y);
+    }
+    if (_new.has_fuel_slot) {
+        _new.fuel_timer=_old.fuel_timer;
+        _new.fuel_duration=_old.fuel_duration;
+    }
+    if (_old.is_belt && _new.is_belt) {
+        _new.belt_item=_old.belt_item;
+        _new.belt_progress=_old.belt_progress;
+        _new.route_input=_old.route_input;
+        _new.route_output=_old.route_output;
+    }
+    _new.produced_total=_old.produced_total;
+    _new.industrial_frames=_old.industrial_frames;
+    // Desregistra a antiga (as chaves já pertencentes à nova ficam intactas).
+    _old.unregister_ports();
+    _old.unregister_footprint();
+    _new.register_ports();
+    scr_refund_item(_old.item_type,1,_old.x,_old.y);
+    instance_destroy(_old,false);
+    if (instance_exists(obj_game)) obj_game.show_notice("Máquina substituída; itens preservados");
+    return true;
 };
 
 /// Coloca a construção no tile escolhido, gasta 1 item e continua posicionando se ainda houver mais
@@ -1122,6 +1210,13 @@ place_building = function() {
     }
     if (!placing_valid || !variable_struct_exists(building_objects,placing_type)) return;
     placement_attack_blocked = true;
+    if (instance_exists(placing_replace)) {
+        if (replace_building(placing_replace)) {
+            placing_replace=noone;
+            if (count_item(placing_type)<1) stop_placing();
+        }
+        return;
+    }
     remove_item(placing_type, 1);
 
     // A ponte é uma construção de piso: não registra portas, energia ou colisão industrial.
