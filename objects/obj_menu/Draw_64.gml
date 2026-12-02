@@ -138,6 +138,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 draw_set_color(sync_factory.money>=sync_factory.tax?make_color_rgb(111,194,142):make_color_rgb(210,168,84));
                 draw_rectangle(28,123,28+252*clamp(sync_factory.money/max(1,sync_factory.tax),0,1),127,false);
                 draw_set_color(c_white);
+                if(sync_panel==""&&sync_target==""&&!sync_paused&&!is_struct(sync_factory.vote)&&!sync_factory.ended){draw_set_halign(fa_center);draw_text_transformed(gui_w/2,sync_hot_y-23,sync_build!=""?"Clique para construir | botão direito cancela":"Colete com o botão esquerdo · interaja com o direito · venda na caixa",0.8,0.8,0);draw_set_halign(fa_left);}
                 for(var _h=0;_h<10;_h++){
                     var _bx=sync_hot_x+_h*36,_by=sync_hot_y,_kind=sync_hotbar[_h];
                     draw_set_color(_h==sync_selected?c_yellow:make_color_rgb(46,51,57));draw_rectangle(_bx,_by,_bx+34,_by+34,false);
@@ -151,10 +152,10 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
                     if(is_struct(sync_factory.vote)&&!sync_need_resume){
                         draw_text_transformed(gui_w/2,235,"Melhoria diária",2,2,0);
-                        draw_text(gui_w/2,282,"Escolha e confirme sua melhoria — "+string(ceil(sync_factory.vote.remainingMs/1000))+"s");
+                        draw_text(gui_w/2,282,(sync_factory.vote[$ "canVote"]==false?"Aguarde a próxima rodada":(sync_factory.vote.ownConfirmed?"Voto confirmado; aguardando os demais":"Clique na carta e novamente para confirmar"))+" — "+string(ceil(sync_factory.vote.remainingMs/1000))+"s");
                     }else{
                         draw_text_transformed(gui_w/2,220,sync_need_resume?"Conexão interrompida":(sync_factory.ended?"Expedição encerrada":"Jogo pausado"),2,2,0);
-                        if(sync_paused&&!sync_factory.ended&&!sync_need_resume)draw_text(gui_w/2,260,"A fábrica continua funcionando para os outros jogadores.");
+                        if(sync_paused&&!sync_factory.ended&&!sync_need_resume)draw_text(gui_w/2,260,"O mundo continua enquanto houver jogadores conectados.");
                     }
                 }else if(_m!=undefined||sync_panel=="sell"){
                     draw_set_color(make_color_rgb(28,36,43));draw_rectangle(920,180,1260,686,false);
@@ -183,7 +184,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,180,730,520,false);
                     draw_set_color(c_gray);draw_rectangle(24,180,730,520,true);
                     draw_set_color(c_white);draw_set_halign(fa_left);draw_set_valign(fa_top);
-                    draw_text(36,190,"Inventário");draw_text(392,190,"Fabricação");
+                    draw_text(36,190,"Inventário (clique na construção)");draw_text(392,190,"Fabricação");
                     var _craft_list=sync_craft_list();
                     for(var _j=0;_j<80;_j++){
                         var _ix=36+(_j mod 10)*32,_iy=220+(_j div 10)*32,_cx=392+(_j mod 10)*32;

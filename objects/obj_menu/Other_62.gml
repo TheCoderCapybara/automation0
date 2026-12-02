@@ -5,6 +5,7 @@ if (_status>0) exit;
 var _route=online_route;
 online_request=-1;
 online_route="";
+if (_status<0 && _route=="/sync/disconnect"){sync_exit_requested=false;sync_connection="";sync_pending=undefined;sync_deferred=undefined;online_room=undefined;screen="game_type";online_notice="Conexão encerrada localmente; o mundo mantém o último estado confirmado.";exit;}
 if (_status<0) { if (_route=="/sync/exchange") sync_retry+=1; online_notice=_route=="/auth/logout"?"Conta desconectada neste dispositivo. Sessão não revogada no servidor.":"Servidor indisponível."; exit; }
 var _http=async_load[? "http_status"];
 if (_http==502 || _http==503 || _http==504) { online_notice="Hospedagem indisponível (HTTP "+string(_http)+")."; if(_route=="/sync/exchange")sync_retry+=1; exit; }
@@ -19,7 +20,7 @@ if (_data[$ "error"]!=undefined) {
         online_password=""; online_show_password=false; online_room=undefined;
         screen="online_account"; online_return="game_type";
     } else if (_route=="/sync/exchange" && (_http==409 || _http==403 || _http==404)) {
-        sync_need_resume=true; sync_target=""; sync_pending=undefined;
+        sync_need_resume=true; sync_target=""; sync_pending=undefined;sync_deferred=undefined;
         sync_auto_reconnect=(_http==409);
     } else if (_http==404 && (_route=="/lobby/status" || _route=="/lobby/leave")) {
         online_room=undefined; online_password=""; online_show_password=false; screen="game_type";
@@ -73,7 +74,7 @@ switch (_route) {
         online_room=_data; online_call("/sync/resume",{id:online_room.id}); break;
     case "/sync/resume":
         if (!is_string(_data[$ "connection"])) { online_notice="Resposta de reconexão inválida."; break; }
-        sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined; sync_build="";
+        sync_deferred=undefined;sync_exit_requested=false;sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined; sync_build="";
         sync_need_resume=false; sync_auto_reconnect=false; sync_last_renew=current_time;
         sync_visual={}; sync_paused=false; sync_panel=""; sync_selected=-1; sync_pin=""; sync_land_rev=-1;
         if (sync_apply(_data)) { screen="online_sync"; sync_last_poll=current_time; }
@@ -83,7 +84,7 @@ switch (_route) {
         if (!sync_apply(_data)) online_notice="Requisitando snapshot completo.";
         break;
     case "/sync/disconnect":
-        sync_auto_reconnect=false;
+        sync_exit_requested=false;sync_deferred=undefined;sync_auto_reconnect=false;
         sync_connection=""; sync_target=""; sync_pending=undefined; sync_need_resume=false; online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/lobby/leave": online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/friends":

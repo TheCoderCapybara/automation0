@@ -51,3 +51,6 @@ O sorteio diário novo usa duas tecnologias de famílias diferentes quando dispo
 
 ## Paridade cooperativa — versão 2
 Novas sessões usam arquipélago, fabricação pessoal temporizada, catálogo industrial expandido, logística direcional e progressão compartilhada. Sessões antigas conservam o modelo legado. O cliente informa `landRevision`; o terreno completo só é enviado quando muda ou em snapshots completos. A ausência do mapa no cache provoca ressincronização completa. Execute `node online/test_all.cjs` na raiz. Consulte `docs/MULTIPLAYER_PARITY_AUDIT.md` para a matriz de diferenças e limites da integração.
+
+### Revisão de jogabilidade
+O cliente aceita ações durante polling, retém um clique intencional durante movimentação/renovação, permite abrir inventário e girar por botão, selecionar construções pelo inventário e sair após confirmar os comandos pendentes. A votação indica confirmação e elegibilidade. Teste de fluxo de partida: `node online/test_playability.cjs`. O servidor público ainda depende da configuração e validação de hospedagem e autenticação; não confundir testes de regras com playtest compilado.

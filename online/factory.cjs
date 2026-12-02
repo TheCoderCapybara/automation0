@@ -34,7 +34,7 @@ const tax=E.tax;
 function sale(f,q){return I.sell(f,'plank',q);}
 function publicState(w,id,now,knownLandRevision=-1){
  const f=w.factory;if(!f)return null;
- return {simulationVersion:w.simulationVersion||1,landRevision:w.land?.revision||0,land:(!L.current(w)||knownLandRevision!==w.land.revision)?L.publicLand(w):null,rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?{...Q.publicState(f,w.players[id]),upgradeLabels:G.labels}:{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {simulationVersion:w.simulationVersion||1,landRevision:w.land?.revision||0,land:(!L.current(w)||knownLandRevision!==w.land.revision)?L.publicLand(w):null,rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?{...Q.publicState(f,w.players[id]),upgradeLabels:G.labels}:{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed,canVote:f.vote.eligible.includes(id)}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;

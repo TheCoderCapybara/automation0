@@ -91,18 +91,23 @@ if (screen=="online_sync") {
             var _cat=sync_craft_hit(mouse_gui_x,mouse_gui_y);
             var _pin=_inv!=undefined&&sync_cat(_inv.id)!=undefined?_inv.id:(_cat!=undefined&&sync_cat(_cat.id)!=undefined?_cat.id:"");
             if(_left&&_pin!="")sync_pin=_pin;
+            if(_left&&_inv!=undefined&&sync_cat(_inv.id)!=undefined){
+                var _slot=-1;for(var _h=0;_h<10;_h++)if(sync_hotbar[_h]==_inv.id){_slot=_h;break;}
+                if(_slot<0)for(var _h=0;_h<10;_h++)if(sync_hotbar[_h]==""){sync_pin_slot(_h,_inv.id);_slot=_h;break;}
+                if(_slot<0){online_notice="Libere um slot da barra rápida (botão direito).";}else{sync_panel="";sync_select_slot(_slot);_sync_consumed=true;}
+            }
             for(var _h=0;_h<10;_h++)if(_pin!=""&&keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_pin_slot(_h,_pin);
             if(_left&&_cat!=undefined){if(sync_modern())sync_queue("craft_enqueue",_cat.key,keyboard_check(vk_shift)?5:1);else sync_queue("craft_industry",_cat.id);}
             if(_left&&sync_modern()&&is_array(sync_factory[$ "craftQueue"])&&point_in_rectangle(mouse_gui_x,mouse_gui_y,36,535,716,571)){
                 var _qi=floor((mouse_gui_x-36)/36);if(_qi<array_length(sync_factory.craftQueue))sync_queue("craft_cancel","",sync_factory.craftQueue[_qi].id);_sync_consumed=true;
             }
             if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
-            if((_left||_right)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80))_sync_consumed=true;
+            if((_left||_right)&&!(mouse_gui_x>gui_w-300&&mouse_gui_y<116))_sync_consumed=true;
         }else if(sync_panel==""&&sync_target==""){
             sync_zoom=clamp(sync_zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
             for(var _h=0;_h<10;_h++)if(keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_select_slot(_h);
             if(sync_build!=""&&keyboard_check_pressed(ord("R")))sync_dir=(sync_dir+1) mod 4;
-            if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80)){
+            if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-300&&mouse_gui_y<116)){
                 var _wx=sync_world_x(mouse_gui_x),_wy=sync_world_y(mouse_gui_y);
                 if(_right&&sync_build!=""){sync_clear_build();_sync_consumed=true;}
                 else if(_left&&sync_build!=""&&sync_selected>=0){
@@ -137,9 +142,14 @@ if (screen=="online_sync") {
         sync_last_poll=current_time; sync_auto_reconnect=false;
         online_call("/sync/resume",{id:online_room.id,previous:sync_connection});
     }
+    if(sync_exit_requested&&online_request==-1&&sync_pending==undefined){
+        if(sync_need_resume||sync_connection==""){sync_exit_requested=false;sync_deferred=undefined;screen="game_type";online_room=undefined;exit;}
+        online_call("/sync/disconnect",{id:online_room.id,connection:sync_connection});exit;
+    }
     if (sync_connection!="" && !sync_need_resume && online_request==-1 && current_time-sync_last_poll>=200+min(1800,sync_retry*300)) {
         sync_last_poll=current_time;
-        if (sync_pending==undefined) {
+        if(sync_pending==undefined&&sync_deferred!=undefined&&!sync_exit_requested){var _cmd=sync_deferred;sync_deferred=undefined;sync_queue(_cmd.kind,_cmd.machine,_cmd.qty,_cmd.dx,_cmd.dy);}
+        if (sync_pending==undefined&&!sync_exit_requested) {
             if (sync_target!="" && (sync_paused || (is_struct(sync_factory) && is_struct(sync_factory.vote)))) { sync_queue("close",sync_target); }
             else if (sync_target!="" && current_time-sync_last_success<5000) {
                 if (current_time-sync_last_renew>=2000) { if (sync_queue("renew",sync_target)) sync_last_renew=current_time; }
