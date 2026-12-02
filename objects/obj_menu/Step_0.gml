@@ -55,6 +55,23 @@ if (waiting_key != "") {
     exit;
 }
 
+// Entrada dedicada para os menus online; nunca grava senha ou código no disco.
+if (online_field!="") {
+    var _value=string_copy(keyboard_string,1,online_field=="email"?254:(online_field=="code"?6:(online_field=="password"?64:32)));
+    switch (online_field) {
+        case "email": online_email=_value; break;
+        case "code": online_code=string_digits(_value); _value=online_code; break;
+        case "password": online_password=_value; break;
+        case "room": online_room_id=_value; break;
+        case "friend": online_friend_code=_value; break;
+    }
+    keyboard_string=_value;
+    if (keyboard_check_pressed(vk_enter)) online_clear_field();
+}
+if (screen=="online_lobby" && online_request==-1 && current_time-online_last_poll>=5000 && online_room!=undefined) {
+    online_last_poll=current_time;
+    online_call("/lobby/status",{id:online_room.id});
+}
 // Tela de novo jogo: só dígitos, até o limite
 if (screen == "new_game") {
     seed_input = string_copy(string_digits(keyboard_string), 1, seed_max_digits);

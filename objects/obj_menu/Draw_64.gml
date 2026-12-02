@@ -24,6 +24,42 @@ if (screen != "settings" && screen != "achievements" && screen != "save_slots" &
 }
 draw_set_color(c_white);
 
+// Telas de infraestrutura online: indicação explícita de que o gameplay ainda não está liberado.
+if (screen=="game_type" || string_pos("online_",screen)==1) {
+    draw_set_color(make_color_rgb(13,21,31)); draw_rectangle(0,0,gui_w,gui_h,false);
+    draw_set_color(c_white);
+    var _title="Selecionar tipo de jogo";
+    switch (screen) {
+        case "online_account": _title="Dados da conta"; break;
+        case "online_create": _title="Criar sala online"; break;
+        case "online_join": _title="Entrar em sala online"; break;
+        case "online_lobby": _title="Lobby experimental"; break;
+        case "online_friends": _title="Amigos"; break;
+        case "online_cloud": _title="Backups da conta"; break;
+    }
+    draw_text_transformed(cx,88,_title,2,2,0);
+    if (screen!="game_type") {
+        draw_text(cx,143,"Infraestrutura em teste — partidas cooperativas ainda indisponíveis.");
+        if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
+        if (screen=="online_account" && global.online_account!=undefined) {
+            draw_text(cx,206,"Conta: "+global.online_account.email);
+            draw_text(cx,237,"Código de amizade: "+global.online_account.friendCode);
+        }
+        if (screen=="online_lobby" && online_room!=undefined) {
+            draw_text(cx,235,"Código da sala: "+online_room.id);
+            draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));
+            draw_text(cx,310,"Capacidade e imposto planejados: "+string(online_room.maxPlayers)+"x");
+            if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
+        }
+        if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));
+        if (online_notice!="") {
+            draw_set_color(c_yellow);
+            var _fit=min(0.9,1100/max(1,string_width(online_notice)));
+            draw_text_transformed(cx,620,online_notice,_fit,_fit,0);
+        }
+        draw_set_color(c_white);
+    }
+}
 // Tela de fim de jogo: o que aconteceu (dados guardados pelo obj_game)
 if (screen == "game_over") {
     draw_text_transformed(cx, 225, "Sem dinheiro para o imposto do dia " + string(obj_game.day), 1.5, 1.5, 0);
@@ -123,7 +159,7 @@ if (screen == "settings") {
 
 if (screen == "settings" && settings_tab == "data") {
     draw_set_color(c_white);
-    draw_text_transformed(cx,245,"Dados de progresso",1.45,1.45,0);
+    draw_text_transformed(cx,245,"Dados da conta e progresso local",1.45,1.45,0);
     draw_text(cx,285,"Todos os quatro mundos, conquistas, recordes e desbloqueios.");
     draw_text(cx,310,"As preferências de vídeo, som e controles serão mantidas.");
     if (in_game) {
@@ -133,7 +169,7 @@ if (screen == "settings" && settings_tab == "data") {
     if (data_notice != "") {
         draw_set_color(c_yellow);
         var _data_scale=min(0.9,1000/max(1,string_width(data_notice)));
-        draw_text_transformed(cx,475,data_notice,_data_scale,_data_scale,0);
+        draw_text_transformed(cx,535,data_notice,_data_scale,_data_scale,0);
     }
     draw_set_color(c_white);
 }

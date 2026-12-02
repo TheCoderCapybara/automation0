@@ -34,7 +34,11 @@ function save_valid_stack(_entry) {
 
 /// Lê exclusivamente o slot indicado (ou o ativo).
 function save_read(_slot = -1) {
-    var data = json_file_read(save_slot_path(_slot));
+    return save_validate_data(json_file_read(save_slot_path(_slot)));
+}
+
+// Também valida backups remotos antes de instalar qualquer arquivo.
+function save_validate_data(data) {
     if (!is_struct(data)) return undefined;
     if (data[$ "version"] != SAVE_VERSION) return undefined;
     var required = ["seed", "tiles", "player", "game", "spawner", "inventory", "resources", "drops"];
