@@ -102,12 +102,12 @@ if (screen=="online_sync") {
                 var _qi=floor((mouse_gui_x-36)/36);if(_qi<array_length(sync_factory.craftQueue))sync_queue("craft_cancel","",sync_factory.craftQueue[_qi].id);_sync_consumed=true;
             }
             if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
-            if((_left||_right)&&!(mouse_gui_x>gui_w-300&&mouse_gui_y<116))_sync_consumed=true;
+            if((_left||_right)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80))_sync_consumed=true;
         }else if(sync_panel==""&&sync_target==""){
             sync_zoom=clamp(sync_zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
             for(var _h=0;_h<10;_h++)if(keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_select_slot(_h);
             if(sync_build!=""&&keyboard_check_pressed(ord("R")))sync_dir=(sync_dir+1) mod 4;
-            if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-300&&mouse_gui_y<116)){
+            if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80)){
                 var _wx=sync_world_x(mouse_gui_x),_wy=sync_world_y(mouse_gui_y);
                 if(_right&&sync_build!=""){sync_clear_build();_sync_consumed=true;}
                 else if(_left&&sync_build!=""&&sync_selected>=0){

@@ -553,8 +553,6 @@ build_buttons = function() {
         }
         if(!_vote&&!_ended&&!sync_paused&&!sync_need_resume){
             array_push(list,online_button("sync_pause","Pausa",gui_w-116,16,100));
-            if(_m==undefined&&sync_panel!="land")array_push(list,online_button("sync_inventory_toggle",sync_panel=="inventory"?"Fechar inventário":"Inventário",gui_w-290,16,166));
-            if(_m==undefined&&sync_panel==""&&sync_build!="")array_push(list,online_button("sync_rotate","Girar",gui_w-116,68,100));
         }
     }
     if (screen=="online_friends") {
@@ -876,7 +874,6 @@ run_action = function(_id) {
             sync_auto_reconnect=false;
             if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id});
             break;
-        case "sync_inventory_toggle": sync_clear_build(); sync_pin="";sync_panel=sync_panel=="inventory"?"":"inventory"; break;
         case "sync_pause": sync_clear_build(); sync_panel=""; if(sync_target!="")sync_queue("close",sync_target); sync_paused=true; break;
         case "sync_unpause": sync_paused=false; break;
         case "sync_panel_close": sync_panel=""; break;
@@ -903,7 +900,6 @@ run_action = function(_id) {
         case "sync_mod_remove": var _mod=sync_module_pick(); if(_mod!=undefined)sync_queue("module_remove",sync_target,_mod.code); break;
         case "sync_saw": sync_build=sync_build=="build_saw"?"":"build_saw"; break;
         case "sync_belt": sync_build=sync_build=="build_belt"?"":"build_belt"; break;
-        case "sync_rotate": sync_dir=(sync_dir+1) mod 4; break;
         case "sync_vote_0": sync_queue("vote","",0); break;
         case "sync_vote_1": sync_queue("vote","",1); break;
         case "sync_vote_2": sync_queue("vote","",2); break;
