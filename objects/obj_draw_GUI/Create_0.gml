@@ -954,10 +954,10 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
             offset_y:sprite_get_yoffset(_icon_sprite)-_icon_top-_icon_visible_h/2};
         icon_bounds[$ _type] = _icon_box;
     }
-    // Uma única escala para os dois eixos. Margem de segurança de 1 px de cada lado.
-    var _icon_scale = max(1,_size-2)/max(1,max(_icon_box.w,_icon_box.h));
+    // Uma única escala para os dois eixos. Margem de segurança de 4 px de cada lado.
+    var _icon_scale = max(1,_size-8)/max(1,max(_icon_box.w,_icon_box.h));
     draw_sprite_ext(_icon_sprite,0,_x+_icon_box.offset_x*_icon_scale,_y+_icon_box.offset_y*_icon_scale,_icon_scale,_icon_scale,0,c_white,_alpha);
-    var mark = min(1,max(0.25,(_size-2)/24));
+    var mark = min(1,max(0.05,(_size-8)/26));
     if (_type == "divisor" || _type == "unificador") {
         draw_set_color(c_yellow);
         draw_set_alpha(_alpha);
