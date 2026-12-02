@@ -3,6 +3,7 @@
 // All methods execute inside the server's SQLite transaction.
 const D=require('./domain.cjs');
 const F=require('./factory.cjs');
+const I=require('./industry.cjs');
 const LEASE_MS=8000, LIVE_MS=12000, TICK_MS=100, HISTORY=128;
 const fail=D.fail;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -24,11 +25,11 @@ function online(p,now){return p.connection!==null&&now-p.seen<LIVE_MS;}
 function near(p,m){return (p.x-m.x)**2+(p.y-m.y)**2<=180**2;}
 function change(w,ids,ms,now){
  w.revision++;
- const entry={revision:w.revision,tick:w.tick,players:ids.map(id=>publicPlayer(id,w.players[id],now)),machines:ms.map(id=>publicMachine(w.machines[id],now))};
+ const entry={revision:w.revision,tick:w.tick,players:ids.map(id=>publicPlayer(id,w.players[id],now)),machines:ms.map(id=>publicMachine(w.machines[id],now,w))};
  w.history.push(entry);if(w.history.length>HISTORY)w.history.shift();
 }
 function publicPlayer(id,p,now){return {id,x:p.x,y:p.y,online:online(p,now)};}
-function publicMachine(m,now){return {id:m.id,x:m.x,y:m.y,input:m.input,output:m.output,progress:m.progress,lockedBy:m.lock&&m.lock.expires>now?m.lock.owner:null};}
+function publicMachine(m,now,w){return {id:m.id,x:m.x,y:m.y,input:m.input,output:m.output,progress:m.progress,lockedBy:m.lock&&m.lock.expires>now?m.lock.owner:null,...I.publicMachine(w,m)};}
 function release(w,id){const changed=[];for(const m of Object.values(w.machines))if(m.lock?.owner===id){m.lock=null;changed.push(m.id);}return changed;}
 function advance(w,now){
  // No simulation catch-up after downtime. Time is derived exclusively from server clock.
@@ -43,6 +44,7 @@ function advance(w,now){
  for(const m of Object.values(w.machines)){
   if(m.lock&&(m.lock.expires<=now||!online(w.players[m.lock.owner],now)||!near(w.players[m.lock.owner],m))){m.lock=null;dirty.add(m.id);}
   // Automation does not stop because a person is looking at the UI.
+  if(m.type){if(active.length&&I.advance(w,m,productionTicks))dirty.add(m.id);continue;}
   if(active.length&&productionTicks>0&&m.input>0&&m.output<=98){
    m.progress+=productionTicks*(1+0.25*(w.factory?.levels.production||0));dirty.add(m.id);
    while(m.progress>=20&&m.input>0&&m.output<=98){m.progress-=20;m.input--;m.output+=2;}
@@ -65,7 +67,7 @@ function resume(l,id,connection,now,previous){
 function snapshot(w,id,now){
  return {full:true,revision:w.revision,tick:w.tick,width:w.width,height:w.height,
  players:Object.entries(w.players).map(([k,p])=>publicPlayer(k,p,now)),
- machines:Object.values(w.machines).map(m=>publicMachine(m,now)),
+ machines:Object.values(w.machines).map(m=>publicMachine(m,now,w)),
  inventory:copy(player(w,id).inventory),factory:F.publicState(w,id,now),ack:player(w,id).lastSeq};
 }
 function getMachine(w,id){if(typeof id!=='string'||!own(w.machines,id))fail(404,'Máquina não encontrada.');return w.machines[id];}
@@ -99,6 +101,7 @@ function apply(w,id,p,c,now){
    }else{
     if(m.lock?.owner!==id||m.lock.expires<=now)fail(409,'Interface não autorizada.');
     if(c.kind==='renew'){m.lock.expires=now+LEASE_MS;}
+    else if(m.type){I.action(w,p,m,c.kind);}
     else if(c.kind==='insert'){
      if(!D.int(c.qty,1,100)||p.inventory.log<c.qty||m.input+c.qty>100)fail(409,'Estoque ou capacidade insuficiente.');
      p.inventory.log-=c.qty;m.input+=c.qty;

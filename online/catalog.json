@@ -1,0 +1,1973 @@
+{
+  "machines": {
+    "triturador": {
+      "name": "Triturador",
+      "cost": {
+        "plank": 6,
+        "stone": 4
+      },
+      "recipes": [
+        {
+          "name": "Trituração",
+          "ingredients": {
+            "block_iron": 1
+          },
+          "product": "ore_iron",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Trituração",
+          "ingredients": {
+            "block_copper": 1
+          },
+          "product": "ore_copper",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Trituração",
+          "ingredients": {
+            "block_coal": 1
+          },
+          "product": "ore_coal",
+          "qty": 2,
+          "ticks": 30
+        }
+      ]
+    },
+    "fundicao": {
+      "name": "Fundição",
+      "cost": {
+        "plank": 6,
+        "stone": 5
+      },
+      "recipes": [
+        {
+          "name": "Barra de ferro",
+          "ingredients": {
+            "ore_iron": 2
+          },
+          "product": "bar_iron",
+          "qty": 1,
+          "ticks": 40
+        },
+        {
+          "name": "Barra de cobre",
+          "ingredients": {
+            "ore_copper": 2
+          },
+          "product": "bar_copper",
+          "qty": 1,
+          "ticks": 40
+        }
+      ]
+    },
+    "prensa": {
+      "name": "Prensa",
+      "cost": {
+        "plank": 12,
+        "stone": 8,
+        "bar_iron": 5
+      },
+      "recipes": [
+        {
+          "name": "Chapa de ferro",
+          "ingredients": {
+            "bar_iron": 1
+          },
+          "product": "iron_plate",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Fio de cobre",
+          "ingredients": {
+            "bar_copper": 1
+          },
+          "product": "copper_wire",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Chapa de cobre",
+          "ingredients": {
+            "bar_copper": 1
+          },
+          "product": "copper_plate",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Fio de ferro",
+          "ingredients": {
+            "bar_iron": 1
+          },
+          "product": "iron_wire",
+          "qty": 2,
+          "ticks": 30
+        }
+      ]
+    },
+    "fabrica": {
+      "name": "Fábrica",
+      "cost": {
+        "plank": 12,
+        "stone": 8,
+        "iron_plate": 6,
+        "copper_wire": 6
+      },
+      "recipes": [
+        {
+          "name": "Componente industrial",
+          "ingredients": {
+            "iron_plate": 1,
+            "copper_wire": 1
+          },
+          "product": "component",
+          "qty": 1,
+          "ticks": 50
+        },
+        {
+          "name": "Componente industrial",
+          "ingredients": {
+            "copper_plate": 1,
+            "iron_wire": 1
+          },
+          "product": "component",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "carvoaria": {
+      "name": "Carvoaria",
+      "cost": {
+        "log": 4,
+        "plank": 8,
+        "stone": 8
+      },
+      "recipes": [
+        {
+          "name": "Carvão vegetal",
+          "ingredients": {
+            "log": 2
+          },
+          "product": "charcoal",
+          "qty": 1,
+          "ticks": 30
+        }
+      ]
+    },
+    "montadora": {
+      "name": "Montadora",
+      "cost": {
+        "plank": 16,
+        "stone": 12,
+        "component": 4,
+        "bar_iron": 3
+      },
+      "recipes": [
+        {
+          "name": "Motor",
+          "ingredients": {
+            "component": 1,
+            "bar_iron": 1,
+            "copper_wire": 2
+          },
+          "product": "motor",
+          "qty": 1,
+          "ticks": 50
+        },
+        {
+          "name": "Circuito",
+          "ingredients": {
+            "component": 1,
+            "copper_plate": 2,
+            "iron_wire": 2
+          },
+          "product": "circuit",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "laboratorio": {
+      "name": "Laboratório",
+      "cost": {
+        "plank": 16,
+        "stone": 16,
+        "circuit": 4,
+        "motor": 2
+      },
+      "recipes": [
+        {
+          "name": "Processador",
+          "ingredients": {
+            "circuit": 2,
+            "component": 1,
+            "bar_copper": 1
+          },
+          "product": "processor",
+          "qty": 1,
+          "ticks": 80
+        }
+      ]
+    },
+    "integrador": {
+      "name": "Integrador",
+      "cost": {
+        "laboratorio": 1,
+        "plank": 20,
+        "stone": 20,
+        "processor": 4,
+        "motor": 4
+      },
+      "recipes": [
+        {
+          "name": "Servidor",
+          "ingredients": {
+            "processor": 2,
+            "motor": 1,
+            "component": 2
+          },
+          "product": "server",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Supercomputador",
+          "ingredients": {
+            "server": 4,
+            "processor": 6,
+            "motor": 4,
+            "component": 8
+          },
+          "product": "supercomputer",
+          "qty": 1,
+          "ticks": 300
+        }
+      ]
+    },
+    "forno_ceramico": {
+      "name": "Forno cerâmico",
+      "cost": {
+        "plank": 8,
+        "stone": 12,
+        "bar_iron": 2
+      },
+      "recipes": [
+        {
+          "name": "Cerâmica",
+          "ingredients": {
+            "stone": 3
+          },
+          "product": "ceramic",
+          "qty": 2,
+          "ticks": 40
+        },
+        {
+          "name": "Vidro",
+          "ingredients": {
+            "stone": 2
+          },
+          "product": "glass",
+          "qty": 1,
+          "ticks": 40
+        }
+      ]
+    },
+    "usinadora": {
+      "name": "Usinadora",
+      "cost": {
+        "plank": 10,
+        "stone": 8,
+        "bar_iron": 4,
+        "iron_plate": 4
+      },
+      "recipes": [
+        {
+          "name": "Engrenagem",
+          "ingredients": {
+            "bar_iron": 1
+          },
+          "product": "gear",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Rolamento",
+          "ingredients": {
+            "gear": 2,
+            "copper_plate": 1
+          },
+          "product": "bearing",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "fotolitografia": {
+      "name": "Fotolitografia",
+      "cost": {
+        "ceramic": 8,
+        "glass": 4,
+        "component": 4,
+        "gear": 4
+      },
+      "recipes": [
+        {
+          "name": "Fibra óptica",
+          "ingredients": {
+            "glass": 1,
+            "copper_wire": 1
+          },
+          "product": "optical_fiber",
+          "qty": 2,
+          "ticks": 50
+        },
+        {
+          "name": "Sensor óptico",
+          "ingredients": {
+            "circuit": 1,
+            "optical_fiber": 2,
+            "ceramic": 1
+          },
+          "product": "sensor",
+          "qty": 1,
+          "ticks": 80
+        }
+      ]
+    },
+    "centro_dados": {
+      "name": "Centro de dados",
+      "cost": {
+        "integrador": 1,
+        "ceramic": 10,
+        "bearing": 6,
+        "sensor": 4,
+        "processor": 4
+      },
+      "recipes": [
+        {
+          "name": "Módulo de memória",
+          "ingredients": {
+            "processor": 1,
+            "optical_fiber": 2,
+            "ceramic": 2
+          },
+          "product": "memory",
+          "qty": 1,
+          "ticks": 100
+        },
+        {
+          "name": "Núcleo de dados",
+          "ingredients": {
+            "supercomputer": 1,
+            "memory": 4,
+            "sensor": 4,
+            "bearing": 4
+          },
+          "product": "data_core",
+          "qty": 1,
+          "ticks": 350
+        }
+      ]
+    },
+    "compactadora": {
+      "name": "Compactadora",
+      "cost": {
+        "plank": 8,
+        "stone": 6,
+        "bar_iron": 2
+      },
+      "recipes": [
+        {
+          "name": "Tábua reforçada",
+          "ingredients": {
+            "plank": 3,
+            "stone": 1
+          },
+          "product": "reinforced_plank",
+          "qty": 2,
+          "ticks": 30
+        },
+        {
+          "name": "Briquete",
+          "ingredients": {
+            "log": 2,
+            "charcoal": 1
+          },
+          "product": "briquette",
+          "qty": 2,
+          "ticks": 30
+        }
+      ]
+    },
+    "metalurgia": {
+      "name": "Metalúrgica",
+      "cost": {
+        "reinforced_plank": 6,
+        "stone": 8,
+        "bar_iron": 4
+      },
+      "recipes": [
+        {
+          "name": "Aço",
+          "ingredients": {
+            "bar_iron": 2,
+            "ore_coal": 1
+          },
+          "product": "steel",
+          "qty": 2,
+          "ticks": 60
+        },
+        {
+          "name": "Liga metálica",
+          "ingredients": {
+            "bar_iron": 1,
+            "bar_copper": 1
+          },
+          "product": "alloy",
+          "qty": 2,
+          "ticks": 50
+        },
+        {
+          "name": "Engrenagem reforçada",
+          "ingredients": {
+            "gear": 2,
+            "steel": 1
+          },
+          "product": "reinforced_gear",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "extrusora": {
+      "name": "Extrusora",
+      "cost": {
+        "reinforced_plank": 6,
+        "steel": 4,
+        "gear": 2
+      },
+      "recipes": [
+        {
+          "name": "Resina industrial",
+          "ingredients": {
+            "log": 2,
+            "charcoal": 1
+          },
+          "product": "resin",
+          "qty": 2,
+          "ticks": 40
+        },
+        {
+          "name": "Isolante",
+          "ingredients": {
+            "resin": 1,
+            "glass": 1
+          },
+          "product": "insulation",
+          "qty": 2,
+          "ticks": 50
+        }
+      ]
+    },
+    "caldeiraria": {
+      "name": "Caldeiraria",
+      "cost": {
+        "steel": 6,
+        "alloy": 4,
+        "gear": 2
+      },
+      "recipes": [
+        {
+          "name": "Chassi",
+          "ingredients": {
+            "steel": 2,
+            "gear": 1
+          },
+          "product": "frame",
+          "qty": 1,
+          "ticks": 50
+        },
+        {
+          "name": "Tubo metálico",
+          "ingredients": {
+            "steel": 1,
+            "alloy": 1
+          },
+          "product": "pipe",
+          "qty": 2,
+          "ticks": 40
+        },
+        {
+          "name": "Barramento industrial",
+          "ingredients": {
+            "copper_plate": 2,
+            "iron_wire": 1
+          },
+          "product": "busbar",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "eletrotecnica": {
+      "name": "Oficina elétrica",
+      "cost": {
+        "frame": 2,
+        "insulation": 4,
+        "copper_wire": 6
+      },
+      "recipes": [
+        {
+          "name": "Bobina",
+          "ingredients": {
+            "copper_wire": 3,
+            "insulation": 1
+          },
+          "product": "coil",
+          "qty": 2,
+          "ticks": 50
+        },
+        {
+          "name": "Célula de energia",
+          "ingredients": {
+            "copper_plate": 2,
+            "ceramic": 1,
+            "resin": 1
+          },
+          "product": "battery_cell",
+          "qty": 2,
+          "ticks": 60
+        }
+      ]
+    },
+    "automacao": {
+      "name": "Montadora de precisão",
+      "cost": {
+        "frame": 2,
+        "pipe": 4,
+        "coil": 4,
+        "motor": 2
+      },
+      "recipes": [
+        {
+          "name": "Atuador",
+          "ingredients": {
+            "motor": 1,
+            "coil": 1,
+            "pipe": 1
+          },
+          "product": "actuator",
+          "qty": 1,
+          "ticks": 70
+        },
+        {
+          "name": "Controlador",
+          "ingredients": {
+            "circuit": 1,
+            "coil": 1,
+            "battery_cell": 1
+          },
+          "product": "controller",
+          "qty": 1,
+          "ticks": 80
+        }
+      ]
+    },
+    "quimica": {
+      "name": "Indústria química",
+      "cost": {
+        "frame": 2,
+        "pipe": 4,
+        "glass": 4
+      },
+      "recipes": [
+        {
+          "name": "Plástico",
+          "ingredients": {
+            "resin": 2,
+            "charcoal": 1
+          },
+          "product": "plastic",
+          "qty": 2,
+          "ticks": 40
+        },
+        {
+          "name": "Borracha",
+          "ingredients": {
+            "resin": 2,
+            "insulation": 1
+          },
+          "product": "rubber",
+          "qty": 2,
+          "ticks": 50
+        }
+      ]
+    },
+    "eletrolise": {
+      "name": "Oficina de cabos",
+      "cost": {
+        "frame": 2,
+        "coil": 2,
+        "plastic": 4
+      },
+      "recipes": [
+        {
+          "name": "Composto eletrolítico",
+          "ingredients": {
+            "resin": 1,
+            "ceramic": 1
+          },
+          "product": "electrolyte",
+          "qty": 2,
+          "ticks": 50
+        },
+        {
+          "name": "Cabo isolado",
+          "ingredients": {
+            "copper_wire": 2,
+            "rubber": 1
+          },
+          "product": "insulated_wire",
+          "qty": 2,
+          "ticks": 40
+        }
+      ]
+    },
+    "montadora_avancada": {
+      "name": "Montadora avançada",
+      "cost": {
+        "montadora": 1,
+        "frame": 2,
+        "controller": 2,
+        "pipe": 4
+      },
+      "recipes": [
+        {
+          "name": "Circuito avançado",
+          "ingredients": {
+            "circuit": 1,
+            "plastic": 1,
+            "insulated_wire": 2
+          },
+          "product": "advanced_circuit",
+          "qty": 1,
+          "ticks": 70
+        },
+        {
+          "name": "Motor elétrico",
+          "ingredients": {
+            "motor": 1,
+            "coil": 1,
+            "electrolyte": 1
+          },
+          "product": "electric_motor",
+          "qty": 1,
+          "ticks": 70
+        }
+      ]
+    },
+    "fabrica_modulos": {
+      "name": "Fábrica de módulos",
+      "cost": {
+        "frame": 2,
+        "circuit": 3,
+        "gear": 4
+      },
+      "recipes": [
+        {
+          "name": "Módulo de velocidade",
+          "ingredients": {
+            "circuit": 2,
+            "gear": 3
+          },
+          "product": "speed_module",
+          "qty": 1,
+          "ticks": 80
+        },
+        {
+          "name": "Módulo de eficiência",
+          "ingredients": {
+            "circuit": 2,
+            "copper_plate": 3
+          },
+          "product": "efficiency_module",
+          "qty": 1,
+          "ticks": 80
+        },
+        {
+          "name": "Módulo de capacidade",
+          "ingredients": {
+            "frame": 1,
+            "circuit": 1
+          },
+          "product": "capacity_module",
+          "qty": 1,
+          "ticks": 80
+        },
+        {
+          "name": "Módulo de capacidade II",
+          "ingredients": {
+            "capacity_module": 1,
+            "controller": 1,
+            "steel": 2
+          },
+          "product": "capacity_module_2",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Módulo de capacidade III",
+          "ingredients": {
+            "capacity_module_2": 1,
+            "advanced_circuit": 2,
+            "electric_motor": 1
+          },
+          "product": "capacity_module_3",
+          "qty": 1,
+          "ticks": 160
+        },
+        {
+          "name": "Módulo de capacidade IV",
+          "ingredients": {
+            "capacity_module_3": 1,
+            "processing_unit": 2,
+            "logic_board": 2
+          },
+          "product": "capacity_module_4",
+          "qty": 1,
+          "ticks": 200
+        },
+        {
+          "name": "Módulo de velocidade II",
+          "ingredients": {
+            "speed_module": 1,
+            "controller": 1,
+            "steel": 2
+          },
+          "product": "speed_module_2",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Módulo de velocidade III",
+          "ingredients": {
+            "speed_module_2": 1,
+            "advanced_circuit": 2,
+            "electric_motor": 1
+          },
+          "product": "speed_module_3",
+          "qty": 1,
+          "ticks": 160
+        },
+        {
+          "name": "Módulo de velocidade IV",
+          "ingredients": {
+            "speed_module_3": 1,
+            "processing_unit": 2,
+            "logic_board": 2
+          },
+          "product": "speed_module_4",
+          "qty": 1,
+          "ticks": 200
+        },
+        {
+          "name": "Módulo de eficiência II",
+          "ingredients": {
+            "efficiency_module": 1,
+            "controller": 1,
+            "steel": 2
+          },
+          "product": "efficiency_module_2",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Módulo de eficiência III",
+          "ingredients": {
+            "efficiency_module_2": 1,
+            "advanced_circuit": 2,
+            "electric_motor": 1
+          },
+          "product": "efficiency_module_3",
+          "qty": 1,
+          "ticks": 160
+        },
+        {
+          "name": "Módulo de eficiência IV",
+          "ingredients": {
+            "efficiency_module_3": 1,
+            "processing_unit": 2,
+            "logic_board": 2
+          },
+          "product": "efficiency_module_4",
+          "qty": 1,
+          "ticks": 200
+        }
+      ]
+    },
+    "estruturas_leves": {
+      "name": "Prensa de estruturas leves",
+      "cost": {
+        "caldeiraria": 1,
+        "frame": 2,
+        "alloy": 6,
+        "gear": 4
+      },
+      "recipes": [
+        {
+          "name": "Estrutura leve",
+          "ingredients": {
+            "alloy": 2,
+            "plastic": 2,
+            "steel": 1
+          },
+          "product": "light_structure",
+          "qty": 1,
+          "ticks": 60
+        },
+        {
+          "name": "Dissipador",
+          "ingredients": {
+            "copper_plate": 2,
+            "alloy": 1
+          },
+          "product": "heat_sink",
+          "qty": 2,
+          "ticks": 50
+        }
+      ]
+    },
+    "laboratorio_avancado": {
+      "name": "Laboratório avançado",
+      "cost": {
+        "laboratorio": 1,
+        "light_structure": 2,
+        "advanced_circuit": 3,
+        "heat_sink": 4
+      },
+      "recipes": [
+        {
+          "name": "Unidade de processamento",
+          "ingredients": {
+            "processor": 1,
+            "advanced_circuit": 2,
+            "electrolyte": 1
+          },
+          "product": "processing_unit",
+          "qty": 1,
+          "ticks": 100
+        },
+        {
+          "name": "Placa lógica",
+          "ingredients": {
+            "advanced_circuit": 1,
+            "insulated_wire": 2,
+            "heat_sink": 1
+          },
+          "product": "logic_board",
+          "qty": 1,
+          "ticks": 80
+        }
+      ]
+    },
+    "montadora_rapida": {
+      "name": "Montadora de alto rendimento",
+      "cost": {
+        "montadora_avancada": 1,
+        "light_structure": 2,
+        "logic_board": 2,
+        "processing_unit": 1,
+        "speed_module": 2,
+        "efficiency_module": 2
+      },
+      "recipes": [
+        {
+          "name": "Circuito avançado em lote",
+          "ingredients": {
+            "circuit": 2,
+            "plastic": 2,
+            "insulated_wire": 4
+          },
+          "product": "advanced_circuit",
+          "qty": 2,
+          "ticks": 100
+        },
+        {
+          "name": "Motor elétrico em lote",
+          "ingredients": {
+            "motor": 2,
+            "coil": 2,
+            "electrolyte": 2
+          },
+          "product": "electric_motor",
+          "qty": 2,
+          "ticks": 100
+        }
+      ]
+    },
+    "plantacao": {
+      "name": "Plantação",
+      "cost": {
+        "plank": 5,
+        "stone": 3
+      },
+      "recipes": [
+        {
+          "name": "Bananas",
+          "ingredients": {
+            "banana": 1
+          },
+          "product": "banana",
+          "qty": 3,
+          "ticks": 200
+        },
+        {
+          "name": "Cenouras",
+          "ingredients": {
+            "carrot": 1
+          },
+          "product": "carrot",
+          "qty": 3,
+          "ticks": 180
+        },
+        {
+          "name": "Trigo",
+          "ingredients": {
+            "wheat": 1
+          },
+          "product": "wheat",
+          "qty": 3,
+          "ticks": 180
+        },
+        {
+          "name": "Algodão",
+          "ingredients": {
+            "cotton": 1
+          },
+          "product": "cotton",
+          "qty": 3,
+          "ticks": 240
+        }
+      ]
+    },
+    "cozinha": {
+      "name": "Cozinha",
+      "cost": {
+        "plank": 5,
+        "stone": 6
+      },
+      "recipes": [
+        {
+          "name": "Ração",
+          "ingredients": {
+            "wheat": 1,
+            "carrot": 1
+          },
+          "product": "animal_feed",
+          "qty": 3,
+          "ticks": 40
+        },
+        {
+          "name": "Pão",
+          "ingredients": {
+            "wheat": 2
+          },
+          "product": "bread",
+          "qty": 1,
+          "ticks": 40
+        },
+        {
+          "name": "Queijo",
+          "ingredients": {
+            "milk": 2
+          },
+          "product": "cheese",
+          "qty": 1,
+          "ticks": 50
+        },
+        {
+          "name": "Refeição",
+          "ingredients": {
+            "meat": 1,
+            "carrot": 1,
+            "wheat": 1
+          },
+          "product": "meal",
+          "qty": 1,
+          "ticks": 50
+        }
+      ]
+    },
+    "tecelagem": {
+      "name": "Tecelagem",
+      "cost": {
+        "plank": 8,
+        "stone": 5,
+        "gear": 2
+      },
+      "recipes": [
+        {
+          "name": "Tecido",
+          "ingredients": {
+            "cotton": 2
+          },
+          "product": "fabric",
+          "qty": 1,
+          "ticks": 50
+        },
+        {
+          "name": "Corda",
+          "ingredients": {
+            "cotton": 1,
+            "feather": 1
+          },
+          "product": "rope",
+          "qty": 1,
+          "ticks": 30
+        },
+        {
+          "name": "Roupa",
+          "ingredients": {
+            "fabric": 2,
+            "leather": 1
+          },
+          "product": "clothing",
+          "qty": 1,
+          "ticks": 60
+        }
+      ]
+    },
+    "curral": {
+      "name": "Curral",
+      "cost": {
+        "plank": 8,
+        "stone": 4
+      },
+      "recipes": [
+        {
+          "name": "Leite",
+          "ingredients": {
+            "animal_feed": 1
+          },
+          "product": "milk",
+          "qty": 2,
+          "ticks": 150
+        },
+        {
+          "name": "Ovos",
+          "ingredients": {
+            "animal_feed": 1
+          },
+          "product": "egg",
+          "qty": 2,
+          "ticks": 150
+        },
+        {
+          "name": "Lã e penas",
+          "ingredients": {
+            "animal_feed": 1
+          },
+          "product": "feather",
+          "qty": 2,
+          "ticks": 150
+        },
+        {
+          "name": "Carne",
+          "ingredients": {
+            "animal_feed": 2
+          },
+          "product": "meat",
+          "qty": 1,
+          "ticks": 200
+        }
+      ]
+    },
+    "extrator_mineral": {
+      "name": "Extrator mineral",
+      "cost": {
+        "log": 4,
+        "plank": 6,
+        "stone": 6
+      },
+      "recipes": [
+        {
+          "name": "Bloco de ferro",
+          "ingredients": {},
+          "product": "block_iron",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Bloco de cobre",
+          "ingredients": {},
+          "product": "block_copper",
+          "qty": 1,
+          "ticks": 120
+        },
+        {
+          "name": "Bloco de carvão",
+          "ingredients": {},
+          "product": "block_coal",
+          "qty": 1,
+          "ticks": 120
+        }
+      ]
+    },
+    "colhedora": {
+      "name": "Colhedora",
+      "cost": {
+        "plank": 6,
+        "stone": 4
+      },
+      "recipes": [
+        {
+          "name": "Tronco",
+          "ingredients": {},
+          "product": "log",
+          "qty": 1,
+          "ticks": 100
+        }
+      ]
+    },
+    "pedreira": {
+      "name": "Pedreira",
+      "cost": {
+        "plank": 6,
+        "stone": 6
+      },
+      "recipes": [
+        {
+          "name": "Pedra",
+          "ingredients": {},
+          "product": "stone",
+          "qty": 1,
+          "ticks": 100
+        }
+      ]
+    }
+  },
+  "names": {
+    "log": "Tronco",
+    "stone": "Pedra",
+    "repair_kit": "Kit de reparo",
+    "plank": "Tábua",
+    "component": "Componente industrial",
+    "copper_wire": "Fio de cobre",
+    "iron_plate": "Chapa de ferro",
+    "copper_plate": "Chapa de cobre",
+    "iron_wire": "Fio de ferro",
+    "block_iron": "Bloco de pedra",
+    "ore_iron": "Minério de ferro",
+    "bar_iron": "Barra de ferro",
+    "block_copper": "Bloco de pedra",
+    "ore_copper": "Minério de cobre",
+    "bar_copper": "Barra de cobre",
+    "block_coal": "Bloco de pedra",
+    "ore_coal": "Carvão",
+    "charcoal": "Carvão vegetal",
+    "motor": "Motor",
+    "circuit": "Circuito",
+    "processor": "Processador",
+    "server": "Servidor",
+    "supercomputer": "Supercomputador",
+    "ceramic": "Cerâmica",
+    "glass": "Vidro",
+    "gear": "Engrenagem",
+    "bearing": "Rolamento",
+    "optical_fiber": "Fibra óptica",
+    "sensor": "Sensor óptico",
+    "memory": "Módulo de memória",
+    "data_core": "Núcleo de dados",
+    "painel_solar": "Painel solar",
+    "acumulador": "Acumulador",
+    "forno_ceramico": "Forno cerâmico",
+    "usinadora": "Usinadora",
+    "fotolitografia": "Fotolitografia",
+    "centro_dados": "Centro de dados",
+    "laboratorio": "Laboratório",
+    "integrador": "Integrador",
+    "gerador": "Gerador",
+    "poste": "Poste elétrico",
+    "carvoaria": "Carvoaria",
+    "colhedora": "Colhedora",
+    "pedreira": "Pedreira",
+    "montadora": "Montadora",
+    "replantadora": "Replantadora",
+    "sell_box": "Caixa de venda",
+    "deposito": "Depósito",
+    "serraria": "Serraria",
+    "esteira": "Esteira",
+    "esteira_direita": "Esteira à direita",
+    "esteira_esquerda": "Esteira à esquerda",
+    "divisor": "Divisor",
+    "unificador": "Unificador",
+    "extrator_mineral": "Extrator mineral",
+    "triturador": "Triturador",
+    "fundicao": "Fundição",
+    "prensa": "Prensa",
+    "fabrica": "Fábrica",
+    "bridge": "Ponte de madeira",
+    "reinforced_plank": "Tábua reforçada",
+    "briquette": "Briquete",
+    "steel": "Aço",
+    "alloy": "Liga metálica",
+    "resin": "Resina industrial",
+    "insulation": "Isolante",
+    "frame": "Chassi",
+    "pipe": "Tubo metálico",
+    "coil": "Bobina",
+    "battery_cell": "Célula de energia",
+    "actuator": "Atuador",
+    "controller": "Controlador",
+    "compactadora": "Compactadora",
+    "metalurgia": "Metalúrgica",
+    "extrusora": "Extrusora",
+    "caldeiraria": "Caldeiraria",
+    "eletrotecnica": "Oficina elétrica",
+    "automacao": "Montadora de precisão",
+    "esteira_rapida": "Esteira rápida",
+    "estacao_manutencao": "Estação de manutenção",
+    "plastic": "Plástico",
+    "rubber": "Borracha",
+    "electrolyte": "Composto eletrolítico",
+    "insulated_wire": "Cabo isolado",
+    "advanced_circuit": "Circuito avançado",
+    "electric_motor": "Motor elétrico",
+    "upgrade_wrench": "Chave de melhoria",
+    "capacity_module_2": "Módulo de capacidade II",
+    "capacity_module_3": "Módulo de capacidade III",
+    "capacity_module_4": "Módulo de capacidade IV",
+    "speed_module_2": "Módulo de velocidade II",
+    "speed_module_3": "Módulo de velocidade III",
+    "speed_module_4": "Módulo de velocidade IV",
+    "efficiency_module_2": "Módulo de eficiência II",
+    "efficiency_module_3": "Módulo de eficiência III",
+    "efficiency_module_4": "Módulo de eficiência IV",
+    "capacity_module": "Módulo de capacidade I",
+    "speed_module": "Módulo de velocidade I",
+    "efficiency_module": "Módulo de eficiência I",
+    "light_structure": "Estrutura leve",
+    "heat_sink": "Dissipador",
+    "processing_unit": "Unidade de processamento",
+    "logic_board": "Placa lógica",
+    "quimica": "Indústria química",
+    "eletrolise": "Oficina de cabos",
+    "montadora_avancada": "Montadora avançada",
+    "fabrica_modulos": "Fábrica de módulos",
+    "estruturas_leves": "Prensa de estruturas leves",
+    "laboratorio_avancado": "Laboratório avançado",
+    "montadora_rapida": "Montadora de alto rendimento",
+    "esteira_expressa": "Esteira expressa",
+    "forno_eletrico": "Forno elétrico",
+    "prensa_industrial": "Prensa industrial",
+    "montadora_logistica": "Montadora logística",
+    "reinforced_gear": "Engrenagem reforçada",
+    "busbar": "Barramento industrial",
+    "cow": "Vaca",
+    "chicken": "Galinha",
+    "pig": "Porco",
+    "monkey": "Macaco",
+    "banana": "Banana",
+    "carrot": "Cenoura",
+    "wheat": "Trigo",
+    "cotton": "Algodão",
+    "meat": "Carne",
+    "leather": "Couro",
+    "feather": "Pena",
+    "egg": "Ovo",
+    "milk": "Leite",
+    "animal_feed": "Ração",
+    "meal": "Refeição",
+    "bread": "Pão",
+    "cheese": "Queijo",
+    "fabric": "Tecido",
+    "clothing": "Roupa",
+    "rope": "Corda",
+    "monkey_tool": "Ferramenta de coleta",
+    "cabana_extracao": "Cabana de extração",
+    "plantacao": "Plantação",
+    "curral": "Curral",
+    "cozinha": "Cozinha",
+    "tecelagem": "Tecelagem"
+  },
+  "tech": {
+    "mining": {
+      "name": "Mineração e fundição",
+      "requires": [],
+      "items": [
+        "extrator_mineral",
+        "triturador",
+        "fundicao",
+        "ore_iron",
+        "ore_copper",
+        "ore_coal",
+        "bar_iron",
+        "bar_copper"
+      ]
+    },
+    "mechanics": {
+      "name": "Mecânica e compactação",
+      "requires": [
+        "mining"
+      ],
+      "items": [
+        "prensa",
+        "usinadora",
+        "gear",
+        "bearing",
+        "iron_plate",
+        "copper_plate",
+        "iron_wire",
+        "copper_wire",
+        "compactadora",
+        "reinforced_plank",
+        "briquette"
+      ]
+    },
+    "ceramics": {
+      "name": "Cerâmica e vidro",
+      "requires": [
+        "mining"
+      ],
+      "items": [
+        "forno_ceramico",
+        "ceramic",
+        "glass"
+      ]
+    },
+    "automation1": {
+      "name": "Automação básica",
+      "requires": [
+        "mechanics"
+      ],
+      "items": [
+        "fabrica",
+        "component"
+      ]
+    },
+    "steelwork": {
+      "name": "Siderurgia e estruturas",
+      "requires": [
+        "mechanics"
+      ],
+      "items": [
+        "metalurgia",
+        "steel",
+        "alloy",
+        "caldeiraria",
+        "frame",
+        "pipe"
+      ]
+    },
+    "logistics2": {
+      "name": "Logística rápida",
+      "requires": [
+        "steelwork"
+      ],
+      "items": [
+        "divisor",
+        "unificador",
+        "esteira_rapida"
+      ]
+    },
+    "power": {
+      "name": "Rede elétrica",
+      "requires": [
+        "automation1"
+      ],
+      "items": [
+        "gerador",
+        "poste"
+      ]
+    },
+    "electronics": {
+      "name": "Eletrônica básica",
+      "requires": [
+        "automation1"
+      ],
+      "items": [
+        "montadora",
+        "motor",
+        "circuit"
+      ]
+    },
+    "chemistry": {
+      "name": "Polímeros e química",
+      "requires": [
+        "steelwork",
+        "ceramics"
+      ],
+      "items": [
+        "extrusora",
+        "resin",
+        "insulation",
+        "quimica",
+        "plastic",
+        "rubber"
+      ]
+    },
+    "electricity2": {
+      "name": "Eletrotécnica",
+      "requires": [
+        "power",
+        "chemistry"
+      ],
+      "items": [
+        "eletrotecnica",
+        "coil",
+        "battery_cell",
+        "eletrolise",
+        "electrolyte",
+        "insulated_wire"
+      ]
+    },
+    "optics": {
+      "name": "Óptica e sensores",
+      "requires": [
+        "electronics",
+        "ceramics"
+      ],
+      "items": [
+        "fotolitografia",
+        "optical_fiber",
+        "sensor"
+      ]
+    },
+    "solar": {
+      "name": "Energia solar",
+      "requires": [
+        "power",
+        "optics"
+      ],
+      "items": [
+        "painel_solar",
+        "acumulador"
+      ]
+    },
+    "computing": {
+      "name": "Computação",
+      "requires": [
+        "electronics"
+      ],
+      "items": [
+        "laboratorio",
+        "processor",
+        "integrador",
+        "server"
+      ]
+    },
+    "precision": {
+      "name": "Automação de precisão",
+      "requires": [
+        "electricity2",
+        "electronics"
+      ],
+      "items": [
+        "automacao",
+        "actuator",
+        "controller",
+        "estacao_manutencao"
+      ]
+    },
+    "advanced_electronics": {
+      "name": "Eletrônica avançada",
+      "requires": [
+        "precision"
+      ],
+      "items": [
+        "montadora_avancada",
+        "advanced_circuit",
+        "electric_motor"
+      ]
+    },
+    "lightweight": {
+      "name": "Materiais de alto desempenho",
+      "requires": [
+        "chemistry"
+      ],
+      "items": [
+        "estruturas_leves",
+        "light_structure",
+        "heat_sink"
+      ]
+    },
+    "processing": {
+      "name": "Processamento avançado",
+      "requires": [
+        "advanced_electronics",
+        "lightweight",
+        "computing"
+      ],
+      "items": [
+        "laboratorio_avancado",
+        "processing_unit",
+        "logic_board"
+      ]
+    },
+    "modules": {
+      "name": "Módulos",
+      "requires": [
+        "electronics",
+        "steelwork"
+      ],
+      "items": [
+        "fabrica_modulos",
+        "speed_module",
+        "efficiency_module",
+        "capacity_module",
+        "upgrade_wrench"
+      ]
+    },
+    "express": {
+      "name": "Logística expressa e montagem rápida",
+      "requires": [
+        "modules",
+        "logistics2",
+        "processing"
+      ],
+      "items": [
+        "montadora_rapida",
+        "esteira_expressa"
+      ]
+    },
+    "advanced_comp": {
+      "name": "Computação de alta capacidade",
+      "requires": [
+        "computing",
+        "optics"
+      ],
+      "items": [
+        "supercomputer",
+        "centro_dados",
+        "memory",
+        "data_core"
+      ]
+    },
+    "electric_industry": {
+      "name": "Indústria elétrica",
+      "requires": [
+        "power",
+        "steelwork",
+        "electronics"
+      ],
+      "items": [
+        "forno_eletrico",
+        "prensa_industrial",
+        "reinforced_gear",
+        "busbar"
+      ]
+    },
+    "industrial_logistics": {
+      "name": "Produção de infraestrutura",
+      "requires": [
+        "logistics2",
+        "electronics"
+      ],
+      "items": [
+        "montadora_logistica"
+      ]
+    },
+    "animals": {
+      "name": "Animais",
+      "requires": [],
+      "items": [
+        "cabana_extracao",
+        "cow",
+        "chicken",
+        "pig",
+        "monkey",
+        "banana",
+        "meat",
+        "leather",
+        "feather",
+        "egg",
+        "milk"
+      ]
+    },
+    "plants": {
+      "name": "Mais plantas",
+      "requires": [],
+      "items": [
+        "carrot",
+        "wheat",
+        "cotton"
+      ]
+    },
+    "small_ores": {
+      "name": "Mais minérios",
+      "requires": [],
+      "items": []
+    },
+    "monkey_logistics": {
+      "name": "Treinamento logístico",
+      "requires": [
+        "animals"
+      ],
+      "items": []
+    },
+    "monkey_tools": {
+      "name": "Ferramentas para macacos",
+      "requires": [
+        "animals",
+        "mechanics"
+      ],
+      "items": [
+        "monkey_tool"
+      ]
+    },
+    "monkey_industry": {
+      "name": "Ajudantes industriais",
+      "requires": [
+        "monkey_logistics",
+        "monkey_tools"
+      ],
+      "items": []
+    },
+    "monkey_mastery": {
+      "name": "Equipe treinada",
+      "requires": [
+        "monkey_industry"
+      ],
+      "items": []
+    },
+    "farming": {
+      "name": "Plantações",
+      "requires": [
+        "plants"
+      ],
+      "items": [
+        "plantacao"
+      ]
+    },
+    "husbandry": {
+      "name": "Criação de animais",
+      "requires": [
+        "animals",
+        "plants"
+      ],
+      "items": [
+        "curral"
+      ]
+    },
+    "food_processing": {
+      "name": "Alimentação",
+      "requires": [
+        "animals",
+        "plants"
+      ],
+      "items": [
+        "cozinha",
+        "animal_feed",
+        "meal",
+        "bread",
+        "cheese"
+      ]
+    },
+    "textile": {
+      "name": "Produção têxtil",
+      "requires": [
+        "plants",
+        "animals",
+        "mechanics"
+      ],
+      "items": [
+        "tecelagem",
+        "fabric",
+        "clothing",
+        "rope"
+      ]
+    }
+  },
+  "unlock": {
+    "extrator_mineral": "mining",
+    "triturador": "mining",
+    "fundicao": "mining",
+    "ore_iron": "mining",
+    "ore_copper": "mining",
+    "ore_coal": "mining",
+    "bar_iron": "mining",
+    "bar_copper": "mining",
+    "prensa": "mechanics",
+    "usinadora": "mechanics",
+    "gear": "mechanics",
+    "bearing": "mechanics",
+    "iron_plate": "mechanics",
+    "copper_plate": "mechanics",
+    "iron_wire": "mechanics",
+    "copper_wire": "mechanics",
+    "compactadora": "mechanics",
+    "reinforced_plank": "mechanics",
+    "briquette": "mechanics",
+    "forno_ceramico": "ceramics",
+    "ceramic": "ceramics",
+    "glass": "ceramics",
+    "fabrica": "automation1",
+    "component": "automation1",
+    "metalurgia": "steelwork",
+    "steel": "steelwork",
+    "alloy": "steelwork",
+    "caldeiraria": "steelwork",
+    "frame": "steelwork",
+    "pipe": "steelwork",
+    "divisor": "logistics2",
+    "unificador": "logistics2",
+    "esteira_rapida": "logistics2",
+    "gerador": "power",
+    "poste": "power",
+    "montadora": "electronics",
+    "motor": "electronics",
+    "circuit": "electronics",
+    "extrusora": "chemistry",
+    "resin": "chemistry",
+    "insulation": "chemistry",
+    "quimica": "chemistry",
+    "plastic": "chemistry",
+    "rubber": "chemistry",
+    "eletrotecnica": "electricity2",
+    "coil": "electricity2",
+    "battery_cell": "electricity2",
+    "eletrolise": "electricity2",
+    "electrolyte": "electricity2",
+    "insulated_wire": "electricity2",
+    "fotolitografia": "optics",
+    "optical_fiber": "optics",
+    "sensor": "optics",
+    "painel_solar": "solar",
+    "acumulador": "solar",
+    "laboratorio": "computing",
+    "processor": "computing",
+    "integrador": "computing",
+    "server": "computing",
+    "automacao": "precision",
+    "actuator": "precision",
+    "controller": "precision",
+    "estacao_manutencao": "precision",
+    "montadora_avancada": "advanced_electronics",
+    "advanced_circuit": "advanced_electronics",
+    "electric_motor": "advanced_electronics",
+    "estruturas_leves": "lightweight",
+    "light_structure": "lightweight",
+    "heat_sink": "lightweight",
+    "laboratorio_avancado": "processing",
+    "processing_unit": "processing",
+    "logic_board": "processing",
+    "fabrica_modulos": "modules",
+    "speed_module": "modules",
+    "efficiency_module": "modules",
+    "capacity_module": "modules",
+    "upgrade_wrench": "modules",
+    "montadora_rapida": "express",
+    "esteira_expressa": "express",
+    "supercomputer": "advanced_comp",
+    "centro_dados": "advanced_comp",
+    "memory": "advanced_comp",
+    "data_core": "advanced_comp",
+    "forno_eletrico": "electric_industry",
+    "prensa_industrial": "electric_industry",
+    "reinforced_gear": "electric_industry",
+    "busbar": "electric_industry",
+    "montadora_logistica": "industrial_logistics",
+    "cabana_extracao": "animals",
+    "cow": "animals",
+    "chicken": "animals",
+    "pig": "animals",
+    "monkey": "animals",
+    "banana": "animals",
+    "meat": "animals",
+    "leather": "animals",
+    "feather": "animals",
+    "egg": "animals",
+    "milk": "animals",
+    "carrot": "plants",
+    "wheat": "plants",
+    "cotton": "plants",
+    "monkey_tool": "monkey_tools",
+    "plantacao": "farming",
+    "curral": "husbandry",
+    "cozinha": "food_processing",
+    "animal_feed": "food_processing",
+    "meal": "food_processing",
+    "bread": "food_processing",
+    "cheese": "food_processing",
+    "tecelagem": "textile",
+    "fabric": "textile",
+    "clothing": "textile",
+    "rope": "textile"
+  },
+  "crafts": {
+    "plantacao": {
+      "plank": 5,
+      "stone": 3
+    },
+    "curral": {
+      "plank": 8,
+      "stone": 4
+    },
+    "cozinha": {
+      "plank": 5,
+      "stone": 6
+    },
+    "tecelagem": {
+      "plank": 8,
+      "stone": 5,
+      "gear": 2
+    },
+    "quimica": {
+      "frame": 2,
+      "pipe": 4,
+      "glass": 4
+    },
+    "eletrolise": {
+      "frame": 2,
+      "coil": 2,
+      "plastic": 4
+    },
+    "montadora_avancada": {
+      "montadora": 1,
+      "frame": 2,
+      "controller": 2,
+      "pipe": 4
+    },
+    "fabrica_modulos": {
+      "frame": 2,
+      "circuit": 3,
+      "gear": 4
+    },
+    "estruturas_leves": {
+      "caldeiraria": 1,
+      "frame": 2,
+      "alloy": 6,
+      "gear": 4
+    },
+    "laboratorio_avancado": {
+      "laboratorio": 1,
+      "light_structure": 2,
+      "advanced_circuit": 3,
+      "heat_sink": 4
+    },
+    "montadora_rapida": {
+      "montadora_avancada": 1,
+      "light_structure": 2,
+      "logic_board": 2,
+      "processing_unit": 1,
+      "speed_module": 2,
+      "efficiency_module": 2
+    },
+    "compactadora": {
+      "plank": 8,
+      "stone": 6,
+      "bar_iron": 2
+    },
+    "metalurgia": {
+      "reinforced_plank": 6,
+      "stone": 8,
+      "bar_iron": 4
+    },
+    "extrusora": {
+      "reinforced_plank": 6,
+      "steel": 4,
+      "gear": 2
+    },
+    "caldeiraria": {
+      "steel": 6,
+      "alloy": 4,
+      "gear": 2
+    },
+    "eletrotecnica": {
+      "frame": 2,
+      "insulation": 4,
+      "copper_wire": 6
+    },
+    "automacao": {
+      "frame": 2,
+      "pipe": 4,
+      "coil": 4,
+      "motor": 2
+    },
+    "forno_ceramico": {
+      "plank": 8,
+      "stone": 12,
+      "bar_iron": 2
+    },
+    "usinadora": {
+      "plank": 10,
+      "stone": 8,
+      "bar_iron": 4,
+      "iron_plate": 4
+    },
+    "fotolitografia": {
+      "ceramic": 8,
+      "glass": 4,
+      "component": 4,
+      "gear": 4
+    },
+    "centro_dados": {
+      "integrador": 1,
+      "ceramic": 10,
+      "bearing": 6,
+      "sensor": 4,
+      "processor": 4
+    },
+    "laboratorio": {
+      "plank": 16,
+      "stone": 16,
+      "circuit": 4,
+      "motor": 2
+    },
+    "integrador": {
+      "laboratorio": 1,
+      "plank": 20,
+      "stone": 20,
+      "processor": 4,
+      "motor": 4
+    },
+    "carvoaria": {
+      "log": 4,
+      "plank": 8,
+      "stone": 8
+    },
+    "colhedora": {
+      "plank": 6,
+      "stone": 4
+    },
+    "pedreira": {
+      "plank": 6,
+      "stone": 6
+    },
+    "montadora": {
+      "plank": 16,
+      "stone": 12,
+      "component": 4,
+      "bar_iron": 3
+    },
+    "extrator_mineral": {
+      "log": 4,
+      "plank": 6,
+      "stone": 6
+    },
+    "triturador": {
+      "plank": 6,
+      "stone": 4
+    },
+    "fundicao": {
+      "plank": 6,
+      "stone": 5
+    },
+    "prensa": {
+      "plank": 12,
+      "stone": 8,
+      "bar_iron": 5
+    },
+    "fabrica": {
+      "plank": 12,
+      "stone": 8,
+      "iron_plate": 6,
+      "copper_wire": 6
+    }
+  }
+}

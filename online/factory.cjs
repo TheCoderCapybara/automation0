@@ -1,6 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
+const I=require('./industry.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -23,7 +24,8 @@ function spawn(w,count,initial=false){
    const pt={x:Math.round(x),y:Math.round(y)};
    if(all(w).some(o=>near(pt,o,66))||Object.values(w.players).some(o=>near(pt,o,64)))continue;
    const id='resource-'+f.next++;f.spawnSerial??=0;
-   f.resources[id]={id,...pt,kind:f.spawnSerial++%2===0?'log':'stone'};break;
+   const types=['log','stone','log','stone','block_iron','log','block_copper','stone','block_coal','log','banana','stone','carrot','wheat','cotton'];
+   f.resources[id]={id,...pt,kind:types[f.spawnSerial++%types.length]};break;
   }
  }
 }
@@ -31,13 +33,13 @@ function tax(f){return Math.min(1000000,Math.ceil(15*f.n*Math.pow(1.42,f.day-1))
 function sale(f,q){f.money+=q*(3+f.levels.market);f.sales+=q;}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
- return {day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;
  const winner=D.closeVote(f.vote,now);
  if(winner===null)return false;
- f.levels[winner]++;f.vote=null;return true;
+ f.levels[winner]=(f.levels[winner]||0)+1;f.vote=null;return true;
 }
 function advance(w,ticks,active,now){
  const f=w.factory;if(!f)return ticks;
@@ -50,26 +52,13 @@ function advance(w,ticks,active,now){
  // Stable staged flow: an item advances at most one belt per simulation step.
  for(let t=0;t<usable;t++){
   if((w.tick+t)%5!==0)continue;
-  const belts=Object.values(f.belts);
-  const ready=belts.filter(b=>b.buffer>0);
-  const reserved=new Map();
-  for(const b of ready){
-   const [dx,dy]=dirs[b.dir],dest={x:b.x+dx*64,y:b.y+dy*64};
-   if(near(dest,f.sell,42)){b.buffer--;sale(f,1);continue;}
-   const next=belts.find(v=>v!==b&&near(dest,v,20));
-   if(next&&next.buffer+(reserved.get(next.id)||0)<4){b.buffer--;reserved.set(next.id,(reserved.get(next.id)||0)+1);}
-  }
-  for(const b of belts)b.buffer+=reserved.get(b.id)||0;
-  for(const m of Object.values(w.machines)){
-   const b=belts.find(v=>v.buffer<4&&near(m,v,90)&&!near({x:v.x+dirs[v.dir][0]*64,y:v.y+dirs[v.dir][1]*64},m,40));
-   if(b&&m.output>0){m.output--;b.buffer++;w.factoryDirty=true;}
-  }
+  I.flow(w);
  }
  if(f.dayTicks>=1200){
   const due=tax(f);
   if(f.money<due){f.ended=true;return usable;}
   f.money-=due;f.day++;f.dayTicks=0;
-  const choices=[...cards];for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  const next=I.options(f);const choices=next.length?[...cards.slice(0,2),next[Math.floor(rand(f)*next.length)]]:[...cards];for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   f.vote={day:f.day,choices,eligible:active.map(([id])=>id),ballots:{},deadline:now+D.VOTE_MS,winner:null};
  }
  return usable;
@@ -84,6 +73,9 @@ function apply(w,id,p,c,now){
  }
  if(f.ended)D.fail(409,'Expedição encerrada por falta de imposto.');
  if(f.vote)D.fail(409,'Aguarde a votação diária.');
+ if(c.kind==='build_industry')return I.build(w,p,c);
+ if(c.kind==='craft_industry'){I.craft(w,p,c.machine);return [];}
+ if(c.kind==='sell_all'){I.sellAll(w,p);return [];}
  if(c.kind==='gather'){
   if(typeof c.machine!=='string')D.fail(400,'Alvo inválido.');
   const r=f.resources[c.machine];
@@ -119,5 +111,5 @@ function apply(w,id,p,c,now){
  }
  D.fail(400,'Comando desconhecido.');
 }
-const kinds=['vote','gather','sell','build_saw','build_belt','rotate'];
+const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all'];
 module.exports={init,advance,apply,publicState,kinds,tax};

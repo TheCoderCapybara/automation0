@@ -65,7 +65,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     for(var _i=0;_i<array_length(sync_factory.resources);_i++) {
                         var _r=sync_factory.resources[_i], _rx=_r.x+_ox, _ry=_r.y+_oy;
                         if (_rx<72 || _rx>864 || _ry<225 || _ry>543) continue;
-                        draw_set_color(c_white); draw_sprite(_r.kind=="log"?spr_arvore:spr_stone,0,_rx,_ry);
+                        draw_set_color(c_white); var _rs=(_r.kind=="log")?spr_arvore:((_r.kind=="stone" || string_pos("block_",_r.kind)==1)?spr_stone:asset_get_index("spr_"+_r.kind)); if(_rs>=0) draw_sprite(_rs,0,_rx,_ry);
                     }
                     var _sx=sync_factory.sell.x+_ox, _sy=sync_factory.sell.y+_oy;
                     if (_sx>=72 && _sx<=864 && _sy>=225 && _sy<=543) { draw_set_color(c_white); draw_sprite(spr_sell_box,0,_sx,_sy); draw_text(_sx,_sy+40,"Venda"); }
@@ -84,8 +84,8 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     if (_x<72 || _x>864 || _y<225 || _y>543) continue;
                     draw_set_color(_m.lockedBy==undefined?make_color_rgb(120,151,120):(_m.lockedBy==global.online_account.id?c_lime:c_orange));
                     draw_rectangle(_x-32,_y-32,_x+32,_y+32,true);
-                    if (_spr>=0) draw_sprite(_spr,0,_x,_y);
-                    draw_set_color(c_white); draw_text(_x,_y-43,_m.id);
+                    var _mspr=_m[$ "type"]==undefined?_spr:asset_get_index("spr_"+_m.type); if (_mspr>=0) draw_sprite(_mspr,0,_x,_y);
+                    draw_set_color(c_white); draw_text(_x,_y-43,_m[$ "name"]==undefined?_m.id:_m.name);
                     draw_text(_x,_y+44,string(_m.input)+" / "+string(_m.output));
                 }
                 var _ps=variable_struct_get_names(sync_players);
@@ -105,6 +105,15 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 if (sync_factory.ended) draw_text(1090,330,"Expedição encerrada: imposto não pago.");
             }
             draw_text(1090,218,sync_need_resume?"Reconexão necessária":(sync_target==""?"Sem máquina aberta":"Em uso: "+sync_target));
+            var _machine=sync_target==""?undefined:sync_machines[$ sync_target];
+            if(_machine!=undefined && _machine[$ "type"]!=undefined){
+                draw_text(1090,244,_machine.recipe); var _il=_machine.ingredients; var _ol=_machine.outputs; var _sl=_machine.inputs;
+                var _fscale=min(0.7,305/max(1,string_width(_il))); draw_text_transformed(1090,260,_il,_fscale,_fscale,0);
+                _fscale=min(0.7,305/max(1,string_width(_sl))); draw_text_transformed(1090,276,_sl,_fscale,_fscale,0);
+                _fscale=min(0.7,305/max(1,string_width(_ol))); draw_text_transformed(1090,289,_ol,_fscale,_fscale,0);
+            }
+            var _cat=sync_catalog_pick(); if(_cat!=undefined && sync_target==""){var _cost=_cat.cost; var _fitc=min(0.8,730/max(1,string_width(_cost))); draw_text_transformed(400,690,_cost,_fitc,_fitc,0);}
+            if(is_struct(sync_factory) && is_array(sync_factory[$ "inventoryLabels"])){var _st=""; for(var _i=0;_i<array_length(sync_factory.inventoryLabels);_i++){var _it=sync_factory.inventoryLabels[_i]; if(_it.name!="Tronco" && _it.name!="Pedra" && _it.name!="Tábua") _st+=_it.name+":"+string(_it.qty)+"  ";} var _fs=min(0.78,850/max(1,string_width(_st))); draw_text_transformed(470,210,_st,_fs,_fs,0);}
             draw_text(470,596,sync_build!=""?"Clique no mapa para construir na grade; Esc cancela.":"Aproxime-se dos recursos, serrarias e caixa de venda.");
         }
         if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));

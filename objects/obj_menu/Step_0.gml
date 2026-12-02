@@ -71,7 +71,7 @@ if (online_field!="") {
 if (screen=="online_sync") {
     if (sync_build!="" && sync_target=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended && mouse_check_button_pressed(mb_left) && point_in_rectangle(mouse_gui_x,mouse_gui_y,72,225,864,543)) {
         var _p=sync_players[$ global.online_account.id];
-        if (_p!=undefined) sync_queue(sync_build,"",sync_dir,mouse_gui_x-470+_p.x,mouse_gui_y-385+_p.y);
+        if (_p!=undefined) { var _cat=sync_catalog_pick(); if(sync_build!="build_industry" || _cat!=undefined) sync_queue(sync_build,sync_build=="build_industry"?_cat.id:"",sync_dir,mouse_gui_x-470+_p.x,mouse_gui_y-385+_p.y); }
     }
     if (online_request!=-1 && current_time-sync_request_started>5000) {
         online_request=-1; online_route=""; sync_retry+=1; online_notice="Conexão instável. Repetindo solicitação...";
