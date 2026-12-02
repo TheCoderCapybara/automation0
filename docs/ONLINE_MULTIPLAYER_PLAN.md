@@ -46,3 +46,6 @@ Base revisada: 4edd901. Este documento descreve requisitos de aceitação, não 
 O transporte de revisão/deltas, reconexão e lease de máquina agora existe em `online/sync.cjs` e no menu experimental. A integração dos objetos da fábrica GML permanece uma etapa independente. Não considere os critérios acima aprovados pela execução deste cenário reduzido.
 
 Verificações do laboratório: comandos repetidos, conflito por máquina, transferência de estoque, produção com UI aberta, lease por saída/distância/timeout, retomada com JSON persistido, exclusão de conexão antiga e recuperação por snapshot. Testes de domínio não equivalem a testes HTTP, SQLite real ou quatro executáveis GameMaker.
+
+## Progresso: cooperativo beta
+O núcleo separado `online/factory.cjs` adiciona coleta concorrente, materiais, construção em grade, esteiras com direção e buffer, caixa de venda, tributo e votação autoritativa. O servidor continua loopback, sem liberação pública. O mapa reduzido ainda não usa o gerador de ilhas GML, nem a maior parte das receitas e máquinas da fábrica original. Não confundir o beta com a aprovação dos requisitos de aceite.

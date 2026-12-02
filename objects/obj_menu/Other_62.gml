@@ -56,7 +56,7 @@ switch (_route) {
         online_room=_data; online_call("/sync/resume",{id:online_room.id}); break;
     case "/sync/resume":
         if (!is_string(_data[$ "connection"])) { online_notice="Resposta de reconexão inválida."; break; }
-        sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined;
+        sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined; sync_build="";
         sync_need_resume=false; sync_auto_reconnect=false; sync_last_renew=current_time;
         if (sync_apply(_data)) { screen="online_sync"; sync_last_poll=current_time; }
         else { sync_need_resume=true; online_notice="Snapshot inválido."; }

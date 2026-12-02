@@ -8,7 +8,7 @@ const invCap=100;
 function init(w,l){
  if(w.factory)return;
  const n=l.maxPlayers;
- w.factory={n,seed:l.seed,random:l.seed,next:1,money:15*n,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
+ w.factory={n,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:15*n,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
  for(const p of Object.values(w.players))p.inventory.stone??=4;
  spawn(w,4*n,true);
 }
@@ -22,8 +22,8 @@ function spawn(w,count,initial=false){
    const y=initial?Math.max(40,Math.min(w.height-40,w.height/2+(rand(f)-.5)*480)):40+rand(f)*(w.height-80);
    const pt={x:Math.round(x),y:Math.round(y)};
    if(all(w).some(o=>near(pt,o,66))||Object.values(w.players).some(o=>near(pt,o,64)))continue;
-   const id='resource-'+f.next++;
-   f.resources[id]={id,...pt,kind:i%2===0?'log':'stone'};break;
+   const id='resource-'+f.next++;f.spawnSerial??=0;
+   f.resources[id]={id,...pt,kind:f.spawnSerial++%2===0?'log':'stone'};break;
   }
  }
 }
@@ -61,7 +61,7 @@ function advance(w,ticks,active,now){
   }
   for(const b of belts)b.buffer+=reserved.get(b.id)||0;
   for(const m of Object.values(w.machines)){
-   const b=belts.find(v=>v.buffer<4&&near(m,v,90));
+   const b=belts.find(v=>v.buffer<4&&near(m,v,90)&&!near({x:v.x+dirs[v.dir][0]*64,y:v.y+dirs[v.dir][1]*64},m,40));
    if(b&&m.output>0){m.output--;b.buffer++;w.factoryDirty=true;}
   }
  }
@@ -85,6 +85,7 @@ function apply(w,id,p,c,now){
  if(f.ended)D.fail(409,'Expedição encerrada por falta de imposto.');
  if(f.vote)D.fail(409,'Aguarde a votação diária.');
  if(c.kind==='gather'){
+  if(typeof c.machine!=='string')D.fail(400,'Alvo inválido.');
   const r=f.resources[c.machine];
   if(!Object.hasOwn(f.resources,c.machine)||!r||!near(p,r))D.fail(409,'Recurso fora de alcance.');
   const q=Math.min(3,invCap-(p.inventory[r.kind]||0));

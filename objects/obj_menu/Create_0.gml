@@ -346,15 +346,16 @@ build_buttons = function() {
             }
         } else if (!_ended) {
             if (_m!=undefined) {
-                var _b=make_button("sync_insert","Inserir até 10 madeiras",935,264,310,_play && sync_inventory.log>0,""); _b.h=44; array_push(list,_b);
-                _b=make_button("sync_take","Retirar até 10 tábuas",935,316,310,_play && _m.output>0,""); _b.h=44; array_push(list,_b);
+                var _b=make_button("sync_insert","Inserir até 10 madeiras",935,264,310,_play && sync_inventory.log>0 && _m.input<100,""); _b.h=44; array_push(list,_b);
+                _b=make_button("sync_take","Retirar até 10 tábuas",935,316,310,_play && _m.output>0 && sync_inventory.plank<100,""); _b.h=44; array_push(list,_b);
                 _b=make_button("sync_close","Fechar interface",935,368,310,_idle,""); _b.h=44; array_push(list,_b);
             } else {
                 var _b=make_button("sync_open","Abrir máquina próxima",935,248,310,_play && _near!="",""); _b.h=40; array_push(list,_b);
                 _b=make_button("sync_gather","Coletar recurso próximo",935,293,310,_play && sync_resource_near()!="",""); _b.h=40; array_push(list,_b);
                 _b=make_button("sync_saw",sync_build=="build_saw"?"Cancelar serraria":"Serraria (4 madeira + 4 pedra)",935,338,310,_play && _f,""); _b.h=40; array_push(list,_b);
                 _b=make_button("sync_belt",sync_build=="build_belt"?"Cancelar esteira":"Esteira (2 tábuas)",935,383,310,_play && _f,""); _b.h=40; array_push(list,_b);
-                _b=make_button("sync_rotate","Direção: "+["Leste","Sul","Oeste","Norte"][sync_dir],935,428,310,_play && _f,""); _b.h=40; array_push(list,_b);
+                var _dirs=["Leste","Sul","Oeste","Norte"];
+                _b=make_button("sync_rotate","Direção: "+_dirs[sync_dir],935,428,310,_play && _f,""); _b.h=40; array_push(list,_b);
                 _b=make_button("sync_sell","Vender todas as tábuas",935,473,310,_play && _f && sync_inventory.plank>0,""); _b.h=40; array_push(list,_b);
             }
         }
@@ -647,8 +648,8 @@ run_action = function(_id) {
             if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id});
             break;
         case "sync_open": sync_queue("open",sync_nearest()); break;
-        case "sync_insert": var _m=sync_machines[$ sync_target]; if (_m!=undefined) sync_queue("insert",sync_target,min(10,min(sync_inventory.log,100-_m.input))); break;
-        case "sync_take": var _m=sync_machines[$ sync_target]; if (_m!=undefined) sync_queue("take",sync_target,min(10,min(_m.output,100-sync_inventory.plank))); break;
+        case "sync_insert": var _insert_m=sync_machines[$ sync_target]; if (_insert_m!=undefined) sync_queue("insert",sync_target,min(10,min(sync_inventory.log,100-_insert_m.input))); break;
+        case "sync_take": var _take_m=sync_machines[$ sync_target]; if (_take_m!=undefined) sync_queue("take",sync_target,min(10,min(_take_m.output,100-sync_inventory.plank))); break;
         case "sync_gather": sync_queue("gather",sync_resource_near()); break;
         case "sync_sell": sync_queue("sell","",sync_inventory.plank); break;
         case "sync_saw": sync_build=sync_build=="build_saw"?"":"build_saw"; break;
