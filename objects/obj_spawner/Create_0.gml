@@ -201,6 +201,8 @@ spawn_resource = function(_object) {
         var resource = instance_create_layer(tile_x,tile_y,"Instances",_object);
         if (is_on_grass(resource)) {
             resource.natural_resource = true;
+            var _sector=get_sector();
+            if (_sector.biome!="mixed") obj_game.feature_add("spawn_"+_sector.biome);
             // A origem natural é contada exclusivamente pelo setor de criação.
             if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);

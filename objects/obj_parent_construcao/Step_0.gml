@@ -66,6 +66,7 @@ if (item_type == "replantadora") {
         if (machine_timer >= 20 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             planted.natural_resource = false;
+            if (instance_exists(obj_game)) obj_game.feature_add("planted");
             // Garante o centro exato e a sobreposição após o Create.
             planted.x = x;
             planted.y = y;
@@ -121,6 +122,7 @@ if (item_type == "estacao_manutencao") {
                 maintenance_target.alarm[0]=maintenance_target.health_bar_duration;
                 production_flash=24;
                 production_flash_type="repair_kit";
+                if (instance_exists(obj_game)) obj_game.feature_add("station_repair");
                 maintenance_target=noone;
                 maintenance_retry=0;
             }
@@ -165,6 +167,7 @@ if (item_type=="cabana_extracao") {
             _r.hp-=_hit;
             _r.alarm[0]=_r.health_bar_duration;
             if (_r.hp<=0) {
+                if (instance_exists(obj_game)) { obj_game.feature_add("helper_gather"); if (worker_tool()) obj_game.feature_add("helper_tools"); }
                 instance_destroy(_r,false);
                 worker_targets[_i]=noone;
                 for (var _j=0;_j<array_length(_loot);_j++) {
@@ -227,6 +230,7 @@ if (is_extractor) {
         machine_timer -= local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1);
         if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
             deposit.extract_block();
+            if (deposit.reserve<=0 && instance_exists(obj_game)) obj_game.feature_add("deposit_exhausted");
             produced_total += 1;
             production_flash=24;
             production_flash_type=deposit.block_type;
@@ -249,6 +253,7 @@ if (is_harvester) {
         machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
         if (machine_timer == 0 && instance_exists(resource) && resource.hp > 0) {
             // O evento Destroy normal soltaria drops; a produção entra no buffer.
+            if (resource.object_index==obj_tree && !resource.natural_resource && instance_exists(obj_game)) obj_game.feature_add("renewable_harvest");
             resource.hp = 0;
             instance_destroy(resource,false);
             repeat (harvest_qty) put_item(harvest_product,true);
@@ -328,6 +333,8 @@ if (array_length(supply) > 0 && output_timer <= 0) {
                 visual_transfer_y=target.y;
                 visual_transfer=12;
                 take_supply(i);
+                if (instance_exists(obj_game)) obj_game.feature_add("direct_transfer");
+                var _sent=1;
                 var _extra=instance_exists(obj_game)?obj_game.upgrade_level("bulk_transfer"):0;
                 repeat (_extra) {
                     if (!supply_allowed(i)) break;
@@ -335,7 +342,9 @@ if (array_length(supply) > 0 && output_timer <= 0) {
                     var _more=_more_slots[i];
                     if (_more==undefined || !target.put_item(_more.type,false)) break;
                     take_supply(i);
+                    _sent+=1;
                 }
+                if (_sent>=3 && instance_exists(obj_game)) obj_game.feature_add("bulk_three");
                 break;
             }
         }
@@ -357,6 +366,7 @@ if (is_belt) {
                 if (chosen < 0 || source.get_route(true,chosen) != id) continue;
                 belt_item = source.belt_item;
                 source.finish_transfer(chosen);
+                if (instance_exists(obj_game)) obj_game.feature_add("belt_transfer");
             } else {
                 if (source.output_timer > 0) continue;
                 var source_supply = source.get_supply_slots();

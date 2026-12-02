@@ -366,6 +366,11 @@ expedition_progress=function() {
     return {key:_key,name:_name,progress:_best};
 };
 production_totals = {};
+progress_events={};
+expedition_finish_day=0;
+feature_count=function(_key) { var _n=progress_events[$ _key]; return _n==undefined?0:_n; };
+feature_add=function(_key) { progress_events[$ _key]=1; };
+
 automated_units = 0;
 milestones = {};
 progress_check_timer = 0;
@@ -425,11 +430,72 @@ queue_achievement_toast = function(_key) {
         break;
     }
 };
+// Uma passagem por fábrica, em vez de varrer o mapa por conquista.
+achievement_snapshot=function() {
+    var _out={biomes:0,connected:land_connected_count(),productive_islands:0,full_islands:0,capacity:land_spawn_limit(),alt_families:0,crop_diversity:0,pen_species:0,largest_hut:0,all_roles:0,workers:0,grid_consumers:0,module_max:0,module_triple:0,module_perfect:0,productive_families:0,working:0};
+    var _biomes=[]; var _islands=[]; var _families=[]; var _species=[];
+    for (var _i=0;_i<array_length(land_sectors);_i++) {
+        var _sector=land_sectors[_i];
+        if (!_sector.owned) continue;
+        if (_sector.biome!="mixed" && !array_contains(_biomes,_sector.biome)) array_push(_biomes,_sector.biome);
+        _out[$ "owned_"+_sector.biome]=1;
+        if (_sector.spawner!=undefined && instance_exists(_sector.spawner) && _sector.spawner.get_resource_count()>=land_spawn_limit()) _out.full_islands+=1;
+    }
+    _out.biomes=array_length(_biomes);
+    var _alts=["recycling","ore_sort","bio_industry","food_variety"];
+    for (var _i=0;_i<array_length(_alts);_i++) if (feature_count(_alts[_i])>0) _out.alt_families+=1;
+    var _crops=["banana","wheat","carrot","cotton"];
+    for (var _i=0;_i<array_length(_crops);_i++) if (feature_count("crop_"+_crops[_i])>0) _out.crop_diversity+=1;
+    with (obj_parent_construcao) {
+        if (!is_built || hp<=0 || item_type=="sell_box") continue;
+        var _family=scr_specialty_build(item_type);
+        if (produced_total>0) {
+            if (_family!="" && _family!="logistics" && !array_contains(_families,_family)) array_push(_families,_family);
+            var _sector=other.land_at(floor(x/64),floor(y/64));
+            if (_sector!=undefined && _sector.owned) {
+                var _idx=_sector.row*other.land_cols+_sector.col;
+                if (!array_contains(_islands,_idx)) array_push(_islands,_idx);
+            }
+        }
+        if (visual_work && !is_belt && (is_harvester || is_extractor || array_length(industrial_recipes)>0 || item_type=="curral" || item_type=="cabana_extracao")) _out.working+=1;
+        if (!is_belt && grid_powered()) _out.grid_consumers+=1;
+        if (item_type=="cabana_extracao") {
+            var _n=worker_count(); _out.workers+=_n; _out.largest_hut=max(_out.largest_hut,_n);
+            var _roles=[];
+            for (var _j=0;_j<_n;_j++) if (!array_contains(_roles,worker_role(_j))) array_push(_roles,worker_role(_j));
+            if (array_length(_roles)==3) _out.all_roles=1;
+        }
+        if (item_type=="curral" && produced_total>0 && input_slots[0]!=undefined && !array_contains(_species,input_slots[0].type)) array_push(_species,input_slots[0].type);
+        var _levels=installed_modules;
+        _out.module_max=max(_out.module_max,_levels[0],_levels[1],_levels[2]);
+        if (min(_levels[0],_levels[1],_levels[2])>0) _out.module_triple=1;
+        if (min(_levels[0],_levels[1],_levels[2])>=4) _out.module_perfect=1;
+    }
+    _out.pen_species=array_length(_species);
+    _out.productive_islands=array_length(_islands);
+    _out.productive_families=array_length(_families);
+    return _out;
+};
+achievement_challenge=function(_key) {
+    switch (_key) {
+        case "no_tax": return upgrade_level("tax")==0?day-1:0;
+        case "compact": return land_purchases==0?day-1:0;
+        case "auto_only": return sales_units==automated_units && automated_units>=100?day-1:0;
+        case "rural_win": return array_contains(["farm","fauna"],expedition_won) && !tech_has("mining")?1:0;
+        case "early_win": return expedition_finish_day>=11 && expedition_finish_day<=15?1:0;
+        case "hard_win": return expedition_won!="" && economy_mode=="industry"?1:0;
+        case "all_research": return tech_count()==array_length(tech_catalog)?1:0;
+        case "tax_reserve": return money>=get_tax(day)+get_tax(day+1)+get_tax(day+2)?1:0;
+        case "all_sectors": var _n=0; var _keys=["wood","mineral","farm","fauna","industry"]; for (var _j=0;_j<array_length(_keys);_j++) { var _v=sales_by_family[$ _keys[_j]]; if (_v!=undefined && _v>=100) _n+=1; } return _n;
+    }
+    return 0;
+};
 check_progress = function() {
     var dirty = false;
     var _exp=expedition_progress();
     if (expedition_won=="" && day>=11 && _exp.progress>=1) {
         expedition_won=_exp.key;
+        expedition_finish_day=day;
         show_notice("Expedição concluída: "+_exp.name+" — continue expandindo");
         scr_fx_sound("upgrade",1);
         if (profile_unlock("expedition_"+_exp.key)) { dirty=true; queue_achievement_toast("expedition_"+_exp.key); }
@@ -450,12 +516,16 @@ check_progress = function() {
         }
     }
     var _catalog=profile_catalog();
+    var _snapshot=achievement_snapshot();
     var _new_toasts=0;
     for (var _i=0;_i<array_length(_catalog);_i++) {
         var _goal=_catalog[_i];
         if (_goal[$ "metric"]==undefined || profile_has(_goal.key)) continue;
         var _value=0;
         switch (_goal.metric) {
+            case "event": _value=feature_count(_goal.target); break;
+            case "state": var _sv=_snapshot[$ _goal.target]; _value=_sv==undefined?0:_sv; break;
+            case "challenge": _value=achievement_challenge(_goal.target); break;
             case "tech": _value=tech_has(_goal.target)?1:0; break;
             case "market": var _v=sales_by_family[$ _goal.target]; _value=_v==undefined?0:_v; break;
             case "survival": _value=economy_mode==_goal.target?day-1:0; break;
@@ -695,6 +765,48 @@ land_rebuild = function(_saved_owned = undefined) {
     land_sync_spawners();
 };
 
+// Acesso físico desde a ilha inicial, com cache de topologia.
+land_connect_revision=-1;
+land_connect_cache=1;
+land_connected_count=function() {
+    if (land_connect_revision==land_topology_revision) return land_connect_cache;
+    land_connect_revision=land_topology_revision;
+    var _start=land_get(land_start_col,land_start_row);
+    if (_start==undefined || !_start.owned) return 0;
+    var _w=land_width; var _h=land_height;
+    var _ground=array_create(_w*_h,0); var _sector_ids=array_create(_w*_h,-1);
+    for (var _i=0;_i<array_length(land_sectors);_i++) {
+        var _sector=land_sectors[_i];
+        if (!_sector.owned) continue;
+        for (var _j=0;_j<array_length(_sector.owned_tiles);_j++) {
+            var _tile=_sector.owned_tiles[_j]; var _idx=_tile.ty*_w+_tile.tx;
+            if (_idx>=0 && _idx<array_length(_ground)) { _ground[_idx]=1; _sector_ids[_idx]=_i; }
+        }
+    }
+    with (obj_chao_jangada) {
+        var _tx=floor(x/64); var _ty=floor(y/64);
+        if (_tx>=0 && _tx<_w && _ty>=0 && _ty<_h) _ground[_ty*_w+_tx]=1;
+    }
+    var _start_idx=floor(_start.spawn_y/64)*_w+floor(_start.spawn_x/64);
+    if (_ground[_start_idx]==0 && array_length(_start.owned_tiles)>0) { var _tile=_start.owned_tiles[0]; _start_idx=_tile.ty*_w+_tile.tx; }
+    if (_ground[_start_idx]==0) { land_connect_cache=0; return 0; }
+    var _queue=[_start_idx]; var _seen=array_create(_w*_h,false); _seen[_start_idx]=true;
+    var _connected=[]; var _dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    for (var _i=0;_i<array_length(_queue);_i++) {
+        var _idx=_queue[_i]; var _sector_id=_sector_ids[_idx];
+        if (_sector_id>=0 && !array_contains(_connected,_sector_id)) array_push(_connected,_sector_id);
+        var _tx=_idx mod _w; var _ty=_idx div _w;
+        for (var _d=0;_d<4;_d++) {
+            var _nx=_tx+_dirs[_d][0]; var _ny=_ty+_dirs[_d][1];
+            if (_nx<0 || _nx>=_w || _ny<0 || _ny>=_h) continue;
+            var _ni=_ny*_w+_nx;
+            if (_seen[_ni] || _ground[_ni]==0) continue;
+            _seen[_ni]=true; array_push(_queue,_ni);
+        }
+    }
+    land_connect_cache=array_length(_connected);
+    return land_connect_cache;
+};
 land_spawn_limit=function() {
     // Clássico/Industrial: 4. Leve: 6. Cada Abundância acrescenta duas vagas a cada ilha.
     return 4+(economy_mode=="free"?2:0)+2*max(0,upgrade_level("capacity"));
@@ -747,7 +859,7 @@ land_restore_spawners=function(_data) {
         if (floor(_idx)!=_idx || _idx<0 || _idx>=array_length(land_sectors)) continue;
         var _sp=land_sectors[_idx].spawner;
         if (_sp==undefined || !instance_exists(_sp)) continue;
-        if (is_real(_row[$ "spawn_timer"])) _sp.spawn_timer=clamp(_row.spawn_timer,0,24*_sp.frames_per_second);
+        if (is_real(_row[$ "spawn_timer"])) _sp.spawn_timer=clamp(_row.spawn_timer,0,60*_sp.frames_per_second);
         if (is_real(_row[$ "spawns_without_jazida"])) _sp.spawns_without_jazida=max(0,floor(_row.spawns_without_jazida));
         if (is_real(_row[$ "wild_spawn_cursor"])) _sp.wild_spawn_cursor=max(0,floor(_row.wild_spawn_cursor));
         if (_row[$ "jazidas_enabled"]!=undefined) _sp.jazidas_enabled=_row.jazidas_enabled==true;
@@ -889,7 +1001,12 @@ request_power = function(_machine) {
     }
     for (var i = 0; i < array_length(_machine.power_candidates); i++) {
         var generator = _machine.power_candidates[i];
-        if (instance_exists(generator) && generator.hp > 0 && generator.provide_power(power_frame)) return true;
+        if (instance_exists(generator) && generator.hp > 0 && generator.provide_power(power_frame)) {
+            feature_add("grid");
+            if (generator.item_type=="painel_solar") feature_add("solar");
+            if (generator.item_type=="acumulador" && solar_output<=0) feature_add("battery_night");
+            return true;
+        }
     }
     return false;
 };
@@ -915,6 +1032,7 @@ charge_batteries = function() {
         var available = spare[node.power_component];
         var amount = max(0,min(2,available,node.battery_capacity-node.battery_energy));
         node.battery_energy += amount;
+        if (amount>0) feature_add("battery_charge");
         spare[node.power_component] -= amount;
     }
 };

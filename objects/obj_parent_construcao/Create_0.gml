@@ -216,7 +216,10 @@ worker_deliver=function(_type) {
             var _d=point_distance(x,y,other.x,other.y)+(item_type=="deposito"?256:0);
             if (_d<_dist) { _best=id; _dist=_d; }
         }
-        if (_best!=noone && _best.put_item(_type,false)) return true;
+        if (_best!=noone && _best.put_item(_type,false)) {
+            obj_game.feature_add(_best.item_type=="deposito"?"helper_depot":"helper_machine");
+            return true;
+        }
     }
     return put_item(_type,true);
 };
@@ -228,7 +231,7 @@ worker_restock=function() {
     for (var _i=0;_i<array_length(output_slots);_i++) {
         var _entry=output_slots[_i];
         if (_entry!=undefined && scr_worker_food(_entry.type)) {
-            if (put_fuel(_entry.type)) take_supply(_i);
+            if (put_fuel(_entry.type)) { take_supply(_i); obj_game.feature_add("helper_food"); }
             return;
         }
     }
@@ -248,7 +251,7 @@ worker_restock=function() {
     }
     if (_source!=noone && _source.supply_allowed(_slot)) {
         var _type=_source.input_slots[_slot].type;
-        if (put_fuel(_type)) _source.take_supply(_slot);
+        if (put_fuel(_type)) { _source.take_supply(_slot); obj_game.feature_add("helper_food"); }
     }
 };
 // Transporta apenas estoque real autorizado; consome alimento antes da transação.
@@ -303,6 +306,7 @@ worker_service=function(_i) {
         _source.take_supply(_slot);
     }
     fuel_timer-=_cost;
+    obj_game.feature_add(_role==2?"helper_repair":"helper_transport");
     worker_cargo[_i]=_kind;
     worker_task_x[_i]=_target.x; worker_task_y[_i]=_target.y;
     worker_vis_x[_i]=_source.x; worker_vis_y[_i]=_source.y;
@@ -713,6 +717,15 @@ consume_recipe = function(_recipe) {
         }
     }
     var _qty=recipe_batch_qty(_recipe);
+    if (instance_exists(obj_game)) {
+        var _alt=_recipe[$ "alt"];
+        if (_alt!=undefined) { obj_game.feature_add("alternate"); obj_game.feature_add(_alt); }
+        if (electric_only) obj_game.feature_add("electric_factory");
+        if (item_type=="plantacao") {
+            obj_game.feature_add("crop_"+_recipe.product);
+            if (_qty>_recipe.qty) obj_game.feature_add("rotation");
+        }
+    }
     repeat (_qty) put_item(_recipe.product,true);
     if (item_type=="plantacao") last_crop=_recipe.product;
     produced_total += _qty;
@@ -762,6 +775,16 @@ choose_route = function() {
     return -1;
 };
 finish_transfer = function(_index) {
+    if (instance_exists(obj_game) && belt_item!="") {
+        if (item_type=="divisor") {
+            if (filter_type!="") obj_game.feature_add("filter_route");
+            else if (demand_priority && obj_game.upgrade_level("demand_routes")>0) obj_game.feature_add("demand_route");
+        }
+        if (item_type=="unificador") obj_game.feature_add("merge_route");
+        if (item_type=="esteira_expressa") obj_game.feature_add("express_flow");
+        if (item_type=="esteira_rapida") obj_game.feature_add("fast_flow");
+        if (position_meeting(x,y,obj_chao_jangada)) obj_game.feature_add("bridge_cargo");
+    }
     belt_item = "";
     belt_progress = 0;
     route_input = 0;
@@ -795,6 +818,7 @@ take_supply = function(_index) {
         var entry = input_slots[_index];
         var type = entry.type;
         entry.qty -= 1;
+        if (export_reserve>0 && instance_exists(obj_game)) obj_game.feature_add("reserve_export");
         if (entry.qty <= 0) input_slots[_index] = undefined;
         return type;
     }
@@ -839,6 +863,7 @@ prospect_deposit = function() {
     deposit_checked = true;
     deposit_last_type = resource.block_type;
     prospection_count += 1;
+    obj_game.feature_add("prospecting");
     machine_timer = 0;
     obj_game.show_notice("Prospecção concluída: reserva renovada");
     return true;

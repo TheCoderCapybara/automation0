@@ -1266,6 +1266,7 @@ replace_building = function(_old) {
     _new.register_ports();
     scr_refund_item(_old.item_type,1,_old.x,_old.y);
     instance_destroy(_old,false);
+    if (instance_exists(obj_game)) obj_game.feature_add("machine_upgrade");
     if (instance_exists(obj_game)) obj_game.show_notice("Máquina substituída; itens preservados");
     return true;
 };
