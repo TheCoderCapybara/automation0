@@ -453,7 +453,7 @@ build_buttons = function() {
     }
     if (screen=="online_create") {
         array_push(list,online_button("online_players","Máximo: "+string(online_members)+" jogadores",cx-240,270,480));
-        array_push(list,online_button("online_economy",online_economy=="free"?"Economia: sem imposto":(online_economy=="industry"?"Economia: industrial":"Economia: clássica"),cx-240,326,480));
+        array_push(list,online_button("online_economy",online_economy=="free"?"Economia: leve":(online_economy=="industry"?"Economia: industrial":"Economia: clássica"),cx-240,326,480));
         array_push(list,online_button("online_password","Senha opcional: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,382,480));
         array_push(list,online_button("online_create","Criar sala cooperativa",cx-240,438,480));
         array_push(list,online_button("online_scenario","Cenário: "+(online_scenario=="forest"?"Floresta":(online_scenario=="stone"?"Mineral":(online_scenario=="fertile"?"Fértil":(online_scenario=="highlands"?"Montanhas":"Padrão")))),cx-240,494,480));
@@ -485,10 +485,10 @@ build_buttons = function() {
         var _vote=_f && is_struct(sync_factory.vote);
         var _ended=_f && sync_factory.ended;
         var _play=_idle && !_vote && !_ended && !sync_paused;
-        if (_vote) {
+        if (_vote && !sync_need_resume) {
             for(var _i=0;_i<array_length(sync_factory.vote.choices);_i++) {
                 var _key=sync_factory.vote.choices[_i];
-                var _label=_key=="production"?"Produção +25%":(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":sync_factory.technologyLabels[$ _key]));
+                var _label=_key=="production"?(sync_factory[$ "rulesVersion"]==2?"Engenharia: +10%":"Produção +25%"):(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":(_key=="tax"?"Incentivo fiscal: -5%":(_key=="capacity"?"Abundância: +2 recursos":sync_factory.technologyLabels[$ _key]))));
                 var _chosen=sync_factory.vote.selected==_i;
                 var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",185+_i*305,330,300,_idle && !sync_factory.vote.ownConfirmed,""); _b.h=110; array_push(list,_b);
             }

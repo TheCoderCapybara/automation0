@@ -3,7 +3,7 @@
 // All methods execute inside the server's SQLite transaction.
 const D=require('./domain.cjs');
 const F=require('./factory.cjs');
-const I=require('./industry.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs');
 const LEASE_MS=8000, LIVE_MS=12000, TICK_MS=100, HISTORY=128;
 const fail=D.fail;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -47,7 +47,7 @@ function advance(w,now){
   // Automation does not stop because a person is looking at the UI.
   if(m.type)continue;
   if(active.length&&productionTicks>0&&m.input>0&&m.output<=98){
-   m.progress+=productionTicks*(1+0.25*(w.factory?.levels.production||0));dirty.add(m.id);
+   m.progress+=productionTicks*E.production(w.factory);dirty.add(m.id);
    while(m.progress>=20&&m.input>0&&m.output<=98){m.progress-=20;m.input--;m.output+=2;}
    if(m.input===0||m.output>98)m.progress=0;
   }

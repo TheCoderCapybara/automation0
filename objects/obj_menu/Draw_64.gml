@@ -72,7 +72,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     var _b=sync_factory.belts[_j],_x=sync_screen_x(_b.x),_y=sync_screen_y(_b.y);
                     if(!sync_visible(_x,_y))continue;
                     draw_sprite_ext(spr_esteira,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);
-                    if(_b.buffer>0)sync_icon("plank",_x,_y,18,1);
+                    if(_b.buffer>0){var _item=is_array(_b[$ "items"])&&array_length(_b.items)>0?_b.items[0]:"plank";sync_icon(_item,_x,_y,18,1);}
                 }
                 // Ordenação por Y como no mundo local, sem recriar instâncias de produção.
                 var _entities=[];
@@ -136,7 +136,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 if(is_struct(sync_factory.vote)||sync_paused||sync_factory.ended||sync_need_resume){
                     draw_set_color(c_black);draw_set_alpha(0.7);draw_rectangle(0,0,gui_w,gui_h,false);draw_set_alpha(1);
                     draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
-                    if(is_struct(sync_factory.vote)){
+                    if(is_struct(sync_factory.vote)&&!sync_need_resume){
                         draw_text_transformed(gui_w/2,235,"Melhoria diária",2,2,0);
                         draw_text(gui_w/2,282,"Escolha e confirme sua melhoria — "+string(ceil(sync_factory.vote.remainingMs/1000))+"s");
                     }else{

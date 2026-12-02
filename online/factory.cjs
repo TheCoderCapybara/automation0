@@ -1,7 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -9,7 +9,7 @@ const invCap=100;
 function init(w,l){
  if(w.factory){w.factory.scenario??=l.scenario;w.factory.economy??=l.economy;return;}
  const n=l.maxPlayers;
- w.factory={n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:15*n,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
+ w.factory={rulesVersion:2,n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:E.startingMoney,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0,tax:0,capacity:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
  for(const p of Object.values(w.players))p.inventory.stone??=4;
  spawn(w,4*n,true);
 }
@@ -17,7 +17,7 @@ function rand(f){f.random=(Math.imul(f.random,1664525)+1013904223)>>>0;return f.
 function all(w){return [...Object.values(w.machines),...Object.values(w.factory.belts),...Object.values(w.factory.resources),w.factory.sell];}
 function spawn(w,count,initial=false){
  const f=w.factory;
- for(let i=0;i<count&&Object.keys(f.resources).length<4*f.n;i++){
+ for(let i=0;i<count&&Object.keys(f.resources).length<(E.current(f)?((f.economy==='free'?6:4)+2*(f.levels.capacity||0))*f.n:4*f.n);i++){
   for(let a=0;a<50;a++){
    const x=initial?Math.max(40,Math.min(w.width-40,w.width/2+(rand(f)-.5)*680)):40+rand(f)*(w.width-80);
    const y=initial?Math.max(40,Math.min(w.height-40,w.height/2+(rand(f)-.5)*480)):40+rand(f)*(w.height-80);
@@ -30,11 +30,11 @@ function spawn(w,count,initial=false){
   }
  }
 }
-function tax(f){if(f.economy==='free')return 0;return Math.min(1000000,Math.ceil(15*f.n*Math.pow(f.economy==='industry'?1.48:1.42,f.day-1)));}
-function sale(f,q){f.money+=q*(3+f.levels.market);f.sales+=q;}
+const tax=E.tax;
+function sale(f,q){return I.sell(f,'plank',q);}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
- return {day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;
@@ -59,7 +59,7 @@ function advance(w,ticks,active,now){
   const due=tax(f);
   if(f.money<due){f.ended=true;return usable;}
   f.money-=due;f.day++;f.dayTicks=0;
-  const next=I.options(f);const choices=[...cards];if(next.length)choices.splice(Math.floor(rand(f)*choices.length),1,next[Math.floor(rand(f)*next.length)]);for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  const next=I.options(f);const choices=E.current(f)?['production','capacity',(f.levels.tax||0)<8?'tax':'renewal']:[...cards];if(next.length)choices.splice(Math.floor(rand(f)*choices.length),1,next[Math.floor(rand(f)*next.length)]);for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   f.vote={day:f.day,choices,eligible:active.map(([id])=>id),ballots:{},deadline:now+D.VOTE_MS,winner:null};
  }
  return usable;

@@ -90,7 +90,7 @@ if (screen=="online_sync") {
             for(var _h=0;_h<10;_h++)if(_pin!=""&&keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_pin_slot(_h,_pin);
             if(_left&&_cat!=undefined)sync_queue("craft_industry",_cat.id);
             if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
-            if(_left||_right)_sync_consumed=true;
+            if((_left||_right)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80))_sync_consumed=true;
         }else if(sync_panel==""&&sync_target==""){
             sync_zoom=clamp(sync_zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
             for(var _h=0;_h<10;_h++)if(keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_select_slot(_h);
@@ -133,7 +133,8 @@ if (screen=="online_sync") {
     if (sync_connection!="" && !sync_need_resume && online_request==-1 && current_time-sync_last_poll>=200+min(1800,sync_retry*300)) {
         sync_last_poll=current_time;
         if (sync_pending==undefined) {
-            if (sync_target!="" && current_time-sync_last_success<5000) {
+            if (sync_target!="" && (sync_paused || (is_struct(sync_factory) && is_struct(sync_factory.vote)))) { sync_queue("close",sync_target); }
+            else if (sync_target!="" && current_time-sync_last_success<5000) {
                 if (current_time-sync_last_renew>=2000) { if (sync_queue("renew",sync_target)) sync_last_renew=current_time; }
             } else if (!sync_paused && sync_panel=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended) {
                 var _keys=global.settings.controls;

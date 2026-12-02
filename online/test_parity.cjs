@@ -9,3 +9,16 @@ const F=require('./factory.cjs');f.resources={};w.machines={};p.x=128;p.y=192;f.
 F.apply(w,'a',p,{kind:'build_saw',dx:128,dy:128},1100);assert.equal(p.inventory.serraria,0);assert.equal(Object.keys(w.machines).length,1);
 F.apply(w,'a',p,{kind:'build_belt',dx:192,dy:192,qty:0},1101);assert.equal(p.inventory.esteira,0);assert.equal(Object.keys(f.belts).length,1);
 assert.throws(()=>I.craft(w,p,'serraria'));console.log('online parity checks passed');
+
+// New worlds use the GML base economy, old serialized worlds retain the beta economy.
+const E=require('./economy.cjs');
+assert.equal(f.rulesVersion,2);assert.equal(f.money,0);
+assert.equal(E.price('plank'),1);assert.equal(E.price('stone'),2);assert.equal(E.price('data_core'),7100);
+assert.equal(E.tax(f),15);assert.equal(E.tax({...f,day:2}),25);assert.equal(E.tax({...f,day:2,n:4}),100);
+assert.equal(E.tax({...f,economy:'free'}),5);assert.equal(E.tax({...f,economy:'industry'}),25);
+assert.equal(E.tax({...f,rulesVersion:1,economy:'free'}),0);assert.equal(E.tax({...f,day:2,levels:{tax:4}}),20);
+assert.equal(I.sell(f,'plank',3),true);assert.equal(f.money,3);
+assert.equal(I.sell(f,'stone',4),true);assert.equal(f.money,11);
+assert.equal(I.sell({...f,rulesVersion:1},'plank',2),true);
+assert.equal(E.production({...f,levels:{production:2}}),1.2);
+console.log('single-player base economy parity checks passed');
