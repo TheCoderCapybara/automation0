@@ -99,12 +99,6 @@ if (screen == "achievements") {
 if (screen == "new_game") {
     draw_text(172,328,"Tipo de ilha");
     draw_text(1107,328,"Economia");
-    draw_text_transformed(1107,444,"Sem impostos",0.8,0.8,0);
-    draw_text_transformed(1107,528,"Dificuldade padrão",0.8,0.8,0);
-    draw_text_transformed(1107,612,"Dificuldade alta",0.8,0.8,0);
-    draw_text_transformed(172,444,"2 árvores / 2 rochas",0.8,0.8,0);
-    draw_text_transformed(172,528,profile_has("five_days") ? "3 árvores / 1 rocha" : "Complete cinco dias",0.8,0.8,0);
-    draw_text_transformed(172,612,profile_has("first_iron") ? "1 árvore / 3 rochas" : "Produza ferro",0.8,0.8,0);
 }
 // Subtítulo da tela atual
 if (screen == "new_game") {
