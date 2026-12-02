@@ -1,0 +1,10 @@
+{
+  "name": "automation0-online",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node online/server.cjs"
+  }
+}
