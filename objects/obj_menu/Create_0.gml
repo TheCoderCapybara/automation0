@@ -283,8 +283,8 @@ build_buttons = function() {
         if (global.online_session=="") {
             array_push(list,online_button("online_email",online_email==""?"Digitar e-mail":online_email,cx-240,270,480));
             array_push(list,online_button("online_send","Enviar código por e-mail",cx-240,326,480,online_email!=""));
-            array_push(list,online_button("online_code",online_code==""?"Digitar código":string_repeat("*",string_length(online_code)),cx-240,382,480));
-            array_push(list,online_button("online_verify","Confirmar e entrar",cx-240,438,480,online_email!="" && string_length(online_code)==6));
+            array_push(list,online_button("online_code",online_code==""?"Código (6 a 12 dígitos)":string_repeat("*",string_length(online_code)),cx-240,382,480));
+            array_push(list,online_button("online_verify","Confirmar e entrar",cx-240,438,480,online_email!="" && string_length(online_code)>=6 && string_length(online_code)<=12));
         } else {
             array_push(list,online_button("online_friends_open","Amigos",cx-220,310,440));
             array_push(list,online_button("online_cloud_open","Backups privados",cx-220,366,440,!in_game));

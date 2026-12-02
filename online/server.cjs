@@ -33,7 +33,7 @@ const server=http.createServer(async(req,res)=>{
   const b=await body(req);
   if(route==='/auth/send'){if(!emailOK(b.email))D.fail(400,'E-mail inválido.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}
   if(route==='/auth/verify'){
-   if(!emailOK(b.email)||typeof b.code!=='string'||!/^\d{6}$/.test(b.code))D.fail(400,'Código inválido.');
+   if(!emailOK(b.email)||typeof b.code!=='string'||!/^\d{6,12}$/.test(b.code))D.fail(400,'Código inválido.');
    limit('verify:'+digest(b.email.toLowerCase()),8);
    const a=await auth('verify',{email:b.email,token:b.code,type:'email'});const u=a.user;
    if(!u||!u.id||!u.email||!u.email_confirmed_at)D.fail(401,'E-mail não confirmado.');

@@ -57,7 +57,7 @@ if (waiting_key != "") {
 
 // Entrada dedicada para os menus online; nunca grava senha ou código no disco.
 if (online_field!="") {
-    var _value=string_copy(keyboard_string,1,online_field=="email"?254:(online_field=="code"?6:(online_field=="password"?64:32)));
+    var _value=string_copy(keyboard_string,1,online_field=="email"?254:(online_field=="code"?12:(online_field=="password"?64:32)));
     switch (online_field) {
         case "email": online_email=_value; break;
         case "code": online_code=string_digits(_value); _value=online_code; break;
