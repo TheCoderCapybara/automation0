@@ -181,6 +181,9 @@ check("money += bonus" not in game and "goal.reward" not in game, "Marcos não d
 check("function save_delete_all()" in save_code, "Limpeza total ausente")
 check("scr_current_island_rules()" in read("objects/obj_spawner/Create_0.gml"), "Perfil da ilha ausente na geração")
 check("scr_economy_rules(economy_mode)" in game, "Parâmetros econômicos divergentes")
+check("installed_modules: building.installed_modules" in save_code, "Módulos não persistidos")
+check("module_target" in gui and "open_module_panel(" in bridge_step, "Painel exclusivo de módulos ausente")
+check('building.module_upgrade(' not in bridge_step, "Atalhos antigos de melhoria ainda ativos")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(buildings)} receitas de construção; {len(craft)-len(buildings)} utilitárias; {len(industrial)} receitas industriais.")
 if errors:

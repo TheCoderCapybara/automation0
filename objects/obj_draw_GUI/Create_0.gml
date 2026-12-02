@@ -41,7 +41,8 @@ hotbar_assign = function(_index,_kind) {
     hotbar[_index] = _kind;
     return_held();
     left_pick = false;
-    hotbar_select(_index);
+    if (_kind=="upgrade_wrench") equip_upgrade_tool();
+    else hotbar_select(_index);
     return true;
 };
 

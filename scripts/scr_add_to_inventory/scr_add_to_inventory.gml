@@ -304,4 +304,11 @@ function scr_economy_rules(_kind) {
     return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
 }
 
-function scr_module_item(_slot) { return ["capacity_module","speed_module","efficiency_module"][_slot]; }
+function scr_module_item(_slot) {
+    switch (_slot) {
+        case 0: return "capacity_module";
+        case 1: return "speed_module";
+        case 2: return "efficiency_module";
+    }
+    return "";
+}

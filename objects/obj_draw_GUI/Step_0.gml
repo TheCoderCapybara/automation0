@@ -138,6 +138,18 @@ if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_b
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
 }
+// Também aceita uma chave realmente na mão, ao clicar fora do painel sobre uma máquina.
+if (show_inventory && held!=undefined && held.type=="upgrade_wrench"
+    && mouse_check_button_pressed(mb_right) && hud_hit(hx,hy)<0 && instance_exists(obj_player)
+    && !point_in_rectangle(hx,hy,panel_x,panel_y,panel_x+panel_w,panel_y+panel_h)) {
+    var _wrench_target=get_building_at(mouse_x,mouse_y);
+    if (_wrench_target!=noone && _wrench_target.is_built && _wrench_target.hp>0
+        && point_distance(obj_player.x,obj_player.y,_wrench_target.x,_wrench_target.y)<=_wrench_target.access_range) {
+        equip_upgrade_tool();
+        if (!open_module_panel(_wrench_target) && instance_exists(obj_game)) obj_game.show_notice("Esta construção não aceita módulos");
+        exit;
+    }
+}
 // Rotação e reparo no mundo, sem demolir uma linha produtiva.
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
     var building = get_building_at(mouse_x,mouse_y);

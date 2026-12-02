@@ -77,6 +77,13 @@ function save_read(_slot = -1) {
         for (var i=0;i<array_length(data.buildings);i++) {
             var entry = data.buildings[i];
             if (!save_has_numbers(entry,["x","y"]) || !is_string(entry[$ "kind"])) return undefined;
+            if (variable_struct_exists(entry,"installed_modules")) {
+                if (!is_array(entry.installed_modules) || array_length(entry.installed_modules)!=3) return undefined;
+                for (var _mi=0;_mi<3;_mi++) {
+                    var _qty=entry.installed_modules[_mi];
+                    if (!is_real(_qty) || floor(_qty)!=_qty || _qty<0 || _qty>3) return undefined;
+                }
+            }
             var slot_fields = ["input_slots","output_slots"];
             for (var j=0;j<array_length(slot_fields);j++) {
                 if (!variable_struct_exists(entry,slot_fields[j])) continue;
