@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
  try{
   const route=req.url;const now=Date.now();limit((req.socket.remoteAddress||'unknown')+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?2400:120);
-  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true});
+  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true});
   if(req.method!=='POST')D.fail(405,'Método inválido.');
   const b=await body(req);
   if(route==='/auth/send'){if(!emailOK(b.email))D.fail(400,'E-mail inválido.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}
@@ -72,4 +72,4 @@ const server=http.createServer(async(req,res)=>{
   });send(200,result);
  }catch(e){if(!res.headersSent)send(Number.isInteger(e.code)&&e.code>=400&&e.code<600?e.code:500,{error:Number.isInteger(e.code)?e.message:'Erro interno.'});}
 });
-server.listen(cfg.port,cfg.host,()=>console.log('Automation0 dev API listening on loopback; private synchronization lab enabled; full gameplay disabled'));
+server.listen(cfg.port,cfg.host,()=>console.log('Automation0 dev API listening on loopback; private cooperative factory beta enabled; full gameplay disabled'));

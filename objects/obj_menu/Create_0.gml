@@ -134,7 +134,10 @@ sync_revision=-1;
 sync_seq=0;
 sync_players={};
 sync_machines={};
-sync_inventory={log:0,plank:0};
+sync_inventory={log:0,plank:0,stone:0};
+sync_factory=undefined;
+sync_build="";
+sync_dir=0;
 sync_pending=undefined;
 sync_target="";
 sync_last_poll=0;
@@ -161,7 +164,7 @@ sync_apply=function(_data) {
     for (var _i=0;_i<array_length(_data.machines);_i++) {
         var _m=_data.machines[_i]; sync_machines[$ _m.id]=_m;
     }
-    sync_inventory=_data.inventory; sync_revision=_data.revision;
+    sync_inventory=_data.inventory; sync_factory=_data[$ "factory"]; sync_revision=_data.revision;
     if (sync_target!="") {
         var _m=sync_machines[$ sync_target];
         if (_m==undefined || _m.lockedBy!=global.online_account.id) sync_target="";
@@ -170,7 +173,8 @@ sync_apply=function(_data) {
         sync_seq=max(sync_seq,_data.ack);
         if (sync_pending!=undefined && _data.ack>=sync_pending.seq) {
             if (is_struct(_data[$ "result"]) && !_data.result.ok) online_notice=_data.result.error;
-            else if (sync_pending.kind=="open") sync_target=sync_pending.machine;
+            else if (sync_pending.kind=="open") { sync_target=sync_pending.machine; sync_build=""; }
+            else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt") online_notice="Construção realizada.";
             sync_pending=undefined;
         }
     }
@@ -184,9 +188,16 @@ sync_queue=function(_kind,_machine="",_qty=1,_dx=0,_dy=0) {
     sync_pending={kind:_kind,machine:_machine,qty:_qty,dx:_dx,dy:_dy,seq:sync_seq};
     return true;
 };
+sync_resource_near=function() {
+    if (!is_struct(sync_factory)) return "";
+    var _p=sync_players[$ global.online_account.id]; if (_p==undefined) return "";
+    var _best=""; var _dist=112.001;
+    for(var _i=0;_i<array_length(sync_factory.resources);_i++) { var _r=sync_factory.resources[_i]; var _d=point_distance(_p.x,_p.y,_r.x,_r.y); if (_d<_dist) { _dist=_d; _best=_r.id; } }
+    return _best;
+};
 sync_nearest=function() {
     var _p=sync_players[$ global.online_account.id]; if (_p==undefined) return "";
-    var _keys=variable_struct_get_names(sync_machines); var _best=""; var _dist=181;
+    var _keys=variable_struct_get_names(sync_machines); var _best=""; var _dist=180.001;
     for(var _i=0;_i<array_length(_keys);_i++) {
         var _m=sync_machines[$ _keys[_i]]; var _d=point_distance(_m.x,_m.y,_p.x,_p.y);
         if (_d<_dist) { _dist=_d; _best=_m.id; }
@@ -296,7 +307,7 @@ build_buttons = function() {
         array_push(list,online_button("online_players","Máximo: "+string(online_members)+" jogadores",cx-240,270,480));
         array_push(list,online_button("online_listing",online_listed?"Visibilidade: pública":"Visibilidade: privada (código)",cx-240,326,480));
         array_push(list,online_button("online_password","Senha opcional: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,382,480));
-        array_push(list,online_button("online_create","Criar lobby experimental",cx-240,438,480));
+        array_push(list,online_button("online_create","Criar sala cooperativa",cx-240,438,480));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_join") {
@@ -312,8 +323,8 @@ build_buttons = function() {
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_lobby") {
-        if (online_room!=undefined && online_room.phase=="sync_test") array_push(list,online_button("sync_resume","Reconectar ao laboratório",cx-220,365,440));
-        else if (online_room!=undefined && online_room[$ "host"]==global.online_account.id && !online_room.listed) array_push(list,online_button("sync_start","Iniciar laboratório privado",cx-220,365,440));
+        if (online_room!=undefined && online_room.phase=="sync_test") array_push(list,online_button("sync_resume","Reconectar à partida",cx-220,365,440));
+        else if (online_room!=undefined && online_room[$ "host"]==global.online_account.id && !online_room.listed) array_push(list,online_button("sync_start","Iniciar cooperativo (beta)",cx-220,365,440));
         array_push(list,online_button("online_leave","Sair da sala",cx-220,520,440));
         if (online_password!="") array_push(list,online_button("online_reveal",online_show_password?"Ocultar senha":"Mostrar senha",cx-220,465,440));
     }
@@ -322,13 +333,33 @@ build_buttons = function() {
         var _idle=sync_pending==undefined && _ready;
         var _near=_ready?sync_nearest():"";
         var _m=sync_target==""?undefined:sync_machines[$ sync_target];
-        // Controls stay available between polls; command queue serializes them.
-        var _b=make_button("sync_open","Abrir máquina próxima",935,240,310,_idle && _near!="" && sync_target=="",""); _b.h=44; array_push(list,_b);
-        _b=make_button("sync_insert","Inserir 1 madeira",935,300,310,_idle && _m!=undefined && sync_inventory.log>0,""); _b.h=44; array_push(list,_b);
-        _b=make_button("sync_take","Retirar 1 tábua",935,352,310,_idle && _m!=undefined && _m.output>0,""); _b.h=44; array_push(list,_b);
-        _b=make_button("sync_close","Fechar interface",935,404,310,_idle && _m!=undefined,""); _b.h=44; array_push(list,_b);
-        _b=make_button("sync_resume","Reconectar",935,476,310,sync_need_resume && online_request==-1,""); _b.h=44; array_push(list,_b);
-        _b=make_button("sync_exit","Voltar ao menu",935,542,310,online_request==-1,""); _b.h=44; array_push(list,_b);
+        var _f=is_struct(sync_factory);
+        var _vote=_f && is_struct(sync_factory.vote);
+        var _ended=_f && sync_factory.ended;
+        var _play=_idle && !_vote && !_ended;
+        if (_vote) {
+            for(var _i=0;_i<array_length(sync_factory.vote.choices);_i++) {
+                var _key=sync_factory.vote.choices[_i];
+                var _label=_key=="production"?"Produção +25%":(_key=="market"?"Venda +1 moeda":"Recursos mais rápidos");
+                var _chosen=sync_factory.vote.selected==_i;
+                var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",935,270+_i*52,310,_idle && !sync_factory.vote.ownConfirmed,""); _b.h=44; array_push(list,_b);
+            }
+        } else if (!_ended) {
+            if (_m!=undefined) {
+                var _b=make_button("sync_insert","Inserir até 10 madeiras",935,264,310,_play && sync_inventory.log>0,""); _b.h=44; array_push(list,_b);
+                _b=make_button("sync_take","Retirar até 10 tábuas",935,316,310,_play && _m.output>0,""); _b.h=44; array_push(list,_b);
+                _b=make_button("sync_close","Fechar interface",935,368,310,_idle,""); _b.h=44; array_push(list,_b);
+            } else {
+                var _b=make_button("sync_open","Abrir máquina próxima",935,248,310,_play && _near!="",""); _b.h=40; array_push(list,_b);
+                _b=make_button("sync_gather","Coletar recurso próximo",935,293,310,_play && sync_resource_near()!="",""); _b.h=40; array_push(list,_b);
+                _b=make_button("sync_saw",sync_build=="build_saw"?"Cancelar serraria":"Serraria (4 madeira + 4 pedra)",935,338,310,_play && _f,""); _b.h=40; array_push(list,_b);
+                _b=make_button("sync_belt",sync_build=="build_belt"?"Cancelar esteira":"Esteira (2 tábuas)",935,383,310,_play && _f,""); _b.h=40; array_push(list,_b);
+                _b=make_button("sync_rotate","Direção: "+["Leste","Sul","Oeste","Norte"][sync_dir],935,428,310,_play && _f,""); _b.h=40; array_push(list,_b);
+                _b=make_button("sync_sell","Vender todas as tábuas",935,473,310,_play && _f && sync_inventory.plank>0,""); _b.h=40; array_push(list,_b);
+            }
+        }
+        var _b=make_button("sync_resume","Reconectar",935,518,310,sync_need_resume && online_request==-1,""); _b.h=38; array_push(list,_b);
+        _b=make_button("sync_exit","Voltar ao menu",935,562,310,online_request==-1,""); _b.h=38; array_push(list,_b);
     }
     if (screen=="online_friends") {
         array_push(list,online_button("online_friend_code",online_friend_code==""?"Código de amizade":online_friend_code,cx-240,220,480));
@@ -616,8 +647,16 @@ run_action = function(_id) {
             if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id});
             break;
         case "sync_open": sync_queue("open",sync_nearest()); break;
-        case "sync_insert": sync_queue("insert",sync_target); break;
-        case "sync_take": sync_queue("take",sync_target); break;
+        case "sync_insert": var _m=sync_machines[$ sync_target]; if (_m!=undefined) sync_queue("insert",sync_target,min(10,min(sync_inventory.log,100-_m.input))); break;
+        case "sync_take": var _m=sync_machines[$ sync_target]; if (_m!=undefined) sync_queue("take",sync_target,min(10,min(_m.output,100-sync_inventory.plank))); break;
+        case "sync_gather": sync_queue("gather",sync_resource_near()); break;
+        case "sync_sell": sync_queue("sell","",sync_inventory.plank); break;
+        case "sync_saw": sync_build=sync_build=="build_saw"?"":"build_saw"; break;
+        case "sync_belt": sync_build=sync_build=="build_belt"?"":"build_belt"; break;
+        case "sync_rotate": sync_dir=(sync_dir+1) mod 4; break;
+        case "sync_vote_0": sync_queue("vote","",0); break;
+        case "sync_vote_1": sync_queue("vote","",1); break;
+        case "sync_vote_2": sync_queue("vote","",2); break;
         case "sync_close": sync_queue("close",sync_target); break;
         case "sync_exit":
             if (online_room!=undefined && sync_connection!="" && !sync_need_resume) online_call("/sync/disconnect",{id:online_room.id,connection:sync_connection});
@@ -741,7 +780,7 @@ run_action = function(_id) {
         case "back":
             if (online_field!="") { online_clear_field(); break; }
             if (online_request!=-1) break;
-            if (screen=="online_sync") { if (sync_target!="") sync_queue("close",sync_target); else run_action("sync_exit"); break; }
+            if (screen=="online_sync") { if (sync_build!="") sync_build=""; else if (sync_target!="") sync_queue("close",sync_target); else run_action("sync_exit"); break; }
             if (screen=="online_lobby") { if (online_room!=undefined && online_room.phase=="sync_test") { screen="game_type"; online_room=undefined; } else run_action("online_leave"); break; }
             if (screen=="online_friends" || screen=="online_cloud") { screen="online_account"; online_notice=""; break; }
             if (screen=="online_account") { screen=online_return=="settings"?"settings":"game_type"; online_notice=""; break; }

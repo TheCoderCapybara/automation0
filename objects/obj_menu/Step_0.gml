@@ -69,6 +69,10 @@ if (online_field!="") {
     if (keyboard_check_pressed(vk_enter)) online_clear_field();
 }
 if (screen=="online_sync") {
+    if (sync_build!="" && sync_target=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended && mouse_check_button_pressed(mb_left) && point_in_rectangle(mouse_gui_x,mouse_gui_y,72,225,864,543)) {
+        var _p=sync_players[$ global.online_account.id];
+        if (_p!=undefined) sync_queue(sync_build,"",sync_dir,mouse_gui_x-470+_p.x,mouse_gui_y-385+_p.y);
+    }
     if (online_request!=-1 && current_time-sync_request_started>5000) {
         online_request=-1; online_route=""; sync_retry+=1; online_notice="Conexão instável. Repetindo solicitação...";
     }
@@ -86,7 +90,7 @@ if (screen=="online_sync") {
                 var _dx=keyboard_check(_keys.right)-keyboard_check(_keys.left);
                 var _dy=keyboard_check(_keys.down)-keyboard_check(_keys.up);
                 // Send zero direction as well to bound movement after inactivity.
-                sync_queue("move","",1,_dx,_dy);
+                if (_dx!=0 || _dy!=0) sync_queue("move","",1,_dx,_dy);
             }
         }
         online_call("/sync/exchange",{id:online_room.id,connection:sync_connection,since:sync_revision,command:sync_pending});

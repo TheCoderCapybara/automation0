@@ -14,14 +14,14 @@ function activeMembers(l,now){return l.members.filter(m=>now-m.seen<=PRESENCE_MS
 function member(l,id){return l.members.find(m=>m.id===id);}
 function join(l,id,now,passwordOK){
   if(l.phase!=='lobby')fail(409,'Partida não aceita novos jogadores.');
-  const existing=member(l,id);if(existing){existing.seen=now;return;}
+  const existing=member(l,id);if(existing&&now-existing.seen<=PRESENCE_MS){existing.seen=now;return;}
   if(l.passwordHash&&!passwordOK)fail(403,'Senha inválida.');
   if(!member(l,l.host)||now-member(l,l.host).seen>PRESENCE_MS)fail(409,'Anfitrião indisponível.');
   l.members=activeMembers(l,now);
   if(l.members.length>=l.maxPlayers)fail(409,'Sala cheia.');
   l.members.push({id,seen:now});
 }
-function heartbeat(l,id,now){const m=member(l,id);if(!m)fail(403,'Não pertence à sala.');m.seen=now;}
+function heartbeat(l,id,now){const m=member(l,id);if(!m)fail(403,'Não pertence à sala.');if(l.phase==='lobby'&&now-m.seen>PRESENCE_MS)fail(409,'Presença expirada; entre novamente na sala.');m.seen=now;}
 function leave(l,id){if(id===l.host)return false;l.members=l.members.filter(m=>m.id!==id);return true;}
 function view(l,now,detail=false){return {id:l.id,maxPlayers:l.maxPlayers,count:activeMembers(l,now).length,listed:l.listed,locked:!!l.passwordHash,phase:l.phase,scenario:l.scenario,economy:l.economy,scale:scaleFor(l.maxPlayers),...(detail?{seed:l.seed,members:l.members.map(m=>({id:m.id,online:now-m.seen<=PRESENCE_MS})),vote:l.vote?publicVote(l.vote,now):null}:{})};}
 function openVote(l,id,day,choices,now){

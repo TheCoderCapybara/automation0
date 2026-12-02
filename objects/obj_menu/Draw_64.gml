@@ -36,11 +36,11 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         case "online_lobby": _title="Lobby experimental"; break;
         case "online_friends": _title="Amigos"; break;
         case "online_cloud": _title="Backups da conta"; break;
-        case "online_sync": _title="Laboratório cooperativo"; break;
+        case "online_sync": _title="Automation0 cooperativo — beta"; break;
     }
     draw_text_transformed(cx,88,_title,2,2,0);
     if (screen!="game_type") {
-        draw_text(cx,143,screen=="online_sync"?"Teste privado de sincronização — movimento, serrarias e estoques":"Infraestrutura em teste — fábrica completa ainda indisponível.");
+        draw_text(cx,143,screen=="online_sync"?"Colete, construa, automatize e pague os impostos.":"Modo cooperativo privado em desenvolvimento.");
         if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
         if (screen=="online_account" && global.online_account!=undefined) {
             draw_text(cx,206,"Conta: "+global.online_account.email);
@@ -61,6 +61,21 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 draw_set_color(make_color_rgb(68,97,64));
                 for (var _gx=32+((floor(_ox) mod 64)+64) mod 64;_gx<904;_gx+=64) draw_line(_gx,185,_gx,583);
                 for (var _gy=185+((floor(_oy) mod 64)+64) mod 64;_gy<583;_gy+=64) draw_line(32,_gy,904,_gy);
+                if (is_struct(sync_factory)) {
+                    for(var _i=0;_i<array_length(sync_factory.resources);_i++) {
+                        var _r=sync_factory.resources[_i], _rx=_r.x+_ox, _ry=_r.y+_oy;
+                        if (_rx<72 || _rx>864 || _ry<225 || _ry>543) continue;
+                        draw_set_color(c_white); draw_sprite(_r.kind=="log"?spr_arvore:spr_stone,0,_rx,_ry);
+                    }
+                    var _sx=sync_factory.sell.x+_ox, _sy=sync_factory.sell.y+_oy;
+                    if (_sx>=72 && _sx<=864 && _sy>=225 && _sy<=543) { draw_set_color(c_white); draw_sprite(spr_sell_box,0,_sx,_sy); draw_text(_sx,_sy+40,"Venda"); }
+                    for(var _i=0;_i<array_length(sync_factory.belts);_i++) {
+                        var _b=sync_factory.belts[_i], _bx=_b.x+_ox, _by=_b.y+_oy;
+                        if (_bx<72 || _bx>864 || _by<225 || _by>543) continue;
+                        draw_set_color(c_white); draw_sprite_ext(spr_esteira,0,_bx,_by,1,1,-90*_b.dir,c_white,1);
+                        draw_text(_bx,_by+26,string(_b.buffer));
+                    }
+                }
                 var _ms=variable_struct_get_names(sync_machines);
                 var _spr=asset_get_index("spr_serraria");
                 for (var _i=0;_i<array_length(_ms);_i++) {
@@ -83,9 +98,14 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     draw_set_color(c_white); draw_text(_x,_y-28,_p.id==global.online_account.id?"Você":"Colono "+string(_i+1));
                 }
             }
-            draw_set_color(c_white); draw_text(1090,192,"Madeira: "+string(sync_inventory.log)+" | Tábuas: "+string(sync_inventory.plank));
+            draw_set_color(c_white); draw_text(1090,192,"Madeira: "+string(sync_inventory.log)+" | Pedra: "+string(sync_inventory.stone)+" | Tábuas: "+string(sync_inventory.plank));
+            if (is_struct(sync_factory)) {
+                draw_text(470,172,"Dia "+string(sync_factory.day)+" | "+string(sync_factory.seconds)+"s | Moedas "+string(sync_factory.money)+" | Imposto "+string(sync_factory.tax));
+                if (is_struct(sync_factory.vote)) draw_text(1090,244,"Votação: "+string(ceil(sync_factory.vote.remainingMs/1000))+"s — clique 2 vezes");
+                if (sync_factory.ended) draw_text(1090,330,"Expedição encerrada: imposto não pago.");
+            }
             draw_text(1090,218,sync_need_resume?"Reconexão necessária":(sync_target==""?"Sem máquina aberta":"Em uso: "+sync_target));
-            draw_text(470,596,"Use os controles de movimento. Aproxime-se da serraria para abrir.");
+            draw_text(470,596,sync_build!=""?"Clique no mapa para construir na grade; Esc cancela.":"Aproxime-se dos recursos, serrarias e caixa de venda.");
         }
         if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));
         if (online_notice!="") {
