@@ -2,6 +2,7 @@
 // Cooperative industrial catalog, derived from the local GML recipe and construction definitions.
 // The server owns all quantities, costs, technology prerequisites, and production ticks.
 const D=require('./domain.cjs'), C=require('./catalog.json');
+const relevantTech=new Set(["mining","mechanics","automation1","electronics","computing","advanced_comp","ceramics","optics","steelwork","electric_industry","chemistry","electricity2","precision","advanced_electronics","modules","processing","lightweight","animals","plants","food_processing","textile","express","farming","husbandry","power","logistics2"]);
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const near=(a,b,r=180)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -9,13 +10,13 @@ const name=k=>C.names[k]||k;
 const unlocked=(f,k)=>!C.unlock[k]||!!f.levels[C.unlock[k]];
 const costLabel=o=>Object.entries(o).map(([k,v])=>v+' '+name(k)).join(' + ');
 const labels=o=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>name(k)+': '+v).join(' | ');
-function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&C.tech[k].items.some(i=>own(C.machines,i)||own(C.unlock,i)));}
+function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&relevantTech.has(k));}
 function list(f){return Object.entries(C.machines).filter(([k])=>unlocked(f,k)).map(([id,m])=>({id,name:m.name,cost:costLabel(m.cost)}));}
-function available(f,m){return C.machines[m.type].recipes.filter(r=>unlocked(f,r.product));}
-function selected(f,m){return available(f,m)[m.recipe]||null;}
+function available(f,m){return C.machines[m.type].recipes.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product));}
+function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
 function pay(p,cost){for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes: '+costLabel(cost));for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
 function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:r?.name||'Sem receita desbloqueada',ingredients:r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length};}
-function publicState(f,p){return {catalog:list(f),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({name:name(k),qty:v}))};}
+function publicState(f,p){return {catalog:list(f),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:price(k)?price(k)+(f.levels.market||0):0}))};}
 function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlocked(f,k))D.fail(409,'Construção não desbloqueada.');
  if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
  const pt={x:Math.round(c.dx/64)*64,y:Math.round(c.dy/64)*64};
@@ -33,7 +34,7 @@ function action(w,p,m,kind){
  if(kind==='insert_all'){if(!r)D.fail(409,'Receita indisponível.');transfer(p.inventory,m.inputs,Object.keys(r.ingredients));}
  else if(kind==='take_all')transfer(m.outputs,p.inventory,Object.keys(m.outputs));
  else if(kind==='unload')transfer(m.inputs,p.inventory,Object.keys(m.inputs));
- else if(kind==='recipe_next'){if(sum(m.inputs)>0)D.fail(409,'Retire os insumos antes de trocar a receita.');const rs=available(w.factory,m);if(rs.length<2)D.fail(409,'Nenhuma outra receita disponível.');m.recipe=(m.recipe+1)%rs.length;m.progress=0;}
+ else if(kind==='recipe_next'){if(sum(m.inputs)>0)D.fail(409,'Retire os insumos antes de trocar a receita.');const rs=available(w.factory,m);if(rs.length<2)D.fail(409,'Nenhuma outra receita disponível.');const index=rs.findIndex(o=>o.index===m.recipe);m.recipe=rs[(Math.max(index,0)+1)%rs.length].index;m.progress=0;}
  else D.fail(400,'Comando industrial inválido.');
 }
 function advance(w,m,ticks){const f=w.factory,r=selected(f,m);if(!r||ticks<=0)return false;
@@ -46,7 +47,7 @@ const prices={log:1,stone:1,plank:3,block_iron:1,block_copper:1,block_coal:1,ban
 for(let pass=0;pass<20;pass++)for(const m of Object.values(C.machines))for(const r of m.recipes){if(own(prices,r.product)||!Object.keys(r.ingredients).length||!Object.keys(r.ingredients).every(k=>own(prices,k)))continue;prices[r.product]=Math.min(100000,Math.max(2,Math.ceil((Object.entries(r.ingredients).reduce((v,[k,q])=>v+prices[k]*q,0)*1.5+1)/r.qty)));}
 function price(k){return own(prices,k)?prices[k]:0;}
 function sell(f,k,q){const value=price(k);if(!value)return false;f.money+=q*(value+(f.levels.market||0));f.sales+=q;return true;}
-function sellAll(w,p){if(!near(p,w.factory.sell,150))D.fail(409,'Aproxime-se da caixa de venda.');let count=0;for(const [k,q] of Object.entries(p.inventory))if(q>0&&sell(w.factory,k,q)){p.inventory[k]=0;count+=q;}if(!count)D.fail(409,'Nenhum item vendável.');}
+function sellAll(w,p,k,q){if(!near(p,w.factory.sell,150))D.fail(409,'Aproxime-se da caixa de venda.');if(!own(p.inventory,k)||!D.int(q,1,100)||p.inventory[k]<q||!price(k))D.fail(409,'Item ou quantidade inválida.');sell(w.factory,k,q);p.inventory[k]-=q;}
 // Convert old plank-only buffers without changing their serialized count.
 function queue(b){if(!Array.isArray(b.items))b.items=Array(b.buffer||0).fill('plank');return b.items;}
 function flow(w){const f=w.factory,belts=Object.values(f.belts),machines=Object.values(w.machines),dirs=[[1,0],[0,1],[-1,0],[0,-1]];

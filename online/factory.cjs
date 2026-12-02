@@ -7,9 +7,9 @@ const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
 const invCap=100;
 function init(w,l){
- if(w.factory)return;
+ if(w.factory){w.factory.scenario??=l.scenario;w.factory.economy??=l.economy;return;}
  const n=l.maxPlayers;
- w.factory={n,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:15*n,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
+ w.factory={n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:15*n,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
  for(const p of Object.values(w.players))p.inventory.stone??=4;
  spawn(w,4*n,true);
 }
@@ -25,11 +25,12 @@ function spawn(w,count,initial=false){
    if(all(w).some(o=>near(pt,o,66))||Object.values(w.players).some(o=>near(pt,o,64)))continue;
    const id='resource-'+f.next++;f.spawnSerial??=0;
    const types=['log','stone','log','stone','block_iron','log','block_copper','stone','block_coal','log','banana','stone','carrot','wheat','cotton'];
+   if(f.scenario==='forest')types.push('log','log','log');if(f.scenario==='stone'||f.scenario==='highlands')types.push('stone','block_iron','block_copper');if(f.scenario==='fertile')types.push('banana','carrot','wheat','cotton');
    f.resources[id]={id,...pt,kind:types[f.spawnSerial++%types.length]};break;
   }
  }
 }
-function tax(f){return Math.min(1000000,Math.ceil(15*f.n*Math.pow(1.42,f.day-1)));}
+function tax(f){if(f.economy==='free')return 0;return Math.min(1000000,Math.ceil(15*f.n*Math.pow(f.economy==='industry'?1.48:1.42,f.day-1)));}
 function sale(f,q){f.money+=q*(3+f.levels.market);f.sales+=q;}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
@@ -58,7 +59,7 @@ function advance(w,ticks,active,now){
   const due=tax(f);
   if(f.money<due){f.ended=true;return usable;}
   f.money-=due;f.day++;f.dayTicks=0;
-  const next=I.options(f);const choices=next.length?[...cards.slice(0,2),next[Math.floor(rand(f)*next.length)]]:[...cards];for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  const next=I.options(f);const choices=[...cards];if(next.length)choices.splice(Math.floor(rand(f)*choices.length),1,next[Math.floor(rand(f)*next.length)]);for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   f.vote={day:f.day,choices,eligible:active.map(([id])=>id),ballots:{},deadline:now+D.VOTE_MS,winner:null};
  }
  return usable;
@@ -75,7 +76,7 @@ function apply(w,id,p,c,now){
  if(f.vote)D.fail(409,'Aguarde a votação diária.');
  if(c.kind==='build_industry')return I.build(w,p,c);
  if(c.kind==='craft_industry'){I.craft(w,p,c.machine);return [];}
- if(c.kind==='sell_all'){I.sellAll(w,p);return [];}
+ if(c.kind==='sell_all'){I.sellAll(w,p,c.machine,c.qty);return [];}
  if(c.kind==='gather'){
   if(typeof c.machine!=='string')D.fail(400,'Alvo inválido.');
   const r=f.resources[c.machine];

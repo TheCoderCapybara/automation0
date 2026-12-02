@@ -118,6 +118,8 @@ online_room_id="";
 online_friend_code="";
 online_members=2;
 online_listed=false;
+online_economy="classic";
+online_scenario="standard";
 online_rooms=[];
 online_room=undefined;
 online_friends=[];
@@ -139,6 +141,8 @@ sync_factory=undefined;
 sync_build="";
 sync_dir=0;
 sync_catalog_index=0;
+sync_sell_index=0;
+sync_sell_pick=function(){if(!is_struct(sync_factory)||!is_array(sync_factory[$ "inventoryLabels"]))return undefined;var _items=[];for(var _j=0;_j<array_length(sync_factory.inventoryLabels);_j++){var _item=sync_factory.inventoryLabels[_j];if(_item.price>0)array_push(_items,_item);}if(array_length(_items)==0)return undefined;sync_sell_index=clamp(sync_sell_index,0,array_length(_items)-1);return _items[sync_sell_index];};
 sync_catalog_pick=function(){if(!is_struct(sync_factory)||!is_array(sync_factory[$ "catalog"])||array_length(sync_factory.catalog)==0)return undefined;sync_catalog_index=clamp(sync_catalog_index,0,array_length(sync_factory.catalog)-1);return sync_factory.catalog[sync_catalog_index];};
 sync_pending=undefined;
 sync_target="";
@@ -176,7 +180,7 @@ sync_apply=function(_data) {
         if (sync_pending!=undefined && _data.ack>=sync_pending.seq) {
             if (is_struct(_data[$ "result"]) && !_data.result.ok) online_notice=_data.result.error;
             else if (sync_pending.kind=="open") { sync_target=sync_pending.machine; sync_build=""; }
-            else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt") online_notice="Construção realizada.";
+            else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt" || sync_pending.kind=="build_industry") online_notice="Construção realizada.";
             sync_pending=undefined;
         }
     }
@@ -307,9 +311,10 @@ build_buttons = function() {
     }
     if (screen=="online_create") {
         array_push(list,online_button("online_players","Máximo: "+string(online_members)+" jogadores",cx-240,270,480));
-        array_push(list,online_button("online_listing",online_listed?"Visibilidade: pública":"Visibilidade: privada (código)",cx-240,326,480));
+        array_push(list,online_button("online_economy",online_economy=="free"?"Economia: sem imposto":(online_economy=="industry"?"Economia: industrial":"Economia: clássica"),cx-240,326,480));
         array_push(list,online_button("online_password","Senha opcional: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,382,480));
         array_push(list,online_button("online_create","Criar sala cooperativa",cx-240,438,480));
+        array_push(list,online_button("online_scenario","Cenário: "+(online_scenario=="forest"?"Floresta":(online_scenario=="stone"?"Mineral":(online_scenario=="fertile"?"Fértil":(online_scenario=="highlands"?"Montanhas":"Padrão")))),cx-240,494,480));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_join") {
@@ -364,7 +369,10 @@ build_buttons = function() {
                 _b=make_button("sync_belt",sync_build=="build_belt"?"Cancelar esteira":"Esteira (2 tábuas)",935,383,310,_play && _f,""); _b.h=40; array_push(list,_b);
                 var _dirs=["Leste","Sul","Oeste","Norte"];
                 _b=make_button("sync_rotate","Direção: "+_dirs[sync_dir],935,428,310,_play && _f,""); _b.h=40; array_push(list,_b);
-                _b=make_button("sync_sell_all","Vender estoque de produtos",935,473,310,_play && _f,""); _b.h=36; array_push(list,_b);
+                var _sale=sync_sell_pick();
+                _b=make_button("sync_sell_prev","<",935,473,38,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
+                _b=make_button("sync_sell_all",_sale==undefined?"Sem produto vendável":"Vender "+_sale.name+" ("+string(_sale.qty)+")",977,473,226,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
+                _b=make_button("sync_sell_next",">",1207,473,38,_play && _sale!=undefined,""); _b.h=36; array_push(list,_b);
                 var _cat=sync_catalog_pick();
                 if(_cat!=undefined){
                     _b=make_button("sync_catalog_prev","<",36,645,45,_play,""); _b.h=36; array_push(list,_b);
@@ -649,11 +657,12 @@ run_action = function(_id) {
         case "online_verify": online_call("/auth/verify",{email:online_email,code:online_code}); online_code=""; break;
         case "online_logout": online_call("/auth/logout",{}); break;
         case "online_players": online_members=1+(online_members mod 4); break;
-        case "online_listing": online_listed=!online_listed; break;
+        case "online_economy": online_economy=online_economy=="classic"?"free":(online_economy=="free"?"industry":"classic"); break;
+        case "online_scenario": var _sc=["standard","forest","stone","fertile","highlands"]; var _idx=0; for(var _j=0;_j<array_length(_sc);_j++)if(_sc[_j]==online_scenario)_idx=_j; online_scenario=_sc[(_idx+1) mod array_length(_sc)]; break;
         case "online_password": online_focus("password",online_password); break;
         case "online_room_id": online_focus("room",online_room_id); break;
         case "online_create":
-            online_call("/lobby/create",{maxPlayers:online_members,listed:online_listed,password:online_password,seed:irandom_range(1,999999999),scenario:"standard",economy:"classic"});
+            online_call("/lobby/create",{maxPlayers:online_members,listed:false,password:online_password,seed:irandom_range(1,999999999),scenario:online_scenario,economy:online_economy});
             break;
         case "online_refresh": online_call("/lobbies",{}); break;
         case "sync_mine": online_call("/lobby/mine",{}); break;
@@ -667,7 +676,9 @@ run_action = function(_id) {
         case "sync_take": var _take_m=sync_machines[$ sync_target]; if (_take_m!=undefined) sync_queue("take",sync_target,min(10,min(_take_m.output,100-sync_inventory.plank))); break;
         case "sync_gather": sync_queue("gather",sync_resource_near()); break;
         case "sync_sell": sync_queue("sell","",sync_inventory.plank); break;
-        case "sync_sell_all": sync_queue("sell_all"); break;
+        case "sync_sell_all": var _sale=sync_sell_pick(); if(_sale!=undefined)sync_queue("sell_all",_sale.id,_sale.qty); break;
+        case "sync_sell_prev": sync_sell_index=max(0,sync_sell_index-1); break;
+        case "sync_sell_next": sync_sell_index+=1; sync_sell_pick(); break;
         case "sync_catalog_prev": sync_catalog_index=max(0,sync_catalog_index-1); sync_build=""; break;
         case "sync_catalog_next": sync_catalog_index+=1; sync_catalog_pick(); sync_build=""; break;
         case "sync_ind_build": sync_build=sync_build=="build_industry"?"":"build_industry"; break;

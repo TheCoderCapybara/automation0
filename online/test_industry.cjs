@@ -20,4 +20,7 @@ assert.equal(cmd({kind:'recipe_next',machine:m.id},4500).ok,true);
 assert.equal(cmd({kind:'build_industry',machine:'laboratorio',dx:192,dy:128},4600).ok,false);
 const snap=S.snapshot(w,'a',4600);assert.ok(snap.machines.some(m=>m.type==='triturador'));assert.ok(snap.factory.catalog.some(m=>m.id==='triturador'));
 assert.ok(I.price('ore_iron')>0);
+a.x=f.sell.x;a.y=f.sell.y-70;a.inventory.log=5;const money=f.money;
+assert.equal(cmd({kind:'sell_all',machine:'ore_iron',qty:2},4700).ok,true);assert.equal(a.inventory.ore_iron,0);assert.equal(a.inventory.log,5);assert.ok(f.money>money);
+assert.equal(cmd({kind:'sell_all',machine:'ore_iron',qty:2},4800).ok,false);
 console.log('Industrial cooperative regression checks passed');

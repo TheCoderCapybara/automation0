@@ -49,7 +49,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         if (screen=="online_lobby" && online_room!=undefined) {
             draw_text(cx,235,"Código da sala: "+online_room.id);
             draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));
-            draw_text(cx,310,"Capacidade e imposto planejados: "+string(online_room.maxPlayers)+"x");
+            draw_text(cx,310,"Capacidade: "+string(online_room.maxPlayers)+"x | Sala privada por código");
             if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
         }
         if (screen=="online_sync") {
@@ -112,6 +112,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 _fscale=min(0.7,305/max(1,string_width(_sl))); draw_text_transformed(1090,276,_sl,_fscale,_fscale,0);
                 _fscale=min(0.7,305/max(1,string_width(_ol))); draw_text_transformed(1090,289,_ol,_fscale,_fscale,0);
             }
+            var _sale=sync_sell_pick(); if(_sale!=undefined && sync_target=="")draw_text_transformed(1090,466,string(_sale.price)+" moeda(s) por unidade",0.7,0.7,0);
             var _cat=sync_catalog_pick(); if(_cat!=undefined && sync_target==""){var _cost=_cat.cost; var _fitc=min(0.8,730/max(1,string_width(_cost))); draw_text_transformed(400,690,_cost,_fitc,_fitc,0);}
             if(is_struct(sync_factory) && is_array(sync_factory[$ "inventoryLabels"])){var _st=""; for(var _i=0;_i<array_length(sync_factory.inventoryLabels);_i++){var _it=sync_factory.inventoryLabels[_i]; if(_it.name!="Tronco" && _it.name!="Pedra" && _it.name!="Tábua") _st+=_it.name+":"+string(_it.qty)+"  ";} var _fs=min(0.78,850/max(1,string_width(_st))); draw_text_transformed(470,210,_st,_fs,_fs,0);}
             draw_text(470,596,sync_build!=""?"Clique no mapa para construir na grade; Esc cancela.":"Aproxime-se dos recursos, serrarias e caixa de venda.");

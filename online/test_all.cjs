@@ -1,0 +1,8 @@
+'use strict';
+const {spawnSync}=require('node:child_process');
+const path=require('node:path');
+for(const file of ['test.cjs','test_sync.cjs','test_factory.cjs','test_industry.cjs']){
+ const result=spawnSync(process.execPath,[path.join(__dirname,file)],{stdio:'inherit'});
+ if(result.error)throw result.error;if(result.status!==0)process.exit(result.status||1);
+}
+console.log('All cooperative backend regression suites passed');
