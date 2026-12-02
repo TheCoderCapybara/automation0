@@ -45,10 +45,7 @@ if (state == "playing") {
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_text_transformed(gui_w/2,gui_h*0.15,"Dia "+string(day)+" — Escolha uma melhoria",1.5,1.5,0);
-    draw_text_transformed(gui_w/2,gui_h*0.23,"Tecnologia: "+scr_tech_stage(day),0.95,0.95,0);
-    var _tech_desc=scr_tech_description(day);
-    var _desc_scale=min(0.8,(gui_w-32)/max(1,string_width(_tech_desc)));
-    draw_text_transformed(gui_w/2,gui_h*0.28,_tech_desc,_desc_scale,_desc_scale,0);
+    draw_text_transformed(gui_w/2,gui_h*0.21,"Tecnologias pesquisadas: "+string(tech_count())+"/"+string(array_length(tech_catalog)),0.85,0.85,0);
     var _mx=device_mouse_x_to_gui(0);
     var _my=device_mouse_y_to_gui(0);
     for (var i = 0; i < array_length(pending_upgrades); i++) {
@@ -60,22 +57,38 @@ if (state == "playing") {
         var _hover=point_in_rectangle(_mx,_my,_card.left,_card.top,_card.right,_card.bottom);
         draw_set_color(_hover ? make_color_rgb(68,88,102) : make_color_rgb(49,64,77));
         draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,false);
-        var col = c_white;
-        if (choice.rarity == "Rara") col = make_color_rgb(105,195,245);
-        if (choice.rarity == "Épica") col = make_color_rgb(215,148,244);
+        var _technology=choice[$ "technology"];
+        var col=c_white;
+        if (_technology!=undefined) col=make_color_rgb(132,218,171);
+        else if (choice.rarity=="Rara") col=make_color_rgb(105,195,245);
+        else if (choice.rarity=="Épica") col=make_color_rgb(215,148,244);
         draw_set_color(col);
-        draw_rectangle(bx-cw/2,by-92,bx+cw/2,by+92,true);
-        draw_text(bx,by-65,choice.rarity);
+        draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,true);
+        draw_text(bx,_card.top+19,choice.rarity);
         draw_set_color(c_white);
-        var name_fit = min(1,(cw-24)/max(1,string_width(choice.name)));
-        draw_text_transformed(bx,by-30,choice.name,name_fit,name_fit,0);
-        var desc_fit = 0.8;
-        var wrap_w = (cw-24)/desc_fit;
-        var desc_h = string_height_ext(choice.description,16,wrap_w)*desc_fit;
-        if (desc_h > 48) desc_fit *= 48/desc_h;
-        draw_text_ext_transformed(bx,by+10,choice.description,16,(cw-24)/desc_fit,desc_fit,desc_fit,0);
-        draw_set_color(_hover ? c_yellow : c_white);
-        draw_text(bx,by+66,"Selecionar");
+        var name_fit=min(1,(cw-20)/max(1,string_width(choice.name)));
+        draw_text_transformed(bx,_card.top+43,choice.name,name_fit,name_fit,0);
+        if (_technology!=undefined) {
+            var _entry=tech_by_key[$ _technology];
+            var _items_text="";
+            // A GUI está desativada neste estado; os rótulos foram armazenados antes da pausa.
+            for (var _j=0;_j<array_length(_entry.items);_j++) {
+                var _label=tech_item_labels[$ _entry.items[_j]];
+                if (_label==undefined) _label=_entry.items[_j];
+                if (_j>0) _items_text+=", ";
+                _items_text+=_label;
+            }
+            var _space=max(24,_card.bottom-_card.top-96);
+            var _fit=0.8;
+            var _text_height=string_height_ext(_items_text,14,(cw-20)/_fit)*_fit;
+            if (_text_height>_space) _fit=max(0.5,_fit*_space/_text_height);
+            draw_text_ext_transformed(bx,by+3,_items_text,14,(cw-20)/_fit,_fit,_fit,0);
+        } else {
+            var _fit=min(0.9,(cw-20)/max(1,string_width(choice.description)));
+            draw_text_ext_transformed(bx,by,choice.description,16,(cw-20)/max(0.7,_fit),max(0.7,_fit),max(0.7,_fit),0);
+        }
+        draw_set_color(_hover ? c_yellow : col);
+        draw_text(bx,_card.bottom-20,_technology!=undefined ? "Pesquisar" : "Selecionar");
     }
     if (!rerolled_today) {
         var _rr=upgrade_reroll_rect();

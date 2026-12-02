@@ -418,7 +418,7 @@ for (var ci=0;ci<array_length(craft_buttons);ci++) {
             draw_set_halign(fa_center);
             draw_set_valign(fa_bottom);
             draw_set_color(c_yellow);
-            draw_fit_label(cb.x+cb.w/2,cb.y+cb.h-2,"D"+string(cb.unlock_day),cb.w-4,0.65);
+            draw_fit_label(cb.x+cb.w/2,cb.y+cb.h-2,"TEC",cb.w-4,0.65);
         } else if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
         draw_set_color(ci == craft_hover ? c_yellow : make_color_rgb(95,110,120));
         draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,true);
@@ -445,7 +445,7 @@ if (craft_hover >= 0 && craft_hover<array_length(craft_buttons) && craft_buttons
     draw_fit_label(detail_x,craft_detail_y,hovered_recipe.name+" | "+string(hovered_recipe.result_qty)+" un. / "+string(hovered_recipe.seconds)+" s",craft_w-4,0.85);
     var _locked=craft_buttons[craft_hover].locked;
     if (_locked) draw_set_color(c_yellow);
-    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Bloqueado até o dia "+string(scr_unlock_day(hovered_recipe.result)) : hovered_recipe.description,craft_w-4,0.72);
+    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Pesquisa: "+scr_tech_name(hovered_recipe.result) : hovered_recipe.description,craft_w-4,0.72);
     for (var ci=0;ci<array_length(hovered_recipe.cost);ci++) {
         var cost = hovered_recipe.cost[ci];
         var owned = count_item(cost.type);

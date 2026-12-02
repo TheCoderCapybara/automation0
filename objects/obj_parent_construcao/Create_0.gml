@@ -62,8 +62,8 @@ module_upgrade = function(_kind) {
     obj_game.show_notice("Módulo "+(_kind == "speed" ? "de velocidade" : "de eficiência")+" N"+string(level+1));
     return true;
 };
-local_speed = function() { return (item_type == "esteira_rapida" ? 2 : 1)*(1+0.15*module_speed); };
-local_efficiency = function() { return 1+0.15*module_efficiency; };
+local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*module_speed); };
+local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency); };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;

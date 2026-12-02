@@ -263,7 +263,7 @@ function save_game() {
         tile_frames: tile_frames,
         bridges: bridges,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         hotbar: gui.hotbar,
@@ -330,6 +330,28 @@ function save_apply(_data) {
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
         game.legacy_technology = !variable_struct_exists(_data.game,"legacy_technology") || _data.game[$ "legacy_technology"] == true;
+        if (is_struct(_data.game[$ "tech_unlocked"])) {
+            game.tech_unlocked=_data.game.tech_unlocked;
+            game.technology_legacy_day=max(0,_data.game[$ "technology_legacy_day"]);
+        } else {
+            // Preserva receitas que já estavam disponíveis pelo dia no sistema anterior.
+            game.technology_legacy_day=clamp(floor(game.day),1,8);
+            game.tech_unlocked={};
+            // Só marca pacotes totalmente cobertos por desbloqueios antigos.
+            var _changed=true;
+            while (_changed) {
+                _changed=false;
+                for (var _ti=0;_ti<array_length(game.tech_catalog);_ti++) {
+                    var _tech=game.tech_catalog[_ti];
+                    if (!game.tech_ready(_tech.key)) continue;
+                    var _complete=true;
+                    for (var _it=0;_it<array_length(_tech.items);_it++) {
+                        if (scr_legacy_unlock_day(_tech.items[_it])>game.technology_legacy_day) { _complete=false; break; }
+                    }
+                    if (_complete) { game.tech_unlocked[$ _tech.key]=true; _changed=true; }
+                }
+            }
+        }
         var fields = ["upgrade_levels","pending_upgrades","rerolled_today","land_purchases","sales_total","sales_units","production_totals","automated_units","milestones","starting_scenario","economy_mode"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);

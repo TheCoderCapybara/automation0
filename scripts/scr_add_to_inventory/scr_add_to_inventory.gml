@@ -132,6 +132,20 @@ function scr_industrial_recipes(_type) {
     if (_type == "eletrotecnica") array_push(recipes,{name:"Célula de energia",ingredients:[{type:"copper_plate",qty:2},{type:"ceramic",qty:1},{type:"resin",qty:1}],product:"battery_cell",qty:2,seconds:6,complexity:3});
     if (_type == "automacao") array_push(recipes,{name:"Atuador",ingredients:[{type:"motor",qty:1},{type:"coil",qty:1},{type:"pipe",qty:1}],product:"actuator",qty:1,seconds:7,complexity:3});
     if (_type == "automacao") array_push(recipes,{name:"Controlador",ingredients:[{type:"circuit",qty:1},{type:"coil",qty:1},{type:"battery_cell",qty:1}],product:"controller",qty:1,seconds:8,complexity:3});
+    if (_type == "quimica") array_push(recipes,{name:"Plástico",ingredients:[{type:"resin",qty:2},{type:"charcoal",qty:1}],product:"plastic",qty:2,seconds:4,complexity:4});
+    if (_type == "quimica") array_push(recipes,{name:"Borracha",ingredients:[{type:"resin",qty:2},{type:"insulation",qty:1}],product:"rubber",qty:2,seconds:5,complexity:4});
+    if (_type == "eletrolise") array_push(recipes,{name:"Composto eletrolítico",ingredients:[{type:"resin",qty:1},{type:"ceramic",qty:1}],product:"electrolyte",qty:2,seconds:5,complexity:4});
+    if (_type == "eletrolise") array_push(recipes,{name:"Cabo isolado",ingredients:[{type:"copper_wire",qty:2},{type:"rubber",qty:1}],product:"insulated_wire",qty:2,seconds:4,complexity:4});
+    if (_type == "montadora_avancada") array_push(recipes,{name:"Circuito avançado",ingredients:[{type:"circuit",qty:1},{type:"plastic",qty:1},{type:"insulated_wire",qty:2}],product:"advanced_circuit",qty:1,seconds:7,complexity:4});
+    if (_type == "montadora_avancada") array_push(recipes,{name:"Motor elétrico",ingredients:[{type:"motor",qty:1},{type:"coil",qty:1},{type:"electrolyte",qty:1}],product:"electric_motor",qty:1,seconds:7,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade",ingredients:[{type:"advanced_circuit",qty:2},{type:"controller",qty:1}],product:"speed_module",qty:1,seconds:8,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência",ingredients:[{type:"advanced_circuit",qty:2},{type:"battery_cell",qty:2}],product:"efficiency_module",qty:1,seconds:8,complexity:4});
+    if (_type == "estruturas_leves") array_push(recipes,{name:"Estrutura leve",ingredients:[{type:"alloy",qty:2},{type:"plastic",qty:2},{type:"steel",qty:1}],product:"light_structure",qty:1,seconds:6,complexity:4});
+    if (_type == "estruturas_leves") array_push(recipes,{name:"Dissipador",ingredients:[{type:"copper_plate",qty:2},{type:"alloy",qty:1}],product:"heat_sink",qty:2,seconds:5,complexity:4});
+    if (_type == "laboratorio_avancado") array_push(recipes,{name:"Unidade de processamento",ingredients:[{type:"processor",qty:1},{type:"advanced_circuit",qty:2},{type:"electrolyte",qty:1}],product:"processing_unit",qty:1,seconds:10,complexity:4});
+    if (_type == "laboratorio_avancado") array_push(recipes,{name:"Placa lógica",ingredients:[{type:"advanced_circuit",qty:1},{type:"insulated_wire",qty:2},{type:"heat_sink",qty:1}],product:"logic_board",qty:1,seconds:8,complexity:4});
+    if (_type == "montadora_rapida") array_push(recipes,{name:"Circuito avançado em lote",ingredients:[{type:"circuit",qty:2},{type:"plastic",qty:2},{type:"insulated_wire",qty:4}],product:"advanced_circuit",qty:2,seconds:10,complexity:4});
+    if (_type == "montadora_rapida") array_push(recipes,{name:"Motor elétrico em lote",ingredients:[{type:"motor",qty:2},{type:"coil",qty:2},{type:"electrolyte",qty:2}],product:"electric_motor",qty:2,seconds:10,complexity:4});
     return recipes;
 }
 
@@ -141,7 +155,7 @@ function scr_uses_power(_type) {
 }
 
 // Tecnologia determinística: o dia é a única fonte de progresso; saves não exigem novos campos.
-function scr_unlock_day(_type) {
+function scr_legacy_unlock_day(_type) {
     switch (_type) {
         case "divisor":
         case "unificador":
@@ -206,24 +220,54 @@ function scr_unlock_day(_type) {
         case "centro_dados":
         case "memory": return 7;
         case "data_core": return 8;
+        case "repair_kit": case "bridge": case "sell_box": case "deposito":
+        case "serraria": case "replantadora": case "esteira": case "esteira_direita":
+        case "esteira_esquerda": case "carvoaria": case "plank": case "charcoal": return 1;
     }
-    return 1;
+    return 999999;
 }
-function scr_new_processor(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao"],_type); }
-function scr_new_structure(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao"],_type); }
-function scr_tech_stage(_day) {
-    var _stages = ["Oficina inicial","Metalurgia básica","Materiais industriais","Automação elétrica","Eletrônica","Precisão e manutenção","Computação avançada","Indústria completa"];
-    return _stages[clamp(floor(_day)-1,0,array_length(_stages)-1)];
+function scr_new_processor(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"],_type); }
+function scr_new_structure(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","esteira_expressa"],_type); }
+// Catálogo de pesquisa por escolha diária. Cada produto pertence a no máximo um pacote.
+// IDs estáveis: novos pacotes devem ser acrescentados ao final.
+function scr_tech_catalog() {
+    return [
+        {key:"mining",name:"Mineração e fundição",requires:[],items:["extrator_mineral","triturador","fundicao","ore_iron","ore_copper","ore_coal","bar_iron","bar_copper"]},
+        {key:"mechanics",name:"Mecânica e compactação",requires:["mining"],items:["prensa","usinadora","gear","bearing","iron_plate","copper_plate","iron_wire","copper_wire","compactadora","reinforced_plank","briquette"]},
+        {key:"ceramics",name:"Cerâmica e vidro",requires:["mining"],items:["forno_ceramico","ceramic","glass"]},
+        {key:"automation1",name:"Automação básica",requires:["mechanics"],items:["colhedora","pedreira","fabrica","component"]},
+        {key:"steelwork",name:"Siderurgia e estruturas",requires:["mechanics"],items:["metalurgia","steel","alloy","caldeiraria","frame","pipe"]},
+        {key:"logistics2",name:"Logística rápida",requires:["steelwork"],items:["divisor","unificador","esteira_rapida"]},
+        {key:"power",name:"Rede elétrica",requires:["automation1"],items:["gerador","poste"]},
+        {key:"electronics",name:"Eletrônica básica",requires:["automation1"],items:["montadora","motor","circuit"]},
+        {key:"chemistry",name:"Polímeros e química",requires:["steelwork","ceramics"],items:["extrusora","resin","insulation","quimica","plastic","rubber"]},
+        {key:"electricity2",name:"Eletrotécnica",requires:["power","chemistry"],items:["eletrotecnica","coil","battery_cell","eletrolise","electrolyte","insulated_wire"]},
+        {key:"optics",name:"Óptica e sensores",requires:["electronics","ceramics"],items:["fotolitografia","optical_fiber","sensor"]},
+        {key:"solar",name:"Energia solar",requires:["power","optics"],items:["painel_solar","acumulador"]},
+        {key:"computing",name:"Computação",requires:["electronics"],items:["laboratorio","processor","integrador","server"]},
+        {key:"precision",name:"Automação de precisão",requires:["electricity2","electronics"],items:["automacao","actuator","controller","estacao_manutencao"]},
+        {key:"advanced_electronics",name:"Eletrônica avançada",requires:["precision"],items:["montadora_avancada","advanced_circuit","electric_motor"]},
+        {key:"lightweight",name:"Materiais de alto desempenho",requires:["chemistry"],items:["estruturas_leves","light_structure","heat_sink"]},
+        {key:"processing",name:"Processamento avançado",requires:["advanced_electronics","lightweight","computing"],items:["laboratorio_avancado","processing_unit","logic_board"]},
+        {key:"modules",name:"Módulos industriais",requires:["processing"],items:["fabrica_modulos","speed_module","efficiency_module"]},
+        {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2"],items:["montadora_rapida","esteira_expressa"]},
+        {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]}
+    ];
 }
-
-// A fabricação manual é sempre limitada pelo dia; máquinas legadas mantêm as receitas antigas.
-function scr_recipe_available(_owner,_product) {
+function scr_craft_available(_type) {
     if (!instance_exists(obj_game)) return true;
-    if (obj_game.day >= scr_unlock_day(_product)) return true;
-    return obj_game.legacy_technology && !scr_new_structure(_owner);
+    var _tech=obj_game.tech_for_item[$ _type];
+    if (_tech==undefined) return true;
+    return obj_game.tech_has(_tech) || (obj_game.technology_legacy_day>0 && scr_legacy_unlock_day(_type)<=obj_game.technology_legacy_day);
 }
-function scr_tech_description(_day) {
-    var _labels=["Madeira, carvão vegetal, esteiras e reparos","Minérios, fundição, prensa e compactadora","Aço, ligas, vidro, engrenagens e componentes","Energia elétrica, estruturas e esteiras rápidas","Processadores, bobinas, sensores e energia solar","Servidores, controladores e manutenção automática","Memória e supercomputadores","Núcleos de dados"];
-    if (_day>8) return "Todas as tecnologias disponíveis.";
-    return _labels[clamp(floor(_day)-1,0,7)];
+function scr_tech_name(_type) {
+    if (!instance_exists(obj_game)) return "";
+    var _tech=obj_game.tech_for_item[$ _type];
+    if (_tech==undefined) return "Oficina inicial";
+    return obj_game.tech_by_key[$ _tech].name;
+}
+function scr_recipe_available(_owner,_product) {
+    if (scr_craft_available(_product)) return true;
+    // Apenas saves anteriores à progressão original mantêm receitas antigas nas máquinas.
+    return instance_exists(obj_game) && obj_game.legacy_technology && scr_legacy_unlock_day(_product)<999999 && !scr_new_structure(_owner);
 }

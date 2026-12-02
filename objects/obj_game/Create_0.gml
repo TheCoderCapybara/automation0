@@ -57,10 +57,24 @@ item_prices[$ "coil"] = 15;
 item_prices[$ "battery_cell"] = 15;
 item_prices[$ "actuator"] = 110;
 item_prices[$ "controller"] = 110;
+item_prices[$ "plastic"] = 7;
+item_prices[$ "rubber"] = 9;
+item_prices[$ "electrolyte"] = 12;
+item_prices[$ "insulated_wire"] = 12;
+item_prices[$ "advanced_circuit"] = 100;
+item_prices[$ "electric_motor"] = 130;
+item_prices[$ "speed_module"] = 180;
+item_prices[$ "efficiency_module"] = 180;
+item_prices[$ "light_structure"] = 65;
+item_prices[$ "heat_sink"] = 28;
+item_prices[$ "processing_unit"] = 340;
+item_prices[$ "logic_board"] = 180;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
 legacy_technology = false;
+technology_legacy_day = 0;
+tech_unlocked = {};
 upgrade_click_block = false;
 world_ready = false;  // Só obj_island libera o mundo após geração/carregamento completo.
 day = 1;
@@ -86,48 +100,90 @@ upgrade_pool = [
     {key:"movement",name:"Mobilidade",description:"+10% velocidade de movimento",rarity:"Rara",weight:3},
     {key:"tax",name:"Incentivo fiscal",description:"-5% imposto, até -40%",rarity:"Épica",weight:1}
 ];
+// A tabela de melhorias numéricas mantém seus índices originais para os saves.
+tech_catalog = scr_tech_catalog();
+tech_by_key = {};
+tech_for_item = {};
+tech_item_labels = {};
+for (var _ti=0;_ti<array_length(tech_catalog);_ti++) {
+    var _tech=tech_catalog[_ti];
+    tech_by_key[$ _tech.key]=_tech;
+    for (var _it=0;_it<array_length(_tech.items);_it++) tech_for_item[$ _tech.items[_it]]=_tech.key;
+    array_push(upgrade_pool,{key:"tech_"+_tech.key,name:_tech.name,description:string(array_length(_tech.items))+" novos itens e construções",rarity:"Tecnologia",weight:1,technology:_tech.key});
+}
+tech_has = function(_key) { return tech_unlocked[$ _key]==true; };
+tech_ready = function(_key) {
+    if (tech_has(_key)) return false;
+    var _entry=tech_by_key[$ _key];
+    if (_entry==undefined) return false;
+    for (var _i=0;_i<array_length(_entry.requires);_i++) if (!tech_has(_entry.requires[_i])) return false;
+    return true;
+};
+tech_count = function() {
+    var _count=0;
+    for (var _i=0;_i<array_length(tech_catalog);_i++) if (tech_has(tech_catalog[_i].key)) _count++;
+    return _count;
+};
 upgrade_level = function(_key) {
     var value = upgrade_levels[$ _key];
     return value == undefined ? 0 : value;
 };
-upgrade_factor = function(_key,_amount) {
-        return 1 + _amount * upgrade_level(_key);
+upgrade_factor = function(_key,_amount) { return 1 + _amount * upgrade_level(_key); };
+upgrade_pick = function(_list) {
+    var _weight=0;
+    for (var _i=0;_i<array_length(_list);_i++) _weight+=upgrade_pool[_list[_i]].weight;
+    var _roll=random(_weight);
+    for (var _i=0;_i<array_length(_list);_i++) {
+        _roll-=upgrade_pool[_list[_i]].weight;
+        if (_roll<0) return _i;
+    }
+    return array_length(_list)-1;
 };
 roll_upgrades = function() {
-    var candidates = [];
-    for (var i = 0; i < array_length(upgrade_pool); i++) {
-        if (upgrade_pool[i].key == "tax" && (economy_mode == "free" || upgrade_level("tax") >= 8)) continue;
-        if (upgrade_pool[i].key == "movement" && upgrade_level("movement") >= 10) continue;
-        array_push(candidates,i);
-    }
-    pending_upgrades = [];
-    repeat (3) {
-        var weight = 0;
-        for (var i = 0; i < array_length(candidates); i++) weight += upgrade_pool[candidates[i]].weight;
-        var roll = random(weight);
-        var selected = array_length(candidates)-1;
-        for (var i = 0; i < array_length(candidates); i++) {
-            roll -= upgrade_pool[candidates[i]].weight;
-            if (roll < 0) { selected = i; break; }
+    var _technologies=[];
+    var _bonuses=[];
+    for (var _i=0;_i<array_length(upgrade_pool);_i++) {
+        var _entry=upgrade_pool[_i];
+        var _key=_entry[$ "technology"];
+        if (_key!=undefined) {
+            if (tech_ready(_key)) array_push(_technologies,_i);
+            continue;
         }
-        array_push(pending_upgrades,candidates[selected]);
-        array_delete(candidates,selected,1);
+        if (_entry.key=="tax" && (economy_mode=="free" || upgrade_level("tax")>=8)) continue;
+        if (_entry.key=="movement" && upgrade_level("movement")>=10) continue;
+        array_push(_bonuses,_i);
+    }
+    pending_upgrades=[];
+    // Até duas tecnologias diferentes e pelo menos uma melhoria de desempenho.
+    repeat (min(2,array_length(_technologies))) {
+        var _pick=irandom(array_length(_technologies)-1);
+        array_push(pending_upgrades,_technologies[_pick]);
+        array_delete(_technologies,_pick,1);
+    }
+    while (array_length(pending_upgrades)<3 && array_length(_bonuses)>0) {
+        var _pick=upgrade_pick(_bonuses);
+        array_push(pending_upgrades,_bonuses[_pick]);
+        array_delete(_bonuses,_pick,1);
     }
 };
 choose_upgrade = function(_index) {
-    if (_index < 0 || _index >= array_length(pending_upgrades)) return;
-    var choice = upgrade_pool[pending_upgrades[_index]];
-    upgrade_levels[$ choice.key] = upgrade_level(choice.key)+1;
-    pending_upgrades = [];
-    upgrade_click_block = true;
+    if (_index<0 || _index>=array_length(pending_upgrades)) return;
+    var _choice=upgrade_pool[pending_upgrades[_index]];
+    var _technology=_choice[$ "technology"];
+    if (_technology!=undefined) {
+        if (!tech_ready(_technology)) return;
+        tech_unlocked[$ _technology]=true;
+    } else upgrade_levels[$ _choice.key]=upgrade_level(_choice.key)+1;
+    pending_upgrades=[];
+    upgrade_click_block=true;
     instance_activate_all();
-    state = "playing";
-    show_notice("Melhoria: "+choice.name);
-    // As instâncias só voltam a estar ativas ao fim deste evento.
-    save_after_activation = true;
+    state="playing";
+    show_notice((_technology!=undefined ? "Tecnologia liberada: " : "Melhoria: ")+_choice.name);
+    save_after_activation=true;
 };
 open_upgrades = function() {
     if (instance_exists(obj_draw_GUI)) {
+        tech_item_labels=obj_draw_GUI.item_names;
         obj_draw_GUI.close_inventory();
         obj_draw_GUI.stop_placing();
         obj_draw_GUI.land_mode = false;
@@ -142,7 +198,8 @@ upgrade_card_rect = function(_i) {
     var _gh = display_get_gui_height();
     var _cw = min(280,max(64,(_gw-56)/3));
     var _cx = _gw/2+(_i-(array_length(pending_upgrades)-1)/2)*(_cw+8);
-    return {left:_cx-_cw/2,top:_gh/2-92,right:_cx+_cw/2,bottom:_gh/2+92,cx:_cx,cy:_gh/2,w:_cw};
+    var _half=min(136,max(92,_gh*0.23));
+    return {left:_cx-_cw/2,top:_gh/2-_half,right:_cx+_cw/2,bottom:_gh/2+_half,cx:_cx,cy:_gh/2,w:_cw,half:_half};
 };
 upgrade_reroll_rect = function() {
     var _gw=display_get_gui_width();
@@ -687,7 +744,7 @@ end_day = function() {
         day_timer = day_length;
         rerolled_today = false;
         roll_upgrades();
-        if (day<=8) show_notice("Novas receitas: "+scr_tech_stage(day));
+        // Nenhuma receita é concedida apenas pela passagem do dia.
         if (!save_game()) show_debug_message("Falha ao salvar o início do dia "+string(day));
     } else {
         check_progress();

@@ -320,7 +320,71 @@ item_names[$ "estacao_manutencao"] = "Estação de manutenção";
 item_sprites[$ "estacao_manutencao"] = spr_estacao_manutencao;
 building_objects[$ "estacao_manutencao"] = obj_estacao_manutencao;
 building_sizes[$ "estacao_manutencao"] = {w:2,h:2};
+item_names[$ "plastic"] = "Plástico";
+item_sprites[$ "plastic"] = spr_plastic;
+item_names[$ "rubber"] = "Borracha";
+item_sprites[$ "rubber"] = spr_rubber;
+item_names[$ "electrolyte"] = "Composto eletrolítico";
+item_sprites[$ "electrolyte"] = spr_electrolyte;
+item_names[$ "insulated_wire"] = "Cabo isolado";
+item_sprites[$ "insulated_wire"] = spr_insulated_wire;
+item_names[$ "advanced_circuit"] = "Circuito avançado";
+item_sprites[$ "advanced_circuit"] = spr_advanced_circuit;
+item_names[$ "electric_motor"] = "Motor elétrico";
+item_sprites[$ "electric_motor"] = spr_electric_motor;
+item_names[$ "speed_module"] = "Módulo de velocidade";
+item_sprites[$ "speed_module"] = spr_speed_module;
+item_names[$ "efficiency_module"] = "Módulo de eficiência";
+item_sprites[$ "efficiency_module"] = spr_efficiency_module;
+item_names[$ "light_structure"] = "Estrutura leve";
+item_sprites[$ "light_structure"] = spr_light_structure;
+item_names[$ "heat_sink"] = "Dissipador";
+item_sprites[$ "heat_sink"] = spr_heat_sink;
+item_names[$ "processing_unit"] = "Unidade de processamento";
+item_sprites[$ "processing_unit"] = spr_processing_unit;
+item_names[$ "logic_board"] = "Placa lógica";
+item_sprites[$ "logic_board"] = spr_logic_board;
+item_names[$ "quimica"] = "Indústria química";
+item_sprites[$ "quimica"] = spr_quimica;
+building_objects[$ "quimica"] = obj_quimica;
+building_sizes[$ "quimica"] = {w:2,h:2};
+item_names[$ "eletrolise"] = "Oficina de cabos";
+item_sprites[$ "eletrolise"] = spr_eletrolise;
+building_objects[$ "eletrolise"] = obj_eletrolise;
+building_sizes[$ "eletrolise"] = {w:2,h:2};
+item_names[$ "montadora_avancada"] = "Montadora avançada";
+item_sprites[$ "montadora_avancada"] = spr_montadora_avancada;
+building_objects[$ "montadora_avancada"] = obj_montadora_avancada;
+building_sizes[$ "montadora_avancada"] = {w:2,h:2};
+item_names[$ "fabrica_modulos"] = "Fábrica de módulos";
+item_sprites[$ "fabrica_modulos"] = spr_fabrica_modulos;
+building_objects[$ "fabrica_modulos"] = obj_fabrica_modulos;
+building_sizes[$ "fabrica_modulos"] = {w:2,h:2};
+item_names[$ "estruturas_leves"] = "Prensa de estruturas leves";
+item_sprites[$ "estruturas_leves"] = spr_estruturas_leves;
+building_objects[$ "estruturas_leves"] = obj_estruturas_leves;
+building_sizes[$ "estruturas_leves"] = {w:2,h:2};
+item_names[$ "laboratorio_avancado"] = "Laboratório avançado";
+item_sprites[$ "laboratorio_avancado"] = spr_laboratorio_avancado;
+building_objects[$ "laboratorio_avancado"] = obj_laboratorio_avancado;
+building_sizes[$ "laboratorio_avancado"] = {w:2,h:2};
+item_names[$ "montadora_rapida"] = "Montadora de alto rendimento";
+item_sprites[$ "montadora_rapida"] = spr_montadora_rapida;
+building_objects[$ "montadora_rapida"] = obj_montadora_rapida;
+building_sizes[$ "montadora_rapida"] = {w:2,h:2};
+item_names[$ "esteira_expressa"] = "Esteira expressa";
+item_sprites[$ "esteira_expressa"] = spr_esteira_expressa;
+building_objects[$ "esteira_expressa"] = obj_esteira_expressa;
+building_sizes[$ "esteira_expressa"] = {w:1,h:1};
 recipes = [
+    {result:"quimica",name:"Indústria química",description:"Processa resinas em plástico e borracha.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"glass",qty:4}]},
+    {result:"eletrolise",name:"Oficina de cabos",description:"Produz composto eletrolítico e cabos isolados.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"coil",qty:2},{type:"plastic",qty:4}]},
+    {result:"montadora_avancada",name:"Montadora avançada",description:"Produz circuitos avançados e motores elétricos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"controller",qty:2},{type:"pipe",qty:4}]},
+    {result:"fabrica_modulos",name:"Fábrica de módulos",description:"Fabrica módulos de velocidade e eficiência usados em máquinas avançadas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"advanced_circuit",qty:3},{type:"processing_unit",qty:1}]},
+    {result:"estruturas_leves",name:"Prensa de estruturas leves",description:"Produz estruturas leves e dissipadores.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"alloy",qty:6},{type:"gear",qty:4}]},
+    {result:"laboratorio_avancado",name:"Laboratório avançado",description:"Produz unidades de processamento e placas lógicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"advanced_circuit",qty:3},{type:"heat_sink",qty:4}]},
+    {result:"montadora_rapida",name:"Montadora de alto rendimento",description:"Produz circuitos avançados e motores elétricos em lotes, com 80% mais velocidade e 50% mais eficiência térmica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"logic_board",qty:2},{type:"processing_unit",qty:1},{type:"speed_module",qty:2},{type:"efficiency_module",qty:2}]},
+    {result:"esteira_expressa",name:"Esteira expressa",description:"Transporta itens a três vezes a velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"esteira_rapida",qty:2},{type:"steel",qty:1},{type:"speed_module",qty:1}]},
     {result:"compactadora",name:"Compactadora",description:"Produz tábuas reforçadas e briquetes de maior duração.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:6},{type:"bar_iron",qty:2}]},
     {result:"metalurgia",name:"Metalúrgica",description:"Funde aço e ligas metálicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"stone",qty:8},{type:"bar_iron",qty:4}]},
     {result:"extrusora",name:"Extrusora",description:"Produz resina e isolantes.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"steel",qty:4},{type:"gear",qty:2}]},
@@ -361,7 +425,7 @@ recipes = [
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 // Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
-var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao"];
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"];
 for (var mi = 0; mi < array_length(manual_types); mi++) {
     var industrial = scr_industrial_recipes(manual_types[mi]);
     for (var ri = 0; ri < array_length(industrial); ri++) {
@@ -376,7 +440,7 @@ craft_categories = [
         {label:"Terreno",items:["bridge"]},
         {label:"Manutenção",items:["repair_kit","estacao_manutencao"]},
         {label:"Armazenar",items:["deposito","sell_box"]},
-        {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador","esteira_rapida"]},
+        {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador","esteira_rapida","esteira_expressa"]},
         {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
     ]},
     {id:"production",name:"Produção",families:[
@@ -385,7 +449,9 @@ craft_categories = [
         {label:"Montagem",items:["prensa","usinadora","fabrica","montadora"]},
         {label:"Tecnologia",items:["fotolitografia","laboratorio","integrador","centro_dados"]},
         {label:"Materiais",items:["compactadora","metalurgia","extrusora","caldeiraria"]},
-        {label:"Precisão",items:["eletrotecnica","automacao"]}
+        {label:"Precisão",items:["eletrotecnica","automacao"]},
+        {label:"Química",items:["quimica","eletrolise","estruturas_leves"]},
+        {label:"Avançadas",items:["montadora_avancada","laboratorio_avancado","fabrica_modulos","montadora_rapida"]}
     ]},
     {id:"tools",name:"Componentes",families:[
         {label:"Básicos",items:["plank","charcoal","ceramic","glass"]},
@@ -395,7 +461,9 @@ craft_categories = [
         {label:"Eletrônica",items:["component","circuit","optical_fiber","sensor"]},
         {label:"Computação",items:["processor","memory","server","supercomputer","data_core"]},
         {label:"Compostos",items:["reinforced_plank","briquette","steel","alloy","resin","insulation"]},
-        {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]}
+        {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]},
+        {label:"Polímeros",items:["plastic","rubber","electrolyte","insulated_wire","light_structure","heat_sink"]},
+        {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board","speed_module","efficiency_module"]}
     ]}
 ];
 // Construir linhas uma vez, incluindo todas as variantes da mesma receita juntas.
@@ -740,7 +808,7 @@ inventory_totals = function() {
 
 /// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
 get_max_craft = function(_recipe,_stock = undefined) {
-    if (instance_exists(obj_game) && obj_game.day < scr_unlock_day(_recipe.result)) return 0;
+    if (!scr_craft_available(_recipe.result)) return 0;
     if (_stock == undefined) _stock = inventory_totals();
     var _required = {};
     for (var _i=0;_i<array_length(_recipe.cost);_i++) {
@@ -795,8 +863,8 @@ remove_item = function(_type, _qty) {
 /// Adiciona pedidos à fila e reserva os materiais imediatamente
 craft = function(_recipe, _times) {
     var game = instance_find(obj_game, 0);
-    if (game != noone && game.day < scr_unlock_day(_recipe.result)) {
-        game.show_notice("Disponível no dia "+string(scr_unlock_day(_recipe.result)));
+    if (game != noone && !scr_craft_available(_recipe.result)) {
+        game.show_notice("Tecnologia necessária: "+scr_tech_name(_recipe.result));
         return;
     }
     var amount = min(max(0,floor(_times)), get_max_craft(_recipe));
@@ -885,8 +953,8 @@ build_craft_buttons = function() {
             var available = get_max_craft(recipe,_craft_stock);
             var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
             entry.available = available;
-            entry.unlock_day = scr_unlock_day(recipe.result);
-            entry.locked = instance_exists(obj_game) && obj_game.day < entry.unlock_day;
+            entry.locked = !scr_craft_available(recipe.result);
+            entry.technology = scr_tech_name(recipe.result);
             array_push(list,entry);
         }
     }
