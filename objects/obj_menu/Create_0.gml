@@ -403,8 +403,8 @@ build_buttons = function() {
         _b=make_button("sync_exit","Voltar ao menu",935,562,310,online_request==-1,""); _b.h=38; array_push(list,_b);
     }
     if (screen=="online_friends") {
-        array_push(list,online_button("online_friend_code",online_friend_code==""?"Código de amizade":online_friend_code,cx-240,220,480));
-        array_push(list,online_button("online_friend_request","Enviar pedido",cx-240,272,230,online_friend_code!=""));
+        array_push(list,online_button("online_friend_code",online_friend_code==""?"Código de amizade (10 dígitos)":online_friend_code,cx-240,220,480));
+        array_push(list,online_button("online_friend_request","Enviar pedido",cx-240,272,230,string_length(online_friend_code)==10));
         array_push(list,online_button("online_friend_refresh","Atualizar",cx+10,272,230));
         var _first=online_page*3;
         for (var _i=_first;_i<min(_first+3,array_length(online_friends));_i++) {
@@ -744,7 +744,7 @@ run_action = function(_id) {
         case "online_reveal": online_show_password=!online_show_password; break;
         case "online_friends_open": screen="online_friends"; online_page=0; online_call("/friends",{}); break;
         case "online_friend_code": online_focus("friend",online_friend_code); break;
-        case "online_friend_request": online_call("/friends/request",{code:online_friend_code}); break;
+        case "online_friend_request": if(string_length(online_friend_code)!=10)break; online_call("/friends/request",{code:online_friend_code}); break;
         case "online_friend_refresh": online_call("/friends",{}); break;
         case "online_friends_prev": online_page=max(0,online_page-1); break;
         case "online_friends_next": online_page+=1; break;

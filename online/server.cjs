@@ -8,6 +8,7 @@ const crypto=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
 const D=require('./domain.cjs');
 const S=require('./sync.cjs');
+const F=require('./friend_codes.cjs');
 const remote=process.env.ONLINE_PRIVATE_TLS==='1';
 const proxy=process.env.ONLINE_RAILWAY_PROXY==='1';
 if(proxy&&remote)throw Error('Escolha apenas um modo de transporte.');
@@ -21,6 +22,8 @@ const db=new DatabaseSync(cfg.db);db.exec('PRAGMA journal_mode=WAL; CREATE TABLE
 const initial={accounts:{},sessions:{},friends:{},blocks:{},saves:{},lobbies:{}};
 db.prepare('INSERT OR IGNORE INTO state(id,body) VALUES(1,?)').run(JSON.stringify(initial));
 function mutate(fn){db.exec('BEGIN IMMEDIATE');try{const s=JSON.parse(db.prepare('SELECT body FROM state WHERE id=1').get().body);const result=fn(s);db.prepare('UPDATE state SET body=? WHERE id=1').run(JSON.stringify(s));db.exec('COMMIT');return result;}catch(e){db.exec('ROLLBACK');throw e;}}
+// Migrate identifiers transactionally; relationships remain keyed by account ID.
+mutate(s=>F.migrate(s.accounts));
 const token=()=>crypto.randomBytes(32).toString('hex'),digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const emailOK=e=>typeof e==='string'&&e.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 function pwHash(p){if(typeof p!=='string'||p.length>64)D.fail(400,'Senha inválida.');if(!p)return null;const salt=crypto.randomBytes(16).toString('hex');return salt+':'+crypto.scryptSync(p,salt,32).toString('hex');}
@@ -48,7 +51,7 @@ const handler=async(req,res)=>{
    const a=await auth('verify',{email:b.email,token:b.code,type:'email'});const u=a.user;
    if(!u||!u.id||!u.email||!u.email_confirmed_at||u.email.toLowerCase()!==b.email.toLowerCase()||!permitted(u.email))D.fail(401,'E-mail não confirmado.');
    const raw=token();const answer=mutate(s=>{const id=u.id;for(const [k,v] of Object.entries(s.sessions))if(v.expires<now)delete s.sessions[k];
-    if(!s.accounts[id])s.accounts[id]={email:u.email,friendCode:crypto.randomBytes(12).toString('hex'),alias:'Colono-'+crypto.randomBytes(5).toString('hex')};
+    if(!s.accounts[id])s.accounts[id]={email:u.email,friendCode:F.allocate(s.accounts),alias:'Colono-'+crypto.randomBytes(5).toString('hex')};
     s.accounts[id].email=u.email;s.sessions[digest(raw)]={id,expires:now+24*3600000};return {session:raw,account:accountView(s,id)};});return send(200,answer);
   }
   const result=mutate(s=>{
@@ -59,7 +62,7 @@ const handler=async(req,res)=>{
     case '/account':return accountView(s,id);
     case '/auth/logout':delete s.sessions[digest(req.headers.authorization.slice(7))];return {ok:true};
     case '/friends':return {friends:Object.values(s.friends).filter(f=>f.from===id||f.to===id).map(f=>{const other=f.from===id?f.to:f.from;return {id:other,alias:s.accounts[other].alias,accepted:f.accepted,incoming:f.to===id};})};
-    case '/friends/request':{const other=Object.keys(s.accounts).find(k=>s.accounts[k].friendCode===b.code);D.friendRequest(s,id,other);return {ok:true};}
+    case '/friends/request':{if(!F.valid(b.code))D.fail(400,'O código de amizade deve ter exatamente 10 dígitos.');const other=Object.keys(s.accounts).find(k=>s.accounts[k].friendCode===b.code);D.friendRequest(s,id,other);return {ok:true};}
     case '/friends/accept':D.friendAccept(s,id,b.id);return {ok:true};
     case '/friends/remove':delete s.friends[D.pair(id,b.id)];return {ok:true};
     case '/friends/block':if(!s.accounts[b.id]||b.id===id)D.fail(400,'Conta inválida.');s.blocks[D.pair(id,b.id)]=true;delete s.friends[D.pair(id,b.id)];return {ok:true};
