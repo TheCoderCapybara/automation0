@@ -232,6 +232,14 @@ if (instance_exists(industrial_target)) {
             draw_set_color(c_white);
         }
         draw_text_transformed(craft_x,craft_y+116,"Rede elétrica exibida automaticamente",0.8,0.8,0);
+    } else if (machine.item_type=="cabana_extracao") {
+        draw_text(craft_x,craft_y,"Cabana de extração");
+        draw_fit_label(craft_x,craft_y+76,"Macacos: "+string(machine.worker_count())+"/"+string(machine.worker_limit()),164,0.85);
+        draw_fit_label(craft_x,craft_y+94,machine.energy_available()?"Área: 4 × 4 tiles":"Sem alimentação",164,0.8);
+        if (obj_game.tech_has("monkey_tools")) draw_fit_label(craft_x,craft_y+110,"2º slot: ferramenta",164,0.7);
+    } else if (machine.item_type=="curral") {
+        draw_text(craft_x,craft_y,"Curral");
+        draw_fit_label(craft_x,craft_y+76,"Animal domesticado + ração",164,0.8);
     } else if (machine.is_harvester) {
         draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
         var status = "Aguardando recurso próximo";
@@ -279,7 +287,7 @@ if (instance_exists(industrial_target)) {
         var fy = craft_y + 32;
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
-        draw_text_transformed(fx, fy-18, "Combustível", 0.8, 0.8, 0);
+        draw_text_transformed(fx, fy-18, (machine.item_type=="cabana_extracao" || machine.item_type=="curral")?"Alimentação":"Combustível", 0.8, 0.8, 0);
         draw_sprite(spr_inventory,0,fx,fy);
         if (machine.fuel_slot != undefined) {
             draw_item_icon(machine.fuel_slot.type,fx+16,fy+16,32,1);

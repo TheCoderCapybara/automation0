@@ -171,12 +171,23 @@ function scr_industrial_recipes(_type) {
     if (_type == "montadora_logistica") array_push(recipes,{name:"Ponte",ingredients:[{type:"plank",qty:BRIDGE_PLANK_COST}],product:"bridge",qty:1,seconds:2,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira rápida",ingredients:[{type:"esteira",qty:1},{type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}],product:"esteira_rapida",qty:1,seconds:2,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira expressa",ingredients:[{type:"esteira_rapida",qty:1},{type:"steel",qty:1},{type:"speed_module",qty:1}],product:"esteira_expressa",qty:1,seconds:3,complexity:4});
+    if (_type == "plantacao") array_push(recipes,{name:"Bananas",ingredients:[{type:"banana",qty:1}],product:"banana",qty:3,seconds:20,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Cenouras",ingredients:[{type:"carrot",qty:1}],product:"carrot",qty:3,seconds:18,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Trigo",ingredients:[{type:"wheat",qty:1}],product:"wheat",qty:3,seconds:18,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Algodão",ingredients:[{type:"cotton",qty:1}],product:"cotton",qty:3,seconds:24,complexity:1});
+    if (_type == "cozinha") array_push(recipes,{name:"Ração",ingredients:[{type:"wheat",qty:1},{type:"carrot",qty:1}],product:"animal_feed",qty:3,seconds:4,complexity:1});
+    if (_type == "cozinha") array_push(recipes,{name:"Pão",ingredients:[{type:"wheat",qty:2}],product:"bread",qty:1,seconds:4,complexity:1});
+    if (_type == "cozinha") array_push(recipes,{name:"Queijo",ingredients:[{type:"milk",qty:2}],product:"cheese",qty:1,seconds:5,complexity:1});
+    if (_type == "cozinha") array_push(recipes,{name:"Refeição",ingredients:[{type:"meat",qty:1},{type:"carrot",qty:1},{type:"wheat",qty:1}],product:"meal",qty:1,seconds:5,complexity:1});
+    if (_type == "tecelagem") array_push(recipes,{name:"Tecido",ingredients:[{type:"cotton",qty:2}],product:"fabric",qty:1,seconds:5,complexity:1});
+    if (_type == "tecelagem") array_push(recipes,{name:"Corda",ingredients:[{type:"cotton",qty:1},{type:"feather",qty:1}],product:"rope",qty:1,seconds:3,complexity:1});
+    if (_type == "tecelagem") array_push(recipes,{name:"Roupa",ingredients:[{type:"fabric",qty:2},{type:"leather",qty:1}],product:"clothing",qty:1,seconds:6,complexity:1});
     return recipes;
 }
 
 // Rede elétrica contextual: mesmas exceções das máquinas com slot de combustível.
 function scr_uses_power(_type) {
-    return _type != "" && !array_contains(["deposito","sell_box","replantadora","bridge","esteira","esteira_direita","esteira_esquerda","esteira_rapida","esteira_expressa","divisor","unificador"],_type);
+    return _type != "" && !array_contains(["cabana_extracao","plantacao","curral","deposito","sell_box","replantadora","bridge","esteira","esteira_direita","esteira_esquerda","esteira_rapida","esteira_expressa","divisor","unificador"],_type);
 }
 
 // Tecnologia determinística: o dia é a única fonte de progresso; saves não exigem novos campos.
@@ -251,8 +262,8 @@ function scr_legacy_unlock_day(_type) {
     }
     return 999999;
 }
-function scr_new_processor(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
-function scr_new_structure(_type) { return array_contains(["compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","esteira_expressa","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
+function scr_new_processor(_type) { return array_contains(["plantacao","cozinha","tecelagem","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
+function scr_new_structure(_type) { return array_contains(["cabana_extracao","plantacao","curral","cozinha","tecelagem","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","esteira_rapida","estacao_manutencao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","esteira_expressa","forno_eletrico","prensa_industrial","montadora_logistica"],_type); }
 // Catálogo de pesquisa por escolha diária. Cada produto pertence a no máximo um pacote.
 // IDs estáveis: novos pacotes devem ser acrescentados ao final.
 function scr_tech_catalog() {
@@ -278,7 +289,18 @@ function scr_tech_catalog() {
         {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2","processing"],items:["montadora_rapida","esteira_expressa"]},
         {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]},
         {key:"electric_industry",name:"Indústria elétrica",requires:["power","steelwork","electronics"],items:["forno_eletrico","prensa_industrial","reinforced_gear","busbar"]},
-        {key:"industrial_logistics",name:"Produção de infraestrutura",requires:["logistics2","electronics"],items:["montadora_logistica"]}
+        {key:"industrial_logistics",name:"Produção de infraestrutura",requires:["logistics2","electronics"],items:["montadora_logistica"]},
+        {key:"animals",name:"Animais",requires:[],summary:"Fauna, bananas e cabana de extração",items:["cabana_extracao","cow","chicken","pig","monkey","banana","meat","leather","feather","egg","milk"]},
+        {key:"plants",name:"Mais plantas",requires:[],summary:"Trigo, cenoura e algodão",items:["carrot","wheat","cotton"]},
+        {key:"small_ores",name:"Mais minérios",requires:[],summary:"Coleta direta de minérios pequenos",items:[]},
+        {key:"monkey_logistics",name:"Treinamento logístico",requires:["animals"],summary:"Macacos abastecem depósitos",items:[]},
+        {key:"monkey_tools",name:"Ferramentas para macacos",requires:["animals","mechanics"],summary:"Coleta de árvores e pedras",items:["monkey_tool"]},
+        {key:"monkey_industry",name:"Ajudantes industriais",requires:["monkey_logistics","monkey_tools"],summary:"Entrega direta a máquinas",items:[]},
+        {key:"monkey_mastery",name:"Equipe treinada",requires:["monkey_industry"],summary:"Até 5 macacos por cabana",items:[]},
+        {key:"farming",name:"Plantações",requires:["plants"],summary:"Cultivo renovável",items:["plantacao"]},
+        {key:"husbandry",name:"Criação de animais",requires:["animals","plants"],summary:"Currais e produtos animais",items:["curral"]},
+        {key:"food_processing",name:"Alimentação",requires:["animals","plants"],summary:"Cozinha e alimentos preparados",items:["cozinha","animal_feed","meal","bread","cheese"]},
+        {key:"textile",name:"Produção têxtil",requires:["plants","animals","mechanics"],summary:"Tecidos, cordas e roupas",items:["tecelagem","fabric","clothing","rope"]}
     ];
 }
 function scr_craft_available(_type) {
@@ -421,4 +443,45 @@ function scr_craft_plan(_recipe,_lots,_stock,_index) {
     if (!scr_manual_recipe_available(_recipe) || _lots<1 || _lots>999) return undefined;
     var _plan={stock:scr_craft_copy(_stock),reserved:{},surplus:{},jobs:[]};
     return scr_craft_expand(_plan,_recipe,_lots,_index,[]);
+}
+
+// Produção dos recursos de superfície.
+function scr_wild_yield(_object) {
+    switch (_object) {
+        case obj_wild_cow: return [{type:"meat",qty:3},{type:"leather",qty:1}];
+        case obj_wild_chicken: return [{type:"meat",qty:1},{type:"feather",qty:2},{type:"egg",qty:1}];
+        case obj_wild_pig: return [{type:"meat",qty:3}];
+        case obj_wild_banana: return [{type:"banana",qty:3}];
+        case obj_wild_carrot: return [{type:"carrot",qty:3}];
+        case obj_wild_wheat: return [{type:"wheat",qty:3}];
+        case obj_wild_cotton: return [{type:"cotton",qty:3}];
+        case obj_wild_iron: return [{type:"ore_iron",qty:2}];
+        case obj_wild_copper: return [{type:"ore_copper",qty:2}];
+        case obj_wild_coal: return [{type:"ore_coal",qty:2}];
+        case obj_tree: return [{type:"log",qty:4}];
+        case obj_rock: return [{type:"stone",qty:2}];
+    }
+    return [];
+}
+function scr_wild_drop(_object,_x,_y) {
+    var _loot=scr_wild_yield(_object);
+    for (var _i=0;_i<array_length(_loot);_i++) {
+        var _entry=_loot[_i];
+        repeat (_entry.qty) scr_drop_item(_entry.type,_x+random_range(-8,8),_y+random_range(-8,8));
+    }
+}
+function scr_wild_animal(_obj) {
+    switch (_obj) {
+        case obj_wild_monkey: return "monkey";
+        case obj_wild_cow: return "cow";
+        case obj_wild_chicken: return "chicken";
+        case obj_wild_pig: return "pig";
+    }
+    return "";
+}
+function scr_worker_food(_type) {
+    return array_contains(["banana","carrot","wheat","bread","meal"],_type);
+}
+function scr_pen_food(_type) {
+    return array_contains(["wheat","carrot","animal_feed"],_type);
 }

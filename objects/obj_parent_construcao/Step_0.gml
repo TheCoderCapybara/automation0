@@ -130,6 +130,78 @@ if (is_belt) {
     belt_ready = belt_powered;
 }
 
+// Um alvo por macaco; o golpe básico tem o dobro do intervalo de golpe do jogador.
+if (item_type=="cabana_extracao") {
+    var _workers=worker_count();
+    var _active=0;
+    for (var _i=0;_i<5;_i++) {
+        if (_i>=_workers) { worker_targets[_i]=noone; worker_clock[_i]=0; continue; }
+        var _r=worker_target(_i);
+        if (_r!=noone && worker_room(scr_wild_yield(_r.object_index))) _active+=1;
+    }
+    if (_active>0 && food_work(_active)) {
+        for (var _i=0;_i<_workers;_i++) {
+            var _r=worker_targets[_i];
+            if (!worker_eligible(_r)) continue;
+            var _loot=scr_wild_yield(_r.object_index);
+            if (!worker_room(_loot)) continue;
+            worker_clock[_i]+=1;
+            var _interval=instance_exists(obj_player)?obj_player.attack_cooldown*2:80;
+            if (worker_tool()) _interval=max(1,round(_interval*0.75));
+            if (instance_exists(obj_game) && obj_game.tech_has("monkey_mastery")) _interval=max(1,round(_interval*0.8));
+            if (worker_clock[_i]<_interval) continue;
+            worker_clock[_i]=0;
+            var _hit=instance_exists(obj_player)?obj_player.dmg:20;
+            if (instance_exists(obj_game)) _hit*=obj_game.upgrade_factor("harvest",0.1);
+            _r.hp-=_hit;
+            _r.alarm[0]=_r.health_bar_duration;
+            if (_r.hp<=0) {
+                instance_destroy(_r,false);
+                worker_targets[_i]=noone;
+                for (var _j=0;_j<array_length(_loot);_j++) {
+                    var _entry=_loot[_j];
+                    repeat (_entry.qty) {
+                        if (!worker_deliver(_entry.type)) scr_drop_item(_entry.type,x,y,true);
+                    }
+                    produced_total+=_entry.qty;
+                    if (instance_exists(obj_game)) obj_game.record_production(_entry.type,_entry.qty);
+                    production_flash=24;
+                    production_flash_type=_entry.type;
+                }
+            }
+        }
+    }
+    output_interval=max(1,game_get_speed(gamespeed_fps)/2);
+    industrial_frames+=1;
+}
+// O curral mantém um animal domesticado e produz somente com alimento.
+if (item_type=="curral") {
+    var _animal=input_slots[0];
+    if (_animal==undefined) { machine_timer=0; active_recipe=-1; }
+    else {
+        var _species=_animal.type=="cow"?0:(_animal.type=="chicken"?1:2);
+        if (active_recipe!=_species) { active_recipe=_species; machine_timer=0; }
+        var _product=_species==0?"milk":(_species==1?"egg":"meat");
+        var _qty=_species==2?2:1;
+        var _time=(_species==2?30:(_species==0?20:15))*game_get_speed(gamespeed_fps);
+        var _loot=[{type:_product,qty:_qty}];
+        if (_species==1) array_push(_loot,{type:"feather",qty:1});
+        if (worker_room(_loot) && food_work(1)) {
+            if (machine_timer<=0) machine_timer=_time;
+            machine_timer-=1;
+            if (machine_timer<=0) {
+                for (var _j=0;_j<array_length(_loot);_j++) {
+                    var _entry=_loot[_j];
+                    repeat (_entry.qty) put_item(_entry.type,true);
+                    produced_total+=_entry.qty;
+                    if (instance_exists(obj_game)) obj_game.record_production(_entry.type,_entry.qty);
+                }
+                production_flash=24;
+                production_flash_type=_product;
+            }
+        }
+    }
+}
 // Extrator opera exclusivamente sobre uma jazida com reserva disponível
 if (is_extractor) {
     industrial_frames += 1;

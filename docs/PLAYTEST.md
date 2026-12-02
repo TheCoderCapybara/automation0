@@ -269,3 +269,9 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - Árvores replantadas e jazidas prospectadas não ocupam vagas de geração natural, inclusive depois de desmontagem e restauração do save.
 - Cartões de pesquisa exibem até três destaques e um resumo; a oferta prioriza os gargalos tecnológicos.
 - [ ] Testar o limite natural antes/depois de destruir replantadora e salvar/recarregar; verificar imposto nos três modos e cartões de pesquisa.
+
+## Fauna e agricultura
+- [ ] Pesquisar Animais: vaca, galinha, porco, macaco e banana passam a surgir. Recrutar com banana, inserir na cabana; conferir 3 ajudantes, limite, fome, buffer cheio e save.
+- [ ] Mais plantas e Mais minérios: cenoura, trigo, algodão e minério superficial de ferro/cobre/carvão; minério pequeno entrega minério direto.
+- [ ] Testar alcance de 4 × 4 tiles, transferência a depósitos/máquinas, ferramenta, treino e cabanas próximas.
+- [ ] Plantações usam uma unidade de cultivo e devolvem três; cozinha e tecelagem possuem receitas selecionáveis; curral usa um animal domesticado por clique direito + trigo após Criação de animais. Testar leite, ovos, penas, carne, ração e venda.

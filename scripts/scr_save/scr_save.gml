@@ -376,7 +376,7 @@ function save_apply(_data) {
                 _changed=false;
                 for (var _ti=0;_ti<array_length(game.tech_catalog);_ti++) {
                     var _tech=game.tech_catalog[_ti];
-                    if (!game.tech_ready(_tech.key)) continue;
+                    if (!game.tech_ready(_tech.key) || array_length(_tech.items)==0) continue;
                     var _complete=true;
                     for (var _it=0;_it<array_length(_tech.items);_it++) {
                         if (scr_legacy_unlock_day(_tech.items[_it])>game.technology_legacy_day) { _complete=false; break; }

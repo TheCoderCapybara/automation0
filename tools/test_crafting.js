@@ -14,14 +14,14 @@ recipes.push(...[...script.matchAll(/if \(_type == "([^"]+)"\) array_push\(recip
 // Excluir variantes exclusivamente industriais (rendimento/custos distintos).
 for(let i=recipes.length-1;i>=0;i--) {
     const rec=recipes[i];
-    if(["montadora_logistica","forno_eletrico","prensa_industrial"].includes(rec.owner)) recipes.splice(i,1);
+    if(["montadora_logistica","forno_eletrico","prensa_industrial","plantacao"].includes(rec.owner)) recipes.splice(i,1);
 }
 recipes.push({owner:"serraria",result:"plank",cost:[{type:"log",qty:1}],result_qty:2});
 const index={};
 for(const rec of recipes) (index[rec.result]??=[]).push(rec);
 const src=script.slice(script.indexOf("function scr_craft_amount")).replace(/\[\$\s*/g,"[");
 const plan=new Function("min","ceil","array_contains","array_length","variable_struct_get_names","array_push","array_concat","scr_manual_recipe_available","is_array",src+"\nreturn scr_craft_plan;")(Math.min,Math.ceil,(a,k)=>a.includes(k),a=>a.length,Object.keys,(a,x)=>a.push(x),(a,b)=>a.concat(b),r=>!r.locked,Array.isArray);
-const raw={log:100000,stone:100000,block_iron:100000,block_copper:100000,block_coal:100000};
+const raw={log:100000,stone:100000,block_iron:100000,block_copper:100000,block_coal:100000,banana:100000,carrot:100000,wheat:100000,cotton:100000,meat:100000,leather:100000,feather:100000,egg:100000,milk:100000};
 function simulate(p,steps=Infinity) {
     let pool={...p.reserved};
     for(const j of p.jobs.slice(0,steps)) {

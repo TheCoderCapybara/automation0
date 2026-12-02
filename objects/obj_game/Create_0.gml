@@ -10,6 +10,26 @@ economy_mode = variable_global_exists("start_economy") ? global.start_economy : 
 
 // Preço de venda de cada tipo de item
 item_prices = {};
+item_prices[$ "cow"] = 7;
+item_prices[$ "chicken"] = 5;
+item_prices[$ "pig"] = 7;
+item_prices[$ "banana"] = 2;
+item_prices[$ "carrot"] = 2;
+item_prices[$ "wheat"] = 2;
+item_prices[$ "cotton"] = 2;
+item_prices[$ "meat"] = 5;
+item_prices[$ "leather"] = 5;
+item_prices[$ "feather"] = 2;
+item_prices[$ "egg"] = 3;
+item_prices[$ "milk"] = 4;
+item_prices[$ "animal_feed"] = 3;
+item_prices[$ "meal"] = 12;
+item_prices[$ "bread"] = 5;
+item_prices[$ "cheese"] = 10;
+item_prices[$ "fabric"] = 7;
+item_prices[$ "clothing"] = 23;
+item_prices[$ "rope"] = 4;
+item_prices[$ "monkey_tool"] = 12;
 item_prices[$ "log"] = 1;
 item_prices[$ "reinforced_gear"] = 36;
 item_prices[$ "busbar"] = 22;
@@ -132,7 +152,7 @@ for (var _ti=0;_ti<array_length(tech_catalog);_ti++) {
     var _tech=tech_catalog[_ti];
     tech_by_key[$ _tech.key]=_tech;
     for (var _it=0;_it<array_length(_tech.items);_it++) tech_for_item[$ _tech.items[_it]]=_tech.key;
-    array_push(upgrade_pool,{key:"tech_"+_tech.key,name:_tech.name,description:string(array_length(_tech.items))+" novos itens e construções",rarity:"Tecnologia",weight:1,technology:_tech.key});
+    array_push(upgrade_pool,{key:"tech_"+_tech.key,name:_tech.name,description:(_tech[$ "summary"]==undefined ? "Novas receitas" : _tech.summary),rarity:"Tecnologia",weight:1,technology:_tech.key});
 }
 tech_has = function(_key) { return tech_unlocked[$ _key]==true; };
 tech_ready = function(_key) {
@@ -183,6 +203,18 @@ roll_upgrades = function() {
         var _found=-1;
         for (var _ti=0;_ti<array_length(_technologies);_ti++) if (upgrade_pool[_technologies[_ti]][$ "technology"]==_priority[_pi]) { _found=_ti; break; }
         if (_found>=0) { array_push(pending_upgrades,_technologies[_found]); array_delete(_technologies,_found,1); break; }
+    }
+    if (array_length(pending_upgrades)<2 && day mod 2==0) {
+        var _paths=["animals","plants","small_ores","monkey_logistics","farming","food_processing","husbandry","monkey_tools","monkey_industry","textile","monkey_mastery"];
+        var _options=[];
+        for (var _ni=0;_ni<array_length(_technologies);_ni++) {
+            if (array_contains(_paths,upgrade_pool[_technologies[_ni]][$ "technology"])) array_push(_options,_ni);
+        }
+        if (array_length(_options)>0) {
+            var _np=_options[((day div 2)+(rerolled_today?1:0)) mod array_length(_options)];
+            array_push(pending_upgrades,_technologies[_np]);
+            array_delete(_technologies,_np,1);
+        }
     }
     repeat (min(2-array_length(pending_upgrades),array_length(_technologies))) {
         var _pick=irandom(array_length(_technologies)-1);

@@ -22,6 +22,8 @@ can_spawn_jazida = function() {
 };
 spawn_timer = 0;      // Frames desde o último recurso gerado
 spawns_without_jazida = 0;
+wild_spawn_turn = true;
+wild_spawn_cursor = 0;
 
 // Tipos de recurso
 // Quanto maior a qualidade, melhor é o recurso e menor a chance de ele nascer
@@ -59,6 +61,25 @@ pick_resource_object = function() {
     with (obj_jazida) { if (natural_resource) natural_deposits += 1; }
     var _rules=scr_current_island_rules();
     if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= _rules.rare_guarantee && natural_deposits < 3) return obj_jazida;
+    if (wild_spawn_turn && instance_exists(obj_game)) {
+        var _wild=[];
+        if (obj_game.tech_has("animals") && instance_number(obj_wild_cow)<1) array_push(_wild,obj_wild_cow);
+        if (obj_game.tech_has("animals") && instance_number(obj_wild_chicken)<1) array_push(_wild,obj_wild_chicken);
+        if (obj_game.tech_has("animals") && instance_number(obj_wild_pig)<1) array_push(_wild,obj_wild_pig);
+        if (obj_game.tech_has("animals") && instance_number(obj_wild_monkey)<2) array_push(_wild,obj_wild_monkey);
+        if (obj_game.tech_has("animals") && instance_number(obj_wild_banana)<2) array_push(_wild,obj_wild_banana);
+        if (obj_game.tech_has("plants") && instance_number(obj_wild_carrot)<1) array_push(_wild,obj_wild_carrot);
+        if (obj_game.tech_has("plants") && instance_number(obj_wild_wheat)<1) array_push(_wild,obj_wild_wheat);
+        if (obj_game.tech_has("plants") && instance_number(obj_wild_cotton)<1) array_push(_wild,obj_wild_cotton);
+        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_iron)<1) array_push(_wild,obj_wild_iron);
+        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_copper)<1) array_push(_wild,obj_wild_copper);
+        if (obj_game.tech_has("small_ores") && instance_number(obj_wild_coal)<1) array_push(_wild,obj_wild_coal);
+        if (array_length(_wild)>0) {
+            var _picked=_wild[wild_spawn_cursor mod array_length(_wild)];
+            wild_spawn_cursor+=1;
+            return _picked;
+        }
+    }
     var total_weight = 0;
     for (var i = 0; i < array_length(resource_types); i++) {
         var resource = resource_types[i];
@@ -225,6 +246,7 @@ spawn_resource = function(_object) {
         var resource = instance_create_layer(tile_x,tile_y,"Instances",_object);
         if (is_on_grass(resource)) {
             resource.natural_resource = true;
+            wild_spawn_turn = !wild_spawn_turn;
             if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
                 spawns_without_jazida = 0;

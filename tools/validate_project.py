@@ -94,7 +94,7 @@ for line in gui.splitlines():
     if match:
         craft[match[1]] = ingredients(match[2])
 check(set(buildings).issubset(craft), "Construção sem receita")
-check(set(craft)-set(buildings) == {"repair_kit","upgrade_wrench"}, "Receitas manuais utilitárias divergentes")
+check(set(craft)-set(buildings) == {"repair_kit","upgrade_wrench","monkey_tool"}, "Receitas manuais utilitárias divergentes")
 check(craft.get("repair_kit") == [("plank","2"),("stone","1")], "Custo do kit de reparo divergente")
 industrial = []
 # A máquina dona de cada receita está no if da linha atual ou na linha anterior (serraria).
@@ -116,7 +116,7 @@ for owner, result, costs in industrial:
     for material, qty in costs:
         check(material in sprites and int(qty) > 0, f"Ingrediente inválido: {result}: {material}")
 
-reachable = {"log", "stone", "block_iron", "block_copper", "block_coal"}
+reachable = {"log", "stone", "block_iron", "block_copper", "block_coal", "cow", "chicken", "pig", "monkey", "banana", "carrot", "wheat", "cotton", "meat", "leather", "feather", "egg", "milk"}
 while True:
     before = set(reachable)
     for item, costs in craft.items():
@@ -130,14 +130,14 @@ while True:
 for item in sprites:
     check(item in reachable, f"Item inacessível pela cadeia produtiva: {item}")
 for item in sprites:
-    check(item in prices or item in craft, f"Item sem preço de venda: {item}")
+    check(item in prices or item in craft or item == "monkey", f"Item sem preço de venda: {item}")
 
 # As receitas manuais reutilizam os mesmos lotes e insumos industriais.
 manual_types_match = re.search(r'var manual_types = \[(.*?)\];', gui)
 check(manual_types_match is not None, "Lista de máquinas para crafting manual ausente")
 if manual_types_match:
     manual_types = set(json.loads("[" + manual_types_match[1] + "]"))
-    check(manual_types == {owner for owner, _, _ in industrial} - {"montadora_logistica", "forno_eletrico", "prensa_industrial"}, "Cobertura incompleta das receitas manuais")
+    check(manual_types == {owner for owner, _, _ in industrial} - {"montadora_logistica", "forno_eletrico", "prensa_industrial", "plantacao"}, "Cobertura incompleta das receitas manuais")
 check("seconds:source.seconds*2" in gui, "Tempo manual deve ser o dobro da receita industrial base")
 check("result_qty:source.qty,cost:source.ingredients" in gui, "Rendimento ou insumos manuais divergentes")
 

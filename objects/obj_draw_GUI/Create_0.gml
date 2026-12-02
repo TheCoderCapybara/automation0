@@ -425,7 +425,75 @@ item_names[$ "reinforced_gear"] = "Engrenagem reforçada";
 item_sprites[$ "reinforced_gear"] = spr_reinforced_gear;
 item_names[$ "busbar"] = "Barramento industrial";
 item_sprites[$ "busbar"] = spr_busbar;
+item_names[$ "cow"] = "Vaca";
+item_sprites[$ "cow"] = spr_cow;
+item_names[$ "chicken"] = "Galinha";
+item_sprites[$ "chicken"] = spr_chicken;
+item_names[$ "pig"] = "Porco";
+item_sprites[$ "pig"] = spr_pig;
+item_names[$ "monkey"] = "Macaco";
+item_sprites[$ "monkey"] = spr_monkey;
+item_names[$ "banana"] = "Banana";
+item_sprites[$ "banana"] = spr_banana;
+item_names[$ "carrot"] = "Cenoura";
+item_sprites[$ "carrot"] = spr_carrot;
+item_names[$ "wheat"] = "Trigo";
+item_sprites[$ "wheat"] = spr_wheat;
+item_names[$ "cotton"] = "Algodão";
+item_sprites[$ "cotton"] = spr_cotton;
+item_names[$ "meat"] = "Carne";
+item_sprites[$ "meat"] = spr_meat;
+item_names[$ "leather"] = "Couro";
+item_sprites[$ "leather"] = spr_leather;
+item_names[$ "feather"] = "Pena";
+item_sprites[$ "feather"] = spr_feather;
+item_names[$ "egg"] = "Ovo";
+item_sprites[$ "egg"] = spr_egg;
+item_names[$ "milk"] = "Leite";
+item_sprites[$ "milk"] = spr_milk;
+item_names[$ "animal_feed"] = "Ração";
+item_sprites[$ "animal_feed"] = spr_animal_feed;
+item_names[$ "meal"] = "Refeição";
+item_sprites[$ "meal"] = spr_meal;
+item_names[$ "bread"] = "Pão";
+item_sprites[$ "bread"] = spr_bread;
+item_names[$ "cheese"] = "Queijo";
+item_sprites[$ "cheese"] = spr_cheese;
+item_names[$ "fabric"] = "Tecido";
+item_sprites[$ "fabric"] = spr_fabric;
+item_names[$ "clothing"] = "Roupa";
+item_sprites[$ "clothing"] = spr_clothing;
+item_names[$ "rope"] = "Corda";
+item_sprites[$ "rope"] = spr_rope;
+item_names[$ "monkey_tool"] = "Ferramenta de coleta";
+item_sprites[$ "monkey_tool"] = spr_monkey_tool;
+item_names[$ "cabana_extracao"] = "Cabana de extração";
+item_sprites[$ "cabana_extracao"] = spr_cabana_extracao;
+building_objects[$ "cabana_extracao"] = obj_cabana_extracao;
+building_sizes[$ "cabana_extracao"] = {w:2,h:2};
+item_names[$ "plantacao"] = "Plantação";
+item_sprites[$ "plantacao"] = spr_plantacao;
+building_objects[$ "plantacao"] = obj_plantacao;
+building_sizes[$ "plantacao"] = {w:2,h:2};
+item_names[$ "curral"] = "Curral";
+item_sprites[$ "curral"] = spr_curral;
+building_objects[$ "curral"] = obj_curral;
+building_sizes[$ "curral"] = {w:2,h:2};
+item_names[$ "cozinha"] = "Cozinha";
+item_sprites[$ "cozinha"] = spr_cozinha;
+building_objects[$ "cozinha"] = obj_cozinha;
+building_sizes[$ "cozinha"] = {w:2,h:2};
+item_names[$ "tecelagem"] = "Tecelagem";
+item_sprites[$ "tecelagem"] = spr_tecelagem;
+building_objects[$ "tecelagem"] = obj_tecelagem;
+building_sizes[$ "tecelagem"] = {w:2,h:2};
 recipes = [
+    {result:"cabana_extracao",name:"Cabana de extração",description:"Coleta com macacos e comida.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:6},{type:"stone",qty:4}]},
+    {result:"plantacao",name:"Plantação",description:"Cultiva vegetais a partir de sementes.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:5},{type:"stone",qty:3}]},
+    {result:"curral",name:"Curral",description:"Cria animais com ração.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:4}]},
+    {result:"cozinha",name:"Cozinha",description:"Prepara alimentos e ração.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:5},{type:"stone",qty:6}]},
+    {result:"tecelagem",name:"Tecelagem",description:"Produz tecidos e roupas.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:5},{type:"gear",qty:2}]},
+    {result:"monkey_tool",name:"Ferramenta de coleta",description:"Equipe a cabana para colher recursos grandes.",seconds:4,category:"tools",result_qty:1,cost:[{type:"plank",qty:2},{type:"iron_plate",qty:2}]},
     {result:"forno_eletrico",name:"Forno elétrico",description:"Fundição 2x mais rápida; precisa de rede elétrica, sem combustível local.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fundicao",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
     {result:"prensa_industrial",name:"Prensa industrial",description:"1,5x velocidade e 3 chapas ou fios por barra, em vez de 2. Requer energia elétrica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"prensa",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
     {result:"montadora_logistica",name:"Montadora logística",description:"Produz esteiras de todos os níveis, curvas, pontes e kits de reparo automaticamente.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fabrica",qty:1},{type:"frame",qty:2},{type:"gear",qty:4},{type:"circuit",qty:2}]},
@@ -478,7 +546,7 @@ recipes = [
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 // Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
-var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"];
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","cozinha","tecelagem"];
 for (var mi = 0; mi < array_length(manual_types); mi++) {
     var industrial = scr_industrial_recipes(manual_types[mi]);
     for (var ri = 0; ri < array_length(industrial); ri++) {
@@ -506,7 +574,8 @@ craft_categories = [
         {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
     ]},
     {id:"production",name:"Produção",families:[
-        {label:"Extração",items:["replantadora","colhedora","pedreira","extrator_mineral"]},
+        {label:"Extração",items:["replantadora","colhedora","pedreira","extrator_mineral","cabana_extracao"]},
+        {label:"Agropecuária",items:["plantacao","curral","cozinha","tecelagem"]},
         {label:"Refino",items:["serraria","triturador","fundicao","carvoaria","forno_ceramico"]},
         {label:"Montagem",items:["prensa","usinadora","fabrica","montadora"]},
         {label:"Tecnologia",items:["fotolitografia","laboratorio","integrador","centro_dados"]},
@@ -518,6 +587,7 @@ craft_categories = [
     ]},
     {id:"tools",name:"Componentes",families:[
         {label:"Básicos",items:["plank","charcoal","ceramic","glass"]},
+        {label:"Alimentos e fibras",items:["banana","carrot","wheat","cotton","animal_feed","meal","bread","cheese","fabric","clothing","rope","monkey_tool"]},
         {label:"Minérios",items:["ore_iron","ore_copper","ore_coal"]},
         {label:"Metais",items:["bar_iron","bar_copper","iron_plate","copper_plate","iron_wire","copper_wire"]},
         {label:"Mecânica",items:["gear","bearing","motor"]},
@@ -1268,6 +1338,8 @@ accept_slot = function(_slot, _type) {
     if (!instance_exists(industrial_target)) return false;
     if (_slot == 3000) return industrial_target.has_fuel_slot && industrial_target.is_fuel(_type);
     if (_slot >= 2000 || _slot-1000 >= array_length(industrial_target.input_slots)) return false;
+    if (industrial_target.item_type=="cabana_extracao") return (_slot==1000 && _type=="monkey") || (_slot==1001 && _type=="monkey_tool" && obj_game.tech_has("monkey_tools"));
+    if (industrial_target.item_type=="curral") return _slot==1000 && array_contains(["cow","chicken","pig"],_type);
     return industrial_target.accept_input(_type);
 };
 
@@ -1487,6 +1559,13 @@ module_panel_click = function(_slot,_remove) {
     }
 };
 slot_stack_limit = function(_slot) {
-    if (_slot>=1000 && instance_exists(industrial_target)) return industrial_target.local_stack_limit();
+    if (_slot>=1000 && instance_exists(industrial_target)) {
+        if (industrial_target.item_type=="cabana_extracao") {
+            if (_slot==1000) return industrial_target.worker_limit();
+            if (_slot==1001) return 1;
+        }
+        if (industrial_target.item_type=="curral" && _slot==1000) return 1;
+        return industrial_target.local_stack_limit();
+    }
     return pack_size;
 };

@@ -122,6 +122,84 @@ if (item_type == "serraria") {
     output_slots = array_create(5, undefined);
 }
 if (is_extractor || is_harvester) output_slots = array_create(5, undefined);
+if (item_type=="cabana_extracao") { input_slots=array_create(2,undefined); output_slots=array_create(5,undefined); }
+if (item_type=="curral") { input_slots=array_create(1,undefined); output_slots=array_create(5,undefined); }
+if (item_type=="plantacao") has_fuel_slot=false;
+worker_targets=array_create(5,noone);
+worker_clock=array_create(5,0);
+worker_limit=function() { return instance_exists(obj_game) && obj_game.tech_has("monkey_mastery") ? 5 : 3; };
+worker_count=function() {
+    if (item_type!="cabana_extracao" || input_slots[0]==undefined || input_slots[0].type!="monkey") return 0;
+    return min(worker_limit(),input_slots[0].qty);
+};
+worker_tool=function() {
+    return item_type=="cabana_extracao" && instance_exists(obj_game) && obj_game.tech_has("monkey_tools") && input_slots[1]!=undefined && input_slots[1].type=="monkey_tool";
+};
+worker_eligible=function(_r) {
+    if (!instance_exists(_r) || _r.hp<=0 || _r.object_index==obj_jazida || _r.object_index==obj_wild_monkey) return false;
+    if (abs(_r.x-x)>=128 || abs(_r.y-y)>=128) return false;
+    if (_r.object_index==obj_tree || _r.object_index==obj_rock) return worker_tool();
+    if (scr_wild_animal(_r.object_index)!="") return false;
+    return array_length(scr_wild_yield(_r.object_index))>0;
+};
+worker_target=function(_index) {
+    var _target=worker_targets[_index];
+    if (worker_eligible(_target)) return _target;
+    _target=noone;
+    var _best=infinity;
+    with (obj_parent_breakable) {
+        if (!other.worker_eligible(id)) continue;
+        var _assigned=false;
+        for (var _j=0;_j<5;_j++) if (_j!=_index && other.worker_targets[_j]==id) _assigned=true;
+        if (_assigned) continue;
+        var _dist=point_distance(x,y,other.x,other.y);
+        if (_dist<_best) { _best=_dist; _target=id; }
+    }
+    worker_targets[_index]=_target;
+    worker_clock[_index]=0;
+    return _target;
+};
+// Capacidade de lotes heterogêneos: simula as pilhas sem modificar o buffer.
+worker_room=function(_loot) {
+    var _free=0;
+    for (var _i=0;_i<array_length(output_slots);_i++) if (output_slots[_i]==undefined) _free+=1;
+    for (var _i=0;_i<array_length(_loot);_i++) {
+        var _left=_loot[_i].qty;
+        for (var _j=0;_j<array_length(output_slots);_j++) {
+            var _entry=output_slots[_j];
+            if (_entry!=undefined && _entry.type==_loot[_i].type) _left-=max(0,local_stack_limit()-_entry.qty);
+        }
+        _free-=ceil(max(0,_left)/local_stack_limit());
+    }
+    return _free>=0;
+};
+worker_deliver=function(_type) {
+    if (instance_exists(obj_game) && obj_game.tech_has("monkey_logistics")) {
+        var _advanced=obj_game.tech_has("monkey_industry");
+        var _best=noone;
+        var _dist=infinity;
+        with (obj_parent_construcao) {
+            if (id==other.id || hp<=0 || !is_built || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
+            if (item_type!="deposito" && !_advanced) continue;
+            if (abs(x-other.x)>=128 || abs(y-other.y)>=128 || !can_receive_cargo(_type)) continue;
+            var _d=point_distance(x,y,other.x,other.y)+(item_type=="deposito"?256:0);
+            if (_d<_dist) { _best=id; _dist=_d; }
+        }
+        if (_best!=noone && _best.put_item(_type,false)) return true;
+    }
+    return put_item(_type,true);
+};
+food_work=function(_workers) {
+    if (fuel_timer<=0 && fuel_slot!=undefined && is_fuel(fuel_slot.type)) {
+        fuel_duration=get_fuel_duration(fuel_slot.type);
+        fuel_timer=fuel_duration;
+        fuel_slot.qty-=1;
+        if (fuel_slot.qty<=0) fuel_slot=undefined;
+    }
+    if (fuel_timer<=0) return false;
+    fuel_timer=max(0,fuel_timer-max(1,_workers));
+    return true;
+};
 machine_timer = 0;
 production_flash = 0;
 production_flash_type = "";
@@ -146,6 +224,8 @@ fuel_duration = 10 * game_get_speed(gamespeed_fps);
 // Tronco: 10 segundos; tábua: 5 segundos; carvão: 20 segundos.
 get_fuel_duration = function(_type) {
     var seconds = 10;
+    if (item_type=="cabana_extracao") return (_type=="meal"?48:(_type=="bread"?28:18))*game_get_speed(gamespeed_fps);
+    if (item_type=="curral") return (_type=="animal_feed"?30:15)*game_get_speed(gamespeed_fps);
     if (_type == "plank") seconds = 5;
     if (_type == "ore_coal") seconds = 20;
     if (_type == "charcoal") seconds = 15;
@@ -157,6 +237,8 @@ port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
 is_fuel = function(_type) {
+    if (item_type=="cabana_extracao") return scr_worker_food(_type);
+    if (item_type=="curral") return scr_pen_food(_type);
     return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal" || _type == "briquette";
 };
 
@@ -248,6 +330,7 @@ provide_power = function(_frame) {
     return true;
 };
 use_fuel = function() {
+    if (item_type=="cabana_extracao" || item_type=="curral") return food_work(1);
     if (!electric_only && !has_fuel_slot) return true;
     // Eficiência também reduz pedidos à rede. Um pedido bem-sucedido compra
     // até local_efficiency() frames de trabalho, sem acumular energia ociosa.
@@ -265,7 +348,7 @@ use_fuel = function() {
 grid_powered = function() {
     return instance_exists(obj_game) && obj_game.power_frame-last_grid_frame <= 1;
 };
-energy_available = function() { return electric_only ? (grid_powered() || grid_work_credit>=1) : (!has_fuel_slot || grid_powered() || grid_work_credit>=1 || fuel_timer > 0 || fuel_slot != undefined); };
+energy_available = function() { if (item_type=="cabana_extracao" || item_type=="curral") return fuel_timer>0 || fuel_slot!=undefined; return electric_only ? (grid_powered() || grid_work_credit>=1) : (!has_fuel_slot || grid_powered() || grid_work_credit>=1 || fuel_timer > 0 || fuel_slot != undefined); };
 
 // Combustível nunca participa dos ingredientes da receita.
 fuel_space = function(_type) {
@@ -289,6 +372,19 @@ deposit_box = function(_type,_qty,_automated=false) {
 
 // Insere uma unidade em um inventário industrial
 put_item = function(_type, _output) {
+    if (!_output && (item_type=="cabana_extracao" || item_type=="curral")) {
+        var _slot=-1;
+        var _limit=1;
+        if (item_type=="cabana_extracao") {
+            if (_type=="monkey") { _slot=0; _limit=worker_limit(); }
+            else if (_type=="monkey_tool" && instance_exists(obj_game) && obj_game.tech_has("monkey_tools")) _slot=1;
+        } else if (array_contains(["cow","chicken","pig"],_type)) _slot=0;
+        if (_slot<0) return put_fuel(_type);
+        if (input_slots[_slot]==undefined) { input_slots[_slot]={type:_type,qty:1}; return true; }
+        if (input_slots[_slot].type!=_type || input_slots[_slot].qty>=_limit) return false;
+        input_slots[_slot].qty+=1;
+        return true;
+    }
     var slots = input_slots;
     if (_output) slots = output_slots;
     if (!_output && item_type == "sell_box") return deposit_box(_type,1,true) == 1;
@@ -408,6 +504,8 @@ get_route = function(_output, _index) {
 get_connection = function(_output) { return get_route(_output,0); };
 
 accept_input = function(_type) {
+    if (item_type=="cabana_extracao") return (_type=="monkey" && worker_count()<worker_limit()) || (_type=="monkey_tool" && instance_exists(obj_game) && obj_game.tech_has("monkey_tools") && input_slots[1]==undefined);
+    if (item_type=="curral") return array_contains(["cow","chicken","pig"],_type) && input_slots[0]==undefined;
     if (is_belt) return false;
     if (is_extractor || is_harvester) return false;
     if (item_type == "deposito") return true;

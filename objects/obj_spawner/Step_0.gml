@@ -8,6 +8,9 @@ if (instance_exists(obj_game)) {
         reachable_revision = obj_game.land_topology_revision;
     }
     resource_max += floor(max(0,reachable_area-obj_game.land_start_area)/16) + obj_game.upgrade_level("capacity")*2;
+    if (obj_game.tech_has("animals")) resource_max += 7;
+    if (obj_game.tech_has("plants")) resource_max += 3;
+    if (obj_game.tech_has("small_ores")) resource_max += 3;
 }
 
 // Quantos recursos existem agora (todos os tipos juntos)

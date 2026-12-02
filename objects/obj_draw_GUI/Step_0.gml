@@ -135,6 +135,20 @@ if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_b
         show_inventory = true;
         sell_open = building.item_type == "sell_box";
     }
+    if (building==noone && instance_exists(obj_game) && obj_game.tech_has("husbandry")) {
+        var _animal=noone;
+        with (obj_parent_breakable) {
+            if (x==floor(mouse_x/64)*64+32 && y==floor(mouse_y/64)*64+32 && scr_wild_animal(object_index)!="" && object_index!=obj_wild_monkey && hp>0) _animal=id;
+        }
+        if (_animal!=noone && point_distance(_animal.x,_animal.y,obj_player.x,obj_player.y)<=obj_player.range) {
+            if (count_item("wheat")>=1) {
+                remove_item("wheat",1);
+                scr_refund_item(scr_wild_animal(_animal.object_index),1,_animal.x,_animal.y);
+                instance_destroy(_animal,false);
+            } else obj_game.show_notice("Use trigo para domesticar");
+            exit;
+        }
+    }
     // O clique de abertura não manipula slots no mesmo frame
     if (instance_exists(industrial_target)) exit;
 }

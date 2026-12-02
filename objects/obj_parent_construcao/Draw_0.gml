@@ -194,3 +194,24 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
     draw_set_color(c_white);
     draw_set_alpha(1);
 }
+
+// Representação visual dos ajudantes, sem instâncias de navegação por tarefa.
+if (item_type=="cabana_extracao" && hp>0) {
+    for (var _i=0;_i<worker_count();_i++) {
+        var _target=worker_targets[_i];
+        var _px=x-20+_i*10;
+        var _py=y+24;
+        if (worker_eligible(_target) && energy_available() && instance_exists(obj_player)) {
+            var _progress=clamp(worker_clock[_i]/max(1,obj_player.attack_cooldown*2),0,1);
+            var _phase=sin(_progress*pi);
+            _px=lerp(_px,_target.x,_phase);
+            _py=lerp(_py,_target.y,_phase);
+        }
+        draw_sprite_ext(spr_monkey,0,_px,_py,0.75,0.75,0,c_white,1);
+    }
+    if (instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
+        draw_set_color(c_lime); draw_set_alpha(0.3);
+        draw_rectangle(x-128,y-128,x+128,y+128,true);
+        draw_set_alpha(1); draw_set_color(c_white);
+    }
+}
