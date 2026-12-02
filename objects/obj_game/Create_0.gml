@@ -154,6 +154,30 @@ for (var _ti=0;_ti<array_length(tech_catalog);_ti++) {
     for (var _it=0;_it<array_length(_tech.items);_it++) tech_for_item[$ _tech.items[_it]]=_tech.key;
     array_push(upgrade_pool,{key:"tech_"+_tech.key,name:_tech.name,description:(_tech[$ "summary"]==undefined ? "Novas receitas" : _tech.summary),rarity:"Tecnologia",weight:1,technology:_tech.key});
 }
+// Acrescenta as especializações depois das tecnologias: índices antigos permanecem válidos.
+var _specialties=[
+{key:"spec_speed_wood",name:"Silvicultura intensiva",description:"Madeira: +25% velocidade",family:"wood",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_eff_wood",name:"Aproveitamento da madeira",description:"Madeira: +25% eficiência",family:"wood",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_market_wood",name:"Mercado madeireiro",description:"Madeira: +20% receita de venda",family:"wood",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_mineral",name:"Oficina mineral",description:"Mineração: +25% velocidade",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_eff_mineral",name:"Fornos isolados",description:"Mineração: +25% eficiência",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_market_mineral",name:"Mercado mineral",description:"Mineração: +20% receita de venda",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_farm",name:"Cultivo intensivo",description:"Agricultura: +25% velocidade",family:"farm",requires:"plants",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_eff_farm",name:"Cozinha econômica",description:"Cozinha/tecelagem: +25% eficiência",family:"farm",requires:"food_processing",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_market_farm",name:"Mercado agrícola",description:"Agricultura: +20% receita de venda",family:"farm",requires:"plants",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_fauna",name:"Equipe experiente",description:"Fauna: +25% velocidade",family:"fauna",requires:"animals",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_eff_fauna",name:"Nutrição eficiente",description:"Alimento dura +25%",family:"fauna",requires:"animals",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_market_fauna",name:"Mercado agropecuário",description:"Fauna: +20% receita de venda",family:"fauna",requires:"animals",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_industry",name:"Produção especializada",description:"Indústria: +25% velocidade",family:"industry",requires:"automation1",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_eff_industry",name:"Processos eficientes",description:"Indústria: +25% eficiência",family:"industry",requires:"automation1",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_market_industry",name:"Exportação industrial",description:"Indústria: +20% receita de venda",family:"industry",requires:"automation1",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_logistics",name:"Fluxo contínuo",description:"Esteiras: +25% velocidade",family:"logistics",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_storage",name:"Armazéns ampliados",description:"Depósitos: +25% capacidade",family:"logistics",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_export",name:"Rede comercial",description:"Vendas automáticas: +10% receita",family:"logistics",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_renewal",name:"Regeneração da ilha",description:"Recursos naturais: +20% geração",family:"wood",requires:"",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_maintenance",name:"Manutenção de precisão",description:"Estação de manutenção: +30% velocidade",family:"industry",requires:"precision",cap:3,rarity:"Especialização",weight:3}
+];
+for (var _si=0;_si<array_length(_specialties);_si++) array_push(upgrade_pool,_specialties[_si]);
 tech_has = function(_key) { return tech_unlocked[$ _key]==true; };
 tech_ready = function(_key) {
     if (tech_has(_key)) return false;
@@ -172,6 +196,27 @@ upgrade_level = function(_key) {
     return value == undefined ? 0 : value;
 };
 upgrade_factor = function(_key,_amount) { return 1 + _amount * upgrade_level(_key); };
+specialty_strength = function(_family) {
+    if (_family=="") return 0;
+    var _n=upgrade_level("spec_speed_"+_family)+upgrade_level("spec_eff_"+_family)+upgrade_level("spec_market_"+_family);
+    for (var _i=0;_i<array_length(tech_catalog);_i++) if (tech_has(tech_catalog[_i].key) && scr_specialty_tech(tech_catalog[_i].key)==_family) _n+=1;
+    return _n;
+};
+tech_pick = function(_list) {
+    var _weights=[];
+    var _sum=0;
+    for (var _i=0;_i<array_length(_list);_i++) {
+        var _entry=upgrade_pool[_list[_i]];
+        var _family=scr_specialty_tech(_entry.technology);
+        var _weight=2+min(3,specialty_strength(_family));
+        if (_entry.technology=="mining" || _entry.technology=="animals" || _entry.technology=="plants" || _entry.technology=="small_ores") _weight+=2;
+        array_push(_weights,_weight);
+        _sum+=_weight;
+    }
+    var _roll=random(_sum);
+    for (var _i=0;_i<array_length(_weights);_i++) { _roll-=_weights[_i]; if (_roll<0) return _i; }
+    return array_length(_list)-1;
+};
 upgrade_pick = function(_list) {
     var _weight=0;
     for (var _i=0;_i<array_length(_list);_i++) _weight+=upgrade_pool[_list[_i]].weight;
@@ -194,32 +239,40 @@ roll_upgrades = function() {
         }
         if (_entry.key=="tax" && (upgrade_level("tax")>=8)) continue;
         if (_entry.key=="movement" && upgrade_level("movement")>=10) continue;
+        if (_entry[$ "cap"]!=undefined && upgrade_level(_entry.key)>=_entry.cap) continue;
+        if (_entry[$ "requires"]!=undefined && _entry.requires!="" && !tech_has(_entry.requires)) continue;
         array_push(_bonuses,_i);
     }
     pending_upgrades=[];
-    // Prioridade ao próximo passo essencial; segunda escolha tecnológica permanece variável.
-    var _priority=["mining","mechanics","automation1","power","ceramics","electronics","steelwork","electric_industry","industrial_logistics"];
-    for (var _pi=0;_pi<array_length(_priority);_pi++) {
-        var _found=-1;
-        for (var _ti=0;_ti<array_length(_technologies);_ti++) if (upgrade_pool[_technologies[_ti]][$ "technology"]==_priority[_pi]) { _found=_ti; break; }
-        if (_found>=0) { array_push(pending_upgrades,_technologies[_found]); array_delete(_technologies,_found,1); break; }
-    }
-    if (array_length(pending_upgrades)<2 && day mod 2==0) {
-        var _paths=["animals","plants","small_ores","monkey_logistics","farming","food_processing","husbandry","monkey_tools","monkey_industry","textile","monkey_mastery"];
-        var _options=[];
-        for (var _ni=0;_ni<array_length(_technologies);_ni++) {
-            if (array_contains(_paths,upgrade_pool[_technologies[_ni]][$ "technology"])) array_push(_options,_ni);
+    // Uma tecnologia de fronteira, outra de uma especialidade diferente, e uma melhoria.
+    var _first_family="";
+    if (array_length(_technologies)>0) {
+        var _pick=tech_pick(_technologies);
+        // Garante acesso industrial básico sem impor a mesma ordem nas outras escolhas.
+        if (!tech_has("mining") && (day==2 || day mod 3==0)) {
+            for (var _i=0;_i<array_length(_technologies);_i++) if (upgrade_pool[_technologies[_i]].technology=="mining") { _pick=_i; break; }
         }
-        if (array_length(_options)>0) {
-            var _np=_options[((day div 2)-1+(rerolled_today?1:0)) mod array_length(_options)];
-            array_push(pending_upgrades,_technologies[_np]);
-            array_delete(_technologies,_np,1);
-        }
-    }
-    repeat (min(2-array_length(pending_upgrades),array_length(_technologies))) {
-        var _pick=irandom(array_length(_technologies)-1);
-        array_push(pending_upgrades,_technologies[_pick]);
+        var _chosen=_technologies[_pick];
+        _first_family=scr_specialty_tech(upgrade_pool[_chosen].technology);
+        array_push(pending_upgrades,_chosen);
         array_delete(_technologies,_pick,1);
+    }
+    if (array_length(_technologies)>0) {
+        var _other=[];
+        for (var _i=0;_i<array_length(_technologies);_i++) if (scr_specialty_tech(upgrade_pool[_technologies[_i]].technology)!=_first_family) array_push(_other,_technologies[_i]);
+        if (array_length(_other)==0) _other=_technologies;
+        var _chosen=_other[tech_pick(_other)];
+        array_push(pending_upgrades,_chosen);
+    }
+    // Pelo menos uma especialização é oferecida quando disponível em dias alternados.
+    if (day mod 2==0 && array_length(pending_upgrades)<3) {
+        var _special=[];
+        for (var _i=0;_i<array_length(_bonuses);_i++) if (upgrade_pool[_bonuses[_i]][$ "family"]!=undefined) array_push(_special,_i);
+        if (array_length(_special)>0) {
+            var _pick=_special[irandom(array_length(_special)-1)];
+            array_push(pending_upgrades,_bonuses[_pick]);
+            array_delete(_bonuses,_pick,1);
+        }
     }
     while (array_length(pending_upgrades)<3 && array_length(_bonuses)>0) {
         var _pick=upgrade_pick(_bonuses);
@@ -234,7 +287,11 @@ choose_upgrade = function(_index) {
     if (_technology!=undefined) {
         if (!tech_ready(_technology)) return;
         tech_unlocked[$ _technology]=true;
-    } else upgrade_levels[$ _choice.key]=upgrade_level(_choice.key)+1;
+    } else {
+        if (_choice[$ "cap"]!=undefined && upgrade_level(_choice.key)>=_choice.cap) return;
+        if (_choice[$ "requires"]!=undefined && _choice.requires!="" && !tech_has(_choice.requires)) return;
+        upgrade_levels[$ _choice.key]=upgrade_level(_choice.key)+1;
+    }
     pending_upgrades=[];
     upgrade_click_block=true;
     instance_activate_all();
@@ -272,6 +329,8 @@ upgrade_reroll_rect = function() {
 land_purchases = 0;
 sales_total = 0;
 sales_units = 0;
+sales_by_family={};
+trade_credit=0;
 production_totals = {};
 automated_units = 0;
 milestones = {};
@@ -289,7 +348,10 @@ production_count = function(_key) {
 };
 progression_hint = function() {
     if (production_count("plank")<10) return "Oficina: produza 10 tábuas ("+string(production_count("plank"))+"/10)";
-    if (!tech_has("mining") && !scr_craft_available("extrator_mineral")) return "Próxima etapa: pesquise Mineração e fundição";
+    if (tech_has("animals") && !tech_has("monkey_logistics")) return "Fauna: treine ajudantes ou expanda outra cadeia";
+    if (tech_has("plants") && !tech_has("farming")) return "Agricultura: pesquise Plantações";
+    if (tech_has("farming") && production_count("wheat")<25) return "Agricultura: produza 25 trigos";
+    if (!tech_has("mining") && !scr_craft_available("extrator_mineral") && !tech_has("farming") && !tech_has("animals")) return "Escolha um ramo: mineração, fauna ou agricultura";
     if (production_count("bar_iron")<3) return "Metalurgia: produza 3 barras de ferro";
     if (!tech_has("mechanics") && !scr_craft_available("prensa")) return "Próxima etapa: pesquise Mecânica";
     if (!tech_has("automation1") && !scr_craft_available("fabrica")) return "Próxima etapa: pesquise Automação básica";
@@ -308,7 +370,7 @@ get_milestones = function() {
         {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10},
         {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3},
         {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3},
-        {key:"trade",name:"Logística",description:"Esteiras +15%",progress:automated_units,goal:30},
+        {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30},
         {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1},
         {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1},
         {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20},
@@ -331,6 +393,7 @@ achievement_toasts = [];
 achievement_toast_age = 0;
 achievement_toast_duration = max(1,round(4.5*game_get_speed(gamespeed_fps)));
 queue_achievement_toast = function(_key) {
+    if (array_length(achievement_toasts)>=3) return;
     var _catalog=profile_catalog();
     for (var _i=0;_i<array_length(_catalog);_i++) {
         if (_catalog[_i].key!=_key) continue;
@@ -359,6 +422,41 @@ check_progress = function() {
         if (achievements[i][1] && profile_unlock(achievements[i][0])) {
             dirty=true;
             queue_achievement_toast(achievements[i][0]);
+        }
+    }
+    var _catalog=profile_catalog();
+    var _new_toasts=0;
+    for (var _i=0;_i<array_length(_catalog);_i++) {
+        var _goal=_catalog[_i];
+        if (_goal[$ "metric"]==undefined || profile_has(_goal.key)) continue;
+        var _value=0;
+        switch (_goal.metric) {
+            case "production": _value=production_count(_goal.target); break;
+            case "tech": _value=tech_has(_goal.target)?1:0; break;
+            case "market": var _v=sales_by_family[$ _goal.target]; _value=_v==undefined?0:_v; break;
+            case "survival": _value=economy_mode==_goal.target?day-1:0; break;
+            case "auto": _value=automated_units; break;
+            case "land": _value=land_purchases; break;
+            case "build":
+                var _obj=asset_get_index(_goal.target);
+                if (_obj!=-1) with (_obj) { if (is_built && hp>0) _value+=1; }
+                break;
+            case "specialty": _value=upgrade_level("spec_speed_"+_goal.target)+upgrade_level("spec_eff_"+_goal.target)+upgrade_level("spec_market_"+_goal.target); break;
+            case "diversity":
+                var _keys=variable_struct_get_names(sales_by_family);
+                for (var _j=0;_j<array_length(_keys);_j++) if (sales_by_family[$ _keys[_j]]>=1000) _value+=1;
+                break;
+            case "hybrid_food": _value=min(production_count("meal"),production_count("egg")); break;
+            case "rural":
+                var _ag=sales_by_family[$ "farm"]; var _fa=sales_by_family[$ "fauna"];
+                if (!tech_has("mining") && (_ag==undefined?0:_ag)+(_fa==undefined?0:_fa)>=500) _value=day-1;
+                break;
+            case "auto_share": if (sales_units>0 && automated_units/sales_units>=0.9) _value=sales_units; break;
+        }
+        if (_value>=_goal.goal && profile_unlock(_goal.key)) {
+            dirty=true;
+            // Evita uma fila de dezenas de notificações; o catálogo registra todas.
+            if (_new_toasts<2 && array_length(achievement_toasts)<3) { queue_achievement_toast(_goal.key); _new_toasts+=1; }
         }
     }
     if (dirty) profile_save();
@@ -809,7 +907,17 @@ sell_item = function(_type, _qty, _silent = false) {
         return 0;
     }
 
-    var total = price * _qty;
+    var _base=price*_qty;
+    var _family=scr_specialty_item(_type);
+    var _bonus=(_family==""?0:20*upgrade_level("spec_market_"+_family))+(_silent?10*upgrade_level("spec_export"):0);
+    // Inteiro acumulado: vender uma unidade ou um lote dá a mesma receita total.
+    var _credit=trade_credit+_base*_bonus;
+    var total=_base+floor(_credit/100);
+    trade_credit=_credit mod 100;
+    if (_family!="") {
+        var _old=sales_by_family[$ _family];
+        sales_by_family[$ _family]=(_old==undefined?0:_old)+_base;
+    }
     money += total;
     sales_total += total;
     sales_units += _qty;

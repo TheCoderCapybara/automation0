@@ -74,11 +74,13 @@ if (screen == "achievements") {
     draw_rectangle(180, 162, 1100, 174, false);
     draw_set_color(c_lime);
     draw_rectangle(180, 162, 180 + 920 * unlocked / max(1, array_length(catalog)), 174, false);
-    for (var i = 0; i < array_length(catalog); i++) {
+    var _first=achievement_page*10;
+    for (var i = _first; i < min(_first+10,array_length(catalog)); i++) {
         var goal = catalog[i];
         var done = profile_has(goal.key);
-        var bx = 180 + (i mod 2) * 470;
-        var by = 190 + (i div 2) * 83;
+        var _local=i-_first;
+        var bx = 180 + (_local mod 2) * 470;
+        var by = 190 + (_local div 2) * 83;
         draw_set_color(done ? make_color_rgb(38, 72, 56) : make_color_rgb(38, 47, 58));
         draw_rectangle(bx, by, bx + 450, by + 72, false);
         draw_set_color(done ? c_lime : c_gray);
@@ -91,10 +93,12 @@ if (screen == "achievements") {
         fit = min(0.85, 420 / max(1, string_width(goal.hint)));
         draw_text_transformed(bx + 14, by + 35, goal.hint, fit, fit, 0);
         draw_set_color(done ? c_lime : c_silver);
-        draw_text_transformed(bx + 14, by + 55, done ? "DESBLOQUEADA" : "BLOQUEADA", 0.72, 0.72, 0);
+        var _cat=goal[$ "category"];
+        draw_text_transformed(bx+14,by+55,(done?"DESBLOQUEADA":"BLOQUEADA")+(_cat==undefined?"":" · "+_cat),0.72,0.72,0);
     }
     draw_set_halign(fa_center);
     draw_set_color(c_white);
+    draw_text(cx,612,"Página "+string(achievement_page+1)+" / "+string(ceil(array_length(catalog)/10)));
 }
 if (screen == "new_game") {
     draw_text(172,328,"Tipo de ilha");

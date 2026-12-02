@@ -108,7 +108,7 @@ if (item_type == "estacao_manutencao") {
             if (maintenance_target!=noone) machine_timer=2*game_get_speed(gamespeed_fps);
         }
         if (instance_exists(maintenance_target) && use_fuel()) {
-            machine_timer=max(0,machine_timer-local_speed());
+            machine_timer=max(0,machine_timer-local_speed()*(instance_exists(obj_game)?obj_game.upgrade_factor("spec_maintenance",0.3):1));
             if (machine_timer<=0) {
                 input_slots[_kit_slot].qty-=1;
                 if (input_slots[_kit_slot].qty<=0) input_slots[_kit_slot]=undefined;
@@ -146,7 +146,7 @@ if (item_type=="cabana_extracao") {
             if (!worker_eligible(_r)) continue;
             var _loot=scr_wild_yield(_r.object_index);
             if (!worker_room(_loot)) continue;
-            worker_clock[_i]+=1;
+            worker_clock[_i]+=specialty_speed();
             var _interval=instance_exists(obj_player)?obj_player.attack_cooldown*2:80;
             if (worker_tool()) _interval=max(1,round(_interval*0.75));
             if (instance_exists(obj_game) && obj_game.tech_has("monkey_mastery")) _interval=max(1,round(_interval*0.8));
@@ -168,6 +168,7 @@ if (item_type=="cabana_extracao") {
                     if (instance_exists(obj_game)) obj_game.record_production(_entry.type,_entry.qty);
                     production_flash=24;
                     production_flash_type=_entry.type;
+                    production_flash_qty=_entry.qty;
                 }
             }
         }
@@ -189,7 +190,7 @@ if (item_type=="curral") {
         if (_species==1) array_push(_loot,{type:"feather",qty:1});
         if (worker_room(_loot) && food_work(1)) {
             if (machine_timer<=0) machine_timer=_time;
-            machine_timer-=1;
+            machine_timer=max(0,machine_timer-specialty_speed());
             if (machine_timer<=0) {
                 for (var _j=0;_j<array_length(_loot);_j++) {
                     var _entry=_loot[_j];
@@ -199,6 +200,7 @@ if (item_type=="curral") {
                 }
                 production_flash=24;
                 production_flash_type=_product;
+                production_flash_qty=_qty;
             }
         }
     }
@@ -218,6 +220,7 @@ if (is_extractor) {
             produced_total += 1;
             production_flash=24;
             production_flash_type=deposit.block_type;
+            production_flash_qty=1;
             if (instance_exists(obj_game)) obj_game.record_production(deposit.block_type,1);
             machine_timer = 0;
         }
@@ -241,6 +244,7 @@ if (is_harvester) {
             produced_total += harvest_qty;
             production_flash=24;
             production_flash_type=harvest_product;
+            production_flash_qty=harvest_qty;
             if (instance_exists(obj_game)) obj_game.record_production(harvest_product,harvest_qty);
             harvest_target = noone;
         }

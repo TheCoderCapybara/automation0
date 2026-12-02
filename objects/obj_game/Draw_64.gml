@@ -119,6 +119,7 @@ if (state == "playing") {
         var col=c_white;
         if (_technology!=undefined) col=make_color_rgb(132,218,171);
         else if (choice.rarity=="Rara") col=make_color_rgb(105,195,245);
+        else if (choice.rarity=="Especialização") col=make_color_rgb(120,210,185);
         else if (choice.rarity=="Épica") col=make_color_rgb(215,148,244);
         draw_set_color(col);
         draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,true);

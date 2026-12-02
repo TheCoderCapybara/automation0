@@ -278,3 +278,11 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 
 - As vagas da fauna, plantas e minérios de superfície são reservadas para essas espécies. Pequenos galhos e pedras garantem trabalho básico sem ferramentas. Treinamento logístico permite reabastecimento de comida pela própria saída ou depósitos com exportação habilitada, respeitando reserva e filtro.
 - [ ] Testar as quatro células por eixo nos dois alinhamentos da construção; verificar o desbloqueio de Animais na segunda oferta do dia 2, e a persistência da rotação de espécies.
+
+## Especializações, conquistas e escolhas diárias
+- Catálogo com 179 conquistas, preservando as nove originais. Menu paginado em dez cartões; perfil permanente, objetivos por produção, pesquisa, venda, modo econômico, construções e combinações.
+- 20 melhorias de especialização (até três níveis cada), anexadas após os IDs antigos. Duas ofertas de tecnologia favorecem ramos distintos; oferta contextual mantém mineração disponível nos dias-chave. Especializações não exigem atalhos.
+- [ ] Testar diferentes seeds, animais antes de mineração, agricultura, mineração, logística, indústria; verificar que não surgem melhorias bloqueadas; salvar e recarregar uma escolha antiga e uma nova.
+- [ ] Conferir bônus de venda: vender 50 individualmente ou em lote deve gerar o mesmo valor, inclusive depois de salvar. Conferir cada bônus de velocidade, alimentação, capacidade e produção.
+- [ ] Abrir todas as páginas de conquistas, testar os modos de economia e a persistência; concluir várias conquistas simultaneamente, sem fila longa.
+- [ ] Comparar lucro líquido e capacidade produtiva por dia em cada ramo; valores ainda experimentais. A animação de lote é contextual, sem alteração de câmera. Áudio, receitas alternativas e cenário de vitória são propostas documentadas para outra revisão.

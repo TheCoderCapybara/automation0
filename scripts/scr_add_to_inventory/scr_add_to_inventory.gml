@@ -426,6 +426,34 @@ function scr_pen_food(_type) {
     return array_contains(["wheat","carrot","animal_feed"],_type);
 }
 
+
+function scr_specialty_build(_kind) {
+    if (array_contains(["replantadora","colhedora","serraria","carvoaria","compactadora"],_kind)) return "wood";
+    if (array_contains(["pedreira","extrator_mineral","triturador","fundicao","forno_eletrico","prensa","prensa_industrial","metalurgia","forno_ceramico","usinadora"],_kind)) return "mineral";
+    if (array_contains(["plantacao","cozinha","tecelagem"],_kind)) return "farm";
+    if (array_contains(["cabana_extracao","curral"],_kind)) return "fauna";
+    if (array_contains(["fabrica","montadora","montadora_avancada","montadora_rapida","laboratorio","laboratorio_avancado","integrador","fotolitografia","centro_dados","quimica","eletrolise","eletrotecnica","automacao","caldeiraria","extrusora","fabrica_modulos","estruturas_leves","montadora_logistica"],_kind)) return "industry";
+    if (string_pos("esteira",_kind)==1 || array_contains(["divisor","unificador","deposito"],_kind)) return "logistics";
+    return "";
+}
+function scr_specialty_item(_kind) {
+    if (array_contains(["log","plank","charcoal","reinforced_plank","briquette"],_kind)) return "wood";
+    if (array_contains(["stone","block_iron","block_copper","block_coal","ore_iron","ore_copper","ore_coal","bar_iron","bar_copper","iron_plate","copper_plate","iron_wire","copper_wire","steel","alloy","ceramic","glass","gear","bearing","reinforced_gear"],_kind)) return "mineral";
+    if (array_contains(["banana","carrot","wheat","cotton","animal_feed","meal","bread","cheese","fabric","clothing","rope"],_kind)) return "farm";
+    if (array_contains(["cow","chicken","pig","meat","leather","feather","egg","milk"],_kind)) return "fauna";
+    if (array_contains(["component","motor","circuit","processor","server","supercomputer","optical_fiber","sensor","memory","data_core","frame","pipe","coil","battery_cell","actuator","controller","plastic","rubber","resin","insulation","electrolyte","insulated_wire","advanced_circuit","electric_motor","light_structure","heat_sink","processing_unit","logic_board","busbar"],_kind)) return "industry";
+    return "";
+}
+function scr_specialty_tech(_kind) {
+    if (array_contains([],_kind)) return "wood";
+    if (array_contains(["mining","mechanics","ceramics","steelwork","small_ores","electric_industry"],_kind)) return "mineral";
+    if (array_contains(["plants","farming","food_processing","textile"],_kind)) return "farm";
+    if (array_contains(["animals","monkey_logistics","monkey_tools","monkey_industry","monkey_mastery","husbandry"],_kind)) return "fauna";
+    if (array_contains(["automation1","electronics","chemistry","electricity2","optics","computing","precision","advanced_electronics","lightweight","processing","modules","advanced_comp","industrial_logistics"],_kind)) return "industry";
+    if (array_contains(["logistics2","express","power","solar"],_kind)) return "logistics";
+    return "";
+}
+
 // Planejador transacional. O estoque real não é alterado durante a busca.
 // Usa materiais existentes antes de produzir, reutiliza sobras de lotes e ordena dependências.
 function scr_craft_amount(_stock,_kind) {

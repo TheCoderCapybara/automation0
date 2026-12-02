@@ -51,7 +51,7 @@ get_spawn_interval = function(_resource_count) {
 
     // Vai do menor ao maior intervalo conforme a ilha enche
     var _rules=scr_current_island_rules();
-    return lerp(min_interval, max_interval, fill)/_rules.spawn_speed;
+    return lerp(min_interval, max_interval, fill)/(_rules.spawn_speed*(instance_exists(obj_game)?obj_game.upgrade_factor("spec_renewal",0.2):1));
 };
 
 /// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um

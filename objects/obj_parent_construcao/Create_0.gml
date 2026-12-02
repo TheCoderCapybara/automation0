@@ -59,18 +59,21 @@ module_cost = function(_kind,_level) {
     return {type:types[min(3,floor(_level/3))],qty:2+(_level mod 3)};
 };
 local_stack_limit = function() {
-    return floor(ITEM_STACK_LIMIT*(1+0.25*installed_modules[0]));
+    return floor(ITEM_STACK_LIMIT*(1+0.25*installed_modules[0]+(item_type=="deposito" && instance_exists(obj_game)?0.25*obj_game.upgrade_level("spec_storage"):0)));
 };
 module_can_remove = function(_slot) {
     if (_slot!=0 || item_type=="gerador") return true;
-    var _limit=floor(ITEM_STACK_LIMIT*(1));
+    var _limit=floor(ITEM_STACK_LIMIT*(1+(item_type=="deposito" && instance_exists(obj_game)?0.25*obj_game.upgrade_level("spec_storage"):0)));
     var _all=array_concat(input_slots,output_slots);
     if (fuel_slot!=undefined) array_push(_all,fuel_slot);
     for (var _i=0;_i<array_length(_all);_i++) if (_all[_i]!=undefined && _all[_i].qty>_limit) return false;
     return true;
 };
-local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" || item_type=="forno_eletrico" ? 2 : (item_type=="montadora_rapida" ? 1.8 : (item_type=="prensa_industrial" ? 1.5 : 1))))*(1+0.15*module_speed+0.25*installed_modules[1]); };
-local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency+0.25*installed_modules[2]); };
+specialty_family=scr_specialty_build(item_type);
+specialty_speed=function() { return instance_exists(obj_game)?obj_game.upgrade_factor("spec_speed_"+specialty_family,0.25):1; };
+specialty_eff=function() { return instance_exists(obj_game)?obj_game.upgrade_factor("spec_eff_"+specialty_family,0.25):1; };
+local_speed = function() { return specialty_speed()*(item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" || item_type=="forno_eletrico" ? 2 : (item_type=="montadora_rapida" ? 1.8 : (item_type=="prensa_industrial" ? 1.5 : 1))))*(1+0.15*module_speed+0.25*installed_modules[1]); };
+local_efficiency = function() { return specialty_eff()*(item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency+0.25*installed_modules[2]); };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;
@@ -238,12 +241,13 @@ food_work=function(_workers) {
         if (fuel_slot.qty<=0) fuel_slot=undefined;
     }
     if (fuel_timer<=0) return false;
-    fuel_timer=max(0,fuel_timer-max(1,_workers));
+    fuel_timer=max(0,fuel_timer-max(1,_workers)/specialty_eff());
     return true;
 };
 machine_timer = 0;
 production_flash = 0;
 production_flash_type = "";
+production_flash_qty=0;
 maintenance_target = noone;
 maintenance_retry = 0;
 find_planted_tree = function() {
@@ -599,6 +603,7 @@ consume_recipe = function(_recipe) {
     produced_total += _recipe.qty;
     production_flash = 24;
     production_flash_type = _recipe.product;
+    production_flash_qty=_recipe.qty;
     if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
 };
 can_receive_cargo = function(_type) {

@@ -189,7 +189,17 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
     }
     if (production_flash>0 && production_flash_type!="") {
         var _flash_t=1-production_flash/24;
-        obj_draw_GUI.draw_item_icon(production_flash_type,x,y-grid_h*16-6-14*_flash_t,22,1-_flash_t);
+        // Um lote real, não uma recompensa decorativa. Mostra apenas perto do jogador.
+        if (instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=384) {
+            var _fy=y-grid_h*16-6-14*_flash_t;
+            obj_draw_GUI.draw_item_icon(production_flash_type,x,_fy,22,1-_flash_t);
+            if (production_flash_qty>0) {
+                draw_set_alpha(1-_flash_t);
+                draw_set_color(c_white);
+                draw_text_transformed(x+12,_fy-6,"+"+string(production_flash_qty),0.7,0.7,0);
+                draw_set_alpha(1);
+            }
+        }
     }
     draw_set_color(c_white);
     draw_set_alpha(1);
