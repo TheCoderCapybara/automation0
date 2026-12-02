@@ -1,7 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -11,7 +11,7 @@ function init(w,l){
  const n=l.maxPlayers;
  w.factory={rulesVersion:2,n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:E.startingMoney,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0,tax:0,capacity:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
  for(const p of Object.values(w.players))p.inventory.stone??=4;
- spawn(w,4*n,true);
+ if(L.current(w)){const start=w.land.sectors[w.land.start];const candidates=start.tiles.filter(t=>Math.hypot(t.tx*64+32-start.spawn_x,t.ty*64+32-start.spawn_y)>=64);candidates.sort((a,b)=>Math.hypot(a.tx+.5-start.cx,a.ty+.5-start.cy)-Math.hypot(b.tx+.5-start.cx,b.ty+.5-start.cy));const t=candidates[0];w.factory.sell={x:t.tx*64+32,y:t.ty*64+32};N.initial(w);}else spawn(w,4*n,true);
 }
 function rand(f){f.random=(Math.imul(f.random,1664525)+1013904223)>>>0;return f.random/4294967296;}
 function all(w){return [...Object.values(w.machines),...Object.values(w.factory.belts),...Object.values(w.factory.resources),w.factory.sell];}
@@ -34,7 +34,7 @@ const tax=E.tax;
 function sale(f,q){return I.sell(f,'plank',q);}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
- return {rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {simulationVersion:w.simulationVersion||1,land:L.publicLand(w),rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;
@@ -49,7 +49,7 @@ function advance(w,ticks,active,now){
  if(!active.length||ticks<=0)return 0;
  const usable=Math.min(ticks,1200-f.dayTicks);
  f.dayTicks+=usable;f.spawnTicks+=usable;
- if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
+ if(L.current(w))N.advance(w,usable);else if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
  // Stable staged flow: an item advances at most one belt per simulation step.
  for(let t=0;t<usable;t++){
   if((w.tick+t)%5!==0)continue;
@@ -77,7 +77,10 @@ function apply(w,id,p,c,now){
  if(c.kind==='build_industry')return I.build(w,p,c);
  if(c.kind==='craft_industry'){I.craft(w,p,c.machine);return [];}
  if(c.kind==='sell_all'){I.sellAll(w,p,c.machine,c.qty);return [];}
+ if(c.kind==='buy_land'){L.buy(w,c.qty);return [];}
+ if(c.kind==='build_bridge'){L.bridge(w,p,c.dx,c.dy);return [];}
  if(c.kind==='gather'){
+  if(L.current(w)){N.gather(w,p,c.machine,now);return [];}
   if(typeof c.machine!=='string')D.fail(400,'Alvo inválido.');
   const r=f.resources[c.machine];
   if(!Object.hasOwn(f.resources,c.machine)||!r||!near(p,r))D.fail(409,'Recurso fora de alcance.');
@@ -93,8 +96,8 @@ function apply(w,id,p,c,now){
  }
  if(c.kind==='build_saw'||c.kind==='build_belt'){
   if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
-  const pt={x:Math.round(c.dx/64)*64,y:Math.round(c.dy/64)*64};
-  if(pt.x<48||pt.y<48||pt.x>w.width-48||pt.y>w.height-48||!near(p,pt,180))D.fail(409,'Construção fora de alcance.');
+  const pt=L.center(w,c.dx,c.dy);
+  if((L.current(w)?!L.onLand(w,pt.x,pt.y,30):pt.x<48||pt.y<48||pt.x>w.width-48||pt.y>w.height-48)||!near(p,pt,L.current(w)?224:180))D.fail(409,'Construção fora de alcance.');
   if(all(w).some(o=>near(pt,o,58))||Object.values(w.players).some(o=>near(pt,o,48)))D.fail(409,'Espaço ocupado.');
   const saw=c.kind==='build_saw';
   if(Object.keys(w.machines).length+Object.keys(f.belts).length>=96)D.fail(409,'Limite de construções da versão cooperativa.');
@@ -102,7 +105,7 @@ function apply(w,id,p,c,now){
   const dir=saw?0:D.requireInt(c.qty,0,3);
   const item=saw?'serraria':'esteira';
   if((p.inventory[item]||0)>0)p.inventory[item]--;
-  else {for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes.');
+  else {if(L.current(w))D.fail(409,'Fabrique a construção primeiro.');for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes.');
   for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
   const key=(saw?'saw-':'belt-')+f.next++;
   if(saw){w.machines[key]={id:key,...pt,input:0,output:0,progress:0,lock:null};return [key];}
@@ -114,5 +117,5 @@ function apply(w,id,p,c,now){
  }
  D.fail(400,'Comando desconhecido.');
 }
-const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all'];
+const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge'];
 module.exports={init,advance,apply,publicState,kinds,tax};

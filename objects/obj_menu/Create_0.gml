@@ -216,8 +216,12 @@ sync_pin_slot=function(_h,_kind) {
     ini_open("online_hotbar.ini"); ini_write_string("hotbar",string(_h),_kind); ini_close();
 };
 sync_qty=function(_kind) { var _q=sync_inventory[$ _kind]; return is_real(_q)?_q:0; };
+sync_land_cells={}; sync_land_rev=-1; sync_attack_at=-1000;
+sync_land_layout=function(){var _l=sync_factory.land;var _cell=max(1,min(floor((gui_w-96)/_l.width),floor((gui_h-192)/_l.height)));return {cell:_cell,x:floor((gui_w-_l.width*_cell)/2),y:floor((gui_h-_l.height*_cell)/2)};};
+sync_land_at=function(_x,_y){var _l=sync_factory.land,_p=sync_land_layout(),_tx=floor((_x-_p.x)/_p.cell),_ty=floor((_y-_p.y)/_p.cell);for(var _j=0;_j<array_length(_l.sectors);_j++){var _s=_l.sectors[_j];if(_tx>=_s.left&&_tx<_s.right&&_ty>=_s.top&&_ty<_s.bottom)return _s;}return undefined;};
+sync_modern=function(){return is_struct(sync_factory)&&sync_factory[$ "simulationVersion"]==2;};
 sync_icon=function(_kind,_x,_y,_size,_alpha=1) {
-    var _spr=asset_get_index("spr_"+_kind);
+    var _spr=_kind=="bridge"?spr_chao_jangada:asset_get_index("spr_"+_kind);
     if(_spr<0) return;
     var _w=sprite_get_width(_spr), _h=sprite_get_height(_spr);
     var _z=min((_size-6)/max(1,_w),(_size-6)/max(1,_h));
@@ -234,7 +238,7 @@ sync_select_slot=function(_h) {
     var _kind=sync_hotbar[_h];
     if(_kind=="" || sync_qty(_kind)<=0 || sync_cat(_kind)==undefined) return;
     sync_selected=_h;
-    sync_build=_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry");
+    sync_build=_kind=="bridge"?"build_bridge":(_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry"));
 };
 sync_clear_build=function(){sync_build="";sync_selected=-1;};
 sync_world_x=function(_x){return sync_cam_x+(_x-gui_w/2)/sync_zoom;};
@@ -262,7 +266,7 @@ sync_hit=function(_kind,_wx,_wy){
     if(_kind=="resource"){
         for(var _j=0;_j<array_length(sync_factory.resources);_j++){
             var _r=sync_factory.resources[_j],_dd=point_distance(_wx,_wy,_r.x,_r.y);
-            if(_dd<=42&&_dd<_dist&&point_distance(_self.x,_self.y,_r.x,_r.y)<=112){_best=_r.id;_dist=_dd;}
+            if(_dd<=42&&_dd<_dist&&point_distance(_self.x,_self.y,_r.x,_r.y)<=(sync_modern()?224:112)){_best=_r.id;_dist=_dd;}
         }
     }else{
         var _ids=variable_struct_get_names(sync_machines);
@@ -301,6 +305,11 @@ sync_apply=function(_data) {
         var _m=_data.machines[_i]; sync_machines[$ _m.id]=_m;
     }
     sync_inventory=_data.inventory; sync_factory=_data[$ "factory"]; sync_revision=_data.revision;
+    if(sync_modern()&&is_struct(sync_factory.land)&&(sync_land_rev!=sync_factory.land.revision||_data.full)){
+        sync_land_cells={};sync_land_rev=sync_factory.land.revision;
+        for(var _j=0;_j<array_length(sync_factory.land.sectors);_j++){var _s=sync_factory.land.sectors[_j];if(!_s.owned)continue;for(var _k=0;_k<array_length(_s.tiles);_k++){var _t=_s.tiles[_k];sync_land_cells[$ string(_t.tx)+":"+string(_t.ty)]={frame:_t.frame,biome:_s.biome,bridge:false};}}
+        for(var _j=0;_j<array_length(sync_factory.land.bridges);_j++)sync_land_cells[$ sync_factory.land.bridges[_j]]={frame:0,biome:"mixed",bridge:true};
+    }
     if (sync_target!="") {
         var _m=sync_machines[$ sync_target];
         if (_m==undefined || _m.lockedBy!=global.online_account.id) sync_target="";

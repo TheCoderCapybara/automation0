@@ -3,20 +3,20 @@
 // All methods execute inside the server's SQLite transaction.
 const D=require('./domain.cjs');
 const F=require('./factory.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs');
 const LEASE_MS=8000, LIVE_MS=12000, TICK_MS=100, HISTORY=128;
 const fail=D.fail;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const copy=x=>JSON.parse(JSON.stringify(x));
-function start(l,id,now){
+function start(l,id,now,simulationVersion=2){
  if(l.host!==id||l.phase!=='lobby')fail(403,'Somente o anfitrião pode iniciar.');
  // Private sessions only until external access is reviewed.
  if(l.listed)fail(409,'Use uma sala privada para esta versão cooperativa.');
  l.members=D.activeMembers(l,now);
- const n=l.maxPlayers, width=Math.ceil(1024*Math.sqrt(n)),height=Math.ceil(576*Math.sqrt(n));
- const w={version:1,revision:0,tick:0,lastTick:now,width,height,players:{},machines:{},history:[]};
- l.members.forEach((m,i)=>{w.players[m.id]={x:width/2-70+i*40,y:height/2+110,inventory:{log:6,plank:0},seen:0,connection:null,lastSeq:0,lastResult:null};});
- for(let i=0;i<n;i++)w.machines['saw-'+i]={id:'saw-'+i,x:width/2+(i-(n-1)/2)*120,y:height/2,input:0,output:0,progress:0,lock:null};
+ const n=l.maxPlayers,land=simulationVersion===2?L.create(l.seed,n):null,width=land?land.width*64:Math.ceil(1024*Math.sqrt(n)),height=land?land.height*64:Math.ceil(576*Math.sqrt(n));
+ const w={version:1,simulationVersion,revision:0,tick:0,lastTick:now,width,height,players:{},machines:{},history:[]};if(land)w.land=land;
+ const start=land?.sectors[land.start];l.members.forEach((m,i)=>{w.players[m.id]={x:start?start.spawn_x-20+i*13:width/2-70+i*40,y:start?start.spawn_y:height/2+110,inventory:{log:6,plank:0},seen:0,connection:null,lastSeq:0,lastResult:null};});
+ if(!land)for(let i=0;i<n;i++)w.machines['saw-'+i]={id:'saw-'+i,x:width/2+(i-(n-1)/2)*120,y:height/2,input:0,output:0,progress:0,lock:null};
  F.init(w,l);l.sync=w;l.phase='sync_test';return w;
 }
 function world(l){if(l.phase!=='sync_test'||!l.sync)fail(409,'Ambiente de sincronização indisponível.');return l.sync;}
@@ -82,11 +82,13 @@ function apply(w,id,p,c,now){
   if(w.factory?.ended||w.factory?.vote)fail(409,'Partida pausada ou encerrada.');
   if(!D.int(c.dx,-1,1)||!D.int(c.dy,-1,1))fail(400,'Direção inválida.');
   const dt=Math.min(250,Math.max(0,now-p.lastMoveAt));p.lastMoveAt=now;
-  const norm=Math.max(1,Math.hypot(c.dx,c.dy)),dist=220*dt/1000;
+  const norm=Math.max(1,Math.hypot(c.dx,c.dy)),dist=(L.current(w)?Math.min(600,300*(1+.1*(w.factory.levels.movement||0))):220)*dt/1000;
   const x=Math.max(18,Math.min(w.width-18,p.x+c.dx/norm*dist));
   const y=Math.max(18,Math.min(w.height-18,p.y+c.dy/norm*dist));
-  const blocked=(xx,yy)=>Object.values(w.machines).some(m=>Math.abs(m.x-xx)<36&&Math.abs(m.y-yy)<36);
-  if(!blocked(x,p.y))p.x=x;if(!blocked(p.x,y))p.y=y;
+  const blocked=(xx,yy)=>L.current(w)?L.blocked(w,xx,yy):Object.values(w.machines).some(m=>Math.abs(m.x-xx)<36&&Math.abs(m.y-yy)<36);
+  // Substeps prevent tunnelling through water or a machine at low polling rates.
+  if(L.current(w)){const count=Math.max(1,Math.ceil(Math.hypot(x-p.x,y-p.y)/8)),dx=(x-p.x)/count,dy=(y-p.y)/count;for(let j=0;j<count;j++){if(L.onLand(w,p.x+dx,p.y)&&(!blocked(p.x+dx,p.y)||blocked(p.x,p.y)))p.x+=dx;if(L.onLand(w,p.x,p.y+dy)&&(!blocked(p.x,p.y+dy)||blocked(p.x,p.y)))p.y+=dy;}}
+  else{if(!blocked(x,p.y))p.x=x;if(!blocked(p.x,y))p.y=y;}
   people.push(id);
   for(const m of Object.values(w.machines))if(m.lock?.owner===id&&!near(p,m)){m.lock=null;changed.push(m.id);}
  }else{

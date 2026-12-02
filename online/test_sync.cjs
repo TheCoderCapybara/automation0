@@ -3,7 +3,7 @@ const D=require('./domain.cjs'), S=require('./sync.cjs'), assert=require('node:a
 let checks=0;
 const ok=(x,msg)=>{assert.ok(x,msg);checks++};
 const rejects=(fn,code)=>{let hit=false;try{fn()}catch(e){hit=e.code===code;}ok(hit,'Expected '+code);};
-const make=(n=4)=>{const l=D.createLobby({id:'private',host:'p0',maxPlayers:n,listed:false,seed:12,scenario:'standard',economy:'classic'},1000);for(let i=1;i<n;i++)D.join(l,'p'+i,1000,true);S.start(l,'p0',1000);let clients=[];for(let i=0;i<n;i++){const id='p'+i;const connection='conn-'+i;const snap=S.resume(l,id,connection,1000);clients.push({id,connection,seq:0,since:snap.revision});}return {l,clients,w:l.sync};};
+const make=(n=4)=>{const l=D.createLobby({id:'private',host:'p0',maxPlayers:n,listed:false,seed:12,scenario:'standard',economy:'classic'},1000);for(let i=1;i<n;i++)D.join(l,'p'+i,1000,true);S.start(l,'p0',1000,1);let clients=[];for(let i=0;i<n;i++){const id='p'+i;const connection='conn-'+i;const snap=S.resume(l,id,connection,1000);clients.push({id,connection,seq:0,since:snap.revision});}return {l,clients,w:l.sync};};
 function call(l,c,t,command){const res=S.exchange(l,c.id,{connection:c.connection,since:c.since,command:command?{...command,seq:++c.seq}:null},t);c.since=res.revision;return res;}
 for(let n=1;n<=4;n++){const {l,w,clients}=make(n);ok(Object.keys(w.players).length===n);ok(Object.keys(w.machines).length===n);ok(Math.abs(w.width*w.height/(1024*576)-n)<0.01);ok(clients.every(c=>S.snapshot(w,c.id,1000).inventory.log===6));}
 for(let n=2;n<=4;n++)for(let first=0;first<n;first++){

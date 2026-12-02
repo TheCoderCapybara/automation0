@@ -1,7 +1,7 @@
 'use strict';
 const D=require('./domain.cjs'),F=require('./factory.cjs'),S=require('./sync.cjs'),assert=require('node:assert/strict');
 let checks=0;function ok(v,m){assert.ok(v,m);checks++;}
-function make(n){const l=D.createLobby({id:'private',host:'p0',maxPlayers:n,listed:false,seed:15,scenario:'standard',economy:'classic'},1000);for(let i=1;i<n;i++)D.join(l,'p'+i,1000,true);const w=S.start(l,'p0',1000);w.factory.rulesVersion=1;w.factory.money=15*n;const clients=[];for(let i=0;i<n;i++){const id='p'+i,connection='c'+i;clients.push({id,connection,seq:0,since:S.resume(l,id,connection,1000).revision});}return {l,w,f:w.factory,clients};}
+function make(n){const l=D.createLobby({id:'private',host:'p0',maxPlayers:n,listed:false,seed:15,scenario:'standard',economy:'classic'},1000);for(let i=1;i<n;i++)D.join(l,'p'+i,1000,true);const w=S.start(l,'p0',1000,1);w.factory.rulesVersion=1;w.factory.money=15*n;const clients=[];for(let i=0;i<n;i++){const id='p'+i,connection='c'+i;clients.push({id,connection,seq:0,since:S.resume(l,id,connection,1000).revision});}return {l,w,f:w.factory,clients};}
 function call(l,c,t,cmd){const r=S.exchange(l,c.id,{connection:c.connection,since:c.since,command:cmd?{...cmd,seq:++c.seq}:null},t);c.since=r.revision;return r;}
 for(let n=1;n<=4;n++){
  const {l,w,f,clients}=make(n);

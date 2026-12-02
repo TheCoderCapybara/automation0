@@ -1,7 +1,7 @@
 'use strict';
 const D=require('./domain.cjs'),S=require('./sync.cjs'),I=require('./industry.cjs'),assert=require('node:assert/strict');
 const l=D.createLobby({id:'test',host:'a',maxPlayers:2,listed:false,seed:22,scenario:'standard',economy:'classic'},1000);
-D.join(l,'b',1000,true);const w=S.start(l,'a',1000);const a=w.players.a,b=w.players.b;
+D.join(l,'b',1000,true);const w=S.start(l,'a',1000,1);const a=w.players.a,b=w.players.b;
 const f=w.factory;S.resume(l,'a','ca',1000);S.resume(l,'b','cb',1000);
 let seq=0;const cmd=(c,t=1100)=>S.exchange(l,'a',{connection:'ca',since:-1,command:{...c,seq:++seq}},t).result;
 f.levels.mining=1;f.resources={};a.x=128;a.y=192;b.x=600;b.y=600;

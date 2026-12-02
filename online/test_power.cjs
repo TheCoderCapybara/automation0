@@ -1,7 +1,7 @@
 'use strict';
 const D=require('./domain.cjs'),S=require('./sync.cjs'),I=require('./industry.cjs'),P=require('./power.cjs'),assert=require('node:assert/strict');
 const l=D.createLobby({id:'grid',host:'a',maxPlayers:1,listed:false,seed:1,scenario:'standard',economy:'free'},1000);
-const w=S.start(l,'a',1000),p=w.players.a,f=w.factory;f.resources={};f.levels={mining:1,mechanics:1,automation1:1,electronics:1,steelwork:1,power:1,ceramics:1,optics:1,solar:1,modules:1,precision:1,electric_industry:1,production:0,market:0,renewal:0};
+const w=S.start(l,'a',1000,1),p=w.players.a,f=w.factory;f.resources={};f.levels={mining:1,mechanics:1,automation1:1,electronics:1,steelwork:1,power:1,ceramics:1,optics:1,solar:1,modules:1,precision:1,electric_industry:1,production:0,market:0,renewal:0};
 const machine=(id,type,x,y,inputs={})=>({id,type,x,y,recipe:0,inputs,outputs:{},progress:0,lock:null});
 w.machines={solar:machine('solar','painel_solar',128,128),pole:machine('pole','poste',256,128),bat:machine('bat','acumulador',256,192),furnace:machine('furnace','forno_eletrico',320,128,{ore_iron:8}),crusher:machine('crusher','triturador',128,192,{block_iron:6})};
 const m=w.machines.furnace;const b=w.machines.bat;for(let j=0;j<20;j++)I.step(w,1);

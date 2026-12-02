@@ -62,7 +62,10 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 for(var _tx=_x0;_tx<_x1;_tx+=64)for(var _ty=_y0;_ty<_y1;_ty+=64){
                     var _sx=sync_screen_x(_tx),_sy=sync_screen_y(_ty);
                     draw_sprite_ext(spr_oceano,0,_sx,_sy,_z,_z,0,c_white,1);
-                    if(_tx>=0&&_ty>=0&&_tx<sync_world_w&&_ty<sync_world_h){
+                    if(sync_modern()){
+                        var _tile=sync_land_cells[$ string(floor(_tx/64))+":"+string(floor(_ty/64))];
+                        if(_tile!=undefined){var _spr=_tile.bridge?spr_chao_jangada:spr_chao_grama;var _blend=_tile.bridge||_tile.biome=="mixed"?c_white:merge_color(c_white,scr_biome_color(_tile.biome),0.22);draw_sprite_ext(_spr,_tile.frame,_sx,_sy,_z,_z,0,_blend,1);}
+                    }else if(_tx>=0&&_ty>=0&&_tx<sync_world_w&&_ty<sync_world_h){
                         var _frame=abs((_tx div 64)*37+(_ty div 64)*73) mod 16;
                         _frame=_frame<12?0:1+(_frame mod 3);
                         draw_sprite_part_ext(spr_chao_grama,_frame,0,0,min(64,sync_world_w-_tx),min(64,sync_world_h-_ty),_sx,_sy,_z,_z,c_white,1);
@@ -78,7 +81,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 var _entities=[];
                 for(var _j=0;_j<array_length(sync_factory.resources);_j++){
                     var _r=sync_factory.resources[_j];
-                    var _spr=_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+_r.kind));
+                    var _spr=_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+(_r.kind=="branch"?"log":(_r.kind=="pebble"?"stone":_r.kind))));
                     if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false});
                 }
                 var _sell=sync_factory.sell;
@@ -108,10 +111,11 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 }
                 if(sync_selected>=0&&sync_build!=""&&!sync_paused){
                     var _mx=device_mouse_x_to_gui(0)-ui_x,_my=device_mouse_y_to_gui(0)-ui_y;
-                    var _wx=round(sync_world_x(_mx)/64)*64,_wy=round(sync_world_y(_my)/64)*64;
-                    var _kind=sync_hotbar[sync_selected],_spr=asset_get_index("spr_"+_kind);
-                    var _ok=point_distance(_self.x,_self.y,_wx,_wy)<=180&&_wx>=48&&_wy>=48&&_wx<=sync_world_w-48&&_wy<=sync_world_h-48&&sync_qty(_kind)>0;
-                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx),sync_screen_y(_wy),_z,_z,_kind=="esteira"?-90*sync_dir:0,_ok?c_white:c_red,0.55);
+                    var _wx=sync_modern()?floor(sync_world_x(_mx)/64)*64+32:round(sync_world_x(_mx)/64)*64,_wy=sync_modern()?floor(sync_world_y(_my)/64)*64+32:round(sync_world_y(_my)/64)*64;
+                    var _kind=sync_hotbar[sync_selected],_spr=_kind=="bridge"?spr_chao_jangada:asset_get_index("spr_"+_kind);
+                    var _ok=point_distance(_self.x,_self.y,_wx,_wy)<=(sync_modern()?224:180)&&_wx>=48&&_wy>=48&&_wx<=sync_world_w-48&&_wy<=sync_world_h-48&&sync_qty(_kind)>0;
+                    if(sync_modern()){var _tile=sync_land_cells[$ string(floor(_wx/64))+":"+string(floor(_wy/64))];_ok=_ok&&(_kind=="bridge"?_tile==undefined:_tile!=undefined);}
+                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx)-(_kind=="bridge"?32*_z:0),sync_screen_y(_wy)-(_kind=="bridge"?32*_z:0),_z,_z,_kind=="esteira"?-90*sync_dir:0,_ok?c_white:c_red,0.55);
                 }
                 // HUD com o mesmo layout de dia, tempo, moedas e imposto do jogo local.
                 draw_set_halign(fa_left);draw_set_valign(fa_top);
@@ -157,7 +161,16 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                         draw_text_transformed(1090,220,"Caixa de venda",1.2,1.2,0);
                         var _sale=sync_sell_pick();if(_sale!=undefined)draw_text(1090,275,string(_sale.price)+" moeda(s) por unidade");
                     }
+                }else if(sync_panel=="land"&&sync_modern()){
+                    var _l=sync_factory.land,_p=sync_land_layout(),_cell=_p.cell;
+                    draw_set_color(make_color_rgb(18,31,43));draw_rectangle(0,0,gui_w,gui_h,false);
+                    draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);draw_text_transformed(gui_w/2,32,"Comprar ilhas",1.7,1.7,0);draw_text(gui_w/2,60,string(sync_factory.money)+" moedas");
+                    for(var _j=0;_j<array_length(_l.sectors);_j++){var _s=_l.sectors[_j],_bx=_p.x+_s.left*_cell,_by=_p.y+_s.top*_cell,_ex=_p.x+_s.right*_cell,_ey=_p.y+_s.bottom*_cell;draw_set_color(make_color_rgb(23,40,55));draw_rectangle(_bx,_by,_ex-1,_ey-1,false);
+                        for(var _k=0;_k<array_length(_s.tiles);_k++){var _t=_s.tiles[_k],_tx=_p.x+_t.tx*_cell,_ty=_p.y+_t.ty*_cell;draw_set_color(merge_color(scr_biome_color(_s.biome),make_color_rgb(23,40,55),_s.owned?0:(_s.canBuy?0.22:0.62)));draw_rectangle(_tx,_ty,_tx+_cell-1,_ty+_cell-1,false);}
+                        draw_set_color(c_gray);draw_rectangle(_bx,_by,_ex-1,_ey-1,true);if(_s.owned||_s.canBuy){var _label=scr_biome_name(_s.biome)+" · "+(_s.owned?"Adquirida":string(_s.price)+" moedas");var _fit=min(0.85,(_ex-_bx-8)/max(1,string_width(_label)));draw_set_color(c_white);draw_text_transformed((_bx+_ex)/2,(_by+_ey)/2,_label,_fit,_fit,0);}}
+                    draw_set_color(c_white);draw_text(gui_w/2,gui_h-40,"Clique numa ilha vizinha para comprar | Esc / botão direito: voltar");
                 }else if(sync_panel=="inventory"){
+                    if(sync_modern()){draw_set_color(make_color_rgb(46,51,57));draw_rectangle(24,140,172,170,false);draw_set_color(c_white);draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_text(98,155,"Comprar ilhas");}
                     draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,180,730,520,false);
                     draw_set_color(c_gray);draw_rectangle(24,180,730,520,true);
                     draw_set_color(c_white);draw_set_halign(fa_left);draw_set_valign(fa_top);

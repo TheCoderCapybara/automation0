@@ -1,7 +1,7 @@
 'use strict';
 // Cooperative industrial catalog, derived from the local GML recipe and construction definitions.
 // The server owns all quantities, costs, technology prerequisites, and production ticks.
-const D=require('./domain.cjs'), C=require('./catalog.json'), P=require('./power.cjs'),E=require('./economy.cjs');
+const D=require('./domain.cjs'), C=require('./catalog.json'), P=require('./power.cjs'),E=require('./economy.cjs'),L=require('./land.cjs');
 const relevantTech=new Set(["mining","mechanics","automation1","electronics","computing","advanced_comp","ceramics","optics","steelwork","electric_industry","chemistry","electricity2","precision","advanced_electronics","modules","processing","lightweight","express","farming","animals","plants","food_processing","textile","husbandry","power","solar","logistics2"]);
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const near=(a,b,r=180)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
@@ -11,7 +11,7 @@ const unlocked=(f,k)=>{const m=k.match(/^(capacity|speed|efficiency)_module(?:_(
 const costLabel=o=>Object.entries(o).map(([k,v])=>v+' '+name(k)).join(' + ');
 const labels=o=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>name(k)+': '+v).join(' | ');
 function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&relevantTech.has(k));}
-const basic={serraria:{name:'Serraria',cost:{log:6,stone:3}},esteira:{name:'Esteira',cost:{plank:1,stone:1}}};
+const basic={serraria:{name:'Serraria',cost:{log:6,stone:3}},esteira:{name:'Esteira',cost:{plank:1,stone:1}},bridge:{name:'Ponte de madeira',cost:{plank:5}}};
 function list(f){return Object.entries({...basic,...C.machines}).filter(([k])=>unlocked(f,k)).map(([id,m])=>({id,name:m.name,cost:costLabel(m.cost)}));}
 function available(f,m){return C.machines[m.type].recipes.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product));}
 function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
@@ -20,12 +20,12 @@ function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);r
 function publicState(f,p){return {catalog:list(f),moduleChoices:P.choices(f,p),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:unitPrice(f,k)}))};}
 function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlocked(f,k))D.fail(409,'Construção não desbloqueada.');
  if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
- const pt={x:Math.round(c.dx/64)*64,y:Math.round(c.dy/64)*64};
- if(pt.x<48||pt.y<48||pt.x>w.width-48||pt.y>w.height-48||!near(p,pt))D.fail(409,'Construção fora de alcance.');
+ const pt=L.center(w,c.dx,c.dy);
+ if((L.current(w)?!L.onLand(w,pt.x,pt.y,30):pt.x<48||pt.y<48||pt.x>w.width-48||pt.y>w.height-48)||!near(p,pt,L.current(w)?224:180))D.fail(409,'Construção fora de alcance.');
  const all=[...Object.values(w.machines),...Object.values(f.belts),...Object.values(f.resources),f.sell];
  if(all.some(o=>near(pt,o,58))||Object.values(w.players).some(o=>near(pt,o,48)))D.fail(409,'Espaço ocupado.');
  if(Object.keys(w.machines).length+Object.keys(f.belts).length>=160)D.fail(409,'Limite de construções.');
- if((p.inventory[k]||0)>0)p.inventory[k]--;else pay(p,C.machines[k].cost);
+ if((p.inventory[k]||0)>0)p.inventory[k]--;else{if(L.current(w))D.fail(409,'Fabrique a construção primeiro.');pay(p,C.machines[k].cost);}
  const id='industry-'+f.next++;w.machines[id]={id,...pt,type:k,recipe:0,inputs:{},outputs:{},progress:0,lock:null};return [id];
 }
 function craft(w,p,k){if((!own(C.crafts,k)&&!own(basic,k))||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,own(basic,k)?basic[k].cost:C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
