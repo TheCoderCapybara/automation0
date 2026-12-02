@@ -140,21 +140,11 @@ if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && ob
 }
 
 // Detalhe do módulo sob o cursor, sem sobrecarregar o mapa inteiro.
-if (module_supported() && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id) && instance_exists(obj_draw_GUI)
-    && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id) {
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_bottom);
-    var title = "U: velocidade N"+string(module_speed)+" | I: eficiência N"+string(module_efficiency);
-    var a = module_cost("speed",module_speed);
-    var b = module_cost("efficiency",module_efficiency);
-    var costs = (module_speed < module_limit ? string(a.qty)+" "+obj_draw_GUI.item_names[$ a.type] : "Máx.")+" / "+(module_efficiency < module_limit ? string(b.qty)+" "+obj_draw_GUI.item_names[$ b.type] : "Máx.");
-    var tw = max(string_width(title)*0.75,string_width(costs)*0.7)+16;
-    var tip_bottom = y-grid_h*16-15;
-    draw_set_color(c_black); draw_set_alpha(0.85);
-    draw_rectangle(x-tw/2,tip_bottom-36,x+tw/2,tip_bottom,false);
-    draw_set_alpha(1); draw_set_color(c_white);
-    draw_text_transformed(x,tip_bottom-19,title,0.75,0.75,0);
-    draw_text_transformed(x,tip_bottom-3,costs,0.7,0.7,0);
+if (module_supported() && instance_exists(obj_draw_GUI) && obj_draw_GUI.module_tool_equipped
+    && !obj_draw_GUI.show_inventory && obj_draw_GUI.inspect_machine(id)) {
+    draw_set_halign(fa_center); draw_set_valign(fa_bottom);
+    draw_set_color(c_white);
+    draw_text_transformed(x,y-grid_h*16-10,"Direito: módulos",0.8,0.8,0);
     draw_set_halign(fa_left); draw_set_valign(fa_top);
 }
 

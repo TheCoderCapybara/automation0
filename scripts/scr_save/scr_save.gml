@@ -222,6 +222,7 @@ function save_game() {
             export_filter: building.export_filter,
             export_reserve: building.export_reserve,
             supply_cursor: building.supply_cursor,
+            installed_modules: building.installed_modules,
             module_speed: building.module_speed,
             module_efficiency: building.module_efficiency,
             battery_energy: building.battery_energy,
@@ -394,7 +395,7 @@ function save_apply(_data) {
         if (variable_struct_exists(_data,"hotbar") && is_array(_data.hotbar)) {
             for (var h = 0; h < min(10,array_length(_data.hotbar)); h++) {
                 var kind = _data.hotbar[h];
-                if (is_string(kind) && variable_struct_exists(gui.building_objects,kind)) gui.hotbar[h] = kind;
+                if (is_string(kind) && (variable_struct_exists(gui.building_objects,kind) || kind=="upgrade_wrench")) gui.hotbar[h] = kind;
             }
         }
         gui.craft_queue = [];
@@ -466,10 +467,16 @@ function save_apply(_data) {
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
+            var _installed=saved_building[$ "installed_modules"];
+            if (is_array(_installed)) {
+                for (var _mi=0;_mi<min(3,array_length(_installed));_mi++) {
+                    if (is_real(_installed[_mi])) building.installed_modules[_mi]=clamp(floor(_installed[_mi]),0,building.module_cap(_mi));
+                }
+            }
             building.module_speed = clamp(floor(building.module_speed),0,building.module_limit);
             building.module_efficiency = clamp(floor(building.module_efficiency),0,building.module_limit);
             building.battery_energy = clamp(building.battery_energy,0,building.battery_capacity);
-            building.generator_capacity = 4+building.module_speed;
+            building.generator_capacity = 4+building.module_speed+building.installed_modules[0];
             if (building.item_type == "prensa" && !variable_struct_exists(saved_building,"recipe_mode") && building.active_recipe >= 0 && building.active_recipe < array_length(building.industrial_recipes)) {
                 if (string_pos("_wire",building.industrial_recipes[building.active_recipe].product) > 0) building.recipe_mode = 1;
             }

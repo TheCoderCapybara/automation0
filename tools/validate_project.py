@@ -94,7 +94,7 @@ for line in gui.splitlines():
     if match:
         craft[match[1]] = ingredients(match[2])
 check(set(buildings).issubset(craft), "Construção sem receita")
-check(set(craft)-set(buildings) == {"repair_kit"}, "Receitas manuais utilitárias divergentes")
+check(set(craft)-set(buildings) == {"repair_kit","upgrade_wrench"}, "Receitas manuais utilitárias divergentes")
 check(craft.get("repair_kit") == [("plank","2"),("stone","1")], "Custo do kit de reparo divergente")
 industrial = []
 # A máquina dona de cada receita está no if da linha atual ou na linha anterior (serraria).

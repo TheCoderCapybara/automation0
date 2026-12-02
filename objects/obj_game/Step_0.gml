@@ -64,6 +64,7 @@ if (keyboard_check_pressed(vk_escape)) {
         gui.show_inventory = false;
         exit;
     }
+    if (gui != noone && gui.module_tool_equipped) { gui.module_tool_equipped=false; exit; }
     pause_game();
     exit;
 }

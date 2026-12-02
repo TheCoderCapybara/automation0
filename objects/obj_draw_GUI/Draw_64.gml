@@ -99,7 +99,7 @@ for (var h = 0; h < 10; h++) {
     var bx = hotbar_x+h*hotbar_slot;
     var by = hotbar_y;
     var kind = hotbar[h];
-    draw_set_color(kind != "" && kind == placing_type ? c_yellow : make_color_rgb(46,51,57));
+    draw_set_color(kind != "" && (kind == placing_type || (kind=="upgrade_wrench" && module_tool_equipped)) ? c_yellow : make_color_rgb(46,51,57));
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,false);
     draw_set_color(c_gray);
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,true);
@@ -116,7 +116,55 @@ if (show_inventory && !instance_exists(industrial_target)) {
     draw_text_transformed(gui_w/2,hotbar_y-18,"Fixe uma construção na barra para posicioná-la | Direito: limpar",0.75,0.75,0);
     draw_set_halign(fa_left);
 }
-if (!show_inventory) exit;
+if (instance_exists(module_target) && show_inventory) {
+    var _mp=module_panel_layout();
+    var _machine=module_target;
+    var _hover=module_slot_at(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0));
+    draw_set_color(make_color_rgb(25,35,44));
+    draw_roundrect(_mp.x,_mp.y,_mp.x+_mp.w,_mp.y+_mp.h,false);
+    draw_set_color(make_color_rgb(145,166,176));
+    draw_roundrect(_mp.x,_mp.y,_mp.x+_mp.w,_mp.y+_mp.h,true);
+    draw_set_halign(fa_center); draw_set_valign(fa_middle);
+    draw_set_color(c_white);
+    draw_fit_label(_mp.x+_mp.w/2,_mp.y+20,item_names[$ _machine.item_type]+" — Módulos",_mp.w-86,1);
+    draw_text(_mp.x+_mp.w-22,_mp.y+20,"X");
+    var _labels=["Capacidade","Velocidade","Eficiência"];
+    var _effects=["+25% por módulo","+15% por módulo","+15% por módulo"];
+    if (_machine.item_type=="gerador") _effects[0]="+1 consumidor";
+    for (var _i=0;_i<3;_i++) {
+        var _cx=_mp.x+(_i+0.5)*_mp.step;
+        var _sx=_cx-16;
+        var _sy=_mp.y+65;
+        var _cap=_machine.module_cap(_i);
+        var _qty=_machine.installed_modules[_i];
+        var _kind=scr_module_item(_i);
+        draw_set_color(c_white);
+        draw_fit_label(_cx,_mp.y+48,_labels[_i],_mp.step-8,0.9);
+        draw_sprite(spr_inventory,0,_sx,_sy);
+        draw_item_icon(_kind,_cx,_sy+16,32,_qty>0?1:0.28);
+        if (_hover==_i) { draw_set_color(c_yellow); draw_rectangle(_sx,_sy,_sx+31,_sy+31,true); }
+        if (_qty>0) draw_slot_count(_sx,_sy,32,_qty);
+        draw_set_halign(fa_center); draw_set_valign(fa_middle);
+        draw_set_color(_cap>0?c_white:c_gray);
+        draw_fit_label(_cx,_mp.y+114,_cap>0?string(_qty)+"/"+string(_cap):"Incompatível",_mp.step-8,0.85);
+        draw_fit_label(_cx,_mp.y+136,_cap>0?_effects[_i]:"—",_mp.step-8,0.73);
+        draw_fit_label(_cx,_mp.y+157,"Estoque: "+string(count_item(_kind)),_mp.step-8,0.75);
+    }
+    draw_set_color(c_white);
+    draw_fit_label(_mp.x+_mp.w/2,_mp.y+187,"Esquerdo: instalar 1 | Direito: retirar 1",_mp.w-16,0.8);
+    draw_set_halign(fa_left); draw_set_valign(fa_top);
+    exit;
+}
+if (!show_inventory) {
+    if (module_tool_equipped) {
+        draw_item_icon("upgrade_wrench",device_mouse_x_to_gui(0)+17,device_mouse_y_to_gui(0)+17,32,1);
+        draw_set_halign(fa_center); draw_set_valign(fa_middle);
+        draw_set_color(c_white);
+        draw_fit_label(gui_w/2,hotbar_y-16,"Chave de melhoria equipada | Direito: módulos | Esc: guardar",gui_w-24,0.8);
+        draw_set_halign(fa_left); draw_set_valign(fa_top);
+    }
+    exit;
+}
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
 if (!instance_exists(industrial_target)) {
@@ -286,18 +334,19 @@ if (instance_exists(industrial_target)) {
     if (machine.recipe_mode_count() > 0) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        for (var mode = 0; mode < 2; mode++) {
-            var bx = craft_x + mode*80;
+        var _mode_step=160/machine.recipe_mode_count();
+        for (var mode = 0; mode < machine.recipe_mode_count(); mode++) {
+            var bx = craft_x + mode*_mode_step;
             var by = craft_y+76;
             draw_set_color(make_color_rgb(35,60,90));
             if (machine.recipe_mode == mode) draw_set_color(make_color_rgb(70,110,150));
-            draw_rectangle(bx,by,bx+76,by+24,false);
+            draw_rectangle(bx,by,bx+_mode_step-4,by+24,false);
             draw_set_color(machine.recipe_mode_available(mode) ? c_white : c_gray);
-            draw_rectangle(bx,by,bx+76,by+24,true);
+            draw_rectangle(bx,by,bx+_mode_step-4,by+24,true);
             var mode_name = machine.recipe_mode_name(mode);
             if (!machine.recipe_mode_available(mode)) mode_name += " (bloq.)";
-            var label_scale = min(0.8,70/max(1,string_width(mode_name)));
-            draw_text_transformed(bx+38,by+12,mode_name,label_scale,label_scale,0);
+            var label_scale = min(0.8,(_mode_step-8)/max(1,string_width(mode_name)));
+            draw_text_transformed(bx+(_mode_step-4)/2,by+12,mode_name,label_scale,label_scale,0);
         }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);

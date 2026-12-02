@@ -138,8 +138,9 @@ function scr_industrial_recipes(_type) {
     if (_type == "eletrolise") array_push(recipes,{name:"Cabo isolado",ingredients:[{type:"copper_wire",qty:2},{type:"rubber",qty:1}],product:"insulated_wire",qty:2,seconds:4,complexity:4});
     if (_type == "montadora_avancada") array_push(recipes,{name:"Circuito avançado",ingredients:[{type:"circuit",qty:1},{type:"plastic",qty:1},{type:"insulated_wire",qty:2}],product:"advanced_circuit",qty:1,seconds:7,complexity:4});
     if (_type == "montadora_avancada") array_push(recipes,{name:"Motor elétrico",ingredients:[{type:"motor",qty:1},{type:"coil",qty:1},{type:"electrolyte",qty:1}],product:"electric_motor",qty:1,seconds:7,complexity:4});
-    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade",ingredients:[{type:"advanced_circuit",qty:2},{type:"controller",qty:1}],product:"speed_module",qty:1,seconds:8,complexity:4});
-    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência",ingredients:[{type:"advanced_circuit",qty:2},{type:"battery_cell",qty:2}],product:"efficiency_module",qty:1,seconds:8,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade",ingredients:[{type:"circuit",qty:2},{type:"gear",qty:3}],product:"speed_module",qty:1,seconds:8,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência",ingredients:[{type:"circuit",qty:2},{type:"copper_plate",qty:3}],product:"efficiency_module",qty:1,seconds:8,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de capacidade",ingredients:[{type:"frame",qty:1},{type:"circuit",qty:1}],product:"capacity_module",qty:1,seconds:8,complexity:4});
     if (_type == "estruturas_leves") array_push(recipes,{name:"Estrutura leve",ingredients:[{type:"alloy",qty:2},{type:"plastic",qty:2},{type:"steel",qty:1}],product:"light_structure",qty:1,seconds:6,complexity:4});
     if (_type == "estruturas_leves") array_push(recipes,{name:"Dissipador",ingredients:[{type:"copper_plate",qty:2},{type:"alloy",qty:1}],product:"heat_sink",qty:2,seconds:5,complexity:4});
     if (_type == "laboratorio_avancado") array_push(recipes,{name:"Unidade de processamento",ingredients:[{type:"processor",qty:1},{type:"advanced_circuit",qty:2},{type:"electrolyte",qty:1}],product:"processing_unit",qty:1,seconds:10,complexity:4});
@@ -249,8 +250,8 @@ function scr_tech_catalog() {
         {key:"advanced_electronics",name:"Eletrônica avançada",requires:["precision"],items:["montadora_avancada","advanced_circuit","electric_motor"]},
         {key:"lightweight",name:"Materiais de alto desempenho",requires:["chemistry"],items:["estruturas_leves","light_structure","heat_sink"]},
         {key:"processing",name:"Processamento avançado",requires:["advanced_electronics","lightweight","computing"],items:["laboratorio_avancado","processing_unit","logic_board"]},
-        {key:"modules",name:"Módulos industriais",requires:["processing"],items:["fabrica_modulos","speed_module","efficiency_module"]},
-        {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2"],items:["montadora_rapida","esteira_expressa"]},
+        {key:"modules",name:"Módulos",requires:["electronics","steelwork"],items:["fabrica_modulos","speed_module","efficiency_module","capacity_module","upgrade_wrench"]},
+        {key:"express",name:"Logística expressa e montagem rápida",requires:["modules","logistics2","processing"],items:["montadora_rapida","esteira_expressa"]},
         {key:"advanced_comp",name:"Computação de alta capacidade",requires:["computing","optics"],items:["supercomputer","centro_dados","memory","data_core"]}
     ];
 }
@@ -302,3 +303,5 @@ function scr_economy_rules(_kind) {
     }
     return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
 }
+
+function scr_module_item(_slot) { return ["capacity_module","speed_module","efficiency_module"][_slot]; }

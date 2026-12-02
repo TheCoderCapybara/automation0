@@ -5,7 +5,7 @@ if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "pl
 if (hp <= 0) {
     var gui = instance_find(obj_draw_GUI,0);
     if (gui != noone) {
-        if (gui.industrial_target == id) gui.close_inventory();
+        if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
         for (var i = 0; i < array_length(gui.recipes); i++) {
             var recipe = gui.recipes[i];
             if (recipe.result != item_type) continue;
@@ -25,6 +25,7 @@ if (hp <= 0) {
         var cost = module_cost("efficiency",i);
         scr_refund_item(cost.type,cost.qty,x,y);
     }
+    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi),installed_modules[_mi],x,y);
     var contents = array_concat(input_slots,output_slots);
     if (fuel_slot != undefined) array_push(contents,fuel_slot);
     if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
@@ -40,7 +41,7 @@ if (hp <= 0) {
 }
 production_flash = max(0,production_flash-1);
 register_footprint();
-generator_capacity = 4+module_speed;
+generator_capacity = 4+module_speed+installed_modules[0];
 
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
@@ -56,7 +57,7 @@ if (item_type == "replantadora") {
         tree.depth = min(-tree.bbox_bottom, depth - 1);
         machine_timer = 0;
     } else {
-        machine_timer += instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1;
+        machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
         if (machine_timer >= 30 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             // Garante o centro exato e a sobreposição após o Create.
@@ -105,7 +106,7 @@ if (item_type == "estacao_manutencao") {
             if (maintenance_target!=noone) machine_timer=2*game_get_speed(gamespeed_fps);
         }
         if (instance_exists(maintenance_target) && use_fuel()) {
-            machine_timer=max(0,machine_timer-1);
+            machine_timer=max(0,machine_timer-local_speed());
             if (machine_timer<=0) {
                 input_slots[_kit_slot].qty-=1;
                 if (input_slots[_kit_slot].qty<=0) input_slots[_kit_slot]=undefined;

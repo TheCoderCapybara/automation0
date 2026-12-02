@@ -40,30 +40,42 @@ supply_cursor = 0;
 module_speed = 0;
 module_efficiency = 0;
 module_limit = 12;
-module_supported = function() {
-    return is_belt || is_extractor || is_harvester || array_length(industrial_recipes) > 0 || item_type == "gerador";
+installed_modules=[0,0,0];
+// Limites por tipo: [capacidade, velocidade, eficiência]. Níveis antigos ficam separados.
+module_cap = function(_slot) {
+    if (_slot<0 || _slot>2) return 0;
+    if (item_type=="deposito") return _slot==0 ? 3 : 0;
+    if (item_type=="gerador") return _slot==1 ? 0 : 2;
+    if (item_type=="replantadora") return _slot==1 ? 1 : 0;
+    if (item_type=="estacao_manutencao") return 2;
+    if (is_belt) return _slot==0 ? 0 : (item_type=="esteira_expressa" ? 3 : 1);
+    if (is_extractor || is_harvester) return 2;
+    if (array_length(industrial_recipes)>0) {
+        if (item_type=="serraria" || item_type=="triturador" || item_type=="fundicao" || item_type=="prensa" || item_type=="carvoaria") return 1;
+        if (item_type=="montadora_rapida" || item_type=="laboratorio_avancado" || item_type=="centro_dados" || item_type=="integrador" || item_type=="fabrica_modulos") return 3;
+        return 2;
+    }
+    return 0;
 };
+module_supported = function() { return module_cap(0)+module_cap(1)+module_cap(2)>0; };
+// Reembolso exclusivo de melhorias antigas (não converte materiais em módulos).
 module_cost = function(_kind,_level) {
     var types = _kind == "speed" ? ["gear","bearing","memory","data_core"] : ["ceramic","sensor","memory","data_core"];
     return {type:types[min(3,floor(_level/3))],qty:2+(_level mod 3)};
 };
-module_upgrade = function(_kind) {
-    if (!module_supported() || !instance_exists(obj_draw_GUI) || !instance_exists(obj_game)) return false;
-    var level = _kind == "speed" ? module_speed : module_efficiency;
-    if (level >= module_limit) { obj_game.show_notice("Módulo no nível máximo"); return false; }
-    var cost = module_cost(_kind,level);
-    if (obj_draw_GUI.count_item(cost.type) < cost.qty) {
-        obj_game.show_notice("Necessário: "+string(cost.qty)+" "+obj_draw_GUI.item_names[$ cost.type]);
-        return false;
-    }
-    obj_draw_GUI.remove_item(cost.type,cost.qty);
-    if (_kind == "speed") module_speed += 1; else module_efficiency += 1;
-    generator_capacity = 4+module_speed;
-    obj_game.show_notice("Módulo "+(_kind == "speed" ? "de velocidade" : "de eficiência")+" N"+string(level+1));
+local_stack_limit = function() {
+    return floor(ITEM_STACK_LIMIT*(1+0.25*installed_modules[0]));
+};
+module_can_remove = function(_slot) {
+    if (_slot!=0 || item_type=="gerador") return true;
+    var _limit=floor(ITEM_STACK_LIMIT*(1+0.25*max(0,installed_modules[0]-1)));
+    var _all=array_concat(input_slots,output_slots);
+    if (fuel_slot!=undefined) array_push(_all,fuel_slot);
+    for (var _i=0;_i<array_length(_all);_i++) if (_all[_i]!=undefined && _all[_i].qty>_limit) return false;
     return true;
 };
-local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*module_speed); };
-local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency); };
+local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*(module_speed+installed_modules[1])); };
+local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*(module_efficiency+installed_modules[2])); };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;
@@ -155,7 +167,7 @@ is_fuel = function(_type) {
 
 // Modos de produção: famílias existentes e seletores de duas receitas.
 recipe_mode_count = function() {
-    if (scr_new_processor(item_type)) return 2;
+    if (scr_new_processor(item_type)) return array_length(industrial_recipes);
     if (item_type == "prensa" || item_type == "montadora" || item_type == "integrador"
         || item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") return 2;
     return 0;
@@ -163,11 +175,11 @@ recipe_mode_count = function() {
 recipe_mode_available = function(_mode) {
     if (item_type == "integrador") return scr_recipe_available(item_type,_mode==0 ? "server" : "supercomputer");
     if (item_type == "centro_dados") return scr_recipe_available(item_type,_mode==0 ? "memory" : "data_core");
-    if (scr_new_processor(item_type)) return scr_recipe_available(item_type,industrial_recipes[clamp(_mode,0,1)].product);
+    if (scr_new_processor(item_type)) return scr_recipe_available(item_type,industrial_recipes[clamp(_mode,0,array_length(industrial_recipes)-1)].product);
     return true;
 };
 recipe_mode_name = function(_mode) {
-    if (scr_new_processor(item_type)) return industrial_recipes[clamp(_mode,0,1)].name;
+    if (scr_new_processor(item_type)) return industrial_recipes[clamp(_mode,0,array_length(industrial_recipes)-1)].name;
     if (item_type == "prensa") return _mode == 0 ? "Placas" : "Fios";
     if (item_type == "montadora") return _mode == 0 ? "Motores" : "Circuitos";
     if (item_type == "integrador") return _mode == 0 ? "Servidores" : "Supercomp.";
@@ -179,7 +191,7 @@ recipe_mode_name = function(_mode) {
 };
 recipe_allowed = function(_recipe) {
     if (!scr_recipe_available(item_type,_recipe.product)) return false;
-    if (scr_new_processor(item_type)) return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
+    if (scr_new_processor(item_type)) return _recipe.product == industrial_recipes[clamp(recipe_mode,0,array_length(industrial_recipes)-1)].product;
     if (item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") {
         return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
     }
@@ -254,9 +266,9 @@ energy_available = function() { return grid_powered() || fuel_timer > 0 || fuel_
 // Combustível nunca participa dos ingredientes da receita.
 fuel_space = function(_type) {
     if (!has_fuel_slot || !is_fuel(_type)) return 0;
-    if (fuel_slot == undefined) return ITEM_STACK_LIMIT;
+    if (fuel_slot == undefined) return local_stack_limit();
     if (fuel_slot.type != _type) return 0;
-    return max(0, ITEM_STACK_LIMIT - fuel_slot.qty);
+    return max(0, local_stack_limit() - fuel_slot.qty);
 };
 put_fuel = function(_type) {
     if (fuel_space(_type) <= 0) return false;
@@ -278,7 +290,7 @@ put_item = function(_type, _output) {
     if (!_output && item_type == "sell_box") return deposit_box(_type,1,true) == 1;
     if (!_output && !accept_input(_type)) return put_fuel(_type);
     for (var i = 0; i < array_length(slots); i++) {
-        if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < ITEM_STACK_LIMIT) {
+        if (slots[i] != undefined && slots[i].type == _type && slots[i].qty < local_stack_limit()) {
             slots[i].qty += 1;
             return true;
         }
@@ -421,8 +433,8 @@ slot_space = function(_slots, _type) {
     var space = 0;
     for (var i = 0; i < array_length(_slots); i++) {
         var entry = _slots[i];
-        if (entry == undefined) space += ITEM_STACK_LIMIT;
-        else if (entry.type == _type) space += ITEM_STACK_LIMIT - entry.qty;
+        if (entry == undefined) space += local_stack_limit();
+        else if (entry.type == _type) space += max(0,local_stack_limit() - entry.qty);
     }
     return space;
 };

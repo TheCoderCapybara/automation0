@@ -25,13 +25,19 @@ hotbar_hit = function(_mx,_my) {
 hotbar_select = function(_index) {
     if (_index<0 || _index>=array_length(hotbar)) return;
     var kind = hotbar[_index];
+    if (kind=="upgrade_wrench" && count_item(kind)>0 && scr_craft_available(kind)) {
+        if (module_tool_equipped) module_tool_equipped=false;
+        else equip_upgrade_tool();
+        return;
+    }
+    module_tool_equipped=false;
     if (kind != "" && count_item(kind)>0 && variable_struct_exists(building_objects,kind)) start_placing(kind);
 };
 
 
 // Fixar uma referência não move estoque; a seleção abre imediatamente a construção.
 hotbar_assign = function(_index,_kind) {
-    if (_index<0 || _index>=array_length(hotbar) || !variable_struct_exists(building_objects,_kind)) return false;
+    if (_index<0 || _index>=array_length(hotbar) || (!variable_struct_exists(building_objects,_kind) && _kind!="upgrade_wrench")) return false;
     hotbar[_index] = _kind;
     return_held();
     left_pick = false;
@@ -79,6 +85,8 @@ item_sprites[$ "block_coal"] = spr_block_coal;
 item_names[$ "ore_coal"] = "Carvão";
 item_sprites[$ "ore_coal"] = spr_ore_coal;
 industrial_target = noone;
+module_target = noone;
+module_tool_equipped = false;
 placing_angle = 0;
 
 // Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
@@ -332,6 +340,10 @@ item_names[$ "advanced_circuit"] = "Circuito avançado";
 item_sprites[$ "advanced_circuit"] = spr_advanced_circuit;
 item_names[$ "electric_motor"] = "Motor elétrico";
 item_sprites[$ "electric_motor"] = spr_electric_motor;
+item_names[$ "upgrade_wrench"] = "Chave de melhoria";
+item_sprites[$ "upgrade_wrench"] = spr_upgrade_wrench;
+item_names[$ "capacity_module"] = "Módulo de capacidade";
+item_sprites[$ "capacity_module"] = spr_capacity_module;
 item_names[$ "speed_module"] = "Módulo de velocidade";
 item_sprites[$ "speed_module"] = spr_speed_module;
 item_names[$ "efficiency_module"] = "Módulo de eficiência";
@@ -377,10 +389,11 @@ item_sprites[$ "esteira_expressa"] = spr_esteira_expressa;
 building_objects[$ "esteira_expressa"] = obj_esteira_expressa;
 building_sizes[$ "esteira_expressa"] = {w:1,h:1};
 recipes = [
+    {result:"upgrade_wrench",name:"Chave de melhoria",description:"Equipe na hotbar ou clique duas vezes no inventário. Direito em uma máquina abre os módulos.",seconds:4,category:"tools",result_qty:1,cost:[{type:"bar_iron",qty:2},{type:"gear",qty:1}]},
     {result:"quimica",name:"Indústria química",description:"Processa resinas em plástico e borracha.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"glass",qty:4}]},
     {result:"eletrolise",name:"Oficina de cabos",description:"Produz composto eletrolítico e cabos isolados.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"coil",qty:2},{type:"plastic",qty:4}]},
     {result:"montadora_avancada",name:"Montadora avançada",description:"Produz circuitos avançados e motores elétricos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"controller",qty:2},{type:"pipe",qty:4}]},
-    {result:"fabrica_modulos",name:"Fábrica de módulos",description:"Fabrica módulos de velocidade e eficiência usados em máquinas avançadas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"advanced_circuit",qty:3},{type:"processing_unit",qty:1}]},
+    {result:"fabrica_modulos",name:"Fábrica de módulos",description:"Fabrica módulos de capacidade, velocidade e eficiência.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"circuit",qty:3},{type:"gear",qty:4}]},
     {result:"estruturas_leves",name:"Prensa de estruturas leves",description:"Produz estruturas leves e dissipadores.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"alloy",qty:6},{type:"gear",qty:4}]},
     {result:"laboratorio_avancado",name:"Laboratório avançado",description:"Produz unidades de processamento e placas lógicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"advanced_circuit",qty:3},{type:"heat_sink",qty:4}]},
     {result:"montadora_rapida",name:"Montadora de alto rendimento",description:"Produz circuitos avançados e motores elétricos em lotes, com 80% mais velocidade e 50% mais eficiência térmica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"logic_board",qty:2},{type:"processing_unit",qty:1},{type:"speed_module",qty:2},{type:"efficiency_module",qty:2}]},
@@ -463,7 +476,8 @@ craft_categories = [
         {label:"Compostos",items:["reinforced_plank","briquette","steel","alloy","resin","insulation"]},
         {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]},
         {label:"Polímeros",items:["plastic","rubber","electrolyte","insulated_wire","light_structure","heat_sink"]},
-        {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board","speed_module","efficiency_module"]}
+        {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board"]},
+        {label:"Módulos",items:["upgrade_wrench","capacity_module","speed_module","efficiency_module"]}
     ]}
 ];
 // Construir linhas uma vez, incluindo todas as variantes da mesma receita juntas.
@@ -594,19 +608,18 @@ get_slot_at = function(_x, _y) {
 place_held_at = function(_slot) {
     if (held == undefined || !accept_slot(_slot, held.type)) return;
     var target = read_slot(_slot);
-
+    var _limit=slot_stack_limit(_slot);
     if (target == undefined) {
-        write_slot(_slot, held);
-        held = undefined;
+        var _qty=min(_limit,held.qty);
+        write_slot(_slot,{type:held.type,qty:_qty});
+        held.qty-=_qty;
+        if (held.qty<=0) held=undefined;
     } else if (target.type == held.type) {
-        var moved_qty = min(pack_size - target.qty, held.qty);
+        var moved_qty = max(0,min(_limit-target.qty,held.qty));
         target.qty += moved_qty;
         held.qty -= moved_qty;
-        if (held.qty <= 0) {
-            held = undefined;
-        }
-    } else {
-        // Outro item: ele vai para a mão e a pilha anterior fica no slot
+        if (held.qty <= 0) held = undefined;
+    } else if (held.qty<=_limit && target.qty<=pack_size) {
         write_slot(_slot, held);
         held = target;
         held_from = _slot;
@@ -626,7 +639,7 @@ return_held = function() {
                 write_slot(held_from,held);
                 held = undefined;
             } else if (origin.type == held.type) {
-                var amount = min(pack_size-origin.qty,held.qty);
+                var amount = max(0,min(slot_stack_limit(held_from)-origin.qty,held.qty));
                 origin.qty += amount;
                 held.qty -= amount;
                 if (held.qty <= 0) held = undefined;
@@ -728,7 +741,7 @@ place_one_at = function(_slot) {
     if (target == undefined) {
         write_slot(_slot, { type: held.type, qty: 1 });
         placed = true;
-    } else if (target.type == held.type && target.qty < pack_size) {
+    } else if (target.type == held.type && target.qty < slot_stack_limit(_slot)) {
         target.qty += 1;
         placed = true;
     }
@@ -756,7 +769,7 @@ gather_into_held = function() {
         var i = indices[j];
         var other_item = read_slot(i);
         if (other_item != undefined && other_item.type == held.type) {
-            var moved_qty = min(pack_size - held.qty, other_item.qty);
+            var moved_qty = max(0,min(pack_size - held.qty, other_item.qty));
             held.qty += moved_qty;
             other_item.qty -= moved_qty;
             if (other_item.qty <= 0) {
@@ -983,6 +996,7 @@ build_craft_buttons = function() {
 
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
+    module_tool_equipped=false;
     placing_type = _type;
     placing_valid = false;
     placement_attack_blocked = true;
@@ -1172,6 +1186,7 @@ close_inventory = function() {
     show_inventory = false;
     sell_open = false;
     industrial_target = noone;
+    module_target = noone;
 };
 
 // Consulta a área ocupada sem percorrer todas as construções.
@@ -1223,4 +1238,52 @@ bridge_valid = function(_x,_y) {
         if (position_meeting(xx,yy,obj_chao_grama) || position_meeting(xx,yy,obj_chao_jangada)) return true;
     }
     return false;
+};
+
+// Ferramenta equipada é uma referência ao estoque, nunca uma cópia do item.
+equip_upgrade_tool = function() {
+    close_inventory();
+    stop_placing();
+    module_tool_equipped=count_item("upgrade_wrench")>0 && scr_craft_available("upgrade_wrench");
+};
+open_module_panel = function(_target) {
+    if (!instance_exists(_target) || !_target.module_supported() || !_target.is_built || _target.hp<=0) return false;
+    if (!module_tool_equipped || count_item("upgrade_wrench")<=0 || !scr_craft_available("upgrade_wrench")) return false;
+    close_inventory();
+    module_target=_target;
+    show_inventory=true;
+    placement_attack_blocked=true;
+    return true;
+};
+module_panel_layout = function() {
+    var _w=min(420,gui_w-24);
+    return {x:(gui_w-_w)/2,y:(gui_h-210)/2,w:_w,h:210,step:_w/3};
+};
+module_slot_at = function(_mx,_my) {
+    var _p=module_panel_layout();
+    for (var _i=0;_i<3;_i++) {
+        var _x=_p.x+(_i+0.5)*_p.step-16;
+        if (point_in_rectangle(_mx,_my,_x,_p.y+65,_x+31,_p.y+96)) return _i;
+    }
+    return -1;
+};
+module_panel_click = function(_slot,_remove) {
+    if (!instance_exists(module_target) || _slot<0 || _slot>2) return;
+    var _machine=module_target;
+    var _kind=scr_module_item(_slot);
+    if (_remove) {
+        if (_machine.installed_modules[_slot]<=0) return;
+        if (!_machine.module_can_remove(_slot)) { if (instance_exists(obj_game)) obj_game.show_notice("Retire o excedente do armazenamento antes de remover o módulo"); return; }
+        if (!scr_add_to_inventory(_kind)) { if (instance_exists(obj_game)) obj_game.show_notice("Inventário cheio"); return; }
+        _machine.installed_modules[_slot]-=1;
+    } else {
+        if (_machine.installed_modules[_slot]>=_machine.module_cap(_slot)) return;
+        if (count_item(_kind)<=0) { if (instance_exists(obj_game)) obj_game.show_notice("Necessário: "+item_names[$ _kind]); return; }
+        remove_item(_kind,1);
+        _machine.installed_modules[_slot]+=1;
+    }
+};
+slot_stack_limit = function(_slot) {
+    if (_slot>=1000 && instance_exists(industrial_target)) return industrial_target.local_stack_limit();
+    return pack_size;
 };

@@ -175,6 +175,8 @@
     {"id":{"name":"spr_chao_jangada","path":"sprites/spr_chao_jangada/spr_chao_jangada.yy",},},
     {"id":{"name":"spr_component","path":"sprites/spr_component/spr_component.yy",},},
     {"id":{"name":"spr_repair_kit","path":"sprites/spr_repair_kit/spr_repair_kit.yy",},},
+    {"id":{"name":"spr_upgrade_wrench","path":"sprites/spr_upgrade_wrench/spr_upgrade_wrench.yy",},},
+    {"id":{"name":"spr_capacity_module","path":"sprites/spr_capacity_module/spr_capacity_module.yy",},},
     {"id":{"name":"spr_plastic","path":"sprites/spr_plastic/spr_plastic.yy",},},
     {"id":{"name":"spr_rubber","path":"sprites/spr_rubber/spr_rubber.yy",},},
     {"id":{"name":"spr_electrolyte","path":"sprites/spr_electrolyte/spr_electrolyte.yy",},},
