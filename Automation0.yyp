@@ -49,6 +49,8 @@
   },
   "name":"Automation0",
   "resources":[
+    {"id":{"name":"spr_life_fx","path":"sprites/spr_life_fx/spr_life_fx.yy",},},
+    {"id":{"name":"spr_biome_ground","path":"sprites/spr_biome_ground/spr_biome_ground.yy",},},
     {"id":{"name":"obj_wild_pebble","path":"objects/obj_wild_pebble/obj_wild_pebble.yy",},},
     {"id":{"name":"obj_wild_branch","path":"objects/obj_wild_branch/obj_wild_branch.yy",},},
     {"id":{"name":"spr_cow","path":"sprites/spr_cow/spr_cow.yy",},},

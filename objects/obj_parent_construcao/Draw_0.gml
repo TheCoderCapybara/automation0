@@ -279,43 +279,19 @@ if (is_built && hp>0) {
     var _green=make_color_rgb(100,192,122);
     var _wx=x+lengthdir_x(7,port_angle);
     var _wy=y+lengthdir_y(7,port_angle);
-    if (visual_work && !is_belt && _near_fx) {
-        if (is_extractor || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0) {
-            // Disco de corte/roda dentada: rotação vinculada ao trabalho.
-            var _r=7;
-            draw_set_color(make_color_rgb(38,47,49)); draw_circle(_wx,_wy,_r+1,false);
-            draw_set_color(_metal); draw_circle(_wx,_wy,_r,false);
-            for (var _i=0;_i<6;_i++) {
-                var _a=_phase+_i*60;
-                draw_line_width(_wx+lengthdir_x(3,_a),_wy+lengthdir_y(3,_a),_wx+lengthdir_x(_r+2,_a),_wy+lengthdir_y(_r+2,_a),2);
-            }
-            draw_set_color(make_color_rgb(40,48,48)); draw_circle(_wx,_wy,3,false);
-        } else if (string_pos("prensa",_kind)>0 || string_pos("montadora",_kind)>0) {
-            // Pistão e trilho com recuo progressivo.
-            var _stroke=3+5*(0.5+0.5*dsin(_phase));
-            draw_set_color(make_color_rgb(39,50,52)); draw_rectangle(x-7,y-12,x+7,y-2,false);
-            draw_set_color(_metal); draw_rectangle(x-3,y-10,x+3,y-10+_stroke,false);
-            draw_set_color(_gold); draw_rectangle(x-7,y-10+_stroke,x+7,y-8+_stroke,false);
-        } else if (string_pos("forno",_kind)>0 || string_pos("fundicao",_kind)>0 || string_pos("carvoaria",_kind)>0 || _kind=="cozinha") {
-            // Calor e fumaça de baixa intensidade.
-            draw_set_color(_gold); draw_set_alpha(0.55); draw_rectangle(x-6,y+4,x+6,y+7,false);
-            for (var _i=0;_i<3;_i++) {
-                var _t=((visual_phase+_i*13) mod 39)/39;
-                var _sx=x+5+dsin(_phase+_i*95)*3; var _sy=y-12-_t*19;
-                draw_set_color(make_color_rgb(176,181,171)); draw_set_alpha((1-_t)*0.22);
-                draw_circle(_sx,_sy,2+3*_t,false);
-            }
-            draw_set_alpha(1);
-        } else if (_kind=="tecelagem") {
-            var _shuttle=dsin(_phase)*7;
-            draw_set_color(make_color_rgb(226,215,182));
-            for(var _j=0;_j<4;_j++) draw_line(x-10+_j*5,y-9,x-10+_j*5,y+8);
-            draw_set_color(_gold); draw_rectangle(x-3+_shuttle,y-1,x+3+_shuttle,y+2,false);
-        } else if (_kind!="plantacao" && _kind!="curral" && _kind!="cabana_extracao") {
-            draw_set_color(_green); draw_set_alpha(0.65);
-            var _scan=-8+(visual_phase mod 20)*0.8;
-            draw_line_width(x-7,y+_scan,x+7,y+_scan,2); draw_set_alpha(1);
-        }
+    if (visual_work && _near_fx && !is_belt) {
+        var _frame=floor(visual_phase/5) mod 4;
+        if (is_extractor || is_harvester || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0)
+            scr_draw_life(0,_frame,_wx,_wy);
+        else if (string_pos("prensa",_kind)>0 || string_pos("montadora",_kind)>0)
+            scr_draw_life(1,_frame,x,y-9);
+        else if (string_pos("forno",_kind)>0 || string_pos("fundicao",_kind)>0 || string_pos("carvoaria",_kind)>0 || _kind=="cozinha") {
+            scr_draw_life(2,_frame,x,y+1,0.9);
+            scr_draw_life(7,_frame,x+5,y-17,0.45);
+        } else if (_kind=="tecelagem") scr_draw_life(3,_frame,x,y-5);
+        else if (_kind=="plantacao") scr_draw_life(6,_frame,x+10,y+5,0.8);
+        else if (_kind!="curral" && _kind!="cabana_extracao" && _kind!="replantadora")
+            scr_draw_life(4,_frame,x,y-4,0.8);
     }
     // Reserva de módulos em cores distintas; permanece visível com máquina ociosa.
     if (module_supported()) {

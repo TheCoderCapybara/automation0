@@ -9,6 +9,9 @@ if (scr_fx_near(x,y)) {
     draw_ellipse(x-8,y+6,x+8,y+10,false);
     draw_set_alpha(1); draw_set_color(c_white);
     draw_sprite_ext(sprite_index,_frame,x+_shake,y+_bob,image_xscale*_pop,image_yscale*_pop,image_angle,image_blend,image_alpha);
+    if ((object_index==obj_tree || object_index==obj_wild_banana || object_index==obj_wild_wheat || object_index==obj_wild_carrot || object_index==obj_wild_cotton) && (visual_clock+floor(x+y)) mod 180<48) {
+        scr_draw_life(5,floor(visual_clock/12),x+9,y-9,0.72);
+    }
     if (visual_hit>0) {
         var _t=1-visual_hit/12;
         draw_set_color(make_color_rgb(181,167,123)); draw_set_alpha((1-_t)*0.55);

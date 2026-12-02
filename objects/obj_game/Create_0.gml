@@ -757,7 +757,8 @@ land_rebuild = function(_saved_owned = undefined) {
         var sector = land_at(floor(grass.x/64),floor(grass.y/64));
         if (sector == undefined) continue;
         sector.owned = true;
-        grass.image_blend=merge_color(c_white,scr_biome_color(sector.biome),sector.biome=="mixed"?0:0.22);
+        grass.terrain_biome=sector.biome;
+        grass.image_blend=c_white;
         array_push(sector.owned_tiles,{tx:floor(grass.x/64),ty:floor(grass.y/64),frame:grass.image_index});
         land_total_area += 1;
     }
@@ -900,7 +901,8 @@ land_create = function(_col,_row) {
         if (position_meeting(px+32,py+32,obj_chao_grama)) continue;
         var grass = instance_create_layer(px,py,"Instances",obj_chao_grama);
         grass.image_index = cell.frame;
-        grass.image_blend=merge_color(c_white,scr_biome_color(sector.biome),sector.biome=="mixed"?0:0.22);
+        grass.terrain_biome=sector.biome;
+        grass.image_blend=c_white;
         array_push(sector.owned_tiles,cell);
         land_total_area += 1;
     }

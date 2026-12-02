@@ -303,3 +303,8 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - Receitas manuais alternativas agora respeitam os mesmos requisitos de melhoria e pesquisa da variante industrial; índices preservados. Nenhum preço, rendimento, imposto, mapa, conquista ou duração de dia foi modificado.
 - Verificações executadas: test_archipelago.js (500 seeds, 7500 setores), test_crafting.js (381 combinações), 287 recursos registrados sem ausências/duplicatas, 142 tipos de sprite de item, 12 frames de fauna com camadas e chaves correspondentes, 24 combinações do filtro de receitas alternativas. Testes JS executados por adaptação dos scripts existentes e fonte remota; não são testes do runtime GML.
 - [ ] Compilar e testar com efeitos ligados/reduzidos, diferentes zooms e resoluções, save antigo e escolha diária pendente; medir FPS no GameMaker. Não há benchmark medido nesta revisão.
+
+## Atlas de vida e terreno
+- 20 variantes de chão (5 famílias de 4), 64x64, seleção visual determinística; grama original permanece na maior parte da ilha mista. O chão conserva máscara, frame de save e terreno lógico.
+- 36 células de animação (9 famílias de 4), 32x32: engrenagem, pistão, chama, lançadeira, scanner, folha, irrigação, fumaça e brilho. Mantém os sprites originais e as animações de fauna anteriores. Efeitos de máquinas acompanham visual_work; efeitos naturais são espaçados e desativados em movimento reduzido.
+- Arte baseada nas paletas dos geradores já presentes em tools; as pranchas conceituais não foram importadas diretamente. Verificar em runtime enquadramento de cada sobreposição e contraste entre tiles adjacentes. Nenhuma alteração de economia, recursos ou colisões.

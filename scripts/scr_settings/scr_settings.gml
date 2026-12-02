@@ -384,3 +384,8 @@ function scr_fx_sound(_kind,_gain=0.5) {
     if (_voice>=0) audio_sound_gain(_voice,clamp(_gain,0,1),0);
     global.fx_last_sound=current_time;
 }
+
+// Atlas de animações: cada célula é independente do sprite-base, da máscara e do save.
+function scr_draw_life(_row,_frame,_x,_y,_alpha=1) {
+    draw_sprite_part_ext(spr_life_fx,0,(floor(_frame) mod 4)*32,_row*32,32,32,round(_x)-16,round(_y)-16,1,1,c_white,clamp(_alpha,0,1));
+}

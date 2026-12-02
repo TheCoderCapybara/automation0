@@ -3,6 +3,7 @@ if (!scr_world_visible(x,y,96)) { select_start=-1; exit; }
 var draw_x = x + sprite_get_xoffset(sprite_index) - sprite_get_width(sprite_index) / 2;
 var draw_y = y + sprite_get_yoffset(sprite_index) - sprite_get_height(sprite_index) / 2;
 draw_sprite(sprite_index, image_index, draw_x, draw_y);
+if (scr_fx_near(x,y) && (visual_clock+floor(x+y)) mod 240<40) scr_draw_life(8,floor(visual_clock/10),x+7,y-12,0.7);
 if (instance_exists(obj_player) && floor(mouse_x/64) == floor(x/64) && floor(mouse_y/64) == floor(y/64)
     && point_distance(x,y,obj_player.x,obj_player.y) <= obj_player.range) {
     if (select_start == -1) select_start = current_time;
