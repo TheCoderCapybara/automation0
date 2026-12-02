@@ -33,14 +33,14 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         case "online_account": _title="Dados da conta"; break;
         case "online_create": _title="Criar sala online"; break;
         case "online_join": _title="Entrar em sala online"; break;
-        case "online_lobby": _title="Lobby experimental"; break;
+        case "online_lobby": _title="Sala cooperativa"; break;
         case "online_friends": _title="Amigos"; break;
         case "online_cloud": _title="Backups da conta"; break;
         case "online_sync": _title="Automation0 cooperativo — beta"; break;
     }
     if(screen!="online_sync")draw_text_transformed(cx,88,_title,2,2,0);
     if (screen!="game_type") {
-        if(screen!="online_sync")draw_text(cx,143,"Modo cooperativo privado em desenvolvimento.");
+        if(screen!="online_sync")draw_text(cx,143,"Entre com sua conta para jogar com outros colonos.");
         if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
         if (screen=="online_account" && global.online_account!=undefined) {
             draw_text(cx,206,"Conta: "+global.online_account.email);
@@ -49,7 +49,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         if (screen=="online_lobby" && online_room!=undefined) {
             draw_text(cx,235,"Código da sala: "+online_room.id);
             draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));
-            draw_text(cx,310,"Capacidade: "+string(online_room.maxPlayers)+"x | Sala privada por código");
+            draw_text(cx,310,"Capacidade: "+string(online_room.maxPlayers)+"x | "+(online_room.listed?"Sala pública":"Sala privada"));
             if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
         }
         if (screen=="online_sync") {

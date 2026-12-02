@@ -158,6 +158,7 @@ if (screen=="online_lobby" && online_request==-1 && current_time-online_last_pol
     online_last_poll=current_time;
     online_call("/lobby/status",{id:online_room.id});
 }
+if (screen=="online_join"&&!online_mine_mode&&online_field==""&&online_request==-1&&current_time-online_last_poll>=5000){online_last_poll=current_time;online_call("/lobbies",{});}
 // Tela de novo jogo: só dígitos, até o limite
 if (screen == "new_game") {
     seed_input = string_copy(string_digits(keyboard_string), 1, seed_max_digits);

@@ -9,13 +9,15 @@ const {DatabaseSync}=require('node:sqlite');
 const D=require('./domain.cjs');
 const S=require('./sync.cjs');
 const F=require('./friend_codes.cjs');
+const Directory=require('./discovery.cjs');
 const remote=process.env.ONLINE_PRIVATE_TLS==='1';
 const proxy=process.env.ONLINE_RAILWAY_PROXY==='1';
+const publicEnabled=proxy&&process.env.ONLINE_PUBLIC_LOBBIES==='1';
 if(proxy&&remote)throw Error('Escolha apenas um modo de transporte.');
 const allowedEmails=new Set((process.env.AUTH_ALLOWED_EMAILS||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean));
 const permitted=email=>!allowedEmails.size||allowedEmails.has(String(email).trim().toLowerCase());
 if(remote&&(!allowedEmails.size||!process.env.ONLINE_TLS_CERT||!process.env.ONLINE_TLS_KEY||!process.env.ONLINE_BIND_HOST))throw Error('TLS privado exige lista de e-mails, certificado, chave e endereço de bind explícito.');
-if(proxy&&(!allowedEmails.size||!process.env.RAILWAY_SERVICE_ID))throw Error('Proxy Railway exige serviço Railway e lista de convidados.');
+if(proxy&&((!allowedEmails.size&&!publicEnabled)||!process.env.RAILWAY_SERVICE_ID))throw Error('Proxy Railway exige serviço Railway e lista de convidados.');
 const cfg={host:proxy?'0.0.0.0':remote?process.env.ONLINE_BIND_HOST:'127.0.0.1',port:Number(process.env.PORT||8787),supabase:process.env.AUTH_URL||'',key:process.env.AUTH_PUBLIC_KEY||'',db:process.env.DB_PATH||'automation-online.sqlite'};
 if(!/^https:\/\/[a-z0-9.-]+$/i.test(cfg.supabase)||!cfg.key)throw Error('Configure AUTH_URL (HTTPS) e AUTH_PUBLIC_KEY. Nenhuma autenticação simulada.');
 const db=new DatabaseSync(cfg.db);db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);');
@@ -43,7 +45,7 @@ const handler=async(req,res)=>{
  try{
   if(proxy && req.url!=='/health' && req.headers['x-forwarded-proto']!=='https')D.fail(403,'HTTPS obrigatório.');
   const route=req.url;const now=Date.now();limit((req.socket.remoteAddress||'unknown')+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?2400:120);
-  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true,industrialBetaReady:true,privateTls:remote||proxy});
+  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true,industrialBetaReady:true,publicLobbies:publicEnabled,privateTls:remote||proxy});
   if(req.method!=='POST')D.fail(405,'Método inválido.');
   const b=await body(req);
   if(route==='/auth/send'){if(!emailOK(b.email))D.fail(400,'E-mail inválido.');if(!permitted(b.email))D.fail(403,'Conta não autorizada neste servidor.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}
@@ -72,13 +74,13 @@ const handler=async(req,res)=>{
     case '/cloud/get':{if(!['1','2','3','4','profile'].includes(b.slot))D.fail(400,'Slot inválido.');return s.saves[id]?.[b.slot]||{revision:0,data:null};}
     case '/cloud/put':{if(!['1','2','3','4','profile'].includes(b.slot)||!Number.isInteger(b.revision)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))D.fail(400,'Backup inválido.');if(b.slot!=='profile'&&b.data.version!==1)D.fail(400,'Versão de save incompatível.');s.saves[id]??={};const v=D.nextRevision(s.saves[id][b.slot],b.revision,b.data);s.saves[id][b.slot]=v;return {revision:v.revision};}
     case '/lobby/mine':return {rooms:Object.values(s.lobbies).filter(l=>l.phase==='sync_test'&&D.member(l,id)).map(l=>D.view(l,now))};
-    case '/lobbies':return {rooms:[]};
-    case '/lobby/create':{if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:false,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return {...D.view(l,now,true),host:l.host};}
-    case '/lobby/join':{const l=lobby(s,b.id);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');if(l.phase==='sync_test'&&D.member(l,id))return {...D.view(l,now,true),host:l.host};if(Object.values(s.lobbies).some(x=>x.phase==='lobby'&&x.id!==l.id&&D.activeMembers(x,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');D.join(l,id,now,pwCheck(b.password??'',l.passwordHash));return {...D.view(l,now,true),host:l.host};}
+    case '/lobbies':return {rooms:Directory.rooms(s,id,now,publicEnabled),publicEnabled};
+    case '/lobby/create':{if(Object.values(s.lobbies).filter(l=>l.host===id&&l.phase==='sync_test'&&!l.sync?.factory?.ended).length>=8)D.fail(409,'Limite de mundos ativos da conta.');if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:publicEnabled&&b.listed===true,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return {...D.view(l,now,true),host:l.host};}
+    case '/lobby/join':{const l=lobby(s,b.id);if(Directory.blocked(s,id,l))D.fail(403,'Sala indisponível.');if(l.phase==='sync_test'&&D.member(l,id))return {...D.view(l,now,true),host:l.host};limit('join:'+id,12);if(Object.values(s.lobbies).some(x=>x.phase==='lobby'&&x.id!==l.id&&D.activeMembers(x,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const passwordOK=pwCheck(b.password??'',l.passwordHash);if(l.phase==='sync_test'){if(!publicEnabled)D.fail(409,'Partida indisponível.');S.joinRunning(l,id,now,passwordOK);}else D.join(l,id,now,passwordOK);return {...D.view(l,now,true),host:l.host};}
     case '/lobby/status':{const l=lobby(s,b.id);access(s,id,l);D.heartbeat(l,id,now);return {...D.view(l,now,true),host:l.host};}
     case '/lobby/leave':{const l=lobby(s,b.id);access(s,id,l);if(l.phase==='sync_test')D.fail(409,'Use a saída do ambiente de sincronização.');if(!D.leave(l,id))delete s.lobbies[l.id];return {ok:true};}
     // Private authoritative test environment, never a full factory or a certified run.
-    case '/sync/start':{const l=lobby(s,b.id);access(s,id,l);S.start(l,id,now);return {...D.view(l,now,true),host:l.host};}
+    case '/sync/start':{const l=lobby(s,b.id);access(s,id,l);if(!publicEnabled)l.listed=false;S.start(l,id,now);return {...D.view(l,now,true),host:l.host};}
     case '/sync/resume':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.resume(l,id,token(),now,b.previous);}
     case '/sync/exchange':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.exchange(l,id,b,now);}
     case '/sync/disconnect':{const l=lobby(s,b.id);access(s,id,l);return S.disconnect(l,id,b.connection,now);}

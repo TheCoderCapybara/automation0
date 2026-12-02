@@ -10,14 +10,23 @@ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const copy=x=>JSON.parse(JSON.stringify(x));
 function start(l,id,now,simulationVersion=2){
  if(l.host!==id||l.phase!=='lobby')fail(403,'Somente o anfitrião pode iniciar.');
- // Private sessions only until external access is reviewed.
- if(l.listed)fail(409,'Use uma sala privada para esta versão cooperativa.');
+ // Public visibility is authorized at the server boundary, not by client data.
  l.members=D.activeMembers(l,now);
  const n=l.maxPlayers,land=simulationVersion===2?L.create(l.seed,n):null,width=land?land.width*64:Math.ceil(1024*Math.sqrt(n)),height=land?land.height*64:Math.ceil(576*Math.sqrt(n));
  const w={version:1,simulationVersion,revision:0,tick:0,lastTick:now,width,height,players:{},machines:{},history:[]};if(land)w.land=land;
  const start=land?.sectors[land.start];l.members.forEach((m,i)=>{w.players[m.id]={x:start?start.spawn_x-20+i*13:width/2-70+i*40,y:start?start.spawn_y:height/2+110,inventory:{log:6,plank:0},seen:0,connection:null,lastSeq:0,lastResult:null};});
  if(!land)for(let i=0;i<n;i++)w.machines['saw-'+i]={id:'saw-'+i,x:width/2+(i-(n-1)/2)*120,y:height/2,input:0,output:0,progress:0,lock:null};
  F.init(w,l);l.sync=w;l.phase='sync_test';return w;
+}
+function joinRunning(l,id,now,passwordOK){
+ const w=world(l);if(D.member(l,id))return;
+ if(!l.listed||!L.current(w)||w.factory.ended||!Object.values(w.players).some(p=>online(p,now)))fail(409,'Partida indisponível.');
+ if(l.passwordHash&&!passwordOK)fail(403,'Senha inválida.');
+ if(l.members.length>=l.maxPlayers)fail(409,'Sala cheia.');
+ const start=w.land.sectors[w.land.start],tiles=start.tiles.filter(t=>L.onLand(w,t.tx*64+32,t.ty*64+32,12)&&!L.blocked(w,t.tx*64+32,t.ty*64+32));
+ if(!tiles.length)fail(409,'Não há espaço livre para entrar.');
+ tiles.sort((a,b)=>Math.hypot(a.tx*64+32-start.spawn_x,a.ty*64+32-start.spawn_y)-Math.hypot(b.tx*64+32-start.spawn_x,b.ty*64+32-start.spawn_y));
+ const t=tiles[0];w.players[id]={x:t.tx*64+32,y:t.ty*64+32,inventory:{log:6,stone:4,plank:0},seen:0,connection:null,lastSeq:0,lastResult:null};l.members.push({id,seen:now});change(w,[id],[],now);
 }
 function world(l){if(l.phase!=='sync_test'||!l.sync)fail(409,'Ambiente de sincronização indisponível.');return l.sync;}
 function player(w,id){if(!own(w.players,id))fail(403,'Jogador não pertence à partida.');return w.players[id];}
@@ -150,4 +159,4 @@ function disconnect(l,id,connection,now){
  const w=world(l),p=player(w,id);if(p.connection!==connection)fail(409,'Conexão substituída.');
  p.previousConnection=null;p.connection=null;p.seen=0;change(w,[id],release(w,id),now);return {ok:true};
 }
-module.exports={start,world,resume,exchange,disconnect,advance,snapshot,LEASE_MS,LIVE_MS};
+module.exports={start,joinRunning,world,resume,exchange,disconnect,advance,snapshot,LEASE_MS,LIVE_MS};

@@ -54,7 +54,7 @@ switch (_route) {
         online_forget_session(); online_notice="Conta desconectada."; break;
     case "/lobby/mine":
     case "/lobbies":
-        if (is_array(_data[$ "rooms"])) online_rooms=_data.rooms;
+        if (is_array(_data[$ "rooms"])) {online_rooms=_data.rooms;online_room_page=min(online_room_page,max(0,ceil(array_length(online_rooms)/4)-1));}
         break;
     case "/lobby/create":
     case "/lobby/join":

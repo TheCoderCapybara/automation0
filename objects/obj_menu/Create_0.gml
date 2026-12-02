@@ -106,7 +106,7 @@ if (!variable_global_exists("online_session")) global.online_session="";
 if (!variable_global_exists("online_account")) global.online_account=undefined;
 if (!variable_global_exists("online_session_url")) global.online_session_url="";
 online_url=environment_get_variable("AUTOMATION_ONLINE_URL");
-if (online_url=="") { ini_open("online.ini"); online_url=ini_read_string("server","url","http://127.0.0.1:8787"); ini_close(); }
+if (online_url=="") { ini_open("online.ini"); online_url=ini_read_string("server","url","https://automation0-production.up.railway.app"); ini_close(); }
 while (string_length(online_url)>0 && string_char_at(online_url,string_length(online_url))=="/") online_url=string_delete(online_url,string_length(online_url),1);
 online_url_input=online_url;
 online_allowed=string_pos("https://",online_url)==1 || online_url=="http://127.0.0.1:8787";
@@ -158,7 +158,8 @@ online_password="";
 online_room_id="";
 online_friend_code="";
 online_members=2;
-online_listed=false;
+online_listed=true;
+online_room_page=0; online_mine_mode=false;
 online_economy="classic";
 online_scenario="standard";
 online_rooms=[];
@@ -381,7 +382,7 @@ online_enter=function(_target) {
     online_clear_field();
     online_notice="";
     if (global.online_session=="") { online_return=_target; screen="online_account"; online_restore(); }
-    else { screen=_target; if (_target=="online_join") online_call("/lobbies",{}); }
+    else { screen=_target; if (_target=="online_join") {online_mine_mode=false;online_room_page=0;online_last_poll=current_time;online_call("/lobbies",{});} }
 };
 online_button=function(_id,_text,_x,_yy,_w,_ok=true) {
     var _b=make_button(_id,_text,_x,_yy,_w,_ok && online_request==-1,"");
@@ -443,9 +444,9 @@ build_buttons = function() {
 
     if (screen=="game_type") {
         array_push(list,make_button("local_worlds","Criar jogo / continuar",left,300,button_w,true,""));
-        array_push(list,make_button("online_join_open","Entrar em um jogo online (teste)",left,384,button_w,true,""));
-        array_push(list,make_button("online_create_open","Criar sala online (teste)",left,468,button_w,true,""));
-        array_push(list,online_button("online_server_open","Configurar servidor",left,552,button_w));
+        array_push(list,make_button("online_join_open","Encontrar partidas online",left,384,button_w,true,""));
+        array_push(list,make_button("online_create_open","Hostear partida",left,468,button_w,true,""));
+        array_push(list,online_button("online_account_open","Minha conta e amigos",left,552,button_w));
         array_push(list,make_button("back","Voltar",left,640,button_w,true,""));
     }
     if (screen=="online_server") {
@@ -471,7 +472,8 @@ build_buttons = function() {
         array_push(list,online_button("online_players","Máximo: "+string(online_members)+" jogadores",cx-240,270,480));
         array_push(list,online_button("online_economy",online_economy=="free"?"Economia: leve":(online_economy=="industry"?"Economia: industrial":"Economia: clássica"),cx-240,326,480));
         array_push(list,online_button("online_password","Senha opcional: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,382,480));
-        array_push(list,online_button("online_create","Criar sala cooperativa",cx-240,438,480));
+        array_push(list,online_button("online_create","Hostear partida",cx-240,438,480));
+        array_push(list,online_button("online_visibility",online_listed?"Visibilidade: pública":"Visibilidade: privada",cx-240,550,480));
         array_push(list,online_button("online_scenario","Cenário: "+(online_scenario=="forest"?"Floresta":(online_scenario=="stone"?"Mineral":(online_scenario=="fertile"?"Fértil":(online_scenario=="highlands"?"Montanhas":"Padrão")))),cx-240,494,480));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
@@ -481,15 +483,18 @@ build_buttons = function() {
         array_push(list,online_button("online_join","Entrar na sala",cx-240,332,230,online_room_id!=""));
         array_push(list,online_button("online_refresh","Atualizar lista",cx+10,332,230));
         array_push(list,online_button("sync_mine","Minhas sessões",cx+255,332,190));
-        for (var _i=0;_i<min(4,array_length(online_rooms));_i++) {
-            var _room=online_rooms[_i];
-            array_push(list,online_button("online_pick_"+string(_i),_room.id+" · "+string(_room.count)+"/"+string(_room.maxPlayers)+(_room.locked?" · Senha":""),cx-240,390+_i*48,480));
+        for (var _i=online_room_page*4;_i<min(online_room_page*4+4,array_length(online_rooms));_i++) {
+            var _room=online_rooms[_i]; var _alias=is_string(_room[$ "alias"])?_room.alias:_room.id;
+            var _label=(_room[$ "friend"]==true?"Amigo · ":"")+_alias+" · "+string(_room.count)+"/"+string(_room.maxPlayers)+(_room.locked?" · Senha":"")+(_room.phase=="sync_test"?" · Em jogo":"");
+            array_push(list,online_button("online_pick_"+string(_i),_label,cx-340,390+(_i mod 4)*48,680));
         }
+        array_push(list,online_button("online_room_prev","Anterior",180,640,190,online_room_page>0));
+        array_push(list,online_button("online_room_next","Próxima",910,640,190,(online_room_page+1)*4<array_length(online_rooms)));
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_lobby") {
         if (online_room!=undefined && online_room.phase=="sync_test") array_push(list,online_button("sync_resume","Reconectar à partida",cx-220,365,440));
-        else if (online_room!=undefined && online_room[$ "host"]==global.online_account.id && !online_room.listed) array_push(list,online_button("sync_start","Iniciar cooperativo (beta)",cx-220,365,440));
+        else if (online_room!=undefined && online_room[$ "host"]==global.online_account.id ) array_push(list,online_button("sync_start","Iniciar partida",cx-220,365,440));
         array_push(list,online_button("online_leave","Sair da sala",cx-220,520,440));
         if (online_password!="") array_push(list,online_button("online_reveal",online_show_password?"Ocultar senha":"Mostrar senha",cx-220,465,440));
     }
@@ -719,7 +724,11 @@ run_action = function(_id) {
     // Ações dos menus online nunca são usadas pelo controlador da partida local.
     if (string_pos("online_pick_",_id)==1) {
         var _i=real(string_delete(_id,1,12));
-        if (_i>=0 && _i<array_length(online_rooms)) online_room_id=online_rooms[_i].id;
+        if (_i>=0 && _i<array_length(online_rooms)) {
+            var _room=online_rooms[_i]; online_room_id=_room.id; online_password="";
+            if(_room.locked&&_room[$ "own"]!=true&&!online_mine_mode)online_focus("password","");
+            else online_call("/lobby/join",{id:online_room_id,password:""});
+        }
         return;
     }
     if (string_pos("online_accept_",_id)==1 || string_pos("online_remove_",_id)==1 || string_pos("online_block_",_id)==1) {
@@ -833,16 +842,19 @@ run_action = function(_id) {
             online_friends=[]; online_rooms=[]; online_room=undefined;
             if (online_request==-1) online_notice="Conta desconectada neste dispositivo. Sessão não revogada no servidor.";
             break;
+        case "online_visibility": online_listed=!online_listed; break;
+        case "online_room_prev": online_room_page=max(0,online_room_page-1); break;
+        case "online_room_next": online_room_page+=1; break;
         case "online_players": online_members=1+(online_members mod 4); break;
         case "online_economy": online_economy=online_economy=="classic"?"free":(online_economy=="free"?"industry":"classic"); break;
         case "online_scenario": var _sc=["standard","forest","stone","fertile","highlands"]; var _idx=0; for(var _j=0;_j<array_length(_sc);_j++)if(_sc[_j]==online_scenario)_idx=_j; online_scenario=_sc[(_idx+1) mod array_length(_sc)]; break;
         case "online_password": online_focus("password",online_password); break;
         case "online_room_id": online_focus("room",online_room_id); break;
         case "online_create":
-            online_call("/lobby/create",{maxPlayers:online_members,listed:false,password:online_password,seed:irandom_range(1,999999999),scenario:online_scenario,economy:online_economy});
+            online_call("/lobby/create",{maxPlayers:online_members,listed:online_listed,password:online_password,seed:irandom_range(1,999999999),scenario:online_scenario,economy:online_economy});
             break;
-        case "online_refresh": online_call("/lobbies",{}); break;
-        case "sync_mine": online_call("/lobby/mine",{}); break;
+        case "online_refresh": online_mine_mode=false; online_room_page=0; online_call("/lobbies",{}); break;
+        case "sync_mine": online_mine_mode=true; online_room_page=0; online_call("/lobby/mine",{}); break;
         case "sync_start": if (online_room!=undefined) online_call("/sync/start",{id:online_room.id}); break;
         case "sync_resume":
             sync_auto_reconnect=false;

@@ -1,0 +1,11 @@
+'use strict';
+const A=require('node:assert/strict'),D=require('./domain.cjs'),S=require('./sync.cjs'),R=require('./discovery.cjs');
+const l=D.createLobby({id:'room',host:'a',maxPlayers:3,listed:true,passwordHash:'hash',seed:15,scenario:'standard',economy:'classic'},1000);
+const state={lobbies:{room:l},accounts:{a:{alias:'Colono-A',email:'private@example.test'},b:{alias:'Colono-B'},c:{alias:'Colono-C'}},friends:{'a:b':{accepted:true}},blocks:{}};
+A.equal(R.rooms(state,'c',1000,false).length,0);A.equal(R.rooms(state,'b',1000,false)[0].friend,true);
+let r=R.rooms(state,'c',1000,true)[0];A.ok(r.locked);A.ok(!JSON.stringify(r).includes('private@example.test'));A.ok(!Object.hasOwn(r,'passwordHash'));
+S.start(l,'a',1000);S.resume(l,'a','connection',1000);
+A.throws(()=>S.joinRunning(l,'b',1100,false));S.joinRunning(l,'b',1100,true);A.equal(l.sync.players.b.inventory.stone,4);A.equal(l.members.length,2);
+S.joinRunning(l,'c',1100,true);A.throws(()=>S.joinRunning(l,'d',1100,true));A.equal(l.members.length,3);
+state.blocks['a:b']=true;A.ok(R.blocked(state,'b',l));A.equal(R.rooms(state,'b',1100,true).length,0);
+console.log('Authenticated discovery, privacy, passwords, late join and capacity passed');
