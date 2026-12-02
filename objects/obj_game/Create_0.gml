@@ -407,25 +407,9 @@ progression_hint = function() {
 };
 get_milestones = function() {
     return [
-        {key:"workshop",name:"Oficina",description:"Produzir 10 tábuas",progress:production_count("plank"),goal:10},
-        {key:"metal",name:"Metalurgia",description:"Produzir 3 barras de ferro",progress:production_count("bar_iron"),goal:3},
-        {key:"industry",name:"Indústria",description:"Produzir 3 componentes",progress:production_count("component"),goal:3},
         {key:"trade",name:"Logística",description:"Vender 30 itens automaticamente",progress:automated_units,goal:30},
-        {key:"computer",name:"Computação",description:"Produzir 1 servidor",progress:production_count("server"),goal:1},
-        {key:"advanced",name:"Supercomputador",description:"Produzir 1 supercomputador",progress:production_count("supercomputer"),goal:1},
-        {key:"ceramics",name:"Materiais",description:"Produzir 20 cerâmicas",progress:production_count("ceramic"),goal:20},
-        {key:"precision",name:"Precisão",description:"Produzir 20 rolamentos",progress:production_count("bearing"),goal:20},
-        {key:"optics",name:"Fotônica",description:"Produzir 20 sensores",progress:production_count("sensor"),goal:20},
-        {key:"memory",name:"Armazenamento digital",description:"Produzir 20 módulos de memória",progress:production_count("memory"),goal:20},
-        {key:"datacore",name:"Computação distribuída",description:"Produzir 1 núcleo de dados",progress:production_count("data_core"),goal:1},
-        {key:"wood100",name:"Rede de madeira",description:"Produzir 100 tábuas",progress:production_count("plank"),goal:100},
-        {key:"metal100",name:"Metalurgia em escala",description:"Produzir 100 barras de ferro",progress:production_count("bar_iron"),goal:100},
-        {key:"copper100",name:"Indústria de cobre",description:"Produzir 100 barras de cobre",progress:production_count("bar_copper"),goal:100},
         {key:"trade500",name:"Centro comercial",description:"Vender 500 itens automaticamente",progress:automated_units,goal:500},
-        {key:"trade2500",name:"Exportador",description:"Vender 2500 itens automaticamente",progress:automated_units,goal:2500},
-        {key:"component100",name:"Produção em série",description:"Produzir 100 componentes",progress:production_count("component"),goal:100},
-        {key:"server20",name:"Polo tecnológico",description:"Produzir 20 servidores",progress:production_count("server"),goal:20},
-        {key:"core10",name:"Rede de computação",description:"Produzir 10 núcleos de dados",progress:production_count("data_core"),goal:10}
+        {key:"trade2500",name:"Exportador",description:"Vender 2500 itens automaticamente",progress:automated_units,goal:2500}
     ];
 };
 // Notificações transitórias de carreira. Cada conquista nova ocupa um cartão da fila.
@@ -455,12 +439,6 @@ check_progress = function() {
         dirty = true;
     }
     var achievements = [
-        ["first_plank",production_count("plank") >= 1],
-        ["first_iron",production_count("bar_iron") >= 1],
-        ["first_component",production_count("component") >= 1],
-        ["first_motor",production_count("motor") >= 1],
-        ["first_server",production_count("server") >= 1],
-        ["first_supercomputer",production_count("supercomputer") >= 1],
         ["five_days",day >= 6],
         ["land",land_purchases >= 3],
         ["automation",automated_units >= 100]
@@ -478,7 +456,6 @@ check_progress = function() {
         if (_goal[$ "metric"]==undefined || profile_has(_goal.key)) continue;
         var _value=0;
         switch (_goal.metric) {
-            case "production": _value=production_count(_goal.target); break;
             case "tech": _value=tech_has(_goal.target)?1:0; break;
             case "market": var _v=sales_by_family[$ _goal.target]; _value=_v==undefined?0:_v; break;
             case "survival": _value=economy_mode==_goal.target?day-1:0; break;
@@ -493,7 +470,6 @@ check_progress = function() {
                 var _keys=variable_struct_get_names(sales_by_family);
                 for (var _j=0;_j<array_length(_keys);_j++) if (sales_by_family[$ _keys[_j]]>=1000) _value+=1;
                 break;
-            case "hybrid_food": _value=min(production_count("meal"),production_count("egg")); break;
             case "rural":
                 var _ag=sales_by_family[$ "farm"]; var _fa=sales_by_family[$ "fauna"];
                 if (!tech_has("mining") && (_ag==undefined?0:_ag)+(_fa==undefined?0:_fa)>=500) _value=day-1;
