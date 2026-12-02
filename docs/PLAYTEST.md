@@ -229,3 +229,5 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Compare o mesmo seed nos três perfis: distribuição inicial, intervalo de geração, capacidade, frequência de jazidas e reservas; teste prospecção e persistência. As reservas antigas já existentes não são reduzidas.
 - [ ] Compare impostos nos três modos, inclusive após os limites de crescimento e descontos. Confira que Industrial é sempre superior ao Clássico com o mesmo nível de desconto.
 - [ ] Confirme ausência de moedas ao alcançar conquistas/marcos. Cancele uma limpeza total, depois confirme em cópias de teste e verifique slots, backups, perfil, desbloqueios e configurações após reiniciar.
+
+- [ ] Complete uma conquista inédita: confira o cartão animado no canto superior direito, com nome e descrição, por 4,5 s. Complete duas no mesmo intervalo e confirme a exibição sequencial, sem moedas. Pause durante a notificação e retome; conquistas já registradas não devem reaparecer ao carregar o save.

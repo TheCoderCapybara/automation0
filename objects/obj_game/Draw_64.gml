@@ -32,11 +32,55 @@ if (state == "playing") {
         draw_set_alpha(min(1, notice_timer / 30));
         draw_set_halign(fa_center);
         var right_limit = gui_w-16;
+        if (array_length(achievement_toasts)>0) right_limit-=min(340,gui_w*0.30)+12;
         var notice_left = 304;
         var notice_fit = min(1.1,max(1,right_limit-notice_left-24)/max(1,string_width(notice_text)));
         draw_text_transformed((notice_left+right_limit)/2, 24, notice_text, notice_fit, notice_fit, 0);
         draw_set_halign(fa_left);
         draw_set_alpha(1);
+    }
+    // Cartão de conquista: desliza da direita e desaparece suavemente.
+    if (array_length(achievement_toasts)>0) {
+        var _toast=achievement_toasts[0];
+        var _anim=max(1,round(0.25*game_get_speed(gamespeed_fps)));
+        var _enter=clamp(achievement_toast_age/_anim,0,1);
+        var _leave=clamp((achievement_toast_duration-achievement_toast_age)/_anim,0,1);
+        var _visibility=min(_enter,_leave);
+        var _ease=1-power(1-_visibility,3);
+        var _w=min(340,gui_w*0.30);
+        var _h=90;
+        var _x=gui_w-16-_w+(1-_ease)*(_w+16);
+        var _y=16;
+        draw_set_alpha(_visibility);
+        draw_set_color(make_color_rgb(25,36,44));
+        draw_roundrect(_x,_y,_x+_w,_y+_h,false);
+        draw_set_color(make_color_rgb(205,169,81));
+        draw_roundrect(_x,_y,_x+_w,_y+_h,true);
+        // Medalha geométrica, sem depender de novos sprites.
+        var _medal_x=_x+27;
+        var _medal_y=_y+42;
+        draw_triangle(_medal_x-9,_medal_y+7,_medal_x-10,_medal_y+24,_medal_x,_medal_y+17,false);
+        draw_triangle(_medal_x+9,_medal_y+7,_medal_x+10,_medal_y+24,_medal_x,_medal_y+17,false);
+        draw_circle(_medal_x,_medal_y,14,false);
+        draw_set_color(make_color_rgb(25,36,44));
+        draw_line_width(_medal_x-6,_medal_y,_medal_x-1,_medal_y+5,3);
+        draw_line_width(_medal_x-1,_medal_y+5,_medal_x+7,_medal_y-5,3);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        var _text_x=_x+51;
+        var _space=max(1,_w-63);
+        var _heading="CONQUISTA DESBLOQUEADA";
+        var _fit=min(0.73,_space/max(1,string_width(_heading)));
+        draw_set_color(make_color_rgb(230,193,104));
+        draw_text_transformed(_text_x,_y+12,_heading,_fit,_fit,0);
+        draw_set_color(c_white);
+        _fit=min(1.03,_space/max(1,string_width(_toast.name)));
+        draw_text_transformed(_text_x,_y+34,_toast.name,_fit,_fit,0);
+        draw_set_color(make_color_rgb(183,198,205));
+        _fit=min(0.77,_space/max(1,string_width(_toast.hint)));
+        draw_text_transformed(_text_x,_y+59,_toast.hint,_fit,_fit,0);
+        draw_set_alpha(1);
+        draw_set_color(c_white);
     }
 } else if (state == "upgrades") {
     draw_set_color(make_color_rgb(23,31,39));

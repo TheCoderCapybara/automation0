@@ -69,5 +69,13 @@ if (keyboard_check_pressed(vk_escape)) {
 }
 
 if (notice_timer > 0) notice_timer -= 1;
+// O temporizador só avança durante a partida; outras conquistas aguardam na fila.
+if (array_length(achievement_toasts)>0) {
+    achievement_toast_age+=1;
+    if (achievement_toast_age>=achievement_toast_duration) {
+        array_delete(achievement_toasts,0,1);
+        achievement_toast_age=0;
+    }
+}
 
 // Relógio e salvamento diário ficam no End Step, depois da produção e do transporte.

@@ -244,6 +244,18 @@ get_milestones = function() {
         {key:"core10",name:"Rede de computação",description:"Produzir 10 núcleos de dados",progress:production_count("data_core"),goal:10}
     ];
 };
+// Notificações transitórias de carreira. Cada conquista nova ocupa um cartão da fila.
+achievement_toasts = [];
+achievement_toast_age = 0;
+achievement_toast_duration = max(1,round(4.5*game_get_speed(gamespeed_fps)));
+queue_achievement_toast = function(_key) {
+    var _catalog=profile_catalog();
+    for (var _i=0;_i<array_length(_catalog);_i++) {
+        if (_catalog[_i].key!=_key) continue;
+        array_push(achievement_toasts,_catalog[_i]);
+        break;
+    }
+};
 check_progress = function() {
     var dirty = false;
     if (economy_mode == "classic" && day > global.automation_profile.best_day) {
@@ -262,7 +274,10 @@ check_progress = function() {
         ["automation",automated_units >= 100]
     ];
     for (var i = 0; i < array_length(achievements); i++) {
-        if (achievements[i][1] && profile_unlock(achievements[i][0])) dirty = true;
+        if (achievements[i][1] && profile_unlock(achievements[i][0])) {
+            dirty=true;
+            queue_achievement_toast(achievements[i][0]);
+        }
     }
     if (dirty) profile_save();
     var goals = get_milestones();
