@@ -196,8 +196,13 @@ build_buttons = function() {
     if (screen == "new_game") {
         var _scenarios=["standard","forest","stone","fertile","highlands"];
         var _labels=["Equilibrado","Florestal","Rochoso","Fértil","Terras altas"];
+        var _unlocked=profile_achievement_count();
         for (var _si=0;_si<5;_si++) {
-            var _button=make_button("scenario_"+_scenarios[_si],(selected_scenario==_scenarios[_si]?"> ":"")+_labels[_si],50,350+_si*65,245,true,"");
+            var _need=profile_island_requirement(_scenarios[_si]);
+            var _allowed=profile_island_unlocked(_scenarios[_si],_unlocked);
+            var _label=(selected_scenario==_scenarios[_si]?"> ":"")+_labels[_si];
+            if (!_allowed) _label+=" ("+string(_unlocked)+"/"+string(_need)+")";
+            var _button=make_button("scenario_"+_scenarios[_si],_label,50,350+_si*65,245,_allowed,"");
             _button.h=52;
             array_push(list,_button);
         }
@@ -353,10 +358,10 @@ run_action = function(_id) {
         case "economy_industry": selected_economy = "industry"; break;
         case "economy_free": selected_economy = "free"; break;
         case "scenario_standard": selected_scenario = "standard"; break;
-        case "scenario_forest": selected_scenario="forest"; break;
-        case "scenario_stone": selected_scenario="stone"; break;
-        case "scenario_fertile": selected_scenario="fertile"; break;
-        case "scenario_highlands": selected_scenario="highlands"; break;
+        case "scenario_forest": if (profile_island_unlocked("forest")) selected_scenario="forest"; break;
+        case "scenario_stone": if (profile_island_unlocked("stone")) selected_scenario="stone"; break;
+        case "scenario_fertile": if (profile_island_unlocked("fertile")) selected_scenario="fertile"; break;
+        case "scenario_highlands": if (profile_island_unlocked("highlands")) selected_scenario="highlands"; break;
         case "resume":
             // Volta ao jogo e fecha este menu de pausa
             with (obj_game) {
@@ -488,7 +493,7 @@ run_action = function(_id) {
             } else {
                 global.world_seed = real(seed_input);
             }
-            if (!array_contains(["standard","forest","stone","fertile","highlands"],selected_scenario)) selected_scenario="standard";
+            if (!array_contains(["standard","forest","stone","fertile","highlands"],selected_scenario) || !profile_island_unlocked(selected_scenario)) selected_scenario="standard";
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
             global.continue_game = false;

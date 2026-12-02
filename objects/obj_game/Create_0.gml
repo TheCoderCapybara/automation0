@@ -244,6 +244,7 @@ roll_upgrades = function() {
     var _bonuses=[];
     for (var _i=0;_i<array_length(upgrade_pool);_i++) {
         var _entry=upgrade_pool[_i];
+        if (!profile_upgrade_unlocked(_entry.key)) continue;
         var _key=_entry[$ "technology"];
         if (_key!=undefined) {
             if (tech_ready(_key)) array_push(_technologies,_i);
@@ -296,6 +297,7 @@ roll_upgrades = function() {
 };
 choose_upgrade = function(_index) {
     if (_index<0 || _index>=array_length(pending_upgrades)) return;
+    // Cartas já sorteadas em saves antigos são honradas; novas ofertas obedecem ao perfil.
     var _choice=upgrade_pool[pending_upgrades[_index]];
     var _technology=_choice[$ "technology"];
     if (_technology!=undefined) {
@@ -879,7 +881,7 @@ land_has = function(_col,_row) {
 land_can_buy = function(_col,_row) {
     var sector = land_get(_col,_row);
     if (sector == undefined) return false;
-    if (sector.owned) return false;
+    if (sector.owned || !profile_island_unlocked(sector.biome)) return false;
     return land_has(_col-1,_row) || land_has(_col+1,_row) || land_has(_col,_row-1) || land_has(_col,_row+1);
 };
 land_price = function(_col,_row) {
@@ -910,6 +912,11 @@ land_create = function(_col,_row) {
     return true;
 };
 buy_land = function(_col,_row) {
+    var _sector=land_get(_col,_row);
+    if (_sector!=undefined && !_sector.owned && !profile_island_unlocked(_sector.biome)) {
+        show_notice("Bioma bloqueado: "+string(profile_achievement_count())+"/"+string(profile_island_requirement(_sector.biome))+" conquistas");
+        return false;
+    }
     if (!land_can_buy(_col,_row)) return false;
     var price = land_price(_col,_row);
     if (money<price) { show_notice("Moedas insuficientes"); return false; }

@@ -69,7 +69,8 @@ if (screen == "achievements") {
     }
     draw_text_transformed(cx, 72, "Conquistas", 2.5, 2.5, 0);
     draw_text(cx, 114, string(unlocked) + " / " + string(array_length(catalog)) + " desbloqueadas");
-    draw_text(cx, 140, "Recorde clássico: dia " + string(global.automation_profile.best_day));
+    var _next_island=unlocked<3?3:(unlocked<5?5:(unlocked<7?7:(unlocked<9?9:(unlocked<12?12:0))));
+    draw_text(cx,140,"Recorde clássico: dia "+string(global.automation_profile.best_day)+" | "+(_next_island>0?"Próxima ilha: "+string(unlocked)+"/"+string(_next_island)+" conquistas":"Todos os tipos liberados"));
     draw_set_color(make_color_rgb(42, 52, 62));
     draw_rectangle(180, 162, 1100, 174, false);
     draw_set_color(c_lime);
@@ -94,14 +95,17 @@ if (screen == "achievements") {
         draw_text_transformed(bx + 14, by + 35, goal.hint, fit, fit, 0);
         draw_set_color(done ? c_lime : c_silver);
         var _cat=goal[$ "category"];
-        draw_text_transformed(bx+14,by+55,(done?"DESBLOQUEADA":"BLOQUEADA")+(_cat==undefined?"":" · "+_cat),0.72,0.72,0);
+        var _reward=profile_reward_text(goal.key);
+        var _status=_reward!=""?(done?"Liberou: ":"Libera: ")+_reward:(done?"DESBLOQUEADA":"BLOQUEADA")+(_cat==undefined?"":" · "+_cat);
+        var _fit=min(0.72,420/max(1,string_width(_status)));
+        draw_text_transformed(bx+14,by+55,_status,_fit,_fit,0);
     }
     draw_set_halign(fa_center);
     draw_set_color(c_white);
     draw_text(cx,612,"Página "+string(achievement_page+1)+" / "+string(ceil(array_length(catalog)/10)));
 }
 if (screen == "new_game") {
-    draw_text(172,328,"Tipo de ilha");
+    draw_text(172,328,"Tipo de ilha ("+string(profile_achievement_count())+")");
     draw_text(1107,328,"Economia");
 }
 // Subtítulo da tela atual

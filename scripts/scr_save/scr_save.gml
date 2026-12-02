@@ -656,6 +656,73 @@ function profile_unlock(_key) {
     global.automation_profile.achievements[$ _key] = true;
     return true;
 }
+// Metaprogressão de perfil: contagem apenas das conquistas que existem no catálogo.
+function profile_achievement_count() {
+    profile_init();
+    var _catalog=profile_catalog();
+    var _count=0;
+    for (var _i=0;_i<array_length(_catalog);_i++) if (global.automation_profile.achievements[$ _catalog[_i].key]==true) _count++;
+    return _count;
+}
+// Os mesmos patamares valem para as opções iniciais equivalentes e os biomas adquiridos.
+function profile_island_requirement(_kind) {
+    switch (_kind) {
+        case "forest": return 3;
+        case "stone":
+        case "mineral": return 5;
+        case "fertile":
+        case "plants": return 7;
+        case "fauna": return 9;
+        case "highlands": return 12;
+    }
+    return 0; // standard e mixed
+}
+function profile_island_unlocked(_kind,_count=undefined) {
+    var _need=profile_island_requirement(_kind);
+    if (_need==0) return true;
+    if (_count==undefined) _count=profile_achievement_count();
+    return _count>=_need;
+}
+// Só desbloqueia a possibilidade de sorteio; requisitos tecnológicos e limites continuam.
+function profile_upgrade_rewards() {
+    static _rules=[
+        {upgrade:"spec_eff_wood",achievement:"planted",name:"Aproveitamento da madeira"},
+        {upgrade:"spec_market_wood",achievement:"market_wood_100",name:"Mercado madeireiro"},
+        {upgrade:"spec_eff_mineral",achievement:"deposit_exhausted",name:"Fornos isolados"},
+        {upgrade:"spec_market_mineral",achievement:"market_mineral_100",name:"Mercado mineral"},
+        {upgrade:"spec_market_farm",achievement:"market_farm_100",name:"Mercado agrícola"},
+        {upgrade:"spec_eff_fauna",achievement:"helper_food",name:"Nutrição eficiente"},
+        {upgrade:"spec_market_fauna",achievement:"market_fauna_100",name:"Mercado agropecuário"},
+        {upgrade:"spec_eff_industry",achievement:"grid_first",name:"Processos eficientes"},
+        {upgrade:"spec_market_industry",achievement:"market_industry_100",name:"Exportação industrial"},
+        {upgrade:"spec_storage",achievement:"reserve_export",name:"Armazéns ampliados"},
+        {upgrade:"spec_export",achievement:"automation",name:"Rede comercial"},
+        {upgrade:"spec_maintenance",achievement:"station_repair",name:"Manutenção de precisão"},
+        {upgrade:"recycling",achievement:"research_mechanics",name:"Reciclagem"},
+        {upgrade:"ore_sort",achievement:"market_mineral_100",name:"Triagem mineral"},
+        {upgrade:"crop_rotation",achievement:"crop_diversity",name:"Rotação de culturas"},
+        {upgrade:"worker_roles",achievement:"helper_gather",name:"Treinamento de funções"},
+        {upgrade:"worker_repair",achievement:"helper_transport",name:"Ajudantes de manutenção"},
+        {upgrade:"demand_routes",achievement:"filter_route",name:"Logística por demanda"},
+        {upgrade:"bulk_transfer",achievement:"direct_transfer",name:"Transferência em lote"}
+    ];
+    return _rules;
+}
+function profile_upgrade_unlocked(_key) {
+    var _rules=profile_upgrade_rewards();
+    for (var _i=0;_i<array_length(_rules);_i++) if (_rules[_i].upgrade==_key) return profile_has(_rules[_i].achievement);
+    return true;
+}
+function profile_reward_text(_achievement) {
+    var _rules=profile_upgrade_rewards();
+    var _text="";
+    for (var _i=0;_i<array_length(_rules);_i++) {
+        if (_rules[_i].achievement!=_achievement) continue;
+        _text+=(_text==""?"":" / ")+_rules[_i].name;
+    }
+    return _text;
+}
+
 function profile_catalog() {
     static _catalog=undefined;
     if (_catalog!=undefined) return _catalog;
