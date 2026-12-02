@@ -927,9 +927,31 @@ cancel_craft_job = function(_index) {
 
 /// Linhas fixas da categoria, não reorganizadas quando faltam materiais.
 get_craft_rows = function() {
-    var rows = craft_group_rows[$ craft_tab];
-    if (!is_array(rows)) return [];
-    return rows;
+    var _all_rows = craft_group_rows[$ craft_tab];
+    if (!is_array(_all_rows)) return [];
+    // Filtra antes de gerar as posições clicáveis: sem espaços reservados nem receitas ocultas clicáveis.
+    var _visible = [];
+    var _family = "";
+    var _items = [];
+    for (var _ri=0;_ri<array_length(_all_rows);_ri++) {
+        var _row = _all_rows[_ri];
+        if (_row.label != _family) {
+            if (array_length(_items)>0) array_push(_visible,{label:_family,items:_items});
+            _family=_row.label;
+            _items=[];
+        }
+        for (var _ci=0;_ci<array_length(_row.items);_ci++) {
+            var _recipe=_row.items[_ci];
+            if (!scr_manual_recipe_available(_recipe)) continue;
+            array_push(_items,_recipe);
+            if (array_length(_items)>=craft_cols) {
+                array_push(_visible,{label:_family,items:_items});
+                _items=[];
+            }
+        }
+    }
+    if (array_length(_items)>0) array_push(_visible,{label:_family,items:_items});
+    return _visible;
 };
 
 build_craft_buttons = function() {
@@ -953,8 +975,6 @@ build_craft_buttons = function() {
             var available = get_max_craft(recipe,_craft_stock);
             var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
             entry.available = available;
-            entry.locked = !scr_manual_recipe_available(recipe);
-            entry.technology = scr_manual_recipe_tech(recipe);
             array_push(list,entry);
         }
     }

@@ -390,10 +390,14 @@ if (instance_exists(industrial_target)) {
         }
     }
 } else {
-// Crafting: abas e linhas de famílias, com posições estáveis e contagem disponível.
+// Crafting: somente receitas pesquisadas, agrupadas por famílias e com contagem disponível.
 draw_set_halign(fa_left);
 draw_set_valign(fa_middle);
 var visible_rows = get_craft_rows();
+if (array_length(visible_rows)==0) {
+    draw_set_color(make_color_rgb(194,205,213));
+    draw_fit_label(craft_x+4,craft_grid_y+16,"Nenhuma receita liberada nesta categoria.",craft_w-8,0.8);
+}
 for (var rr=craft_scroll;rr<min(array_length(visible_rows),craft_scroll+craft_rows);rr++) {
     var yy = craft_grid_y+(rr-craft_scroll)*craft_step;
     draw_set_color(make_color_rgb(40,49,58));
@@ -414,12 +418,7 @@ for (var ci=0;ci<array_length(craft_buttons);ci++) {
         draw_set_color(cb.enabled ? make_color_rgb(63,75,83) : make_color_rgb(35,42,48));
         draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,false);
         draw_item_icon(cb.recipe.result,cb.x+cb.w/2,cb.y+cb.h/2,cb.w,cb.enabled ? 1 : 0.42);
-        if (cb.locked) {
-            draw_set_halign(fa_center);
-            draw_set_valign(fa_bottom);
-            draw_set_color(c_yellow);
-            draw_fit_label(cb.x+cb.w/2,cb.y+cb.h-2,"TEC",cb.w-4,0.65);
-        } else if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
+        if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
         draw_set_color(ci == craft_hover ? c_yellow : make_color_rgb(95,110,120));
         draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,true);
         draw_set_halign(fa_center);
@@ -443,9 +442,7 @@ var detail_x = craft_x;
 if (craft_hover >= 0 && craft_hover<array_length(craft_buttons) && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
     draw_fit_label(detail_x,craft_detail_y,hovered_recipe.name+" | "+string(hovered_recipe.result_qty)+" un. / "+string(hovered_recipe.seconds)+" s",craft_w-4,0.85);
-    var _locked=craft_buttons[craft_hover].locked;
-    if (_locked) draw_set_color(c_yellow);
-    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Pesquisa: "+scr_manual_recipe_tech(hovered_recipe) : hovered_recipe.description,craft_w-4,0.72);
+    draw_fit_label(detail_x,craft_detail_y+15,hovered_recipe.description,craft_w-4,0.72);
     for (var ci=0;ci<array_length(hovered_recipe.cost);ci++) {
         var cost = hovered_recipe.cost[ci];
         var owned = count_item(cost.type);

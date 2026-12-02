@@ -173,6 +173,7 @@ check("land_layout_version: 2" in save_code and "land_owned_ids: game.land_owned
       "Identidade dos setores adquiridos não persistida")
 check("land_price()" not in bridge_gui, "Preço antigo sem identificação do setor")
 check("scr_manual_recipe_available(_recipe)" in gui, "Bloqueio tecnológico de crafting ausente")
+check("if (!scr_manual_recipe_available(_recipe)) continue;" in gui, "Receitas bloqueadas devem ser filtradas antes de criar botões")
 check("tech_unlocked:game.tech_unlocked" in save_code, "Pesquisa não persistida")
 check("tech_ready(" in game and "tech_unlocked[$ _technology]=true" in game, "Escolha de pesquisa ausente")
 check("upgrade_card_rect(" in read("objects/obj_game/Step_0.gml"), "Seleção diária por mouse ausente")
