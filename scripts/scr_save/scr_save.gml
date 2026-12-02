@@ -667,13 +667,13 @@ function profile_achievement_count() {
 // Os mesmos patamares valem para as opções iniciais equivalentes e os biomas adquiridos.
 function profile_island_requirement(_kind) {
     switch (_kind) {
-        case "forest": return 5;
+        case "forest": return 10;
         case "stone":
-        case "mineral": return 10;
+        case "mineral": return 25;
         case "fertile":
-        case "plants": return 15;
-        case "fauna": return 20;
-        case "highlands": return 25;
+        case "plants": return 50;
+        case "fauna": return 75;
+        case "highlands": return 100;
     }
     return 0; // standard e mixed
 }

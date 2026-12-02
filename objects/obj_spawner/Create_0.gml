@@ -66,14 +66,13 @@ pick_resource_object=function() {
         if (obj_game.tech_has("small_ores")) {
             array_push(_pool,obj_wild_iron); array_push(_pool,obj_wild_copper); array_push(_pool,obj_wild_coal);
         }
-        if (can_spawn_jazida()) {
+        // A jazida ocupa duas vagas e deve deixar pelo menos duas livres.
+        // Se não houver espaço, os recursos comuns continuam sendo sorteados.
+        if (_remaining>=4 && can_spawn_jazida()) {
             var _deposit_count=0;
             with (obj_jazida) { if (natural_resource && other.owns_position(x,y)) _deposit_count+=1; }
-            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) {
-                // Não preencher a última vaga quando uma jazida já está devida.
-                return _remaining>=2?obj_jazida:noone;
-            }
-            if (_deposit_count==0 && _remaining>=2 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
+            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) return obj_jazida;
+            if (_deposit_count==0 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
         }
     }
     if (_biome=="mixed" || _biome=="plants") {
@@ -184,7 +183,8 @@ spawn_resource = function(_object) {
     if (_object==noone) return false;
     var weight = 1;
     if (_object == obj_jazida) {
-        if (!can_spawn_jazida()) return false;
+        // Proteção também para chamadas diretas, não apenas para o sorteio.
+        if (!can_spawn_jazida() || resource_max-get_resource_count()<4) return false;
         weight = 2;
     }
     if (get_resource_count()+weight>resource_max) return false;
