@@ -1750,5 +1750,118 @@
     "alt": "bio_industry",
     "requiredTech": "plants",
     "unlockType": "resin"
+  },
+  {
+    "id": "montadora_logistica",
+    "name": "Montadora logística",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "fabrica": 1,
+      "frame": 2,
+      "gear": 4,
+      "circuit": 2
+    },
+    "key": "manual:montadora_logistica"
+  },
+  {
+    "id": "esteira_expressa",
+    "name": "Esteira expressa",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira_rapida": 1,
+      "steel": 1,
+      "speed_module": 1
+    },
+    "key": "manual:esteira_expressa"
+  },
+  {
+    "id": "esteira_rapida",
+    "name": "Esteira rápida",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira": 1,
+      "reinforced_plank": 2,
+      "steel": 1,
+      "gear": 1
+    },
+    "key": "manual:esteira_rapida"
+  },
+  {
+    "id": "repair_kit",
+    "name": "Kit de reparo",
+    "ticks": 30,
+    "category": "logistics",
+    "qty": 1,
+    "cost": {
+      "plank": 2,
+      "stone": 1
+    },
+    "key": "manual:repair_kit"
+  },
+  {
+    "id": "deposito",
+    "name": "Depósito",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "log": 4,
+      "stone": 2
+    },
+    "key": "manual:deposito"
+  },
+  {
+    "id": "esteira_direita",
+    "name": "Esteira à direita",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira": 1
+    },
+    "key": "manual:esteira_direita"
+  },
+  {
+    "id": "esteira_esquerda",
+    "name": "Esteira à esquerda",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira": 1
+    },
+    "key": "manual:esteira_esquerda"
+  },
+  {
+    "id": "divisor",
+    "name": "Divisor",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira": 1,
+      "plank": 5,
+      "stone": 3
+    },
+    "key": "manual:divisor"
+  },
+  {
+    "id": "unificador",
+    "name": "Unificador",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "esteira": 1,
+      "plank": 5,
+      "stone": 3
+    },
+    "key": "manual:unificador"
   }
 ]

@@ -74,7 +74,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 for(var _j=0;_j<array_length(sync_factory.belts);_j++){
                     var _b=sync_factory.belts[_j],_x=sync_screen_x(_b.x),_y=sync_screen_y(_b.y);
                     if(!sync_visible(_x,_y))continue;
-                    draw_sprite_ext(spr_esteira,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);
+                    var _kind=_b[$ "type"]==undefined?"esteira":_b.type;var _spr=asset_get_index("spr_"+_kind);if(_spr<0)_spr=spr_esteira;var _visual=scr_structure_view(_kind,-90*_b.dir);if(_visual==undefined)draw_sprite_ext(_spr,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);else draw_sprite_ext(_spr,_visual.frame,_x,_y,_z*_visual.flip,_z,0,c_white,1);
                     if(_b.buffer>0){var _item=is_array(_b[$ "items"])&&array_length(_b.items)>0?_b.items[0]:"plank";sync_icon(_item,_x,_y,18,1);}
                 }
                 // Ordenação por Y como no mundo local, sem recriar instâncias de produção.
@@ -115,7 +115,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     var _kind=sync_hotbar[sync_selected],_spr=_kind=="bridge"?spr_chao_jangada:asset_get_index("spr_"+_kind);
                     var _ok=point_distance(_self.x,_self.y,_wx,_wy)<=(sync_modern()?224:180)&&_wx>=48&&_wy>=48&&_wx<=sync_world_w-48&&_wy<=sync_world_h-48&&sync_qty(_kind)>0;
                     if(sync_modern()){var _tile=sync_land_cells[$ string(floor(_wx/64))+":"+string(floor(_wy/64))];_ok=_ok&&(_kind=="bridge"?_tile==undefined:_tile!=undefined);}
-                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx)-(_kind=="bridge"?32*_z:0),sync_screen_y(_wy)-(_kind=="bridge"?32*_z:0),_z,_z,_kind=="esteira"?-90*sync_dir:0,_ok?c_white:c_red,0.55);
+                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx)-(_kind=="bridge"?32*_z:0),sync_screen_y(_wy)-(_kind=="bridge"?32*_z:0),_z,_z,(string_pos("esteira",_kind)==1||_kind=="divisor"||_kind=="unificador")?-90*sync_dir:0,_ok?c_white:c_red,0.55);
                 }
                 // HUD com o mesmo layout de dia, tempo, moedas e imposto do jogo local.
                 draw_set_halign(fa_left);draw_set_valign(fa_top);

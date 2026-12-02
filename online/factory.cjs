@@ -1,15 +1,15 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
 const invCap=100;
 function init(w,l){
- if(w.factory){w.factory.scenario??=l.scenario;w.factory.economy??=l.economy;return;}
+ if(w.factory){w.factory.scenario??=l.scenario;w.factory.economy??=l.economy;w.factory.simulationVersion=w.simulationVersion||1;return;}
  const n=l.maxPlayers;
- w.factory={rulesVersion:2,n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:E.startingMoney,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0,tax:0,capacity:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
+ w.factory={rulesVersion:2,simulationVersion:w.simulationVersion||1,n,scenario:l.scenario,economy:l.economy,seed:l.seed,random:l.seed,next:1,spawnSerial:0,money:E.startingMoney,day:1,dayTicks:0,spawnTicks:0,resources:{},belts:{},sales:0,levels:{production:0,market:0,renewal:0,tax:0,capacity:0},vote:null,ended:false,sell:{x:w.width/2,y:w.height/2+200}};
  for(const p of Object.values(w.players))p.inventory.stone??=4;
  if(L.current(w)){const start=w.land.sectors[w.land.start];const candidates=start.tiles.filter(t=>Math.hypot(t.tx*64+32-start.spawn_x,t.ty*64+32-start.spawn_y)>=64);candidates.sort((a,b)=>Math.hypot(a.tx+.5-start.cx,a.ty+.5-start.cy)-Math.hypot(b.tx+.5-start.cx,b.ty+.5-start.cy));const t=candidates[0];w.factory.sell={x:t.tx*64+32,y:t.ty*64+32};N.initial(w);}else spawn(w,4*n,true);
 }
@@ -52,7 +52,7 @@ function advance(w,ticks,active,now){
  if(L.current(w)){N.advance(w,usable);for(const [,p] of active)Q.advance(f,p,usable);}else if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
  // Stable staged flow: an item advances at most one belt per simulation step.
  for(let t=0;t<usable;t++){
-  if((w.tick+t)%5!==0)continue;
+  if(!L.current(w)&&(w.tick+t)%5!==0)continue;
   I.flow(w);
  }
  if(f.dayTicks>=1200){
@@ -75,6 +75,9 @@ function apply(w,id,p,c,now){
  if(f.ended)D.fail(409,'Expedição encerrada por falta de imposto.');
  if(f.vote)D.fail(409,'Aguarde a votação diária.');
  if(c.kind==='build_industry')return I.build(w,p,c);
+ if(c.kind==='build_logistics'){if(!L.current(w))D.fail(409,'Mundo legado.');B.build(w,p,c,I.unlocked);return [];}
+ if(L.current(w)&&c.kind==='build_saw')return I.build(w,p,{...c,machine:'serraria'});
+ if(L.current(w)&&c.kind==='build_belt'){B.build(w,p,{...c,machine:'esteira'},I.unlocked);return [];}
  if(c.kind==='craft_industry'){if(L.current(w))D.fail(409,'Use a fila de fabricação.');I.craft(w,p,c.machine);return [];}
  if(c.kind==='craft_enqueue'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.enqueue(f,p,c.machine,c.qty);return [];}
  if(c.kind==='craft_cancel'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.cancel(p,c.qty);return [];}
@@ -119,5 +122,5 @@ function apply(w,id,p,c,now){
  }
  D.fail(400,'Comando desconhecido.');
 }
-const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel'];
+const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel','build_logistics'];
 module.exports={init,advance,apply,publicState,kinds,tax};

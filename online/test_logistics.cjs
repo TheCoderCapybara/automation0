@@ -1,0 +1,8 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('./domain.cjs'),S=require('./sync.cjs'),I=require('./industry.cjs'),F=require('./factory.cjs'),L=require('./land.cjs'),B=require('./logistics.cjs');
+const l=D.createLobby({id:'industry2',host:'a',maxPlayers:1,listed:false,seed:15,scenario:'standard',economy:'classic'},1000),w=S.start(l,'a',1000),f=w.factory,p=w.players.a;
+f.resources={};const starter=w.land.sectors[w.land.start],tile=starter.tiles.find(t=>Math.hypot(t.tx*64+32-f.sell.x,t.ty*64+32-f.sell.y)>200);p.x=tile.tx*64+32;p.y=tile.ty*64+32;const pos=starter.tiles.find(t=>Math.hypot(t.tx*64+32-p.x,t.ty*64+32-p.y)===64&&Math.hypot(t.tx*64+32-f.sell.x,t.ty*64+32-f.sell.y)>58);
+p.inventory.serraria=1;F.apply(w,'a',p,{kind:'build_saw',dx:pos.tx*64+32,dy:pos.ty*64+32,qty:0},1000);const m=Object.values(w.machines)[0];assert.equal(m.type,'serraria');m.inputs.log=2;I.step(w,20);assert.equal(m.outputs.plank,undefined);m.fuel.log=1;I.step(w,20);assert.equal(m.outputs.plank,2);
+w.machines={};f.belts={a:{id:'a',type:'divisor',x:128,y:128,dir:0,items:['plank','plank'],progress:1},b:{id:'b',type:'esteira',x:192,y:128,dir:0,items:[],progress:0},c:{id:'c',type:'esteira',x:128,y:192,dir:1,items:[],progress:0}};f.sell={x:256,y:128};I.flow(w);assert.equal(f.belts.b.items.length,1);assert.equal(f.belts.a.items.length,1);f.belts.a.progress=1;I.flow(w);assert.equal(f.belts.c.items.length,1);assert.equal(f.belts.a.items.length,0);
+assert.equal(B.outputs({type:'esteira_direita',dir:0})[0],1);assert.equal(B.inputs({type:'unificador',dir:0}).length,2);
+console.log('Fuelled sawmill and directional conveyor routing passed');

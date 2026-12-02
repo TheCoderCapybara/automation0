@@ -107,7 +107,7 @@ if (screen=="online_sync") {
                 if(_right&&sync_build!=""){sync_clear_build();_sync_consumed=true;}
                 else if(_left&&sync_build!=""&&sync_selected>=0){
                     var _kind=sync_hotbar[sync_selected];
-                    if(sync_qty(_kind)>0)sync_queue(sync_build,sync_build=="build_industry"?_kind:"",sync_dir,_wx,_wy);
+                    if(sync_qty(_kind)>0)sync_queue(sync_build,(sync_build=="build_industry"||sync_build=="build_logistics")?_kind:"",sync_dir,_wx,_wy);
                     else sync_clear_build();
                     _sync_consumed=true;
                 }else if(_left||(sync_modern()&&mouse_check_button(mb_left)&&current_time-sync_attack_at>=667)){

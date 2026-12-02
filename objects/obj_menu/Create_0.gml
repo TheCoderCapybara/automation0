@@ -238,7 +238,7 @@ sync_select_slot=function(_h) {
     var _kind=sync_hotbar[_h];
     if(_kind=="" || sync_qty(_kind)<=0 || sync_cat(_kind)==undefined) return;
     sync_selected=_h;
-    sync_build=_kind=="bridge"?"build_bridge":(_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry"));
+    sync_build=_kind=="bridge"?"build_bridge":(sync_modern()&&(string_pos("esteira",_kind)==1||_kind=="divisor"||_kind=="unificador")?"build_logistics":(_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry")));
 };
 sync_clear_build=function(){sync_build="";sync_selected=-1;};
 sync_world_x=function(_x){return sync_cam_x+(_x-gui_w/2)/sync_zoom;};

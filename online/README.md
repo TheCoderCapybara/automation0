@@ -42,3 +42,6 @@ As novas salas usam o gerador de setores Park–Miller e a forma conectada porta
 
 ### Fabricação pessoal
 Novas salas usam fila por jogador, receitas manuais derivadas do GML, reserva atômica de ingredientes, fabricação de intermediários, cancelamento e devolução e continuação após serialização. A fila avança enquanto o jogador está presente e o mundo ativo. Estoque ainda agregado por tipo (limite 100); excedentes ficam no pedido até haver espaço. Estruturas não implementadas são omitidas até o porte correspondente.
+
+### Logística e processamento
+Serrarias novas utilizam insumo, combustível, rede elétrica e módulos no mesmo motor das máquinas industriais. Receitas industriais GML portadas incluem alternativas com seus requisitos, montadora logística e depósito manual. O transporte novo tem um item por esteira, curvas, divisor alternado, unificador, variantes rápida e expressa, validação de direção, transferência em fases e venda automática. A malha online ainda usa células de 64 px; portas locais de 32 px, filtros/exportação dos depósitos, construção temporizada e desgaste ainda não são equivalentes.
