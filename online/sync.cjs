@@ -2,19 +2,21 @@
 // Authoritative synchronization sandbox, deliberately separate from the GML factory.
 // All methods execute inside the server's SQLite transaction.
 const D=require('./domain.cjs');
+const F=require('./factory.cjs');
 const LEASE_MS=8000, LIVE_MS=12000, TICK_MS=100, HISTORY=128;
 const fail=D.fail;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const copy=x=>JSON.parse(JSON.stringify(x));
 function start(l,id,now){
  if(l.host!==id||l.phase!=='lobby')fail(403,'Somente o anfitrião pode iniciar.');
- if(l.listed)fail(409,'O laboratório de rede aceita somente salas privadas.');
+ // Private sessions only until external access is reviewed.
+ if(l.listed)fail(409,'Use uma sala privada para esta versão cooperativa.');
  l.members=D.activeMembers(l,now);
  const n=l.maxPlayers, width=Math.ceil(1024*Math.sqrt(n)),height=Math.ceil(576*Math.sqrt(n));
  const w={version:1,revision:0,tick:0,lastTick:now,width,height,players:{},machines:{},history:[]};
  l.members.forEach((m,i)=>{w.players[m.id]={x:width/2-70+i*40,y:height/2+110,inventory:{log:6,plank:0},seen:0,connection:null,lastSeq:0,lastResult:null};});
  for(let i=0;i<n;i++)w.machines['saw-'+i]={id:'saw-'+i,x:width/2+(i-(n-1)/2)*120,y:height/2,input:0,output:0,progress:0,lock:null};
- l.sync=w;l.phase='sync_test';return w;
+ F.init(w,l);l.sync=w;l.phase='sync_test';return w;
 }
 function world(l){if(l.phase!=='sync_test'||!l.sync)fail(409,'Ambiente de sincronização indisponível.');return l.sync;}
 function player(w,id){if(!own(w.players,id))fail(403,'Jogador não pertence à partida.');return w.players[id];}
@@ -34,23 +36,25 @@ function advance(w,now){
  const elapsed=Math.max(0,now-w.lastTick), ticks=Math.min(10,Math.floor(elapsed/TICK_MS));
  if(ticks>0)w.lastTick=now-(elapsed%TICK_MS);
  const dirty=new Set(),people=[];
+ const productionTicks=F.advance(w,ticks,active,now);
  for(const [id,p] of Object.entries(w.players)){
   if(p.connection!==null&&!online(p,now)){p.previousConnection=p.connection;p.connection=null;people.push(id);for(const m of release(w,id))dirty.add(m);}
  }
  for(const m of Object.values(w.machines)){
   if(m.lock&&(m.lock.expires<=now||!online(w.players[m.lock.owner],now)||!near(w.players[m.lock.owner],m))){m.lock=null;dirty.add(m.id);}
   // Automation does not stop because a person is looking at the UI.
-  if(active.length&&ticks>0&&m.input>0&&m.output<=98){
-   m.progress+=ticks;dirty.add(m.id);
+  if(active.length&&productionTicks>0&&m.input>0&&m.output<=98){
+   m.progress+=productionTicks*(1+0.25*(w.factory?.levels.production||0));dirty.add(m.id);
    while(m.progress>=20&&m.input>0&&m.output<=98){m.progress-=20;m.input--;m.output+=2;}
    if(m.input===0||m.output>98)m.progress=0;
   }
  }
+ if(w.factoryDirty){for(const id of Object.keys(w.machines))dirty.add(id);delete w.factoryDirty;}
  if(active.length)w.tick+=ticks;
  if(dirty.size||people.length)change(w,people,[...dirty],now);
 }
 function resume(l,id,connection,now,previous){
- const w=world(l),p=player(w,id);advance(w,now);
+ const w=world(l),p=player(w,id);F.init(w,l);advance(w,now);
  if(previous!==undefined && (typeof previous!=='string'||(p.connection!==null?p.connection!==previous:p.previousConnection!==previous)))fail(409,'Conexão substituída em outro dispositivo.');
  // Explicit takeover after login. Fences old devices; never inherits old UI locks.
  const dirty=release(w,id);
@@ -62,13 +66,16 @@ function snapshot(w,id,now){
  return {full:true,revision:w.revision,tick:w.tick,width:w.width,height:w.height,
  players:Object.entries(w.players).map(([k,p])=>publicPlayer(k,p,now)),
  machines:Object.values(w.machines).map(m=>publicMachine(m,now)),
- inventory:copy(player(w,id).inventory),ack:player(w,id).lastSeq};
+ inventory:copy(player(w,id).inventory),factory:F.publicState(w,id,now),ack:player(w,id).lastSeq};
 }
 function getMachine(w,id){if(typeof id!=='string'||!own(w.machines,id))fail(404,'Máquina não encontrada.');return w.machines[id];}
 function apply(w,id,p,c,now){
  const changed=[],people=[];let result={ok:true};
  if(!c||typeof c!=='object')fail(400,'Comando inválido.');
- if(c.kind==='move'){
+ if(F.kinds.includes(c.kind)){
+  if(p.connection===null)fail(409,'Conexão expirada.');
+  changed.push(...F.apply(w,id,p,c,now));
+ }else if(c.kind==='move'){
   if(!D.int(c.dx,-1,1)||!D.int(c.dy,-1,1))fail(400,'Direção inválida.');
   const dt=Math.min(250,Math.max(0,now-p.lastMoveAt));p.lastMoveAt=now;
   const norm=Math.max(1,Math.hypot(c.dx,c.dy)),dist=220*dt/1000;
@@ -79,6 +86,7 @@ function apply(w,id,p,c,now){
   people.push(id);
   for(const m of Object.values(w.machines))if(m.lock?.owner===id&&!near(p,m)){m.lock=null;changed.push(m.id);}
  }else{
+  if(w.factory?.ended||w.factory?.vote){if(c.kind!=='close'&&c.kind!=='renew')fail(409,'Partida pausada ou encerrada.');}
   const m=getMachine(w,c.machine);
   if(c.kind==='close'){
    if(m.lock?.owner===id){m.lock=null;changed.push(m.id);}
@@ -127,7 +135,7 @@ function exchange(l,id,b,now){
   const entries=w.history.filter(e=>e.revision>b.since);
   const ps={},ms={};
   for(const e of entries){for(const a of e.players)ps[a.id]=a;for(const a of e.machines)ms[a.id]=a;}
-  state={full:false,base:b.since,revision:w.revision,tick:w.tick,players:Object.values(ps),machines:Object.values(ms),inventory:copy(p.inventory),ack:p.lastSeq};
+  state={full:false,base:b.since,revision:w.revision,tick:w.tick,players:Object.values(ps),machines:Object.values(ms),inventory:copy(p.inventory),factory:F.publicState(w,id,now),ack:p.lastSeq};
  }
  return {...state,result};
 }
