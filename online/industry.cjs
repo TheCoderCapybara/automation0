@@ -28,7 +28,7 @@ function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlo
  if(all.some(o=>near(pt,o,58))||Object.values(w.players).some(o=>near(pt,o,48)))D.fail(409,'Espaço ocupado.');
  if(Object.keys(w.machines).length+Object.keys(f.belts).length>=160)D.fail(409,'Limite de construções.');
  if((p.inventory[k]||0)>0)p.inventory[k]--;else{if(L.current(w))D.fail(409,'Fabrique a construção primeiro.');pay(p,C.machines[k].cost);}
- const id='industry-'+f.next++;w.machines[id]={id,...pt,type:k,dir:D.int(c.qty,0,3)?c.qty:0,recipe:0,inputs:{},outputs:{},progress:0,lock:null,...(deposit?{depositId:deposit.id}:{})};return [id];
+ const id='industry-'+f.next++;w.machines[id]={id,...pt,type:k,dir:D.int(c.qty,0,3)?c.qty:0,recipe:0,inputs:{},outputs:{},progress:0,lock:null,...(deposit?{depositId:deposit.id}:{})};P.state(w.machines[id]);return [id];
 }
 function craft(w,p,k){if((!own(C.crafts,k)&&!own(basic,k))||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,own(basic,k)?basic[k].cost:C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
 function transfer(src,dst,keys,limit=100){for(const k of keys){const q=Math.min(src[k]||0,limit-(dst[k]||0));if(q>0){src[k]-=q;dst[k]=(dst[k]||0)+q;}}}
