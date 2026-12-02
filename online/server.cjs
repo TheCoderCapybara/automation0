@@ -9,10 +9,13 @@ const {DatabaseSync}=require('node:sqlite');
 const D=require('./domain.cjs');
 const S=require('./sync.cjs');
 const remote=process.env.ONLINE_PRIVATE_TLS==='1';
+const proxy=process.env.ONLINE_RAILWAY_PROXY==='1';
+if(proxy&&remote)throw Error('Escolha apenas um modo de transporte.');
 const allowedEmails=new Set((process.env.AUTH_ALLOWED_EMAILS||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean));
 const permitted=email=>!allowedEmails.size||allowedEmails.has(String(email).trim().toLowerCase());
 if(remote&&(!allowedEmails.size||!process.env.ONLINE_TLS_CERT||!process.env.ONLINE_TLS_KEY||!process.env.ONLINE_BIND_HOST))throw Error('TLS privado exige lista de e-mails, certificado, chave e endereço de bind explícito.');
-const cfg={host:remote?process.env.ONLINE_BIND_HOST:'127.0.0.1',port:Number(process.env.PORT||8787),supabase:process.env.AUTH_URL||'',key:process.env.AUTH_PUBLIC_KEY||'',db:process.env.DB_PATH||'automation-online.sqlite'};
+if(proxy&&(!allowedEmails.size||!process.env.RAILWAY_SERVICE_ID))throw Error('Proxy Railway exige serviço Railway e lista de convidados.');
+const cfg={host:proxy?'0.0.0.0':remote?process.env.ONLINE_BIND_HOST:'127.0.0.1',port:Number(process.env.PORT||8787),supabase:process.env.AUTH_URL||'',key:process.env.AUTH_PUBLIC_KEY||'',db:process.env.DB_PATH||'automation-online.sqlite'};
 if(!/^https:\/\/[a-z0-9.-]+$/i.test(cfg.supabase)||!cfg.key)throw Error('Configure AUTH_URL (HTTPS) e AUTH_PUBLIC_KEY. Nenhuma autenticação simulada.');
 const db=new DatabaseSync(cfg.db);db.exec('PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);');
 const initial={accounts:{},sessions:{},friends:{},blocks:{},saves:{},lobbies:{}};
@@ -33,8 +36,9 @@ function body(req){return new Promise((resolve,reject)=>{let size=0,parts=[];req
 const handler=async(req,res)=>{
  const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
  try{
+  if(proxy && req.url!=='/health' && req.headers['x-forwarded-proto']!=='https')D.fail(403,'HTTPS obrigatório.');
   const route=req.url;const now=Date.now();limit((req.socket.remoteAddress||'unknown')+':'+(route==='/sync/exchange'?'sync':'api'),route==='/sync/exchange'?2400:120);
-  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true,industrialBetaReady:true,privateTls:remote});
+  if(req.method==='GET'&&route==='/health')return send(200,{ok:true,protocol:1,gameplayReady:false,syncLabReady:true,cooperativeBetaReady:true,industrialBetaReady:true,privateTls:remote||proxy});
   if(req.method!=='POST')D.fail(405,'Método inválido.');
   const b=await body(req);
   if(route==='/auth/send'){if(!emailOK(b.email))D.fail(400,'E-mail inválido.');if(!permitted(b.email))D.fail(403,'Conta não autorizada neste servidor.');limit('otp:'+digest(b.email.toLowerCase()),3);await auth('otp',{email:b.email,create_user:true});return send(200,{ok:true});}

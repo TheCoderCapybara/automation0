@@ -1,10 +1,12 @@
 {
   "name": "automation0-online",
+  "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22.13"
+    "node": "22.x"
   },
   "scripts": {
-    "start": "node online/server.cjs"
+    "start": "node online/server.cjs",
+    "test": "node online/test_all.cjs"
   }
 }

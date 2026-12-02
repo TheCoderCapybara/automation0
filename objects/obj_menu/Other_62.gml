@@ -6,8 +6,10 @@ var _route=online_route;
 online_request=-1;
 online_route="";
 if (_status<0) { if (_route=="/sync/exchange") sync_retry+=1; online_notice="Servidor indisponível."; exit; }
+var _http=async_load[? "http_status"];
+if (_http==502 || _http==503 || _http==504) { online_notice="Hospedagem indisponível (HTTP "+string(_http)+")."; if(_route=="/sync/exchange")sync_retry+=1; exit; }
 var _data=undefined;
-try { _data=json_parse(async_load[? "result"]); } catch (_err) { online_notice="Resposta inválida."; exit; }
+try { _data=json_parse(async_load[? "result"]); } catch (_err) { online_notice=_http==404?"Endpoint não encontrado (404). Confira o endereço.":"Resposta inválida do servidor (HTTP "+string(_http)+")."; exit; }
 if (!is_struct(_data)) { online_notice="Resposta inválida."; exit; }
 if (_data[$ "error"]!=undefined) {
     online_notice=string(_data.error);
@@ -28,6 +30,7 @@ if (_data[$ "error"]!=undefined) {
 }
 if (_route!="/sync/exchange") online_notice="";
 switch (_route) {
+    case "/health": online_notice=(_data[$ "ok"]==true && _data[$ "protocol"]==1 && _data[$ "cooperativeBetaReady"]==true)?"Servidor cooperativo conectado.":"Servidor incompatível com esta versão."; break;
     case "/auth/send": online_notice="Código enviado. Confira seu e-mail."; break;
     case "/auth/verify":
         if (!is_string(_data[$ "session"]) || !is_struct(_data[$ "account"])) { online_notice="Sessão inválida."; break; }

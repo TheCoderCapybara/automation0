@@ -57,8 +57,9 @@ if (waiting_key != "") {
 
 // Entrada dedicada para os menus online; nunca grava senha ou código no disco.
 if (online_field!="") {
-    var _value=string_copy(keyboard_string,1,online_field=="email"?254:(online_field=="code"?12:(online_field=="password"?64:32)));
+    var _value=string_copy(keyboard_string,1,(online_field=="email" || online_field=="url")?254:(online_field=="code"?12:(online_field=="password"?64:32)));
     switch (online_field) {
+        case "url": online_url_input=_value; break;
         case "email": online_email=_value; break;
         case "code": online_code=string_digits(_value); _value=online_code; break;
         case "password": online_password=_value; break;
@@ -68,6 +69,7 @@ if (online_field!="") {
     keyboard_string=_value;
     if (keyboard_check_pressed(vk_enter)) online_clear_field();
 }
+if (screen!="online_sync" && online_request!=-1 && current_time-sync_request_started>20000) { online_request=-1; online_route=""; online_notice="Tempo de conexão excedido. Tente novamente."; }
 if (screen=="online_sync") {
     if (sync_build!="" && sync_target=="" && is_struct(sync_factory) && !is_struct(sync_factory.vote) && !sync_factory.ended && mouse_check_button_pressed(mb_left) && point_in_rectangle(mouse_gui_x,mouse_gui_y,72,225,864,543)) {
         var _p=sync_players[$ global.online_account.id];
