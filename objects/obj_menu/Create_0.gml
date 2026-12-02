@@ -177,10 +177,9 @@ build_buttons = function() {
     }
 
     if (screen == "game_over") {
-        // Fim de jogo, de cima para baixo: novo mundo aleatório, digitar a seed, menu inicial
-        array_push(list, make_button("random_world", "Novo mundo (seed aleatória)", left, 370, button_w, true, ""));
-        array_push(list, make_button("new_game", "Digitar uma seed", left, 370 + step, button_w, true, ""));
-        array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step * 2, button_w, true, ""));
+        // Um único fluxo de criação, com seed opcional e seleção de ilha/economia.
+        array_push(list, make_button("new_game", "Novo mundo", left, 370, button_w, true, ""));
+        array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step, button_w, true, ""));
     }
 
     if (screen == "quit") {
@@ -439,18 +438,6 @@ run_action = function(_id) {
                 delete_save_slot = -1;
                 open_save_slots();
             } else screen = start_screen;
-            break;
-
-        case "random_world":
-            // Reinício após derrota: reutiliza somente o slot que acabou de perder.
-            if (save_slot_summary(save_active_slot()).status != "empty") break;
-            randomize();
-            global.world_seed = irandom_range(1, 999999999);
-            global.start_scenario = "standard";
-            global.start_economy = "classic";
-            global.continue_game = false;
-            instance_activate_all();
-            room_goto(Room1);
             break;
 
         case "game_over_menu":
