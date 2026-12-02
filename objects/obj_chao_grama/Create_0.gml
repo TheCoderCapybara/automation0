@@ -7,6 +7,3 @@ if (irandom(3) < 3) {
 } else {
     image_index = irandom_range(1, 3);
 }
-
-// Visual apenas; o frame original continua persistido no save.
-terrain_biome="mixed";

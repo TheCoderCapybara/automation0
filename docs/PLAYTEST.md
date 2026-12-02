@@ -314,3 +314,6 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - Sincronização da application_surface após Create e a cada Step somente quando necessário; dimensões do viewport independentes de alterações na proporção; display_reset antes de redimensionar. Room1 começa com dimensões base coerentes. Referências: https://manual.gamemaker.io/monthly/en/GameMaker_Language/GML_Reference/Drawing/Surfaces/surface_resize.htm e https://gamemaker.io/en/blog/the-basics-of-scaling-the-game-view .
 - Seletor de receitas mostra Receita: ou Trocar: em vez do símbolo > isolado.
 - [ ] Entrar em mundo novo e salvo, em janela e tela cheia, sem alternar modo; testar 1366x768, 1920x1080, 2560x1440 e ultrawide. Conferir terreno no zoom de partida; original permanece intacto.
+
+## Reversão visual do terreno
+Restaurados o evento Create, os metadados e a renderização original dos quatro frames de grama, inclusive a coloração por bioma anterior aos atlas. Removidos o atlas de terreno e seu registro. Atlas de animações, seletor de receitas e sincronização gráfica preservados. Não altera saves ou geração de recursos.
