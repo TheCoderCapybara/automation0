@@ -333,13 +333,13 @@ if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
             {label:"Peso de sorteio de jazidas: "+string(round(_rules.rare_weight*100))+"% do padrão",tone:_rules.rare_weight>1?1:0}
         ];
         if (_kind=="standard") array_push(_tip_lines,{label:"Sem bônus ou penalidades.",tone:0});
-        if (_kind=="stone") array_push(_tip_lines,{label:"Garantia de jazida após 2 gerações comuns.",tone:1});
+        if (_kind=="stone") array_push(_tip_lines,{label:"Jazida após 2 gerações comuns, se houver vaga.",tone:1});
     } else if (_tip_button.enabled && string_pos("economy_",_tip_id)==1) {
         var _kind=string_delete(_tip_id,1,8);
         var _tax=scr_economy_rules(_kind);
         _tip_title=_kind=="free" ? "Livre" : (_kind=="industry" ? "Industrial — difícil" : "Clássico");
         if (_kind=="free") {
-            _tip_lines=[{label:"Sem impostos ou derrota por dívida.",tone:1},{label:"Explore e automatize sem pressão econômica.",tone:0}];
+            _tip_lines=[{label:"Sem impostos ou derrota por falta de pagamento.",tone:1},{label:"Explore e automatize sem pressão econômica.",tone:0}];
         } else {
             _tip_lines=[
                 {label:"Imposto inicial: "+string(_tax.base)+" moedas",tone:_kind=="industry"?-1:0},

@@ -332,6 +332,7 @@ function save_apply(_data) {
         game.money = _data.game.money;
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
+        game.starting_scenario = "standard";
         game.legacy_technology = !variable_struct_exists(_data.game,"legacy_technology") || _data.game[$ "legacy_technology"] == true;
         if (is_struct(_data.game[$ "tech_unlocked"])) {
             game.tech_unlocked=_data.game.tech_unlocked;

@@ -298,7 +298,7 @@ function scr_current_island_rules() {
 function scr_economy_rules(_kind) {
     switch (_kind) {
         case "free": return {base:0,growth:1,percent_limit:0,step_a:0,step_a_limit:0,step_b:0};
-        case "industry": return {base:15,growth:1.65,percent_limit:1500,step_a:750,step_a_limit:3000,step_b:1500};
+        case "industry": return {base:20,growth:1.65,percent_limit:1500,step_a:750,step_a_limit:3000,step_b:1500};
     }
     return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
 }
