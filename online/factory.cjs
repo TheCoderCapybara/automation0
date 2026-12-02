@@ -48,6 +48,7 @@ function advance(w,ticks,active,now){
  if(f.vote){finishVote(f,now);return 0;}
  if(!active.length||ticks<=0)return 0;
  const usable=Math.min(ticks,1200-f.dayTicks);
+ const Stats=require('./stats.cjs');Stats.record(w,active,false);
  f.dayTicks+=usable;f.spawnTicks+=usable;
  if(L.current(w)){N.advance(w,usable);for(const [,p] of active)Q.advance(f,p,usable);}else if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
  // Stable staged flow: an item advances at most one belt per simulation step.
@@ -56,6 +57,7 @@ function advance(w,ticks,active,now){
   I.flow(w);
  }
  if(f.dayTicks>=1200){
+  Stats.record(w,active,true);
   const due=tax(f);
   if(f.money<due){f.ended=true;return usable;}
   f.money-=due;f.day++;f.dayTicks=0;

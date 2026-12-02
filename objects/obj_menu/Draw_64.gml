@@ -249,7 +249,23 @@ if (screen == "save_slots" || screen == "delete_save") {
 }
 
 // Conquistas de carreira: dados persistentes, separados dos marcos de cada mundo.
-if (screen == "achievements") {
+if (screen == "achievements" && achievement_stats) {
+    draw_set_halign(fa_center);draw_set_color(c_white);draw_text_transformed(cx,88,"Estatísticas de carreira",2.1,2.1,0);
+    draw_text(cx,135,"Dias jogados = ciclos de 120 segundos concluídos");
+    var _local=global.automation_profile.statistics;
+    var _labels=["Dias jogados","Maior dia alcançado","Maior saldo de moedas"];
+    var _keys=["days_played","best_day","max_money"];
+    for(var _side=0;_side<2;_side++){
+        var _x=180+_side*470;var _data=_side==0?_local:online_statistics;
+        draw_set_color(make_color_rgb(38,47,58));draw_rectangle(_x,192,_x+450,550,false);
+        draw_set_color(c_white);draw_text_transformed(_x+225,220,_side==0?"Single-player":"Multiplayer",1.5,1.5,0);
+        for(var _j=0;_j<3;_j++){
+            var _y=290+_j*78;draw_set_color(c_silver);draw_text(_x+225,_y,_labels[_j]);
+            draw_set_color(c_white);draw_text_transformed(_x+225,_y+30,is_struct(_data)?string(_data[$ _keys[_j]]):"—",1.45,1.45,0);
+        }
+    }
+    draw_set_color(c_silver);draw_text(cx,585,global.online_session==""?"Entre na conta para consultar os recordes online.":"Recordes online registrados pelo servidor.");
+} else if (screen == "achievements") {
     var catalog = profile_catalog();
     var unlocked = 0;
     for (var i = 0; i < array_length(catalog); i++) {

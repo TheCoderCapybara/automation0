@@ -14,6 +14,7 @@ if (!variable_instance_exists(id, "game_over")) {
 settings_init();
 profile_init();
 achievement_page=0;
+achievement_stats=false; online_statistics=undefined;
 selected_scenario = "standard";
 selected_economy = "classic";
 
@@ -591,8 +592,11 @@ build_buttons = function() {
 
     if (screen == "achievements") {
         var _pages=max(1,ceil(array_length(profile_catalog())/10));
-        array_push(list, make_button("achievement_prev","Anterior",180,640,230,achievement_page>0,""));
-        array_push(list, make_button("achievement_next","Próxima",870,640,230,achievement_page<_pages-1,""));
+        array_push(list, make_button("achievement_stats",achievement_stats?"Conquistas":"Estatísticas",cx-125,15,250,true,""));
+        if(!achievement_stats){
+            array_push(list, make_button("achievement_prev","Anterior",180,640,230,achievement_page>0,""));
+            array_push(list, make_button("achievement_next","Próxima",870,640,230,achievement_page<_pages-1,""));
+        }else if(global.online_session!="")array_push(list,online_button("stats_refresh","Atualizar online",870,640,230));
         array_push(list, make_button("back", "Voltar", left, 640, button_w, true, ""));
     }
 
@@ -977,10 +981,12 @@ run_action = function(_id) {
 
         case "achievements":
             profile_init();
-            achievement_page=0;
+            achievement_page=0;achievement_stats=false;online_statistics=undefined;
             screen = "achievements";
             break;
 
+        case "achievement_stats": achievement_stats=!achievement_stats; if(achievement_stats&&global.online_session!="")online_call("/stats",{}); break;
+        case "stats_refresh": online_call("/stats",{}); break;
         case "achievement_prev": achievement_page=max(0,achievement_page-1); break;
         case "achievement_next": achievement_page=min(ceil(array_length(profile_catalog())/10)-1,achievement_page+1); break;
         case "settings":

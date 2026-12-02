@@ -493,7 +493,7 @@ achievement_challenge=function(_key) {
     return 0;
 };
 check_progress = function() {
-    var dirty = false;
+    var dirty = profile_record_stats(day,money);
     var _exp=expedition_progress();
     if (expedition_won=="" && day>=11 && _exp.progress>=1) {
         expedition_won=_exp.key;
@@ -1156,6 +1156,7 @@ sell_item = function(_type, _qty, _silent = false) {
 /// Cobra o imposto do dia: paga e começa o próximo dia, ou termina o jogo
 end_day = function() {
     var tax = get_tax(day);
+    if(profile_record_stats(day,money,true))profile_save();
 
     if (money >= tax) {
         money -= tax;

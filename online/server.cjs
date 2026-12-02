@@ -64,6 +64,7 @@ const handler=async(req,res)=>{
    for(const [k,l] of Object.entries(s.lobbies))if(l.phase==='lobby'&&!D.activeMembers(l,now).some(m=>m.id===l.host))delete s.lobbies[k];
    switch(route){
     case '/account':return accountView(s,id);
+    case '/stats':return {stats:require('./stats.cjs').account(s,id)};
     case '/auth/logout':delete s.sessions[digest(req.headers.authorization.slice(7))];return {ok:true};
     case '/friends':return {friends:Object.values(s.friends).filter(f=>f.from===id||f.to===id).map(f=>{const other=f.from===id?f.to:f.from;return {id:other,alias:s.accounts[other].alias,accepted:f.accepted,incoming:f.to===id};})};
     case '/friends/request':{if(!F.valid(b.code))D.fail(400,'O código de amizade deve ter exatamente 10 dígitos.');const other=Object.keys(s.accounts).find(k=>s.accounts[k].friendCode===b.code);D.friendRequest(s,id,other);return {ok:true};}

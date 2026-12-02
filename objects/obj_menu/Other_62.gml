@@ -30,6 +30,7 @@ if (_data[$ "error"]!=undefined) {
 }
 if (_route!="/sync/exchange") online_notice="";
 switch (_route) {
+    case "/stats": if(is_struct(_data[$ "stats"]))online_statistics=_data.stats; break;
     case "/health": online_notice=(_data[$ "ok"]==true && _data[$ "protocol"]==1 && _data[$ "cooperativeBetaReady"]==true)?"Servidor cooperativo conectado.":"Servidor incompatível com esta versão."; break;
     case "/auth/send": online_notice="Código enviado. Confira seu e-mail."; break;
     case "/auth/verify":
