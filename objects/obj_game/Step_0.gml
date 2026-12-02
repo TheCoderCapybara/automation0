@@ -1,4 +1,5 @@
 if (!world_ready) exit;
+if (upgrade_click_block && !mouse_check_button(mb_left)) upgrade_click_block = false;
 
 // Fim de jogo ou pausa: o menu (obj_menu) cuida dos botões
 if (state == "game_over" || state == "paused") {

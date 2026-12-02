@@ -324,6 +324,10 @@ if (show_inventory && instance_exists(industrial_target) && industrial_target.re
     if (point_in_rectangle(mx,my,craft_x,craft_y+76,craft_x+76,craft_y+100)) selected_mode = 0;
     if (point_in_rectangle(mx,my,craft_x+80,craft_y+76,craft_x+156,craft_y+100)) selected_mode = 1;
     if (selected_mode >= 0) {
+        if (!industrial_target.recipe_mode_available(selected_mode)) {
+            if (instance_exists(obj_game)) obj_game.show_notice("Receita ainda não liberada");
+            exit;
+        }
         if (industrial_target.recipe_mode != selected_mode) {
             industrial_target.recipe_mode = selected_mode;
             industrial_target.active_recipe = -1;

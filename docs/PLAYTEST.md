@@ -202,3 +202,5 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Compare velocidades das esteiras e confira a estação sem kits, sem energia, com máquina cheia de HP, danificada e fora do alcance.
 - [ ] Confira clique em cada melhoria, clique fora dos cartões e botão de novas opções; verifique a UI em diferentes proporções de tela. Confira feedback de produção sem novos objetos persistentes.
 - Referências de design: https://wiki.factorio.com/Research ; https://wiki.factorio.com/Assembling_machine_1 ; https://wiki.factorio.com/Chemical_plant ; https://wiki.factorio.com/Foundry .
+
+- Progressão industrial: modos avançados respeitam o dia de liberação; saves anteriores preservam as receitas das máquinas antigas. A estação de manutenção trabalha durante 2 s com energia e só consome o kit ao completar um reparo. O clique de escolha diária fica bloqueado para ataques até soltar o botão.

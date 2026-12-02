@@ -46,6 +46,9 @@ if (state == "playing") {
     draw_set_valign(fa_middle);
     draw_text_transformed(gui_w/2,gui_h*0.15,"Dia "+string(day)+" — Escolha uma melhoria",1.5,1.5,0);
     draw_text_transformed(gui_w/2,gui_h*0.23,"Tecnologia: "+scr_tech_stage(day),0.95,0.95,0);
+    var _tech_desc=scr_tech_description(day);
+    var _desc_scale=min(0.8,(gui_w-32)/max(1,string_width(_tech_desc)));
+    draw_text_transformed(gui_w/2,gui_h*0.28,_tech_desc,_desc_scale,_desc_scale,0);
     var _mx=device_mouse_x_to_gui(0);
     var _my=device_mouse_y_to_gui(0);
     for (var i = 0; i < array_length(pending_upgrades); i++) {

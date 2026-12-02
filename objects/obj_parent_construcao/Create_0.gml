@@ -118,6 +118,8 @@ if (is_extractor || is_harvester) output_slots = array_create(5, undefined);
 machine_timer = 0;
 production_flash = 0;
 production_flash_type = "";
+maintenance_target = noone;
+maintenance_retry = 0;
 find_planted_tree = function() {
     var tree = noone;
     with (obj_tree) {
@@ -158,6 +160,12 @@ recipe_mode_count = function() {
         || item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") return 2;
     return 0;
 };
+recipe_mode_available = function(_mode) {
+    if (item_type == "integrador") return scr_recipe_available(item_type,_mode==0 ? "server" : "supercomputer");
+    if (item_type == "centro_dados") return scr_recipe_available(item_type,_mode==0 ? "memory" : "data_core");
+    if (scr_new_processor(item_type)) return scr_recipe_available(item_type,industrial_recipes[clamp(_mode,0,1)].product);
+    return true;
+};
 recipe_mode_name = function(_mode) {
     if (scr_new_processor(item_type)) return industrial_recipes[clamp(_mode,0,1)].name;
     if (item_type == "prensa") return _mode == 0 ? "Placas" : "Fios";
@@ -170,7 +178,7 @@ recipe_mode_name = function(_mode) {
     return "";
 };
 recipe_allowed = function(_recipe) {
-    // Máquinas já colocadas em saves anteriores permanecem operantes.
+    if (!scr_recipe_available(item_type,_recipe.product)) return false;
     if (scr_new_processor(item_type)) return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
     if (item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") {
         return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;

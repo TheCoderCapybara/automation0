@@ -68,34 +68,53 @@ if (item_type == "replantadora") {
     }
 }
 
-// Manutenção automática: procura apenas quando o intervalo terminou e existe kit.
+// Manutenção consome energia durante dois segundos de trabalho.
 if (item_type == "estacao_manutencao") {
-    machine_timer=max(0,machine_timer-1);
-    if (machine_timer<=0) {
-        machine_timer=30;
-        var _kit_slot=-1;
-        for (var _ki=0;_ki<array_length(input_slots);_ki++) {
-            var _kit=input_slots[_ki];
-            if (_kit!=undefined && _kit.type=="repair_kit" && _kit.qty>0) { _kit_slot=_ki; break; }
+    var _kit_slot=-1;
+    for (var _ki=0;_ki<array_length(input_slots);_ki++) {
+        var _kit=input_slots[_ki];
+        if (_kit!=undefined && _kit.type=="repair_kit" && _kit.qty>0) { _kit_slot=_ki; break; }
+    }
+    if (instance_exists(maintenance_target)) {
+        if (maintenance_target.hp<=0 || maintenance_target.hp>=maintenance_target.hp_max
+            || point_distance(x,y,maintenance_target.x,maintenance_target.y)>112) {
+            maintenance_target=noone;
+            machine_timer=0;
         }
-        if (_kit_slot>=0) {
-            var _repair_target=noone;
-            var _repair_dist=112;
+    } else {
+        maintenance_target=noone;
+        machine_timer=0;
+    }
+    maintenance_retry=max(0,maintenance_retry-1);
+    if (_kit_slot<0) {
+        maintenance_target=noone;
+        machine_timer=0;
+    } else {
+        if (maintenance_target==noone && maintenance_retry<=0) {
+            maintenance_retry=30;
+            var _near=noone;
+            var _dist=112;
             with (obj_parent_construcao) {
                 var _d=point_distance(x,y,other.x,other.y);
-                if (id!=other.id && hp>0 && hp<hp_max && _d<=_repair_dist) {
-                    _repair_dist=_d;
-                    _repair_target=id;
+                if (id!=other.id && hp>0 && hp<hp_max && _d<=_dist) {
+                    _dist=_d;
+                    _near=id;
                 }
             }
-            if (instance_exists(_repair_target) && use_fuel()) {
+            maintenance_target=_near;
+            if (maintenance_target!=noone) machine_timer=2*game_get_speed(gamespeed_fps);
+        }
+        if (instance_exists(maintenance_target) && use_fuel()) {
+            machine_timer=max(0,machine_timer-1);
+            if (machine_timer<=0) {
                 input_slots[_kit_slot].qty-=1;
                 if (input_slots[_kit_slot].qty<=0) input_slots[_kit_slot]=undefined;
-                _repair_target.hp=min(_repair_target.hp_max,_repair_target.hp+25);
-                _repair_target.alarm[0]=_repair_target.health_bar_duration;
+                maintenance_target.hp=min(maintenance_target.hp_max,maintenance_target.hp+25);
+                maintenance_target.alarm[0]=maintenance_target.health_bar_duration;
                 production_flash=24;
                 production_flash_type="repair_kit";
-                machine_timer=2*game_get_speed(gamespeed_fps);
+                maintenance_target=noone;
+                maintenance_retry=0;
             }
         }
     }

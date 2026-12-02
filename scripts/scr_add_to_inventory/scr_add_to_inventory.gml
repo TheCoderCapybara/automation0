@@ -215,3 +215,15 @@ function scr_tech_stage(_day) {
     var _stages = ["Oficina inicial","Metalurgia básica","Materiais industriais","Automação elétrica","Eletrônica","Precisão e manutenção","Computação avançada","Indústria completa"];
     return _stages[clamp(floor(_day)-1,0,array_length(_stages)-1)];
 }
+
+// A fabricação manual é sempre limitada pelo dia; máquinas legadas mantêm as receitas antigas.
+function scr_recipe_available(_owner,_product) {
+    if (!instance_exists(obj_game)) return true;
+    if (obj_game.day >= scr_unlock_day(_product)) return true;
+    return obj_game.legacy_technology && !scr_new_structure(_owner);
+}
+function scr_tech_description(_day) {
+    var _labels=["Madeira, carvão vegetal, esteiras e reparos","Minérios, fundição, prensa e compactadora","Aço, ligas, vidro, engrenagens e componentes","Energia elétrica, estruturas e esteiras rápidas","Processadores, bobinas, sensores e energia solar","Servidores, controladores e manutenção automática","Memória e supercomputadores","Núcleos de dados"];
+    if (_day>8) return "Todas as tecnologias disponíveis.";
+    return _labels[clamp(floor(_day)-1,0,7)];
+}

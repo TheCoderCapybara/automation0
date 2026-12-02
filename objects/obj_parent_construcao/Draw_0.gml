@@ -188,6 +188,15 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
         draw_circle(x+grid_w*16-8,y+grid_h*16-8,3,false);
         draw_set_alpha(1);
     }
+    if (item_type=="estacao_manutencao" && instance_exists(maintenance_target) && machine_timer>0 && energy_available()) {
+        var _pulse=(current_time mod 600)/600;
+        draw_set_color(make_color_rgb(115,230,160));
+        draw_set_alpha(0.35);
+        draw_line_width(x,y,maintenance_target.x,maintenance_target.y,2);
+        draw_set_alpha(0.9);
+        draw_circle(lerp(x,maintenance_target.x,_pulse),lerp(y,maintenance_target.y,_pulse),2,false);
+        draw_set_alpha(1);
+    }
     if (production_flash>0 && production_flash_type!="") {
         var _flash_t=1-production_flash/24;
         obj_draw_GUI.draw_item_icon(production_flash_type,x,y-grid_h*16-6-14*_flash_t,22,1-_flash_t);

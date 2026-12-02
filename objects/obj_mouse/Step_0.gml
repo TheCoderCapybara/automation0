@@ -4,7 +4,7 @@ y = mouse_y;
 // Com o inventário aberto (ou posicionando uma construção), o clique não ataca o que está por baixo
 var inventory_open = instance_exists(obj_draw_GUI) && (obj_draw_GUI.show_inventory || obj_draw_GUI.placing_type != "" || obj_draw_GUI.placement_attack_blocked || obj_draw_GUI.land_mode || obj_draw_GUI.hotbar_hit(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0)) >= 0 || obj_draw_GUI.hud_hit(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0)) >= 0);
 
-if (mouse_check_button(mb_left) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
+if (mouse_check_button(mb_left) && (!instance_exists(obj_game) || !obj_game.upgrade_click_block) && !inventory_open && alarm[0] <= 0 && instance_exists(obj_player)) {
     // O alvo é o recurso do tile sob o cursor (não importa a hitbox): testa o centro desse tile
     var tile_center_x = floor(x / 64) * 64 + 32;
     var tile_center_y = floor(y / 64) * 64 + 32;

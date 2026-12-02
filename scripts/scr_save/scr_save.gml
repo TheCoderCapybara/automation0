@@ -263,7 +263,7 @@ function save_game() {
         tile_frames: tile_frames,
         bridges: bridges,
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
         hotbar: gui.hotbar,
@@ -329,6 +329,7 @@ function save_apply(_data) {
         game.money = _data.game.money;
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
+        game.legacy_technology = !variable_struct_exists(_data.game,"legacy_technology") || _data.game[$ "legacy_technology"] == true;
         var fields = ["upgrade_levels","pending_upgrades","rerolled_today","land_purchases","sales_total","sales_units","production_totals","automated_units","milestones","starting_scenario","economy_mode"];
         for (var j = 0; j < array_length(fields); j++) {
             if (variable_struct_exists(_data.game,fields[j])) variable_instance_set(game,fields[j],_data.game[$ fields[j]]);

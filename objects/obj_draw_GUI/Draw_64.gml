@@ -273,6 +273,12 @@ if (instance_exists(industrial_target)) {
     if (machine.item_type == "estacao_manutencao") {
         draw_fit_label(craft_x,craft_y+108,"Alcance: 112 px | 25 HP por kit",craft_w-8,0.8);
         draw_fit_label(craft_x,craft_y+128,"Recebe kits e repara estruturas automaticamente.",craft_w-8,0.75);
+        var _maint_progress=instance_exists(machine.maintenance_target) ? clamp(1-machine.machine_timer/max(1,2*game_get_speed(gamespeed_fps)),0,1) : 0;
+        draw_set_color(c_gray);
+        draw_rectangle(craft_x,craft_y+152,craft_x+160,craft_y+158,false);
+        draw_set_color(c_lime);
+        draw_rectangle(craft_x,craft_y+152,craft_x+160*_maint_progress,craft_y+158,false);
+        draw_set_color(c_white);
     }
     if (machine.item_type == "sell_box") {
         draw_fit_label(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",craft_w-8,0.75);
@@ -286,9 +292,10 @@ if (instance_exists(industrial_target)) {
             draw_set_color(make_color_rgb(35,60,90));
             if (machine.recipe_mode == mode) draw_set_color(make_color_rgb(70,110,150));
             draw_rectangle(bx,by,bx+76,by+24,false);
-            draw_set_color(c_white);
+            draw_set_color(machine.recipe_mode_available(mode) ? c_white : c_gray);
             draw_rectangle(bx,by,bx+76,by+24,true);
             var mode_name = machine.recipe_mode_name(mode);
+            if (!machine.recipe_mode_available(mode)) mode_name += " (bloq.)";
             var label_scale = min(0.8,70/max(1,string_width(mode_name)));
             draw_text_transformed(bx+38,by+12,mode_name,label_scale,label_scale,0);
         }

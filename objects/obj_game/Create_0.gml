@@ -60,6 +60,8 @@ item_prices[$ "controller"] = 110;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
+legacy_technology = false;
+upgrade_click_block = false;
 world_ready = false;  // Só obj_island libera o mundo após geração/carregamento completo.
 day = 1;
 day_length = day_length_seconds * game_get_speed(gamespeed_fps);  // Em frames
@@ -117,6 +119,7 @@ choose_upgrade = function(_index) {
     var choice = upgrade_pool[pending_upgrades[_index]];
     upgrade_levels[$ choice.key] = upgrade_level(choice.key)+1;
     pending_upgrades = [];
+    upgrade_click_block = true;
     instance_activate_all();
     state = "playing";
     show_notice("Melhoria: "+choice.name);
