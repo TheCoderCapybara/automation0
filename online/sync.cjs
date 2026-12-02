@@ -35,7 +35,7 @@ function advance(w,now){
  if(ticks>0)w.lastTick=now-(elapsed%TICK_MS);
  const dirty=new Set(),people=[];
  for(const [id,p] of Object.entries(w.players)){
-  if(p.connection!==null&&!online(p,now)){p.connection=null;people.push(id);for(const m of release(w,id))dirty.add(m);}
+  if(p.connection!==null&&!online(p,now)){p.previousConnection=p.connection;p.connection=null;people.push(id);for(const m of release(w,id))dirty.add(m);}
  }
  for(const m of Object.values(w.machines)){
   if(m.lock&&(m.lock.expires<=now||!online(w.players[m.lock.owner],now)||!near(w.players[m.lock.owner],m))){m.lock=null;dirty.add(m.id);}
@@ -49,11 +49,12 @@ function advance(w,now){
  if(active.length)w.tick+=ticks;
  if(dirty.size||people.length)change(w,people,[...dirty],now);
 }
-function resume(l,id,connection,now){
+function resume(l,id,connection,now,previous){
  const w=world(l),p=player(w,id);advance(w,now);
+ if(previous!==undefined && (typeof previous!=='string'||(p.connection!==null?p.connection!==previous:p.previousConnection!==previous)))fail(409,'Conexão substituída em outro dispositivo.');
  // Explicit takeover after login. Fences old devices; never inherits old UI locks.
  const dirty=release(w,id);
- p.connection=connection;p.seen=now;p.lastSeq=0;p.lastResult=null;p.lastMoveAt=now;
+ p.previousConnection=null;p.connection=connection;p.seen=now;p.lastSeq=0;p.lastResult=null;p.lastMoveAt=now;
  D.heartbeat(l,id,now);change(w,[id],dirty,now);
  return {connection,ack:0,...snapshot(w,id,now)};
 }
@@ -132,6 +133,6 @@ function exchange(l,id,b,now){
 }
 function disconnect(l,id,connection,now){
  const w=world(l),p=player(w,id);if(p.connection!==connection)fail(409,'Conexão substituída.');
- p.connection=null;p.seen=0;change(w,[id],release(w,id),now);return {ok:true};
+ p.previousConnection=null;p.connection=null;p.seen=0;change(w,[id],release(w,id),now);return {ok:true};
 }
 module.exports={start,world,resume,exchange,disconnect,advance,snapshot,LEASE_MS,LIVE_MS};

@@ -36,10 +36,11 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
         case "online_lobby": _title="Lobby experimental"; break;
         case "online_friends": _title="Amigos"; break;
         case "online_cloud": _title="Backups da conta"; break;
+        case "online_sync": _title="Laboratório cooperativo"; break;
     }
     draw_text_transformed(cx,88,_title,2,2,0);
     if (screen!="game_type") {
-        draw_text(cx,143,"Infraestrutura em teste — partidas cooperativas ainda indisponíveis.");
+        draw_text(cx,143,screen=="online_sync"?"Teste privado de sincronização — movimento, serrarias e estoques":"Infraestrutura em teste — fábrica completa ainda indisponível.");
         if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
         if (screen=="online_account" && global.online_account!=undefined) {
             draw_text(cx,206,"Conta: "+global.online_account.email);
@@ -50,6 +51,41 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
             draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));
             draw_text(cx,310,"Capacidade e imposto planejados: "+string(online_room.maxPlayers)+"x");
             if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
+        }
+        if (screen=="online_sync") {
+            var _self=sync_players[$ global.online_account.id];
+            if (_self!=undefined) {
+                // Each display follows its own authenticated avatar. No local world instances created.
+                var _ox=470-_self.x; var _oy=385-_self.y;
+                draw_set_color(make_color_rgb(45,76,52)); draw_rectangle(32,185,904,583,false);
+                draw_set_color(make_color_rgb(68,97,64));
+                for (var _gx=32+((floor(_ox) mod 64)+64) mod 64;_gx<904;_gx+=64) draw_line(_gx,185,_gx,583);
+                for (var _gy=185+((floor(_oy) mod 64)+64) mod 64;_gy<583;_gy+=64) draw_line(32,_gy,904,_gy);
+                var _ms=variable_struct_get_names(sync_machines);
+                var _spr=asset_get_index("spr_serraria");
+                for (var _i=0;_i<array_length(_ms);_i++) {
+                    var _m=sync_machines[$ _ms[_i]];
+                    var _x=_m.x+_ox; var _y=_m.y+_oy;
+                    if (_x<72 || _x>864 || _y<225 || _y>543) continue;
+                    draw_set_color(_m.lockedBy==undefined?make_color_rgb(120,151,120):(_m.lockedBy==global.online_account.id?c_lime:c_orange));
+                    draw_rectangle(_x-32,_y-32,_x+32,_y+32,true);
+                    if (_spr>=0) draw_sprite(_spr,0,_x,_y);
+                    draw_set_color(c_white); draw_text(_x,_y-43,_m.id);
+                    draw_text(_x,_y+44,string(_m.input)+" / "+string(_m.output));
+                }
+                var _ps=variable_struct_get_names(sync_players);
+                for (var _i=0;_i<array_length(_ps);_i++) {
+                    var _p=sync_players[$ _ps[_i]];
+                    if (!_p.online) continue;
+                    var _x=_p.x+_ox; var _y=_p.y+_oy;
+                    if (_x<52 || _x>884 || _y<205 || _y>563) continue;
+                    draw_sprite(spr_player,0,_x,_y);
+                    draw_set_color(c_white); draw_text(_x,_y-28,_p.id==global.online_account.id?"Você":"Colono "+string(_i+1));
+                }
+            }
+            draw_set_color(c_white); draw_text(1090,192,"Madeira: "+string(sync_inventory.log)+" | Tábuas: "+string(sync_inventory.plank));
+            draw_text(1090,218,sync_need_resume?"Reconexão necessária":(sync_target==""?"Sem máquina aberta":"Em uso: "+sync_target));
+            draw_text(470,596,"Use os controles de movimento. Aproxime-se da serraria para abrir.");
         }
         if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));
         if (online_notice!="") {

@@ -68,6 +68,26 @@ if (online_field!="") {
     keyboard_string=_value;
     if (keyboard_check_pressed(vk_enter)) online_clear_field();
 }
+if (screen=="online_sync") {
+    if (online_request!=-1 && current_time-sync_request_started>5000) {
+        online_request=-1; online_route=""; sync_retry+=1; online_notice="Conexão instável. Repetindo solicitação...";
+    }
+    if (sync_connection!="" && !sync_need_resume && online_request==-1 && current_time-sync_last_poll>=200+min(1800,sync_retry*300)) {
+        sync_last_poll=current_time;
+        if (sync_pending==undefined) {
+            if (sync_target!="" && current_time-sync_last_success<5000) {
+                if (current_time mod 2000<400) sync_queue("renew",sync_target);
+            } else {
+                var _keys=global.settings.controls;
+                var _dx=keyboard_check(_keys.right)-keyboard_check(_keys.left);
+                var _dy=keyboard_check(_keys.down)-keyboard_check(_keys.up);
+                // Send zero direction as well to bound movement after inactivity.
+                sync_queue("move","",1,_dx,_dy);
+            }
+        }
+        online_call("/sync/exchange",{id:online_room.id,connection:sync_connection,since:sync_revision,command:sync_pending});
+    }
+}
 if (screen=="online_lobby" && online_request==-1 && current_time-online_last_poll>=5000 && online_room!=undefined) {
     online_last_poll=current_time;
     online_call("/lobby/status",{id:online_room.id});

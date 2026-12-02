@@ -58,14 +58,14 @@ const server=http.createServer(async(req,res)=>{
     case '/cloud/put':{if(!['1','2','3','4','profile'].includes(b.slot)||!Number.isInteger(b.revision)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))D.fail(400,'Backup inválido.');if(b.slot!=='profile'&&b.data.version!==1)D.fail(400,'Versão de save incompatível.');s.saves[id]??={};const v=D.nextRevision(s.saves[id][b.slot],b.revision,b.data);s.saves[id][b.slot]=v;return {revision:v.revision};}
     case '/lobby/mine':return {rooms:Object.values(s.lobbies).filter(l=>l.phase==='sync_test'&&D.member(l,id)).map(l=>D.view(l,now))};
     case '/lobbies':return {rooms:Object.values(s.lobbies).filter(l=>l.listed&&l.phase==='lobby'&&!s.blocks[D.pair(id,l.host)]).map(l=>D.view(l,now))};
-    case '/lobby/create':{if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:b.listed,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return D.view(l,now,true);}
-    case '/lobby/join':{const l=lobby(s,b.id);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');if(l.phase==='sync_test'&&D.member(l,id))return D.view(l,now,true);if(Object.values(s.lobbies).some(x=>x.phase==='lobby'&&x.id!==l.id&&D.activeMembers(x,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');D.join(l,id,now,pwCheck(b.password??'',l.passwordHash));return D.view(l,now,true);}
-    case '/lobby/status':{const l=lobby(s,b.id);access(s,id,l);D.heartbeat(l,id,now);return D.view(l,now,true);}
+    case '/lobby/create':{if(Object.values(s.lobbies).some(l=>l.phase==='lobby'&&D.activeMembers(l,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');const key=crypto.randomBytes(8).toString('hex');const l=D.createLobby({id:key,host:id,maxPlayers:b.maxPlayers,listed:b.listed,passwordHash:pwHash(b.password??''),seed:b.seed,scenario:b.scenario,economy:b.economy},now);s.lobbies[key]=l;return {...D.view(l,now,true),host:l.host};}
+    case '/lobby/join':{const l=lobby(s,b.id);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');if(l.phase==='sync_test'&&D.member(l,id))return {...D.view(l,now,true),host:l.host};if(Object.values(s.lobbies).some(x=>x.phase==='lobby'&&x.id!==l.id&&D.activeMembers(x,now).some(m=>m.id===id)))D.fail(409,'Saia da sala anterior.');D.join(l,id,now,pwCheck(b.password??'',l.passwordHash));return {...D.view(l,now,true),host:l.host};}
+    case '/lobby/status':{const l=lobby(s,b.id);access(s,id,l);D.heartbeat(l,id,now);return {...D.view(l,now,true),host:l.host};}
     case '/lobby/leave':{const l=lobby(s,b.id);access(s,id,l);if(l.phase==='sync_test')D.fail(409,'Use a saída do ambiente de sincronização.');if(!D.leave(l,id))delete s.lobbies[l.id];return {ok:true};}
     // Private authoritative test environment, never a full factory or a certified run.
-    case '/sync/start':{const l=lobby(s,b.id);access(s,id,l);S.start(l,id,now);return D.view(l,now,true);}
-    case '/sync/resume':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.resume(l,id,token(),now);}
-    case '/sync/exchange':{const l=lobby(s,b.id);access(s,id,l);return S.exchange(l,id,b,now);}
+    case '/sync/start':{const l=lobby(s,b.id);access(s,id,l);S.start(l,id,now);return {...D.view(l,now,true),host:l.host};}
+    case '/sync/resume':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.resume(l,id,token(),now,b.previous);}
+    case '/sync/exchange':{const l=lobby(s,b.id);access(s,id,l);if(s.blocks[D.pair(id,l.host)])D.fail(403,'Sala indisponível.');return S.exchange(l,id,b,now);}
     case '/sync/disconnect':{const l=lobby(s,b.id);access(s,id,l);return S.disconnect(l,id,b.connection,now);}
     default:D.fail(404,'Operação não disponível.');
    }

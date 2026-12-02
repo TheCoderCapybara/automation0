@@ -129,6 +129,67 @@ online_cloud_slot=1;
 online_cloud_revision=-1;
 online_cloud_data=undefined;
 online_cloud_confirm=false;
+sync_connection="";
+sync_revision=-1;
+sync_seq=0;
+sync_players={};
+sync_machines={};
+sync_inventory={log:0,plank:0};
+sync_pending=undefined;
+sync_target="";
+sync_last_poll=0;
+sync_last_success=0;
+sync_request_started=0;
+sync_retry=0;
+sync_need_resume=false;
+sync_paused=false;
+sync_world_w=1024;
+sync_world_h=576;
+sync_apply=function(_data) {
+    if (!is_array(_data[$ "players"]) || !is_array(_data[$ "machines"]) || !is_struct(_data[$ "inventory"]) || !is_real(_data[$ "revision"])) {
+        sync_revision=-1; return false;
+    }
+    if (_data.full) {
+        sync_players={}; sync_machines={};
+        sync_world_w=_data.width; sync_world_h=_data.height;
+    } else if (_data.base!=sync_revision || _data.revision<sync_revision) { sync_revision=-1; return false; }
+    for (var _i=0;_i<array_length(_data.players);_i++) {
+        var _p=_data.players[_i]; sync_players[$ _p.id]=_p;
+    }
+    for (var _i=0;_i<array_length(_data.machines);_i++) {
+        var _m=_data.machines[_i]; sync_machines[$ _m.id]=_m;
+    }
+    sync_inventory=_data.inventory; sync_revision=_data.revision;
+    if (sync_target!="") {
+        var _m=sync_machines[$ sync_target];
+        if (_m==undefined || _m.lockedBy!=global.online_account.id) sync_target="";
+    }
+    if (is_real(_data[$ "ack"])) {
+        sync_seq=max(sync_seq,_data.ack);
+        if (sync_pending!=undefined && _data.ack>=sync_pending.seq) {
+            if (is_struct(_data[$ "result"]) && !_data.result.ok) online_notice=_data.result.error;
+            else if (sync_pending.kind=="open") sync_target=sync_pending.machine;
+            sync_pending=undefined;
+        }
+    }
+    sync_last_success=current_time; sync_retry=0;
+    return true;
+};
+sync_queue=function(_kind,_machine="",_qty=1,_dx=0,_dy=0) {
+    if (sync_pending!=undefined || sync_connection=="" || sync_need_resume) return false;
+    sync_seq+=1;
+    sync_pending={kind:_kind,machine:_machine,qty:_qty,dx:_dx,dy:_dy,seq:sync_seq};
+    return true;
+};
+sync_nearest=function() {
+    var _p=sync_players[$ global.online_account.id]; if (_p==undefined) return "";
+    var _keys=variable_struct_get_names(sync_machines); var _best=""; var _dist=181;
+    for(var _i=0;_i<array_length(_keys);_i++) {
+        var _m=sync_machines[$ _keys[_i]]; var _d=point_distance(_m.x,_m.y,_p.x,_p.y);
+        if (_d<_dist) { _dist=_d; _best=_m.id; }
+    }
+    return _best;
+};
 online_clear_field=function() { online_field=""; keyboard_string=""; };
 online_focus=function(_field,_value) { online_field=_field; keyboard_string=_value; };
 online_call=function(_route,_body) {
@@ -139,10 +200,11 @@ online_call=function(_route,_body) {
     _headers[? "Content-Type"]="application/json";
     if (global.online_session!="") _headers[? "Authorization"]="Bearer "+global.online_session;
     online_route=_route;
+    sync_request_started=current_time;
     online_request=http_request(online_url+_route,"POST",_headers,json_stringify(_body));
     ds_map_destroy(_headers);
     if (online_request<0) { online_request=-1; online_notice="Não foi possível iniciar a conexão."; }
-    else online_notice="Conectando...";
+    else if (_route!="/sync/exchange") online_notice="Conectando...";
 };
 online_enter=function(_target) {
     online_clear_field();
@@ -239,6 +301,7 @@ build_buttons = function() {
         array_push(list,online_button("online_password","Senha: "+(online_password==""?"nenhuma":string_repeat("*",min(24,string_length(online_password)))),cx-240,280,480));
         array_push(list,online_button("online_join","Entrar na sala",cx-240,332,230,online_room_id!=""));
         array_push(list,online_button("online_refresh","Atualizar lista",cx+10,332,230));
+        array_push(list,online_button("sync_mine","Minhas sessões",cx+255,332,190));
         for (var _i=0;_i<min(4,array_length(online_rooms));_i++) {
             var _room=online_rooms[_i];
             array_push(list,online_button("online_pick_"+string(_i),_room.id+" · "+string(_room.count)+"/"+string(_room.maxPlayers)+(_room.locked?" · Senha":""),cx-240,390+_i*48,480));
@@ -246,8 +309,23 @@ build_buttons = function() {
         array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_lobby") {
+        if (online_room!=undefined && online_room.phase=="sync_test") array_push(list,online_button("sync_resume","Reconectar ao laboratório",cx-220,365,440));
+        else if (online_room!=undefined && online_room[$ "host"]==global.online_account.id && !online_room.listed) array_push(list,online_button("sync_start","Iniciar laboratório privado",cx-220,365,440));
         array_push(list,online_button("online_leave","Sair da sala",cx-220,520,440));
         if (online_password!="") array_push(list,online_button("online_reveal",online_show_password?"Ocultar senha":"Mostrar senha",cx-220,465,440));
+    }
+    if (screen=="online_sync") {
+        var _ready=sync_connection!="" && !sync_need_resume && current_time-sync_last_success<5000;
+        var _idle=sync_pending==undefined && _ready;
+        var _near=_ready?sync_nearest():"";
+        var _m=sync_target==""?undefined:sync_machines[$ sync_target];
+        // Controls stay available between polls; command queue serializes them.
+        var _b=make_button("sync_open","Abrir máquina próxima",935,240,310,_idle && _near!="" && sync_target=="",""); _b.h=44; array_push(list,_b);
+        _b=make_button("sync_insert","Inserir 1 madeira",935,300,310,_idle && _m!=undefined && sync_inventory.log>0,""); _b.h=44; array_push(list,_b);
+        _b=make_button("sync_take","Retirar 1 tábua",935,352,310,_idle && _m!=undefined && _m.output>0,""); _b.h=44; array_push(list,_b);
+        _b=make_button("sync_close","Fechar interface",935,404,310,_idle && _m!=undefined,""); _b.h=44; array_push(list,_b);
+        _b=make_button("sync_resume","Reconectar",935,476,310,sync_need_resume && online_request==-1,""); _b.h=44; array_push(list,_b);
+        _b=make_button("sync_exit","Voltar ao menu",935,542,310,online_request==-1,""); _b.h=44; array_push(list,_b);
     }
     if (screen=="online_friends") {
         array_push(list,online_button("online_friend_code",online_friend_code==""?"Código de amizade":online_friend_code,cx-240,220,480));
@@ -528,6 +606,17 @@ run_action = function(_id) {
             online_call("/lobby/create",{maxPlayers:online_members,listed:online_listed,password:online_password,seed:irandom_range(1,999999999),scenario:"standard",economy:"classic"});
             break;
         case "online_refresh": online_call("/lobbies",{}); break;
+        case "sync_mine": online_call("/lobby/mine",{}); break;
+        case "sync_start": if (online_room!=undefined) online_call("/sync/start",{id:online_room.id}); break;
+        case "sync_resume": if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id}); break;
+        case "sync_open": sync_queue("open",sync_nearest()); break;
+        case "sync_insert": sync_queue("insert",sync_target); break;
+        case "sync_take": sync_queue("take",sync_target); break;
+        case "sync_close": sync_queue("close",sync_target); break;
+        case "sync_exit":
+            if (online_room!=undefined && sync_connection!="") online_call("/sync/disconnect",{id:online_room.id,connection:sync_connection});
+            else { screen="game_type"; online_room=undefined; }
+            break;
         case "online_join": online_call("/lobby/join",{id:online_room_id,password:online_password}); break;
         case "online_leave": if (online_room!=undefined) online_call("/lobby/leave",{id:online_room.id}); break;
         case "online_reveal": online_show_password=!online_show_password; break;
@@ -643,7 +732,8 @@ run_action = function(_id) {
         case "back":
             if (online_field!="") { online_clear_field(); break; }
             if (online_request!=-1) break;
-            if (screen=="online_lobby") { run_action("online_leave"); break; }
+            if (screen=="online_sync") { if (sync_target!="") sync_queue("close",sync_target); else run_action("sync_exit"); break; }
+            if (screen=="online_lobby") { if (online_room!=undefined && online_room.phase=="sync_test") { screen="game_type"; online_room=undefined; } else run_action("online_leave"); break; }
             if (screen=="online_friends" || screen=="online_cloud") { screen="online_account"; online_notice=""; break; }
             if (screen=="online_account") { screen=online_return=="settings"?"settings":"game_type"; online_notice=""; break; }
             if (screen=="online_join" || screen=="online_create" || screen=="save_slots") { screen="game_type"; online_password=""; online_notice=""; break; }

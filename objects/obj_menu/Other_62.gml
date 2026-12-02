@@ -5,7 +5,7 @@ if (_status>0) exit;
 var _route=online_route;
 online_request=-1;
 online_route="";
-if (_status<0) { online_notice="Servidor indisponível."; exit; }
+if (_status<0) { if (_route=="/sync/exchange") sync_retry+=1; online_notice="Servidor indisponível."; exit; }
 var _data=undefined;
 try { _data=json_parse(async_load[? "result"]); } catch (_err) { online_notice="Resposta inválida."; exit; }
 if (!is_struct(_data)) { online_notice="Resposta inválida."; exit; }
@@ -16,6 +16,8 @@ if (_data[$ "error"]!=undefined) {
         global.online_session=""; global.online_account=undefined;
         online_password=""; online_show_password=false; online_room=undefined;
         screen="online_account"; online_return="game_type";
+    } else if (_route=="/sync/exchange" && (_http==409 || _http==403 || _http==404)) {
+        sync_need_resume=true; sync_target=""; sync_pending=undefined;
     } else if (_http==404 && (_route=="/lobby/status" || _route=="/lobby/leave")) {
         online_room=undefined; online_password=""; online_show_password=false; screen="game_type";
     } else if (_http==409 && _route=="/cloud/put") {
@@ -23,7 +25,7 @@ if (_data[$ "error"]!=undefined) {
     }
     exit;
 }
-online_notice="";
+if (_route!="/sync/exchange") online_notice="";
 switch (_route) {
     case "/auth/send": online_notice="Código enviado. Confira seu e-mail."; break;
     case "/auth/verify":
@@ -35,14 +37,34 @@ switch (_route) {
         break;
     case "/auth/logout":
         global.online_session=""; global.online_account=undefined; online_notice="Conta desconectada."; break;
+    case "/lobby/mine":
     case "/lobbies":
         if (is_array(_data[$ "rooms"])) online_rooms=_data.rooms;
         break;
     case "/lobby/create":
     case "/lobby/join":
         if (!is_string(_data[$ "id"])) { online_notice="Sala inválida."; break; }
-        online_room=_data; online_last_poll=current_time; online_show_password=false; screen="online_lobby"; break;
-    case "/lobby/status": online_room=_data; break;
+        online_room=_data; online_last_poll=current_time; online_show_password=false; screen="online_lobby";
+        if (online_room.phase=="sync_test") online_call("/sync/resume",{id:online_room.id});
+        break;
+    case "/lobby/status":
+        online_room=_data;
+        if (online_room.phase=="sync_test") online_call("/sync/resume",{id:online_room.id});
+        break;
+    case "/sync/start":
+        online_room=_data; online_call("/sync/resume",{id:online_room.id}); break;
+    case "/sync/resume":
+        if (!is_string(_data[$ "connection"])) { online_notice="Resposta de reconexão inválida."; break; }
+        sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined;
+        sync_need_resume=false;
+        if (sync_apply(_data)) { screen="online_sync"; sync_last_poll=current_time; }
+        else { sync_need_resume=true; online_notice="Snapshot inválido."; }
+        break;
+    case "/sync/exchange":
+        if (!sync_apply(_data)) online_notice="Requisitando snapshot completo.";
+        break;
+    case "/sync/disconnect":
+        sync_connection=""; sync_target=""; sync_pending=undefined; sync_need_resume=false; online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/lobby/leave": online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/friends":
         if (is_array(_data[$ "friends"])) { online_friends=_data.friends; online_page=min(online_page,max(0,ceil(array_length(online_friends)/3)-1)); }
