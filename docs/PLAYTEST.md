@@ -260,3 +260,5 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - A montadora logística também fabrica esteiras rápidas e expressas após as pesquisas correspondentes. A eficiência de máquinas elétricas reduz a frequência de solicitações à rede por créditos limitados de trabalho; nenhuma máquina produz indefinidamente sem energia. O HUD mostra a próxima meta e o próximo imposto apenas ao passar o mouse. Testar com gerador limitado, módulos de eficiência e apagão.
 
 - [ ] Substituição direta: posicione esteira rápida sobre comum, expressa sobre rápida, forno sobre fundição, prensa industrial sobre prensa ou montadora/laboratório avançados sobre predecessores. Confirme orientação, itens em trânsito, buffers, módulos, combustível devolvido se incompatível e construção antiga devolvida como item. O ciclo atual de fabricação reinicia sem consumir ingredientes. Não deve aceitar máquina de tamanho/tipo incompatível.
+
+- Engrenagem reforçada é produzida na metalúrgica e barramento na caldeiraria após Indústria elétrica, sem exigir construção prévia das máquinas elétricas. Testar os modos adicionais nas duas máquinas.

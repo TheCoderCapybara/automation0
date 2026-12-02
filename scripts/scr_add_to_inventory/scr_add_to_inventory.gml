@@ -158,12 +158,12 @@ function scr_industrial_recipes(_type) {
     if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência IV",ingredients:[{type:"efficiency_module_3",qty:1},{type:"processing_unit",qty:2},{type:"logic_board",qty:2}],product:"efficiency_module_4",qty:1,seconds:20,complexity:7});
     if (_type == "forno_eletrico") array_push(recipes,{name:"Barra de ferro",ingredients:[{type:"ore_iron",qty:2}],product:"bar_iron",qty:1,seconds:4,complexity:4});
     if (_type == "forno_eletrico") array_push(recipes,{name:"Barra de cobre",ingredients:[{type:"ore_copper",qty:2}],product:"bar_copper",qty:1,seconds:4,complexity:4});
-    if (_type == "forno_eletrico") array_push(recipes,{name:"Engrenagem reforçada",ingredients:[{type:"gear",qty:2},{type:"steel",qty:1}],product:"reinforced_gear",qty:1,seconds:5,complexity:4});
+    if (_type == "metalurgia") array_push(recipes,{name:"Engrenagem reforçada",ingredients:[{type:"gear",qty:2},{type:"steel",qty:1}],product:"reinforced_gear",qty:1,seconds:5,complexity:4});
     if (_type == "prensa_industrial") array_push(recipes,{name:"Chapa de ferro",ingredients:[{type:"bar_iron",qty:1}],product:"iron_plate",qty:3,seconds:3,complexity:4});
     if (_type == "prensa_industrial") array_push(recipes,{name:"Fio de cobre",ingredients:[{type:"bar_copper",qty:1}],product:"copper_wire",qty:3,seconds:3,complexity:4});
     if (_type == "prensa_industrial") array_push(recipes,{name:"Chapa de cobre",ingredients:[{type:"bar_copper",qty:1}],product:"copper_plate",qty:3,seconds:3,complexity:4});
     if (_type == "prensa_industrial") array_push(recipes,{name:"Fio de ferro",ingredients:[{type:"bar_iron",qty:1}],product:"iron_wire",qty:3,seconds:3,complexity:4});
-    if (_type == "prensa_industrial") array_push(recipes,{name:"Barramento industrial",ingredients:[{type:"copper_plate",qty:2},{type:"iron_wire",qty:1}],product:"busbar",qty:1,seconds:5,complexity:4});
+    if (_type == "caldeiraria") array_push(recipes,{name:"Barramento industrial",ingredients:[{type:"copper_plate",qty:2},{type:"iron_wire",qty:1}],product:"busbar",qty:1,seconds:5,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira",ingredients:[{type:"plank",qty:1},{type:"stone",qty:1}],product:"esteira",qty:1,seconds:1,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à direita",ingredients:[{type:"esteira",qty:1}],product:"esteira_direita",qty:1,seconds:1,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à esquerda",ingredients:[{type:"esteira",qty:1}],product:"esteira_esquerda",qty:1,seconds:1,complexity:4});

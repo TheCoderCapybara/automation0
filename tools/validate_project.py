@@ -137,7 +137,7 @@ manual_types_match = re.search(r'var manual_types = \[(.*?)\];', gui)
 check(manual_types_match is not None, "Lista de máquinas para crafting manual ausente")
 if manual_types_match:
     manual_types = set(json.loads("[" + manual_types_match[1] + "]"))
-    check(manual_types == {owner for owner, _, _ in industrial} - {"montadora_logistica"}, "Cobertura incompleta das receitas manuais")
+    check(manual_types == {owner for owner, _, _ in industrial} - {"montadora_logistica", "forno_eletrico", "prensa_industrial"}, "Cobertura incompleta das receitas manuais")
 check("seconds:source.seconds*2" in gui, "Tempo manual deve ser o dobro da receita industrial base")
 check("result_qty:source.qty,cost:source.ingredients" in gui, "Rendimento ou insumos manuais divergentes")
 

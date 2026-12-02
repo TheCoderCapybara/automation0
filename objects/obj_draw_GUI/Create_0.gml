@@ -428,7 +428,7 @@ item_sprites[$ "busbar"] = spr_busbar;
 recipes = [
     {result:"forno_eletrico",name:"Forno elétrico",description:"Fundição 2x mais rápida; precisa de rede elétrica, sem combustível local.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fundicao",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
     {result:"prensa_industrial",name:"Prensa industrial",description:"1,5x velocidade e 3 chapas ou fios por barra, em vez de 2. Requer energia elétrica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"prensa",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
-    {result:"montadora_logistica",name:"Montadora logística",description:"Produz esteiras, curvas, pontes e kits de reparo automaticamente.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fabrica",qty:1},{type:"frame",qty:2},{type:"gear",qty:4},{type:"circuit",qty:2}]},
+    {result:"montadora_logistica",name:"Montadora logística",description:"Produz esteiras de todos os níveis, curvas, pontes e kits de reparo automaticamente.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fabrica",qty:1},{type:"frame",qty:2},{type:"gear",qty:4},{type:"circuit",qty:2}]},
     {result:"upgrade_wrench",name:"Chave de melhoria",description:"Equipe na hotbar ou clique duas vezes no inventário. Direito em uma máquina abre os módulos.",seconds:4,category:"tools",result_qty:1,cost:[{type:"bar_iron",qty:2},{type:"gear",qty:1}]},
     {result:"quimica",name:"Indústria química",description:"Processa resinas em plástico e borracha.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"glass",qty:4}]},
     {result:"eletrolise",name:"Oficina de cabos",description:"Produz composto eletrolítico e cabos isolados.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"coil",qty:2},{type:"plastic",qty:4}]},
@@ -478,12 +478,11 @@ recipes = [
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 // Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
-var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida","forno_eletrico","prensa_industrial"];
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao","quimica","eletrolise","montadora_avancada","fabrica_modulos","estruturas_leves","laboratorio_avancado","montadora_rapida"];
 for (var mi = 0; mi < array_length(manual_types); mi++) {
     var industrial = scr_industrial_recipes(manual_types[mi]);
     for (var ri = 0; ri < array_length(industrial); ri++) {
         var source = industrial[ri];
-        if ((manual_types[mi]=="forno_eletrico" || manual_types[mi]=="prensa_industrial") && source.product!="reinforced_gear" && source.product!="busbar") continue;
         var label = item_names[$ source.product];
         array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
     }

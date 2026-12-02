@@ -14,7 +14,7 @@ recipes.push(...[...script.matchAll(/if \(_type == "([^"]+)"\) array_push\(recip
 // Excluir variantes exclusivamente industriais (rendimento/custos distintos).
 for(let i=recipes.length-1;i>=0;i--) {
     const rec=recipes[i];
-    if(rec.owner==="montadora_logistica" || (["forno_eletrico","prensa_industrial"].includes(rec.owner) && !["reinforced_gear","busbar"].includes(rec.result))) recipes.splice(i,1);
+    if(["montadora_logistica","forno_eletrico","prensa_industrial"].includes(rec.owner)) recipes.splice(i,1);
 }
 recipes.push({owner:"serraria",result:"plank",cost:[{type:"log",qty:1}],result_qty:2});
 const index={};
