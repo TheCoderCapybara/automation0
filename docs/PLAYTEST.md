@@ -295,3 +295,11 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Verificar todos os biomas antes/depois da pesquisa; preencher a última vaga, esgotar jazidas e confirmar geração futura sem sobrelotação.
 - [ ] Verificar mapa colorido, labels, migração dos saves antigos e conquistas em ações reais, sem reintroduzir spam de notificações.
 - Verificação nesta revisão: 500 seeds / 7500 setores, 24 arranjos de biomas; modelo de limites local com 330876 combinações. Conferência de chaves, títulos, referências de eventos e delimitadores. Não substitui compilação ou playtest.
+
+## Revisão pontual de polimento
+- Culling conservador em Draw: margem de 256 px nas estruturas e 96 nos recursos; não desativa instâncias nem altera produção. Reutiliza consultas de inspeção e proximidade, calcula portas somente sob cursor.
+- Fauna: relógio de animação separado da idade de aparecimento; movimento reduzido elimina piscadas, deslocamento de ajudantes, deslizamento de notificações e partículas adicionais, preservando indicadores informativos.
+- Ajustes de transparência do preview, alinhamento de botões, texto do HUD, dimensões dos marcadores de pontes, feedback de manutenção e estados de cabanas/currais.
+- Receitas manuais alternativas agora respeitam os mesmos requisitos de melhoria e pesquisa da variante industrial; índices preservados. Nenhum preço, rendimento, imposto, mapa, conquista ou duração de dia foi modificado.
+- Verificações executadas: test_archipelago.js (500 seeds, 7500 setores), test_crafting.js (381 combinações), 287 recursos registrados sem ausências/duplicatas, 142 tipos de sprite de item, 12 frames de fauna com camadas e chaves correspondentes, 24 combinações do filtro de receitas alternativas. Testes JS executados por adaptação dos scripts existentes e fonte remota; não são testes do runtime GML.
+- [ ] Compilar e testar com efeitos ligados/reduzidos, diferentes zooms e resoluções, save antigo e escolha diária pendente; medir FPS no GameMaker. Não há benchmark medido nesta revisão.
