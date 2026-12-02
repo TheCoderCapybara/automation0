@@ -158,7 +158,7 @@ for code in (gui, bridge_step, bridge_draw, bridge_gui, game):
     check("bridge_mode" not in code, "Modo especial de ponte obsoleto")
 check('placing_type == "bridge"' in bridge_step and "bridge_valid(" in bridge_step,
       "Validação de posicionamento de ponte ausente")
-check("sprite_get_uvs(" in gui and "_size-2" in gui, "Escala proporcional dos ícones ausente")
+check("sprite_get_uvs(" in gui and "_size-8" in gui, "Escala proporcional dos ícones ausente")
 
 # Cada produto fabricável pertence a uma única família, inclusive variantes.
 family_text = gui.split("craft_categories = [", 1)[1].split("// Construir linhas", 1)[0]
