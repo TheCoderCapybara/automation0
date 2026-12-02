@@ -7,9 +7,11 @@ if (view_w != round(global.view_w / zoom) || view_h != round(global.view_h / zoo
     view_w = round(global.view_w / zoom);
     view_h = round(global.view_h / zoom);
     camera_set_view_size(camera, view_w, view_h);
-    view_wport[0] = global.screen_w;
-    view_hport[0] = global.screen_h;
 }
+// A resolução física pode mudar sem alterar a proporção da câmera.
+if (view_wport[0]!=global.screen_w) view_wport[0]=global.screen_w;
+if (view_hport[0]!=global.screen_h) view_hport[0]=global.screen_h;
+settings_sync_render();
 
 if (!instance_exists(obj_target)) exit;
 

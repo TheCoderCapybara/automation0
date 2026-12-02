@@ -1,3 +1,5 @@
+// Garante GUI e superfície corretas mesmo após a primeira criação ou troca de sala.
+if (!instance_exists(obj_camera)) settings_sync_render();
 // A área 1280x720 do menu fica centralizada na interface; o mouse é medido dentro dela
 var ui_x = (display_get_gui_width() - gui_w) / 2;
 var ui_y = (display_get_gui_height() - gui_h) / 2;

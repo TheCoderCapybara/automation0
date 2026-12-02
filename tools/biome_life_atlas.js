@@ -1,32 +1,39 @@
+function makeGround(kit) {
+ const {P,canvas}=kit, atlas=canvas(256,320);
+ // Transparent ornament strips: preserve every pixel of original terrain outside the small motifs.
+ // All motif clusters hand-shaped, use broad silhouettes and short highlights, no noise pixels.
+ function stone(a,x,y,s=1){let q=(i,j)=>[x+i*s,y+j*s];a.poly([q(-5,1),q(-4,-2),q(-1,-4),q(4,-3),q(6,0),q(4,3),q(-2,4)],P.D,P.M);a.poly([q(-4,0),q(-3,-2),q(0,-3),q(4,-2),q(5,0),q(2,2),q(-2,2)],P.GRAY);a.line(...q(-3,-1),...q(0,-2),P.STONE);a.line(...q(1,2),...q(4,1),P.M);}
+ function tuft(a,x,y,variant=0){a.line(x,y+1,x-3,y-4,P.M,2);a.line(x,y+1,x+3,y-6,P.M,2);a.line(x,y,x,y-7,P.G,2);a.line(x,y-1,x-3,y-5,P.LEAF);a.line(x,y-2,x+2,y-6,P.LEAF);if(variant)a.px(x,y-7,P.PALE);}
+ function leaf(a,x,y,flip=1){a.poly([[x-4*flip,y+2],[x-3*flip,y-2],[x+1*flip,y-3],[x+4*flip,y-1],[x+3*flip,y+2],[x,y+4]],P.B);a.poly([[x-3*flip,y+1],[x-2*flip,y-2],[x+1*flip,y-2],[x+3*flip,y-1],[x+2*flip,y+1],[x,y+3]],P.L);a.line(x-2*flip,y+1,x+2*flip,y-1,P.H);}
+ function flower(a,x,y,kind=0){a.line(x,y+3,x,y+7,P.M);a.line(x,y+5,x-2,y+4,P.G);let p=kind?P.PINK:P.CREAM;a.px(x,y-2,p);a.rect(x-2,y-1,5,3,p);a.px(x,y+2,p);a.px(x,y,P.GOLD);a.px(x-1,y-1,P.MILK);}
+ function fern(a,x,y){a.line(x,y+5,x,y-7,P.M,2);for(let i=0;i<3;i++){let Y=y-i*3;a.line(x,Y,x-5+i,Y-2,P.G,2);a.line(x,Y,x+5-i,Y-3,P.LEAF,2);a.px(x+4-i,Y-3,P.PALE);}a.px(x,y-7,P.LEAF);}
+ function soil(a,x,y,w,h){a.ellipse(x,y,w,h,P.B);a.ellipse(x,y-1,w-1,h-1,P.W);a.line(x-w+2,y-1,x+w-3,y-2,P.L);a.px(x-2,y+1,P.B);}
+ function straw(a,x,y){a.line(x-4,y+2,x+4,y-3,P.B,2);a.line(x-4,y+1,x+4,y-4,P.L);a.line(x-1,y+3,x+5,y+1,P.H);a.line(x-2,y-3,x+2,y+3,P.L);}
+ const motifs=[
+  // mixed: tiny clover and flowers, never replace original grass
+  [[["tuft",18,20],["flower",43,44]],[["tuft",39,24],["tuft",16,42]],[["flower",21,39],["flower",27,42,1]],[["stone",42,35],["tuft",35,39]]],
+  // woodland: ferns, litter, small roots, mushrooms-like clusters without false resources
+  [[["fern",18,19],["leaf",43,43]],[["leaf",18,35],["leaf",25,39,-1],["fern",44,19]],[["fern",20,42],["fern",42,20],["leaf",39,45]],[["soil",26,29,8,4],["leaf",23,28],["tuft",45,43]]],
+  // rocky: compact weathered flat stones, no ore-looking colored gems
+  [[["stone",18,25],["stone",41,43]],[["stone",38,21,1.2],["stone",30,39,0.6],["tuft",44,29]],[["stone",19,43,1.3],["stone",44,20,0.65]],[["stone",26,24,1.25],["stone",39,42,1.1],["stone",15,45,0.5]]],
+  // plant biome: flowering meadow, cultivated-earth accents (not harvestable)
+  [[["flower",20,22],["flower",25,25,1],["tuft",43,42]],[["soil",23,37,7,4],["fern",43,18],["flower",26,29,1]],[["flower",19,43,1],["flower",24,40],["flower",43,20]],[["fern",20,19],["flower",44,40,1],["flower",38,43]]],
+  // fauna: warm meadow, low straw, exposed earthy patches
+  [[["straw",19,25],["tuft",44,40]],[["soil",34,29,8,4],["straw",39,34],["tuft",17,46]],[["straw",18,43],["straw",42,19],["flower",34,39]],[["soil",19,20,6,3],["straw",45,39],["tuft",26,25]]]
+ ];
+ const funcs={stone,tuft,leaf,flower,fern,soil,straw};
+ for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+  const a=canvas(64);
+  for(const [name,...args] of motifs[row][col])funcs[name](a,...args);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++)atlas.px(col*64+x,row*64+y,a.b[y*64+x]);
+ }
+ return atlas;
+}
 // node: require('./biome_life_atlas') to reproduce both atlases.
 function buildAtlas(kit) {
  const {P,canvas}=kit;
- const ground=canvas(256,320),fx=canvas(128,288);
+ const ground=makeGround(kit),fx=canvas(128,288);
  const copy=(dest,src,x,y)=>{for(let j=0;j<src.h;j++)for(let i=0;i<src.w;i++)dest.px(x+i,y+j,src.b[j*src.w+i])};
- function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
- const bases=[P.G,P.M,P.GRAY,P.LEAF,P.G];
- const shade=[P.M,P.G,P.STEEL,P.G,P.W];
- const light=[P.LEAF,P.LEAF,P.STONE,P.PALE,P.LEAF];
- for(let b=0;b<5;b++)for(let v=0;v<4;v++){
-  const a=canvas(64), r=rng(1009+b*503+v*117);
-  a.rect(0,0,64,64,bases[b]);
-  // Broad low-contrast pixel clusters, no tile-edge frame or shadows suggesting collision.
-  for(let k=0;k<58;k++){let x=Math.floor(r()*64),y=Math.floor(r()*64),w=2+Math.floor(r()*6),h=1+Math.floor(r()*4);a.rect(x,y,w,h,k%3?shade[b]:light[b]);}
-  if(b===2){
-   // Flat mineral slabs and gravel, in existing metal/stone colors.
-   for(let k=0;k<7+v;k++){let x=5+Math.floor(r()*52),y=5+Math.floor(r()*52),w=3+Math.floor(r()*6);a.poly([[x-w,y],[x-2,y-3],[x+w-2,y-2],[x+w,y+2],[x,y+3]],k%3?P.STONE:P.METAL,P.GRAY);a.line(x-w+1,y-1,x+w-2,y-2,P.CREAM);}
-  }else{
-   for(let k=0;k<9+v*2;k++){let x=5+Math.floor(r()*54),y=6+Math.floor(r()*51);
-    if(b===1&&k%3===0){a.line(x-3,y+1,x+2,y-2,P.W,2);a.px(x-1,y-1,P.H);}
-    else if(b===3&&k%3===0){a.ellipse(x,y,3,2,P.W);a.px(x,y-1,P.H);}
-    else if(b===4&&k%4===0){a.line(x-2,y,x+3,y-1,P.L);a.px(x+1,y-2,P.H);}
-    else{a.line(x,y,x-2,y-3,shade[b]);a.line(x,y,x+2,y-4,light[b]);a.px(x,y-3,light[b]);}
-   }
-   if(b===3||b===0||b===4)for(let k=0;k<(v===0?0:v+1);k++){let x=5+Math.floor(r()*54),y=5+Math.floor(r()*54);a.px(x,y,P.MILK);a.px(x-1,y,P.CREAM);a.px(x+1,y,P.CREAM);a.px(x,y-1,P.CREAM);a.px(x,y+1,P.GOLD);}
-   if(b===1&&v>=2)for(let k=0;k<3;k++){let x=9+Math.floor(r()*46),y=9+Math.floor(r()*46);a.ellipse(x,y,4,2,P.G);a.line(x-2,y,x+2,y-1,P.LEAF);}
-  }
-  copy(ground,a,v*64,b*64);
- }
  // 9 animation strips, 4 frames each, 32x32, transparent and independent of base sprites.
  for(let row=0;row<9;row++)for(let v=0;v<4;v++){
   let a=canvas(32),q=v*Math.PI/2,dx=[0,2,0,-2][v],dy=[0,2,4,2][v];

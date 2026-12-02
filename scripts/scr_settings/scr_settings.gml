@@ -272,13 +272,23 @@ function settings_apply_video() {
     global.view_h = view_size.h;
     display_set_gui_size(view_size.w, view_size.h);
 
-    // A superfície da aplicação acompanha a resolução
-    if (surface_exists(application_surface) && (surface_get_width(application_surface)!=size.w || surface_get_height(application_surface)!=size.h)) surface_resize(application_surface,size.w,size.h);
-
     // O vsync só é reaplicado quando muda (o display_reset recria a tela)
     if (global.applied_vsync != video.vsync) {
         display_reset(0, video.vsync);
         global.applied_vsync = video.vsync;
+    }
+    settings_sync_render();
+}
+
+// Também chamado depois de entrar na room e durante Step: a application_surface
+// pode ainda não existir no Create ou ser recriada pelo display_reset.
+function settings_sync_render() {
+    if (!variable_global_exists("screen_w") || !variable_global_exists("view_w")) return;
+    if (display_get_gui_width()!=global.view_w || display_get_gui_height()!=global.view_h)
+        display_set_gui_size(global.view_w,global.view_h);
+    if (surface_exists(application_surface)) {
+        if (surface_get_width(application_surface)!=global.screen_w || surface_get_height(application_surface)!=global.screen_h)
+            surface_resize(application_surface,global.screen_w,global.screen_h);
     }
 }
 

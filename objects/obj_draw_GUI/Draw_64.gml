@@ -368,6 +368,8 @@ if (instance_exists(industrial_target)) {
         draw_set_valign(fa_middle);
         var _mode_count=machine.recipe_mode_count();
         var _mode_step=_mode_count>3 ? 160 : 160/_mode_count;
+        var _available_count=0;
+        for (var _mi=0;_mi<_mode_count;_mi++) if (machine.recipe_mode_available(_mi)) _available_count++;
         for (var _mi=0; _mi<(_mode_count>3?1:_mode_count); _mi++) {
             var mode=_mode_count>3 ? machine.recipe_mode : _mi;
             var bx = craft_x + _mi*_mode_step;
@@ -378,7 +380,7 @@ if (instance_exists(industrial_target)) {
             draw_set_color(machine.recipe_mode_available(mode) ? c_white : c_gray);
             draw_rectangle(bx,by,bx+_mode_step-4,by+24,true);
             var mode_name = machine.recipe_mode_name(mode);
-            if (_mode_count>3) mode_name+=" >";
+            if (_mode_count>3) mode_name=(_available_count>1?"Trocar: ":"Receita: ")+mode_name;
             if (!machine.recipe_mode_available(mode)) mode_name += " (bloq.)";
             var label_scale = min(0.8,(_mode_step-8)/max(1,string_width(mode_name)));
             draw_text_transformed(bx+(_mode_step-4)/2,by+12,mode_name,label_scale,label_scale,0);
