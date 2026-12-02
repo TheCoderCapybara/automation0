@@ -86,13 +86,16 @@ if (screen=="online_sync") {
             if(_left){var _sector=sync_land_at(mouse_gui_x,mouse_gui_y);if(_sector!=undefined&&_sector.canBuy)sync_queue("buy_land","",_sector.id);_sync_consumed=true;}
         }else if(sync_panel=="inventory"){
             if(sync_modern()&&_left&&point_in_rectangle(mouse_gui_x,mouse_gui_y,24,140,172,170)){sync_panel="land";_sync_consumed=true;}
-            sync_craft_scroll=clamp(sync_craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,ceil(array_length(sync_factory.catalog)/10)-8));
+            sync_craft_scroll=clamp(sync_craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,ceil(array_length(sync_craft_list())/10)-8));
             var _inv=sync_inventory_hit(mouse_gui_x,mouse_gui_y);
             var _cat=sync_craft_hit(mouse_gui_x,mouse_gui_y);
-            var _pin=_inv!=undefined&&sync_cat(_inv.id)!=undefined?_inv.id:(_cat!=undefined?_cat.id:"");
+            var _pin=_inv!=undefined&&sync_cat(_inv.id)!=undefined?_inv.id:(_cat!=undefined&&sync_cat(_cat.id)!=undefined?_cat.id:"");
             if(_left&&_pin!="")sync_pin=_pin;
             for(var _h=0;_h<10;_h++)if(_pin!=""&&keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_pin_slot(_h,_pin);
-            if(_left&&_cat!=undefined)sync_queue("craft_industry",_cat.id);
+            if(_left&&_cat!=undefined){if(sync_modern())sync_queue("craft_enqueue",_cat.key,keyboard_check(vk_shift)?5:1);else sync_queue("craft_industry",_cat.id);}
+            if(_left&&sync_modern()&&is_array(sync_factory[$ "craftQueue"])&&point_in_rectangle(mouse_gui_x,mouse_gui_y,36,535,716,571)){
+                var _qi=floor((mouse_gui_x-36)/36);if(_qi<array_length(sync_factory.craftQueue))sync_queue("craft_cancel","",sync_factory.craftQueue[_qi].id);_sync_consumed=true;
+            }
             if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
             if((_left||_right)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80))_sync_consumed=true;
         }else if(sync_panel==""&&sync_target==""){

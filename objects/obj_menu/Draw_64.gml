@@ -175,16 +175,22 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     draw_set_color(c_gray);draw_rectangle(24,180,730,520,true);
                     draw_set_color(c_white);draw_set_halign(fa_left);draw_set_valign(fa_top);
                     draw_text(36,190,"Inventário");draw_text(392,190,"Fabricação");
+                    var _craft_list=sync_craft_list();
                     for(var _j=0;_j<80;_j++){
                         var _ix=36+(_j mod 10)*32,_iy=220+(_j div 10)*32,_cx=392+(_j mod 10)*32;
                         draw_sprite(spr_inventory,0,_ix,_iy);draw_sprite(spr_inventory,0,_cx,_iy);
                         if(_j<array_length(sync_factory.inventoryLabels)){var _it=sync_factory.inventoryLabels[_j];sync_icon(_it.id,_ix+16,_iy+16,32);draw_set_color(c_white);draw_text_transformed(_ix+14,_iy+18,string(_it.qty),0.65,0.65,0);}
                         var _idx=sync_craft_scroll*10+_j;
-                        if(_idx<array_length(sync_factory.catalog)){var _cat=sync_factory.catalog[_idx];sync_icon(_cat.id,_cx+16,_iy+16,32);}
+                        if(_idx<array_length(_craft_list)){var _cat=_craft_list[_idx];sync_icon(_cat.id,_cx+16,_iy+16,32);}
                     }
                     var _hover=sync_craft_hit(device_mouse_x_to_gui(0)-ui_x,device_mouse_y_to_gui(0)-ui_y);
-                    if(_hover!=undefined){var _line=_hover.name+" — "+_hover.cost;draw_set_color(c_white);var _fit=min(0.85,676/max(1,string_width(_line)));draw_text_transformed(36,481,_line,_fit,_fit,0);}
-                    draw_set_color(c_white);draw_text_transformed(36,504,"Clique para fabricar | Passe o mouse e pressione 1–0 para fixar na barra",0.75,0.75,0);
+                    if(_hover!=undefined){var _line=_hover.name+" — "+_hover.cost+(sync_modern()?" | "+string(_hover.seconds)+"s | x"+string(_hover.qty):"");draw_set_color(c_white);var _fit=min(0.85,676/max(1,string_width(_line)));draw_text_transformed(36,481,_line,_fit,_fit,0);}
+                    draw_set_color(c_white);draw_text_transformed(36,504,sync_modern()?"Clique: fabricar | Shift: 5 lotes | 1–0: fixar construção":"Clique para fabricar | Passe o mouse e pressione 1–0 para fixar na barra",0.75,0.75,0);
+                    if(sync_modern()&&is_array(sync_factory[$ "craftQueue"])){
+                        draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,524,730,594,false);draw_set_color(c_white);
+                        for(var _j=0;_j<min(19,array_length(sync_factory.craftQueue));_j++){var _o=sync_factory.craftQueue[_j],_x=36+_j*36;draw_sprite(spr_inventory,0,_x,535);sync_icon(_o.product,_x+16,551,32);draw_set_color(c_lime);draw_rectangle(_x,565,_x+32*(1-clamp(_o.remaining/max(1,_o.duration),0,1)),568,false);}
+                        draw_set_color(c_white);draw_text_transformed(36,574,"Fila pessoal — clique no pedido para cancelar",0.75,0.75,0);
+                    }
                 }
                 draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
             }

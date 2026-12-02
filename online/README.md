@@ -39,3 +39,6 @@ As novas partidas começam com zero moedas. `singleplayer_rules.json` contém os
 
 ### Novos mundos: arquipélago compartilhado
 As novas salas usam o gerador de setores Park–Miller e a forma conectada portados do GML, 15 setores, terreno por seed, ilhas vizinhas compráveis e pontes individuais de 64 pixels. A área escala com as vagas. O kit inicial é material; não há serrarias grátis. Recursos naturais iniciais e temporização por ocupação usam regras da ilha; coleta tem dano e cooldown autoritativos. O mapa e as compras são compartilhados; não se usam conquistas locais editáveis para autorizar compras online. Mundos antigos preservam o terreno retangular. Ainda há diferenças em máscaras, grid industrial, itens no chão, jazidas, fauna e bloqueio de ilhas por conquistas.
+
+### Fabricação pessoal
+Novas salas usam fila por jogador, receitas manuais derivadas do GML, reserva atômica de ingredientes, fabricação de intermediários, cancelamento e devolução e continuação após serialização. A fila avança enquanto o jogador está presente e o mundo ativo. Estoque ainda agregado por tipo (limite 100); excedentes ficam no pedido até haver espaço. Estruturas não implementadas são omitidas até o porte correspondente.

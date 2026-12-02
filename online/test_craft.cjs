@@ -1,0 +1,7 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('./domain.cjs'),S=require('./sync.cjs'),Q=require('./craft.cjs');
+const l=D.createLobby({id:'craft',host:'a',maxPlayers:2,listed:false,seed:15,scenario:'standard',economy:'classic'},1000);D.join(l,'b',1000,true);const w=S.start(l,'a',1000),f=w.factory,a=w.players.a,b=w.players.b;
+a.inventory={log:6,stone:3};Q.enqueue(f,a,'manual:serraria');assert.equal(a.inventory.log,0);assert.equal(a.inventory.stone,0);assert.equal(a.inventory.serraria,undefined);Q.advance(f,a,49);assert.equal(a.inventory.serraria,undefined);Q.advance(f,a,1);assert.equal(a.inventory.serraria,1);assert.equal(b.inventory.serraria,undefined);
+a.inventory={log:1,stone:1};Q.enqueue(f,a,'manual:esteira');assert.equal(a.inventory.log,0);assert.equal(a.craftOrders[0].jobs.length,2);Q.advance(f,a,40);Q.cancel(a,a.craftOrders[0].id);assert.equal(a.inventory.plank,2);assert.equal(a.inventory.stone,1);assert.equal(a.inventory.esteira,undefined);
+a.inventory={log:1,stone:1};Q.enqueue(f,a,'manual:esteira');const saved=JSON.parse(JSON.stringify(a));Q.advance(f,saved,90);assert.equal(saved.inventory.esteira,1);assert.equal(saved.inventory.plank,1);assert.equal(saved.craftOrders.length,0);assert.throws(()=>Q.enqueue(f,a,'manual:centro_dados'));assert.throws(()=>Q.enqueue(f,a,'manual:esteira',999));assert.equal(b.inventory.log,6);
+console.log('Crafting reservation, recursive dependencies, cancellation, serialization and isolation passed');

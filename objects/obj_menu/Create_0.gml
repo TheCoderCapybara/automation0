@@ -283,10 +283,11 @@ sync_inventory_hit=function(_x,_y){
     if(!is_struct(sync_factory)||!is_array(sync_factory[$ "inventoryLabels"])||_j>=array_length(sync_factory.inventoryLabels))return undefined;
     return sync_factory.inventoryLabels[_j];
 };
+sync_craft_list=function(){if(!is_struct(sync_factory))return [];return is_array(sync_factory[$ "craftCatalog"])?sync_factory.craftCatalog:sync_factory.catalog;};
 sync_craft_hit=function(_x,_y){
-    if(_x<392||_x>=712||_y<220||_y>=476||!is_struct(sync_factory)||!is_array(sync_factory[$ "catalog"]))return undefined;
-    var _j=sync_craft_scroll*10+floor((_x-392)/32)+10*floor((_y-220)/32);
-    return _j<array_length(sync_factory.catalog)?sync_factory.catalog[_j]:undefined;
+    if(_x<392||_x>=712||_y<220||_y>=476)return undefined;
+    var _list=sync_craft_list(),_j=sync_craft_scroll*10+floor((_x-392)/32)+10*floor((_y-220)/32);
+    return _j<array_length(_list)?_list[_j]:undefined;
 };
 sync_world_w=1024;
 sync_world_h=576;
