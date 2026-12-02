@@ -15,7 +15,7 @@ function build(w,p,c,unlocked){const f=w.factory,k=c.machine;if(!own(C.logistics
  if((p.inventory[k]||0)<1)D.fail(409,'Fabrique a construção primeiro.');p.inventory[k]--;const id='belt-'+f.next++;f.belts[id]={id,type:k,...pt,dir,items:[],buffer:0,progress:0,route:0};
 }
 function flow(w,api){const f=w.factory,bs=Object.values(f.belts),ms=Object.values(w.machines),occupied=new Set(),incoming=new Map();
- for(const b of bs){b.type??='esteira';b.items??=Array(b.buffer||0).fill('plank');b.progress??=0;b.route??=0;if(b.items.length)b.progress=Math.min(1,b.progress+.1*speed(b)*(1+.15*(f.levels.belts||0)));else b.progress=0;if(b.items.length)occupied.add(b.id);}
+ for(const b of bs){b.type??='esteira';b.items??=Array(b.buffer||0).fill('plank');b.progress??=0;b.route??=0;if(b.items.length)b.progress=Math.min(1,b.progress+.1*speed(b)*(1+.15*(f.levels.belts||0))*(1+.25*(f.levels.spec_speed_logistics||0)));else b.progress=0;if(b.items.length)occupied.add(b.id);}
  for(const b of bs){if(!b.items.length||b.progress<1)continue;const item=b.items[0],ds=outputs(b);for(let j=0;j<ds.length;j++){const ri=(b.route+j)%ds.length,dir=ds[ri],dst=step(b,dir);let moved=false;
  const next=bs.find(v=>same(v,dst));if(next){if(!occupied.has(next.id)&&!incoming.has(next.id)&&inputs(next).includes(dir)){incoming.set(next.id,item);moved=true;}}
  else if(same(dst,f.sell))moved=api.sell(f,item,1,true);

@@ -498,7 +498,7 @@ build_buttons = function() {
         if (_vote && !sync_need_resume) {
             for(var _i=0;_i<array_length(sync_factory.vote.choices);_i++) {
                 var _key=sync_factory.vote.choices[_i];
-                var _label=_key=="production"?(sync_factory[$ "rulesVersion"]==2?"Engenharia: +10%":"Produção +25%"):(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":(_key=="tax"?"Incentivo fiscal: -5%":(_key=="capacity"?"Abundância: +2 recursos":sync_factory.technologyLabels[$ _key]))));
+                var _label=sync_modern()&&is_struct(sync_factory[$ "upgradeLabels"])&&is_string(sync_factory.upgradeLabels[$ _key])?sync_factory.upgradeLabels[$ _key]:_key=="production"?(sync_factory[$ "rulesVersion"]==2?"Engenharia: +10%":"Produção +25%"):(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":(_key=="tax"?"Incentivo fiscal: -5%":(_key=="capacity"?"Abundância: +2 recursos":sync_factory.technologyLabels[$ _key]))));
                 var _chosen=sync_factory.vote.selected==_i;
                 var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",185+_i*305,330,300,_idle && !sync_factory.vote.ownConfirmed,""); _b.h=110; array_push(list,_b);
             }

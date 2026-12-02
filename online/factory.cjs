@@ -1,7 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -34,7 +34,7 @@ const tax=E.tax;
 function sale(f,q){return I.sell(f,'plank',q);}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
- return {simulationVersion:w.simulationVersion||1,land:L.publicLand(w),rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?Q.publicState(f,w.players[id]):{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {simulationVersion:w.simulationVersion||1,land:L.publicLand(w),rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?{...Q.publicState(f,w.players[id]),upgradeLabels:G.labels}:{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;
@@ -59,7 +59,7 @@ function advance(w,ticks,active,now){
   const due=tax(f);
   if(f.money<due){f.ended=true;return usable;}
   f.money-=due;f.day++;f.dayTicks=0;
-  const next=I.options(f);const choices=E.current(f)?['production','capacity',(f.levels.tax||0)<8?'tax':'renewal']:[...cards];if(next.length)choices.splice(Math.floor(rand(f)*choices.length),1,next[Math.floor(rand(f)*next.length)]);for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
+  const next=I.options(f);const choices=L.current(w)?G.choices(f,()=>rand(f)):(E.current(f)?['production','capacity',(f.levels.tax||0)<8?'tax':'renewal']:[...cards]);if(!L.current(w)&&next.length)choices.splice(Math.floor(rand(f)*choices.length),1,next[Math.floor(rand(f)*next.length)]);for(let i=choices.length-1;i>0;i--){const j=Math.floor(rand(f)*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
   f.vote={day:f.day,choices,eligible:active.map(([id])=>id),ballots:{},deadline:now+D.VOTE_MS,winner:null};
  }
  return usable;

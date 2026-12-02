@@ -81,7 +81,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 var _entities=[];
                 for(var _j=0;_j<array_length(sync_factory.resources);_j++){
                     var _r=sync_factory.resources[_j];
-                    var _spr=_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+(_r.kind=="branch"?"log":(_r.kind=="pebble"?"stone":_r.kind))));
+                    var _spr=_r.kind=="jazida"?spr_jazida:(_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+(_r.kind=="branch"?"log":(_r.kind=="pebble"?"stone":_r.kind)))));
                     if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false});
                 }
                 var _sell=sync_factory.sell;
