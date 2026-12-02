@@ -142,6 +142,8 @@ sync_build="";
 sync_dir=0;
 sync_catalog_index=0;
 sync_sell_index=0;
+sync_module_index=0;
+sync_module_pick=function(){if(!is_struct(sync_factory)||!is_array(sync_factory[$ "moduleChoices"])||array_length(sync_factory.moduleChoices)==0)return undefined;sync_module_index=clamp(sync_module_index,0,array_length(sync_factory.moduleChoices)-1);return sync_factory.moduleChoices[sync_module_index];};
 sync_sell_pick=function(){if(!is_struct(sync_factory)||!is_array(sync_factory[$ "inventoryLabels"]))return undefined;var _items=[];for(var _j=0;_j<array_length(sync_factory.inventoryLabels);_j++){var _item=sync_factory.inventoryLabels[_j];if(_item.price>0)array_push(_items,_item);}if(array_length(_items)==0)return undefined;sync_sell_index=clamp(sync_sell_index,0,array_length(_items)-1);return _items[sync_sell_index];};
 sync_catalog_pick=function(){if(!is_struct(sync_factory)||!is_array(sync_factory[$ "catalog"])||array_length(sync_factory.catalog)==0)return undefined;sync_catalog_index=clamp(sync_catalog_index,0,array_length(sync_factory.catalog)-1);return sync_factory.catalog[sync_catalog_index];};
 sync_pending=undefined;
@@ -355,9 +357,16 @@ build_buttons = function() {
             if (_m!=undefined && _m[$ "type"]!=undefined) {
                 var _b=make_button("sync_ind_insert","Inserir insumos da receita",935,295,310,_play,""); _b.h=34; array_push(list,_b);
                 _b=make_button("sync_ind_take","Retirar produtos",935,334,310,_play,""); _b.h=34; array_push(list,_b);
-                _b=make_button("sync_ind_unload","Retirar insumos",935,373,310,_play,""); _b.h=34; array_push(list,_b);
+                _b=make_button("sync_ind_unload","Retirar insumos / combustível",935,373,310,_play,""); _b.h=34; array_push(list,_b);
                 _b=make_button("sync_ind_recipe","Próxima receita",935,412,310,_play && _m.recipeCount>1,""); _b.h=34; array_push(list,_b);
                 _b=make_button("sync_close","Fechar interface",935,451,310,_idle,""); _b.h=34; array_push(list,_b);
+                if(_m.canFuel){_b=make_button("sync_ind_fuel","Abastecer combustível (até 10)",935,486,310,_play,""); _b.h=28; array_push(list,_b);}
+                var _mod=sync_module_pick(); if(_mod!=undefined){
+                    _b=make_button("sync_mod_prev","<",36,645,45,_play,""); _b.h=36; array_push(list,_b);
+                    _b=make_button("sync_mod_next",">",404,645,45,_play,""); _b.h=36; array_push(list,_b);
+                    _b=make_button("sync_mod_install","Instalar "+_mod.name+" ("+string(_mod.owned)+")",85,645,315,_play && _mod.owned>0,""); _b.h=36; array_push(list,_b);
+                    _b=make_button("sync_mod_remove","Remover módulo deste slot",455,645,310,_play,""); _b.h=36; array_push(list,_b);
+                }
             } else if (_m!=undefined) {
                 var _b=make_button("sync_insert","Inserir até 10 madeiras",935,264,310,_play && sync_inventory.log>0 && _m.input<100,""); _b.h=44; array_push(list,_b);
                 _b=make_button("sync_take","Retirar até 10 tábuas",935,316,310,_play && _m.output>0 && sync_inventory.plank<100,""); _b.h=44; array_push(list,_b);
@@ -687,6 +696,11 @@ run_action = function(_id) {
         case "sync_ind_take": sync_queue("take_all",sync_target); break;
         case "sync_ind_unload": sync_queue("unload",sync_target); break;
         case "sync_ind_recipe": sync_queue("recipe_next",sync_target); break;
+        case "sync_ind_fuel": sync_queue("fuel",sync_target); break;
+        case "sync_mod_prev": sync_module_index=max(0,sync_module_index-1); break;
+        case "sync_mod_next": sync_module_index+=1; sync_module_pick(); break;
+        case "sync_mod_install": var _mod=sync_module_pick(); if(_mod!=undefined)sync_queue("module_install",sync_target,_mod.code); break;
+        case "sync_mod_remove": var _mod=sync_module_pick(); if(_mod!=undefined)sync_queue("module_remove",sync_target,_mod.code); break;
         case "sync_saw": sync_build=sync_build=="build_saw"?"":"build_saw"; break;
         case "sync_belt": sync_build=sync_build=="build_belt"?"":"build_belt"; break;
         case "sync_rotate": sync_dir=(sync_dir+1) mod 4; break;

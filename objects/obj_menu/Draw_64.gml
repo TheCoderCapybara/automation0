@@ -103,6 +103,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 draw_text(470,172,"Dia "+string(sync_factory.day)+" | "+string(sync_factory.seconds)+"s | Moedas "+string(sync_factory.money)+" | Imposto "+string(sync_factory.tax));
                 if (is_struct(sync_factory.vote)) draw_text(1090,244,"Votação: "+string(ceil(sync_factory.vote.remainingMs/1000))+"s — clique 2 vezes");
                 if (sync_factory.ended) draw_text(1090,330,"Expedição encerrada: imposto não pago.");
+                else if(sync_factory[$ "goalReached"]==true)draw_text(470,152,"Objetivo industrial atingido: núcleo de dados.");
             }
             draw_text(1090,218,sync_need_resume?"Reconexão necessária":(sync_target==""?"Sem máquina aberta":"Em uso: "+sync_target));
             var _machine=sync_target==""?undefined:sync_machines[$ sync_target];
@@ -111,6 +112,8 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 var _fscale=min(0.7,305/max(1,string_width(_il))); draw_text_transformed(1090,260,_il,_fscale,_fscale,0);
                 _fscale=min(0.7,305/max(1,string_width(_sl))); draw_text_transformed(1090,276,_sl,_fscale,_fscale,0);
                 _fscale=min(0.7,305/max(1,string_width(_ol))); draw_text_transformed(1090,289,_ol,_fscale,_fscale,0);
+                var _power=_machine.powerStatus; draw_text_transformed(470,570,_power+" | Combustível: "+string(_machine.fuelSeconds)+"s",0.8,0.8,0);
+                var _ml=_machine.moduleSummary; draw_text_transformed(400,690,_ml,min(0.8,730/max(1,string_width(_ml))),min(0.8,730/max(1,string_width(_ml))),0);
             }
             var _sale=sync_sell_pick(); if(_sale!=undefined && sync_target=="")draw_text_transformed(1090,466,string(_sale.price)+" moeda(s) por unidade",0.7,0.7,0);
             var _cat=sync_catalog_pick(); if(_cat!=undefined && sync_target==""){var _cost=_cat.cost; var _fitc=min(0.8,730/max(1,string_width(_cost))); draw_text_transformed(400,690,_cost,_fitc,_fitc,0);}

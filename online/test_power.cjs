@@ -1,0 +1,18 @@
+'use strict';
+const D=require('./domain.cjs'),S=require('./sync.cjs'),I=require('./industry.cjs'),P=require('./power.cjs'),assert=require('node:assert/strict');
+const l=D.createLobby({id:'grid',host:'a',maxPlayers:1,listed:false,seed:1,scenario:'standard',economy:'free'},1000);
+const w=S.start(l,'a',1000),p=w.players.a,f=w.factory;f.resources={};f.levels={mining:1,mechanics:1,automation1:1,electronics:1,steelwork:1,power:1,ceramics:1,optics:1,solar:1,modules:1,precision:1,electric_industry:1,production:0,market:0,renewal:0};
+const machine=(id,type,x,y,inputs={})=>({id,type,x,y,recipe:0,inputs,outputs:{},progress:0,lock:null});
+w.machines={solar:machine('solar','painel_solar',128,128),pole:machine('pole','poste',256,128),bat:machine('bat','acumulador',256,192),furnace:machine('furnace','forno_eletrico',320,128,{ore_iron:8}),crusher:machine('crusher','triturador',128,192,{block_iron:6})};
+const m=w.machines.furnace;const b=w.machines.bat;for(let j=0;j<20;j++)I.step(w,1);
+assert.equal(m.outputs.bar_iron,1);assert.ok(b.energy>0);assert.ok(m.powered);
+delete w.machines.solar;delete w.machines.bat;let previous=m.progress;I.step(w,5);assert.equal(m.progress,previous);
+const c=w.machines.crusher;P.state(c);p.inventory.speed_module=1;p.inventory.speed_module_2=1;
+P.moduleAction(f,c,p,'module_install',4);assert.equal(c.modules[1],1);assert.equal(p.inventory.speed_module,0);
+P.moduleAction(f,c,p,'module_install',5);assert.equal(c.modules[1],2);assert.equal(p.inventory.speed_module,1);assert.equal(p.inventory.speed_module_2,0);
+P.moduleAction(f,c,p,'module_remove',5);assert.equal(c.modules[1],0);assert.equal(p.inventory.speed_module_2,1);
+p.inventory.capacity_module=1;P.moduleAction(f,c,p,'module_install',0);c.outputs.ore_iron=110;
+assert.throws(()=>P.moduleAction(f,c,p,'module_remove',0));assert.equal(c.modules[0],1);
+p.inventory.efficiency_module_4=1;assert.throws(()=>P.moduleAction(f,c,p,'module_install',11));
+const gen=machine('gen','gerador',256,128);w.machines.gen=gen;P.state(gen);gen.fuel.log=1;I.step(w,5);assert.ok(gen.fuelCredit>0);assert.equal(gen.fuel.log,0);assert.ok(m.powered);
+console.log('Power grid and single-slot module regression checks passed');

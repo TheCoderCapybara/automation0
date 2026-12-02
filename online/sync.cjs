@@ -38,13 +38,14 @@ function advance(w,now){
  if(ticks>0)w.lastTick=now-(elapsed%TICK_MS);
  const dirty=new Set(),people=[];
  const productionTicks=F.advance(w,ticks,active,now);
+ if(active.length)for(const id of I.step(w,productionTicks))dirty.add(id);
  for(const [id,p] of Object.entries(w.players)){
   if(p.connection!==null&&!online(p,now)){p.previousConnection=p.connection;p.connection=null;people.push(id);for(const m of release(w,id))dirty.add(m);}
  }
  for(const m of Object.values(w.machines)){
   if(m.lock&&(m.lock.expires<=now||!online(w.players[m.lock.owner],now)||!near(w.players[m.lock.owner],m))){m.lock=null;dirty.add(m.id);}
   // Automation does not stop because a person is looking at the UI.
-  if(m.type){if(active.length&&I.advance(w,m,productionTicks))dirty.add(m.id);continue;}
+  if(m.type)continue;
   if(active.length&&productionTicks>0&&m.input>0&&m.output<=98){
    m.progress+=productionTicks*(1+0.25*(w.factory?.levels.production||0));dirty.add(m.id);
    while(m.progress>=20&&m.input>0&&m.output<=98){m.progress-=20;m.input--;m.output+=2;}
@@ -101,7 +102,7 @@ function apply(w,id,p,c,now){
    }else{
     if(m.lock?.owner!==id||m.lock.expires<=now)fail(409,'Interface não autorizada.');
     if(c.kind==='renew'){m.lock.expires=now+LEASE_MS;}
-    else if(m.type){I.action(w,p,m,c.kind);}
+    else if(m.type){I.action(w,p,m,c.kind,c.qty);}
     else if(c.kind==='insert'){
      if(!D.int(c.qty,1,100)||p.inventory.log<c.qty||m.input+c.qty>100)fail(409,'Estoque ou capacidade insuficiente.');
      p.inventory.log-=c.qty;m.input+=c.qty;

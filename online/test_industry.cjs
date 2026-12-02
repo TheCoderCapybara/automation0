@@ -11,6 +11,7 @@ const m=Object.values(w.machines).find(m=>m.type==='triturador');assert.ok(m);
 assert.equal(cmd({kind:'open',machine:m.id}).ok,true);
 assert.equal(cmd({kind:'insert_all',machine:m.id}).ok,true);
 assert.equal(a.inventory.block_iron,0);assert.equal(m.inputs.block_iron,2);
+assert.equal(cmd({kind:'fuel',machine:m.id}).ok,true);assert.ok(m.fuel.log>0);
 assert.equal(cmd({kind:'recipe_next',machine:m.id}).ok,false);
 for(let t=1200;t<=4200;t+=100)S.exchange(l,'a',{connection:'ca',since:-1},t);
 assert.equal(m.outputs.ore_iron,2);

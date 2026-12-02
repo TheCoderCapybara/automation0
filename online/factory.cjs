@@ -34,7 +34,7 @@ function tax(f){if(f.economy==='free')return 0;return Math.min(1000000,Math.ceil
 function sale(f,q){f.money+=q*(3+f.levels.market);f.sales+=q;}
 function publicState(w,id,now){
  const f=w.factory;if(!f)return null;
- return {day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
+ return {day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;

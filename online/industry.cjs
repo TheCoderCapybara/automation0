@@ -1,13 +1,13 @@
 'use strict';
 // Cooperative industrial catalog, derived from the local GML recipe and construction definitions.
 // The server owns all quantities, costs, technology prerequisites, and production ticks.
-const D=require('./domain.cjs'), C=require('./catalog.json');
-const relevantTech=new Set(["mining","mechanics","automation1","electronics","computing","advanced_comp","ceramics","optics","steelwork","electric_industry","chemistry","electricity2","precision","advanced_electronics","modules","processing","lightweight","animals","plants","food_processing","textile","express","farming","husbandry","power","logistics2"]);
+const D=require('./domain.cjs'), C=require('./catalog.json'), P=require('./power.cjs');
+const relevantTech=new Set(["mining","mechanics","automation1","electronics","computing","advanced_comp","ceramics","optics","steelwork","electric_industry","chemistry","electricity2","precision","advanced_electronics","modules","processing","lightweight","express","farming","animals","plants","food_processing","textile","husbandry","power","solar","logistics2"]);
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const near=(a,b,r=180)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const name=k=>C.names[k]||k;
-const unlocked=(f,k)=>!C.unlock[k]||!!f.levels[C.unlock[k]];
+const unlocked=(f,k)=>{const m=k.match(/^(capacity|speed|efficiency)_module(?:_([234]))?$/);if(m)return P.unlocked(f,0,Number(m[2]||1));return !C.unlock[k]||!!f.levels[C.unlock[k]];};
 const costLabel=o=>Object.entries(o).map(([k,v])=>v+' '+name(k)).join(' + ');
 const labels=o=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>name(k)+': '+v).join(' | ');
 function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&relevantTech.has(k));}
@@ -15,8 +15,8 @@ function list(f){return Object.entries(C.machines).filter(([k])=>unlocked(f,k)).
 function available(f,m){return C.machines[m.type].recipes.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product));}
 function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
 function pay(p,cost){for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes: '+costLabel(cost));for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
-function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:r?.name||'Sem receita desbloqueada',ingredients:r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length};}
-function publicState(f,p){return {catalog:list(f),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:price(k)?price(k)+(f.levels.market||0):0}))};}
+function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:r?.name||'Sem receita desbloqueada',ingredients:r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length,...P.status(m)};}
+function publicState(f,p){return {catalog:list(f),moduleChoices:P.choices(f,p),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:price(k)?price(k)+(f.levels.market||0):0}))};}
 function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlocked(f,k))D.fail(409,'Construção não desbloqueada.');
  if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
  const pt={x:Math.round(c.dx/64)*64,y:Math.round(c.dy/64)*64};
@@ -29,19 +29,37 @@ function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlo
 }
 function craft(w,p,k){if(!own(C.crafts,k)||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
 function transfer(src,dst,keys,limit=100){for(const k of keys){const q=Math.min(src[k]||0,limit-(dst[k]||0));if(q>0){src[k]-=q;dst[k]=(dst[k]||0)+q;}}}
-function action(w,p,m,kind){
- const r=selected(w.factory,m);
- if(kind==='insert_all'){if(!r)D.fail(409,'Receita indisponível.');transfer(p.inventory,m.inputs,Object.keys(r.ingredients));}
+function action(w,p,m,kind,qty){
+ P.state(m);const r=selected(w.factory,m);
+ if(kind==='fuel'){P.addFuel(m,p);return;}
+ if(kind==='module_install'||kind==='module_remove'){P.moduleAction(w.factory,m,p,kind,qty);return;}
+ if(kind==='insert_all'){if(!r)D.fail(409,'Receita indisponível.');transfer(p.inventory,m.inputs,Object.keys(r.ingredients),P.cap(m));}
  else if(kind==='take_all')transfer(m.outputs,p.inventory,Object.keys(m.outputs));
- else if(kind==='unload')transfer(m.inputs,p.inventory,Object.keys(m.inputs));
+ else if(kind==='unload'){transfer(m.inputs,p.inventory,Object.keys(m.inputs));transfer(m.fuel,p.inventory,Object.keys(m.fuel));}
  else if(kind==='recipe_next'){if(sum(m.inputs)>0)D.fail(409,'Retire os insumos antes de trocar a receita.');const rs=available(w.factory,m);if(rs.length<2)D.fail(409,'Nenhuma outra receita disponível.');const index=rs.findIndex(o=>o.index===m.recipe);m.recipe=rs[(Math.max(index,0)+1)%rs.length].index;m.progress=0;}
  else D.fail(400,'Comando industrial inválido.');
 }
-function advance(w,m,ticks){const f=w.factory,r=selected(f,m);if(!r||ticks<=0)return false;
- const can=()=>Object.entries(r.ingredients).every(([k,v])=>(m.inputs[k]||0)>=v)&&(m.outputs[r.product]||0)+r.qty<=100;
- if(!can()){m.progress=0;return false;}
- m.progress+=ticks*(1+0.25*(f.levels.production||0));while(m.progress>=r.ticks&&can()){m.progress-=r.ticks;for(const [k,v] of Object.entries(r.ingredients))m.inputs[k]-=v;m.outputs[r.product]=(m.outputs[r.product]||0)+r.qty;}
- if(!can())m.progress=0;return true;
+function step(w,ticks){
+ const dirty=new Set();if(ticks<=0)return dirty;
+ const f=w.factory,ms=Object.values(w.machines).filter(m=>m.type);for(const m of ms)P.state(m);
+ const network=P.graph(w);
+ for(let t=0;t<ticks;t++){
+  const grid=P.beginTick(network,Math.max(0,f.dayTicks-ticks+t));
+  for(const m of ms){
+   if(P.isNode(m))continue;
+   const r=selected(f,m),cap=P.cap(m);
+   const can=()=>r&&Object.entries(r.ingredients).every(([k,v])=>(m.inputs[k]||0)>=v)&&(m.outputs[r.product]||0)+r.qty<=cap;
+   if(!can()){if(m.progress!==0||m.powered){m.progress=0;m.powered=false;dirty.add(m.id);}continue;}
+   const powered=P.noFuel.has(m.type)?false:P.request(grid,m,dirty);
+   if(m.powered!==powered){m.powered=powered;dirty.add(m.id);}
+   if(!powered&&!P.noFuel.has(m.type)&&(P.electric.has(m.type)||!P.burn(m)))continue;
+   m.progress+=(1+0.25*(f.levels.production||0))*P.speed(m);dirty.add(m.id);
+   while(m.progress>=r.ticks&&can()){m.progress-=r.ticks;for(const [k,v] of Object.entries(r.ingredients))m.inputs[k]-=v;m.outputs[r.product]=(m.outputs[r.product]||0)+r.qty;if(r.product==='data_core')f.goalReached=true;}
+   if(!can())m.progress=0;
+  }
+  P.charge(grid,dirty);
+ }
+ return dirty;
 }
 const prices={log:1,stone:1,plank:3,block_iron:1,block_copper:1,block_coal:1,banana:1,carrot:1,wheat:1,cotton:1};
 for(let pass=0;pass<20;pass++)for(const m of Object.values(C.machines))for(const r of m.recipes){if(own(prices,r.product)||!Object.keys(r.ingredients).length||!Object.keys(r.ingredients).every(k=>own(prices,k)))continue;prices[r.product]=Math.min(100000,Math.max(2,Math.ceil((Object.entries(r.ingredients).reduce((v,[k,q])=>v+prices[k]*q,0)*1.5+1)/r.qty)));}
@@ -56,7 +74,7 @@ function flow(w){const f=w.factory,belts=Object.values(f.belts),machines=Object.
   if(near(dest,f.sell,42)&&sell(f,item,1)){queue(b).shift();continue;}
   const next=belts.find(v=>v!==b&&near(dest,v,20));if(next){const pending=incoming.get(next.id)||[];if(queue(next).length+pending.length<4){queue(b).shift();pending.push(item);incoming.set(next.id,pending);}continue;}
   const m=machines.find(v=>near(dest,v,42));if(!m)continue;
-  if(m.type){const r=selected(f,m);if(r&&own(r.ingredients,item)&&(m.inputs[item]||0)<100){queue(b).shift();m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;}}
+  if(m.type){const r=selected(f,m);if(r&&own(r.ingredients,item)&&(m.inputs[item]||0)<P.cap(m)){queue(b).shift();m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;}else if(P.acceptFuel(m,item)){queue(b).shift();w.factoryDirty=true;}}
   else if(item==='log'&&m.input<100){queue(b).shift();m.input++;w.factoryDirty=true;}
  }
  for(const b of belts)queue(b).push(...(incoming.get(b.id)||[]));
@@ -66,4 +84,4 @@ function flow(w){const f=w.factory,belts=Object.values(f.belts),machines=Object.
  }
  for(const b of belts)b.buffer=queue(b).length;
 }
-module.exports={options,list,publicMachine,publicState,build,craft,action,advance,flow,sellAll,price,unlocked};
+module.exports={options,list,publicMachine,publicState,build,craft,action,step,flow,sellAll,price,unlocked};

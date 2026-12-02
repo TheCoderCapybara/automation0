@@ -1149,6 +1149,121 @@
           "ticks": 100
         }
       ]
+    },
+    "gerador": {
+      "name": "Gerador",
+      "cost": {
+        "plank": 12,
+        "stone": 8,
+        "component": 4,
+        "bar_iron": 5,
+        "copper_wire": 4
+      },
+      "recipes": []
+    },
+    "poste": {
+      "name": "Poste elétrico",
+      "cost": {
+        "plank": 2,
+        "copper_wire": 2
+      },
+      "recipes": []
+    },
+    "painel_solar": {
+      "name": "Painel solar",
+      "cost": {
+        "glass": 8,
+        "ceramic": 6,
+        "copper_wire": 8,
+        "component": 3
+      },
+      "recipes": []
+    },
+    "acumulador": {
+      "name": "Acumulador",
+      "cost": {
+        "ceramic": 8,
+        "copper_plate": 8,
+        "bearing": 4,
+        "sensor": 2
+      },
+      "recipes": []
+    },
+    "forno_eletrico": {
+      "name": "Forno elétrico",
+      "cost": {
+        "fundicao": 1,
+        "steel": 4,
+        "reinforced_gear": 2,
+        "busbar": 2
+      },
+      "recipes": [
+        {
+          "name": "Barra de ferro",
+          "ingredients": {
+            "ore_iron": 2
+          },
+          "product": "bar_iron",
+          "qty": 1,
+          "ticks": 40
+        },
+        {
+          "name": "Barra de cobre",
+          "ingredients": {
+            "ore_copper": 2
+          },
+          "product": "bar_copper",
+          "qty": 1,
+          "ticks": 40
+        }
+      ]
+    },
+    "prensa_industrial": {
+      "name": "Prensa industrial",
+      "cost": {
+        "prensa": 1,
+        "steel": 4,
+        "reinforced_gear": 2,
+        "busbar": 2
+      },
+      "recipes": [
+        {
+          "name": "Chapa de ferro",
+          "ingredients": {
+            "bar_iron": 1
+          },
+          "product": "iron_plate",
+          "qty": 3,
+          "ticks": 30
+        },
+        {
+          "name": "Fio de cobre",
+          "ingredients": {
+            "bar_copper": 1
+          },
+          "product": "copper_wire",
+          "qty": 3,
+          "ticks": 30
+        },
+        {
+          "name": "Chapa de cobre",
+          "ingredients": {
+            "bar_copper": 1
+          },
+          "product": "copper_plate",
+          "qty": 3,
+          "ticks": 30
+        },
+        {
+          "name": "Fio de ferro",
+          "ingredients": {
+            "bar_iron": 1
+          },
+          "product": "iron_wire",
+          "qty": 3,
+          "ticks": 30
+        }
+      ]
     }
   },
   "names": {
@@ -1968,6 +2083,41 @@
       "stone": 8,
       "iron_plate": 6,
       "copper_wire": 6
+    },
+    "gerador": {
+      "plank": 12,
+      "stone": 8,
+      "component": 4,
+      "bar_iron": 5,
+      "copper_wire": 4
+    },
+    "poste": {
+      "plank": 2,
+      "copper_wire": 2
+    },
+    "painel_solar": {
+      "glass": 8,
+      "ceramic": 6,
+      "copper_wire": 8,
+      "component": 3
+    },
+    "acumulador": {
+      "ceramic": 8,
+      "copper_plate": 8,
+      "bearing": 4,
+      "sensor": 2
+    },
+    "forno_eletrico": {
+      "fundicao": 1,
+      "steel": 4,
+      "reinforced_gear": 2,
+      "busbar": 2
+    },
+    "prensa_industrial": {
+      "prensa": 1,
+      "steel": 4,
+      "reinforced_gear": 2,
+      "busbar": 2
     }
   }
 }
