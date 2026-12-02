@@ -154,7 +154,7 @@ Referências de design: https://forager.fandom.com/wiki/Lands e https://forager.
 - Três abas: Logística (terreno, armazenamento, transporte e energia), Produção (extração, refino, montagem e tecnologia) e Componentes (básicos, minérios, metais, mecânica, eletrônica e computação). 29 receitas de construção e 26 industriais manuais, 54 produtos distintos. Variantes permanecem juntas.
 - Cada família ocupa uma linha própria, com rolagem por linhas; receitas indisponíveis continuam na mesma posição. Contador indica os lotes fabricáveis com os ingredientes atuais, sem fabricação recursiva. As receitas manuais continuam com o dobro do tempo-base industrial.
 - Ponte agora é item de inventário, custa 5 tábuas e 5 segundos de fabricação por trecho, aceita hotbar, fabricação em lotes, cancelamento de fila e posicionamento contínuo. Colocação consome 1 ponte, não tábuas. Continua sendo piso transitável, sem portas/combustível; saves antigos preservam as pontes colocadas.
-- Ícones usam área útil do frame conforme recorte informado por sprite_get_uvs, com escala uniforme, margem de 1 px de cada lado e quantidade sobreposta em branco com contorno fino, sem fundo preto. Se não houver recorte, usa-se o tamanho completo do sprite.
+- Ícones usam área útil do frame conforme recorte informado por sprite_get_uvs, com escala uniforme, margem de 4 px de cada lado e quantidade sobreposta em branco com contorno fino, sem fundo preto. Se não houver recorte, usa-se o tamanho completo do sprite.
 
 ### Testes
 - [ ] Percorra as três abas, inclusive a última família de Componentes. Verifique que faltas de insumos não movem as receitas.
