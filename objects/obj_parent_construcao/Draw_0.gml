@@ -13,6 +13,11 @@ if (is_power_node && instance_exists(obj_game) && obj_game.show_power_network) {
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
+if (is_built && scr_fx_near(x,y) && !is_belt) {
+    draw_set_color(make_color_rgb(28,35,35)); draw_set_alpha(0.22);
+    draw_ellipse(x-grid_w*15,y+grid_h*9-6,x+grid_w*15,y+grid_h*15+4,false);
+    draw_set_alpha(1); draw_set_color(c_white);
+}
 if (is_built) {
     var visual = scr_structure_view(item_type,port_angle);
     if (scr_new_structure(item_type)) draw_sprite_ext(sprite_index,0,x,y,1,1,port_angle,c_white,1);
@@ -109,6 +114,17 @@ if (is_built) {
         draw_arrow(x-lengthdir_x(14,dir),y-lengthdir_y(14,dir),x,y,5);
     }
     draw_set_color(c_white);
+    // Marcações de fluxo seguem a rota real da carga.
+    if (is_belt && visual_work && scr_fx_near(x,y)) {
+        draw_set_color(make_color_rgb(178,204,197)); draw_set_alpha(0.48);
+        for (var _bi=0;_bi<3;_bi++) {
+            var _off=((visual_phase*0.65+_bi*11) mod 32)-16;
+            var _ba=_off<0?route_angle(false,route_input):route_angle(true,route_output);
+            var _bx=x+lengthdir_x(_off,_ba); var _by=y+lengthdir_y(_off,_ba);
+            draw_line_width(_bx+lengthdir_x(5,_ba+90),_by+lengthdir_y(5,_ba+90),_bx+lengthdir_x(5,_ba-90),_by+lengthdir_y(5,_ba-90),1);
+        }
+        draw_set_alpha(1); draw_set_color(c_white);
+    }
     if (belt_item != "" && instance_exists(obj_draw_GUI)) {
         var offset = (belt_progress-0.5)*32;
         var dir = route_angle(false,route_input);
@@ -130,7 +146,7 @@ if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && ob
             if (generator_epoch >= obj_game.power_frame-1 && generator_load > 0) state_color = c_lime;
             else if (!energy_available()) state_color = c_red;
         } else if (!energy_available()) state_color = c_red;
-        else if (machine_timer > 0) state_color = c_lime;
+        else if (visual_work) state_color = c_lime;
         draw_set_color(c_black);
         draw_circle(x+grid_w*16-5,y+grid_h*16-5,4,false);
         draw_set_color(state_color);
@@ -170,8 +186,8 @@ if (is_built && hp>0 && hp<hp_max && instance_exists(obj_draw_GUI) && instance_e
 
 // Indicadores diegéticos de produção: nenhum objeto/partícula persistente por lote.
 if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
-    if (!is_belt && machine_timer>0 && (active_recipe>=0 || is_extractor || is_harvester) && energy_available()) {
-        var _work_phase=(current_time mod 900)/900;
+    if (!is_belt && visual_work) {
+        var _work_phase=(visual_phase mod 60)/60;
         var _work_alpha=0.45+0.45*dsin(_work_phase*360);
         draw_set_color(make_color_rgb(113,223,152));
         draw_set_alpha(_work_alpha);
@@ -211,13 +227,31 @@ if (item_type=="cabana_extracao" && hp>0) {
         var _target=worker_targets[_i];
         var _px=x-20+_i*10;
         var _py=y+24;
-        if (worker_eligible(_target) && energy_available() && instance_exists(obj_player)) {
+        var _walking=false;
+        if (worker_role(_i)!=0 && worker_task_age[_i]>0) {
+            var _duration=max(1,round(3*game_get_speed(gamespeed_fps)/specialty_speed()));
+            var _t=clamp(1-worker_task_age[_i]/_duration,0,1);
+            if (_t<0.65) {
+                _px=lerp(worker_vis_x[_i],worker_task_x[_i],_t/0.65);
+                _py=lerp(worker_vis_y[_i],worker_task_y[_i],_t/0.65);
+                if (instance_exists(obj_draw_GUI)) obj_draw_GUI.draw_item_icon(worker_cargo[_i],_px,_py-13,13,1);
+            } else {
+                _px=lerp(worker_task_x[_i],_px,(_t-0.65)/0.35);
+                _py=lerp(worker_task_y[_i],_py,(_t-0.65)/0.35);
+            }
+            _walking=true;
+        } else if (worker_eligible(_target) && energy_available() && instance_exists(obj_player)) {
+            _walking=true;
             var _progress=clamp(worker_clock[_i]/max(1,obj_player.attack_cooldown*2),0,1);
             var _phase=sin(_progress*pi);
             _px=lerp(_px,_target.x,_phase);
             _py=lerp(_py,_target.y,_phase);
         }
-        draw_sprite_ext(spr_monkey,0,_px,_py,0.75,0.75,0,c_white,1);
+        draw_set_color(make_color_rgb(31,37,36)); draw_set_alpha(0.22);
+        draw_ellipse(_px-7,_py+5,_px+7,_py+10,false);
+        draw_set_alpha(1); draw_set_color(c_white);
+        var _frame=(_walking && scr_fx_enabled())?1+(floor(visual_phase/5) mod 2):0;
+        draw_sprite_ext(spr_monkey,_frame,_px,_py,0.75,0.75,0,c_white,1);
     }
     if (instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
         draw_set_color(c_lime); draw_set_alpha(0.3);
@@ -225,5 +259,114 @@ if (item_type=="cabana_extracao" && hp>0) {
         var _top=(floor(y/64)-2)*64;
         draw_rectangle(_left,_top,_left+256,_top+256,true);
         draw_set_alpha(1); draw_set_color(c_white);
+    }
+}
+
+// Ateliê visual: animação local, sem criar instâncias ou alterar a produção.
+if (is_built && hp>0 && scr_fx_near(x,y)) {
+    var _phase=visual_phase*8;
+    var _kind=item_type;
+    var _metal=make_color_rgb(128,153,153);
+    var _gold=make_color_rgb(231,174,79);
+    var _green=make_color_rgb(100,192,122);
+    var _wx=x+lengthdir_x(7,port_angle);
+    var _wy=y+lengthdir_y(7,port_angle);
+    if (visual_work && !is_belt) {
+        if (is_extractor || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0) {
+            // Disco de corte/roda dentada: rotação vinculada ao trabalho.
+            var _r=7;
+            draw_set_color(make_color_rgb(38,47,49)); draw_circle(_wx,_wy,_r+1,false);
+            draw_set_color(_metal); draw_circle(_wx,_wy,_r,false);
+            for (var _i=0;_i<6;_i++) {
+                var _a=_phase+_i*60;
+                draw_line_width(_wx+lengthdir_x(3,_a),_wy+lengthdir_y(3,_a),_wx+lengthdir_x(_r+2,_a),_wy+lengthdir_y(_r+2,_a),2);
+            }
+            draw_set_color(make_color_rgb(40,48,48)); draw_circle(_wx,_wy,3,false);
+        } else if (string_pos("prensa",_kind)>0 || string_pos("montadora",_kind)>0) {
+            // Pistão e trilho com recuo progressivo.
+            var _stroke=3+5*(0.5+0.5*dsin(_phase));
+            draw_set_color(make_color_rgb(39,50,52)); draw_rectangle(x-7,y-12,x+7,y-2,false);
+            draw_set_color(_metal); draw_rectangle(x-3,y-10,x+3,y-10+_stroke,false);
+            draw_set_color(_gold); draw_rectangle(x-7,y-10+_stroke,x+7,y-8+_stroke,false);
+        } else if (string_pos("forno",_kind)>0 || string_pos("fundicao",_kind)>0 || string_pos("carvoaria",_kind)>0 || _kind=="cozinha") {
+            // Calor e fumaça de baixa intensidade.
+            draw_set_color(_gold); draw_set_alpha(0.55); draw_rectangle(x-6,y+4,x+6,y+7,false);
+            for (var _i=0;_i<3;_i++) {
+                var _t=((visual_phase+_i*13) mod 39)/39;
+                var _sx=x+5+dsin(_phase+_i*95)*3; var _sy=y-12-_t*19;
+                draw_set_color(make_color_rgb(176,181,171)); draw_set_alpha((1-_t)*0.22);
+                draw_circle(_sx,_sy,2+3*_t,false);
+            }
+            draw_set_alpha(1);
+        } else if (_kind=="tecelagem") {
+            var _shuttle=dsin(_phase)*7;
+            draw_set_color(make_color_rgb(226,215,182));
+            for(var _j=0;_j<4;_j++) draw_line(x-10+_j*5,y-9,x-10+_j*5,y+8);
+            draw_set_color(_gold); draw_rectangle(x-3+_shuttle,y-1,x+3+_shuttle,y+2,false);
+        } else if (_kind!="plantacao" && _kind!="curral" && _kind!="cabana_extracao") {
+            draw_set_color(_green); draw_set_alpha(0.65);
+            var _scan=-8+(visual_phase mod 20)*0.8;
+            draw_line_width(x-7,y+_scan,x+7,y+_scan,2); draw_set_alpha(1);
+        }
+    }
+    // Reserva de módulos em cores distintas; permanece visível com máquina ociosa.
+    if (module_supported()) {
+        for (var _mi=0;_mi<array_length(installed_modules);_mi++) {
+            if (installed_modules[_mi]<=0) continue;
+            var _mx=x-grid_w*16+5+_mi*6; var _my=y+grid_h*16-5;
+            draw_set_color(make_color_rgb(32,40,43)); draw_rectangle(_mx-1,_my-1,_mx+4,_my+4,false);
+            draw_set_color(_mi==0?_green:(_mi==1?_gold:_metal)); draw_rectangle(_mx,_my,_mx+3,_my+3,false);
+        }
+    }
+    if (_kind=="plantacao" && instance_exists(obj_draw_GUI) && active_recipe>=0 && active_recipe<array_length(industrial_recipes)) {
+        var _recipe=industrial_recipes[active_recipe];
+        var _growth=clamp(1-machine_timer/max(1,production_time),0,1);
+        for (var _ci=0;_ci<3;_ci++) {
+            var _sz=7+8*_growth;
+            obj_draw_GUI.draw_item_icon(_recipe.product,x-12+_ci*12,y+6+dsin(_phase+_ci*70)*0.8,_sz,1);
+        }
+    }
+    if (production_flash>0 && production_flash_type!="") {
+        // Pequeno anel de conclusão, sem flashes de tela.
+        var _t=1-production_flash/24;
+        draw_set_color(_gold); draw_set_alpha((1-_t)*0.50);
+        for(var _i=0;_i<5;_i++) {
+            var _a=_i*72+(id mod 31);
+            draw_rectangle(x+lengthdir_x(8+12*_t,_a),y+lengthdir_y(8+12*_t,_a),x+lengthdir_x(8+12*_t,_a)+2,y+lengthdir_y(8+12*_t,_a)+2,false);
+        }
+        draw_set_alpha(1);
+    }
+    if (visual_transfer>0 && visual_transfer_type!="" && instance_exists(obj_draw_GUI)) {
+        var _t=1-visual_transfer/12;
+        obj_draw_GUI.draw_item_icon(visual_transfer_type,lerp(x,visual_transfer_x,_t),lerp(y,visual_transfer_y,_t)-sin(_t*pi)*7,12,1-_t*0.4);
+    }
+    if (visual_age<15) {
+        var _t=visual_age/15;
+        draw_set_alpha((1-_t)*0.5); draw_set_color(_metal);
+        for(var _i=0;_i<4;_i++) {
+            var _a=45+_i*90; var _dist=10+_t*17;
+            draw_rectangle(x+lengthdir_x(_dist,_a)-1,y+lengthdir_y(_dist,_a)-1,x+lengthdir_x(_dist,_a)+1,y+lengthdir_y(_dist,_a)+1,false);
+        }
+    }
+    draw_set_alpha(1); draw_set_color(c_white);
+}
+// Diagnóstico contextual: distingue trabalho real de relógio parado.
+if (is_built && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.inspect_machine(id) && !obj_draw_GUI.module_tool_equipped) {
+    var _label="";
+    if (visual_work) _label="Operando";
+    else if (is_belt && belt_item!="") _label="Aguardando saída";
+    else if (active_recipe>=0 && active_recipe<array_length(industrial_recipes)) {
+        var _r=industrial_recipes[active_recipe];
+        if (output_space(_r.product)<recipe_batch_qty(_r)) _label="Saída cheia";
+        else if (!energy_available()) _label="Sem energia";
+        else _label="Aguardando insumo";
+    } else if (array_length(industrial_recipes)>0 || is_extractor || is_harvester) _label="Aguardando insumo";
+    if (_label!="") {
+        var _w=string_width(_label)*0.70+12;
+        draw_set_alpha(0.85); draw_set_color(make_color_rgb(35,42,43));
+        draw_rectangle(x-_w/2,y+grid_h*16+4,x+_w/2,y+grid_h*16+18,false);
+        draw_set_alpha(1); draw_set_color(visual_work?make_color_rgb(157,226,174):c_white);
+        draw_set_halign(fa_center); draw_text_transformed(x,y+grid_h*16+6,_label,0.70,0.70,0);
+        draw_set_halign(fa_left); draw_set_color(c_white);
     }
 }

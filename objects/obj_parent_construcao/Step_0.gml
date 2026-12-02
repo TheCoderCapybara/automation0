@@ -39,6 +39,9 @@ if (hp <= 0) {
     instance_destroy();
     exit;
 }
+visual_age=min(600,visual_age+1);
+visual_work=false;
+visual_transfer=max(0,visual_transfer-1);
 production_flash = max(0,production_flash-1);
 register_footprint();
 generator_capacity = 4+module_speed+installed_modules[0];
@@ -58,6 +61,7 @@ if (item_type == "replantadora") {
         tree.depth = min(-tree.bbox_bottom, depth - 1);
         machine_timer = 0;
     } else {
+        mark_work();
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
         if (machine_timer >= 20 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
@@ -108,6 +112,7 @@ if (item_type == "estacao_manutencao") {
             if (maintenance_target!=noone) machine_timer=2*game_get_speed(gamespeed_fps);
         }
         if (instance_exists(maintenance_target) && use_fuel()) {
+        mark_work();
             machine_timer=max(0,machine_timer-local_speed()*(instance_exists(obj_game)?obj_game.upgrade_factor("spec_maintenance",0.3):1));
             if (machine_timer<=0) {
                 input_slots[_kit_slot].qty-=1;
@@ -136,12 +141,13 @@ if (item_type=="cabana_extracao") {
     var _active=0;
     for (var _i=0;_i<5;_i++) {
         if (_i>=_workers) { worker_targets[_i]=noone; worker_clock[_i]=0; worker_retry[_i]=0; continue; }
-        if (worker_role(_i)!=0) { worker_service(_i); continue; }
+        if (worker_role(_i)!=0) { worker_service(_i); if (worker_task_age[_i]>0) mark_work(); continue; }
         var _r=worker_target(_i);
         if (_r!=noone && worker_room(scr_wild_yield(_r.object_index))) _active+=1;
     }
     if (_active>0) worker_restock();
     if (_active>0 && food_work(_active)) {
+        mark_work();
         for (var _i=0;_i<_workers;_i++) {
             if (worker_role(_i)!=0) continue;
             var _r=worker_targets[_i];
@@ -191,6 +197,7 @@ if (item_type=="curral") {
         var _loot=[{type:_product,qty:_qty}];
         if (_species==1) array_push(_loot,{type:"feather",qty:1});
         if (worker_room(_loot) && food_work(1)) {
+        mark_work();
             if (machine_timer<=0) machine_timer=_time;
             machine_timer=max(0,machine_timer-specialty_speed());
             if (machine_timer<=0) {
@@ -214,6 +221,7 @@ if (is_extractor) {
     if (deposit == noone) machine_timer = 0;
     else if (deposit.reserve <= 0) machine_timer = 0;
     else if (output_space(deposit.block_type) > 0 && use_fuel()) {
+        mark_work();
         deposit_last_type = deposit.block_type;
         if (machine_timer <= 0) machine_timer = extraction_time;
         machine_timer -= local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1);
@@ -236,6 +244,7 @@ if (is_harvester) {
     var resource = find_harvest_target();
     if (resource == noone) machine_timer = 0;
     else if (output_space(harvest_product) >= harvest_qty && use_fuel()) {
+        mark_work();
         if (machine_timer <= 0) machine_timer = harvest_time;
         machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
         if (machine_timer == 0 && instance_exists(resource) && resource.hp > 0) {
@@ -285,6 +294,7 @@ if (array_length(industrial_recipes) > 0) {
             active_recipe = -1;
             machine_timer = 0;
         } else if (output_space(recipe.product) >= recipe_batch_qty(recipe) && use_fuel()) {
+        mark_work();
             machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
             if (machine_timer == 0) {
                 consume_recipe(recipe);
@@ -308,11 +318,16 @@ if (array_length(supply) > 0 && output_timer <= 0) {
             var entry = supply[i];
             if (target.put_item(entry.type, false)) {
                 output_timer = max(1,output_interval/local_speed());
+                visual_transfer_type=entry.type;
+                visual_transfer_x=target.x;
+                visual_transfer_y=target.y;
+                visual_transfer=12;
                 take_supply(i);
                 var _extra=instance_exists(obj_game)?obj_game.upgrade_level("bulk_transfer"):0;
                 repeat (_extra) {
                     if (!supply_allowed(i)) break;
-                    var _more=get_supply_slots()[i];
+                    var _more_slots=get_supply_slots();
+                    var _more=_more_slots[i];
                     if (_more==undefined || !target.put_item(_more.type,false)) break;
                     take_supply(i);
                 }
@@ -357,6 +372,7 @@ if (is_belt) {
             }
         }
     } else {
+        if (belt_progress<1) mark_work();
         belt_progress = min(1,belt_progress+local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("belts",0.15) : 1)/game_get_speed(gamespeed_fps));
         if (belt_progress >= 0.5) {
             var chosen = choose_route();

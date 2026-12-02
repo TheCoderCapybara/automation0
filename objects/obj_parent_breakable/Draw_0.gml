@@ -1,4 +1,24 @@
-draw_self();
+if (scr_fx_near(x,y)) {
+    var _animal=scr_wild_animal(object_index)!="";
+    var _frame=_animal && sprite_get_number(sprite_index)>=3 ? ((floor((visual_age+id mod 53)/13) mod 8)<2?1+(floor(visual_age/9) mod 2):0) : image_index;
+    var _bob=_animal?dsin((visual_age+id mod 47)*6)*0.75:0;
+    var _shake=visual_hit>0?dsin(visual_hit*95)*1.5:0;
+    var _pop=0.87+0.13*clamp(visual_age/12,0,1);
+    draw_set_color(make_color_rgb(27,39,36)); draw_set_alpha(0.18);
+    draw_ellipse(x-8,y+6,x+8,y+10,false);
+    draw_set_alpha(1); draw_set_color(c_white);
+    draw_sprite_ext(sprite_index,_frame,x+_shake,y+_bob,image_xscale*_pop,image_yscale*_pop,image_angle,image_blend,image_alpha);
+    if (visual_hit>0) {
+        var _t=1-visual_hit/12;
+        draw_set_color(make_color_rgb(181,167,123)); draw_set_alpha((1-_t)*0.55);
+        for(var _i=0;_i<4;_i++) {
+            var _a=_i*90+35;
+            var _px=x+lengthdir_x(4+9*_t,_a); var _py=y+lengthdir_y(4+9*_t,_a);
+            draw_rectangle(_px,_py,_px+2,_py+2,false);
+        }
+        draw_set_alpha(1); draw_set_color(c_white);
+    }
+} else draw_self();
 if (object_index==obj_wild_monkey && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range && floor(mouse_x/64)==floor(x/64) && floor(mouse_y/64)==floor(y/64)) {
     draw_set_halign(fa_center); draw_set_color(c_white);
     draw_text_transformed(x,y-22,"Recrutar: banana",0.75,0.75,0);

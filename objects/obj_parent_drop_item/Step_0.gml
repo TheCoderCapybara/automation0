@@ -34,6 +34,7 @@ if (attraction && instance_exists(obj_player)) {
 
 if (place_meeting(x, y, obj_player)) {
     if (scr_add_to_inventory(item_type)) {
+        scr_fx_sound("pickup",0.35);
         instance_destroy();
     } else {
         // Inventário cheio: o item fica no chão até haver espaço

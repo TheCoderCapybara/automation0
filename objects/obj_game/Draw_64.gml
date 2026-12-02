@@ -6,7 +6,7 @@ draw_set_color(c_white);
 draw_set_alpha(1);
 
 if (state == "playing") {
-    var tax = expedition_won!="" ? 0 : get_tax(day);
+    var tax = get_tax(day);
     var seconds_left = ceil(day_timer / game_get_speed(gamespeed_fps));
     var secs = seconds_left mod 60;
     var time_text = string(seconds_left div 60) + ":" + ((secs < 10) ? "0" : "") + string(secs);
@@ -39,7 +39,7 @@ if (state == "playing") {
         var _fit=min(0.88,(_tw-20)/max(1,string_width(_hint)));
         draw_text_transformed(26,149,_hint,_fit,_fit,0);
         var _next_tax="Próximo imposto: "+string(get_tax(day+1))+" moedas";
-        draw_text_transformed(26,174,expedition_won!=""?"Expedição concluída — sem impostos":_next_tax,0.85,0.85,0);
+        draw_text_transformed(26,174,expedition_won!=""?"Expedição concluída | "+_next_tax:_next_tax,0.85,0.85,0);
         var _ep=expedition_progress();
         var _et=_ep.name+": "+string(round(100*_ep.progress))+"% | dia 11+"; var _ef=min(0.75,(_tw-20)/max(1,string_width(_et))); draw_text_transformed(26,192,_et,_ef,_ef,0);
     }

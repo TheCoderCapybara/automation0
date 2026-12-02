@@ -18,6 +18,20 @@
       "name": "e1200004-0000-4000-8000-000000000001",
       "resourceType": "GMSpriteFrame",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "e1300004-0000-4000-8000-000000000002",
+      "name": "e1300004-0000-4000-8000-000000000002",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMSpriteFrame": "v1",
+      "%Name": "e1300004-0000-4000-8000-000000000003",
+      "name": "e1300004-0000-4000-8000-000000000003",
+      "resourceType": "GMSpriteFrame",
+      "resourceVersion": "2.0"
     }
   ],
   "gridX": 0,
@@ -66,7 +80,7 @@
     },
     "eventStubScript": null,
     "eventToFunction": {},
-    "length": 1,
+    "length": 3,
     "lockOrigin": false,
     "moments": {
       "$KeyframeStore<MomentsEventKeyframe>": "",
@@ -110,9 +124,53 @@
                 }
               },
               "Disabled": false,
-              "id": "e1200004-0000-4000-8000-000000000003",
+              "id": "e1400004-0000-4000-8000-000000000001",
               "IsCreationKey": false,
               "Key": 0,
+              "Length": 1,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "e1300004-0000-4000-8000-000000000002",
+                    "path": "sprites/spr_monkey/spr_monkey.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "e1400004-0000-4000-8000-000000000002",
+              "IsCreationKey": false,
+              "Key": 1,
+              "Length": 1,
+              "resourceType": "Keyframe<SpriteFrameKeyframe>",
+              "resourceVersion": "2.0",
+              "Stretch": false
+            },
+            {
+              "$Keyframe<SpriteFrameKeyframe>": "",
+              "Channels": {
+                "0": {
+                  "$SpriteFrameKeyframe": "",
+                  "Id": {
+                    "name": "e1300004-0000-4000-8000-000000000003",
+                    "path": "sprites/spr_monkey/spr_monkey.yy"
+                  },
+                  "resourceType": "SpriteFrameKeyframe",
+                  "resourceVersion": "2.0"
+                }
+              },
+              "Disabled": false,
+              "id": "e1400004-0000-4000-8000-000000000003",
+              "IsCreationKey": false,
+              "Key": 2,
               "Length": 1,
               "resourceType": "Keyframe<SpriteFrameKeyframe>",
               "resourceVersion": "2.0",

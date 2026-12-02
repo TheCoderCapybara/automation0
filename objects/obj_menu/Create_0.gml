@@ -257,7 +257,10 @@ build_buttons = function() {
             vsync_button.h = row_h;
             array_push(list, fullscreen_button);
             array_push(list, resolution_button);
-            if (!dropdown_open) array_push(list, vsync_button);
+            if (!dropdown_open) {
+                array_push(list, vsync_button);
+                array_push(list, make_button("toggle_effects", video.effects ? "Ligados" : "Reduzidos", row_x, row_y+row_step*3, row_w, true, "Efeitos visuais"));
+            }
 
             // Lista de resoluções aberta: entra por último, para ficar por cima dos botões de baixo
             if (dropdown_open) {
@@ -279,6 +282,7 @@ build_buttons = function() {
         }
 
         // Aba de som: o volume é uma barra desenhada e tratada à parte (ver Step e Draw)
+        if (settings_tab=="audio") array_push(list,make_button("toggle_fx_audio",global.settings.audio.industrial?"Ligados":"Desligados",row_x,row_y+row_step*2,row_w,true,"Sons de ações"));
 
         array_push(list, make_button("back", "Voltar", left, 640, button_w, true, ""));
     }
@@ -544,6 +548,14 @@ run_action = function(_id) {
             revert_timer = 0;
             break;
 
+        case "toggle_effects":
+            global.settings.video.effects=!global.settings.video.effects;
+            settings_save();
+            break;
+        case "toggle_fx_audio":
+            global.settings.audio.industrial=!global.settings.audio.industrial;
+            settings_save();
+            break;
         case "toggle_vsync":
             video.vsync = !video.vsync;
             settings_apply_video();

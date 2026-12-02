@@ -289,7 +289,7 @@ worker_service=function(_i) {
     // Reserva custo de uma tarefa (segundos de trabalho), sem atravessar estoque vazio.
     if (fuel_timer<=0 && !food_work(1)) return;
     var _cost=round(3*game_get_speed(gamespeed_fps)/specialty_eff());
-    if (fuel_timer<_cost) { fuel_timer=max(0,fuel_timer-1); return; }
+    if (fuel_timer<_cost) { fuel_timer=0; return; }
     if (!_source.supply_allowed(_slot)) return;
     if (_role==2) {
         if (_target.hp>=_target.hp_max) return;
@@ -318,6 +318,18 @@ food_work=function(_workers) {
     return true;
 };
 machine_timer = 0;
+// Visual only: no RNG, no simulation side effects.
+visual_age=0;
+visual_work=false;
+visual_phase=0;
+visual_transfer=0;
+visual_transfer_type="";
+visual_transfer_x=x;
+visual_transfer_y=y;
+mark_work=function() {
+    if (!visual_work) visual_phase=(visual_phase+max(0.2,local_speed())) mod 3600;
+    visual_work=true;
+};
 production_flash = 0;
 production_flash_type = "";
 production_flash_qty=0;

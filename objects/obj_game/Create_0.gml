@@ -253,6 +253,8 @@ roll_upgrades = function() {
         if (_entry.key=="movement" && upgrade_level("movement")>=10) continue;
         if (_entry[$ "cap"]!=undefined && upgrade_level(_entry.key)>=_entry.cap) continue;
         if (_entry[$ "requires"]!=undefined && _entry.requires!="" && !tech_has(_entry.requires)) continue;
+        if (_entry.key=="worker_repair" && upgrade_level("worker_roles")==0) continue;
+        if (_entry.key=="bio_industry" && !tech_has("textile") && !tech_has("chemistry")) continue;
         array_push(_bonuses,_i);
     }
     pending_upgrades=[];
@@ -302,6 +304,8 @@ choose_upgrade = function(_index) {
     } else {
         if (_choice[$ "cap"]!=undefined && upgrade_level(_choice.key)>=_choice.cap) return;
         if (_choice[$ "requires"]!=undefined && _choice.requires!="" && !tech_has(_choice.requires)) return;
+        if (_choice.key=="worker_repair" && upgrade_level("worker_roles")==0) return;
+        if (_choice.key=="bio_industry" && !tech_has("textile") && !tech_has("chemistry")) return;
         upgrade_levels[$ _choice.key]=upgrade_level(_choice.key)+1;
     }
     pending_upgrades=[];
@@ -309,6 +313,7 @@ choose_upgrade = function(_index) {
     instance_activate_all();
     state="playing";
     show_notice((_technology!=undefined ? "Tecnologia liberada: " : "Melhoria: ")+_choice.name);
+    scr_fx_sound("upgrade",1);
     save_after_activation=true;
 };
 open_upgrades = function() {
@@ -441,7 +446,8 @@ check_progress = function() {
     var _exp=expedition_progress();
     if (expedition_won=="" && day>=11 && _exp.progress>=1) {
         expedition_won=_exp.key;
-        show_notice("Expedição concluída: "+_exp.name+" — modo livre de expansão");
+        show_notice("Expedição concluída: "+_exp.name+" — continue expandindo");
+        scr_fx_sound("upgrade",1);
         if (profile_unlock("expedition_"+_exp.key)) { dirty=true; queue_achievement_toast("expedition_"+_exp.key); }
     }
     if (economy_mode == "classic" && day > global.automation_profile.best_day) {
@@ -963,13 +969,13 @@ sell_item = function(_type, _qty, _silent = false) {
     sales_total += total;
     sales_units += _qty;
     if (_silent) automated_units += _qty;
-    if (!_silent) show_notice("Vendido: +" + string(total) + " moedas");
+    if (!_silent) { show_notice("Vendido: +" + string(total) + " moedas"); scr_fx_sound("sale",0.65); }
     return total;
 };
 
 /// Cobra o imposto do dia: paga e começa o próximo dia, ou termina o jogo
 end_day = function() {
-    var tax = expedition_won!="" ? 0 : get_tax(day);
+    var tax = get_tax(day);
 
     if (money >= tax) {
         money -= tax;

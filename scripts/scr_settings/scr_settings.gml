@@ -23,10 +23,12 @@ function settings_get_defaults() {
             fullscreen: true,  // O projeto já começa em tela cheia
             window_width: 0,   // Resolução da janela; 0 x 0 = automática
             window_height: 0,
-            vsync: true
+            vsync: true,
+            effects: true
         },
         audio: {
-            master_volume: 1   // De 0 a 1
+            master_volume: 1,
+            industrial: true
         }
     };
 }
@@ -86,6 +88,8 @@ function settings_load() {
             }
         }
 
+        var _effects=saved_video[$ "effects"];
+        if (is_bool(_effects) || is_real(_effects)) global.settings.video.effects=(_effects!=0);
         var vsync = saved_video[$ "vsync"];
         if (is_bool(vsync) || is_real(vsync)) {
             global.settings.video.vsync = (vsync != 0);
@@ -95,6 +99,8 @@ function settings_load() {
     // Som
     var saved_audio = saved[$ "audio"];
     if (is_struct(saved_audio)) {
+        var _industrial=saved_audio[$ "industrial"];
+        if (is_bool(_industrial) || is_real(_industrial)) global.settings.audio.industrial=(_industrial!=0);
         var master_volume = saved_audio[$ "master_volume"];
         if (is_real(master_volume)) {
             global.settings.audio.master_volume = clamp(master_volume, 0, 1);
@@ -326,4 +332,47 @@ function key_get_name(_key) {
 
     // Qualquer outra tecla aparece pelo código
     return "Tecla " + string(_key);
+}
+
+// FX respeitam preferências e distância; estado visual jamais altera RNG.
+function scr_fx_enabled() {
+    return variable_global_exists("settings") && global.settings.video.effects;
+}
+function scr_fx_near(_x,_y) {
+    return scr_fx_enabled() && instance_exists(obj_player) && point_distance(_x,_y,obj_player.x,obj_player.y)<=640;
+}
+// PCM original e curto. Buffers mantidos durante a sessão, sem alocações por evento.
+function scr_fx_sound(_kind,_gain=0.5) {
+    if (!variable_global_exists("settings") || !global.settings.audio.industrial || global.settings.audio.master_volume<=0) return;
+    if (!variable_global_exists("fx_audio_cache")) {
+        global.fx_audio_cache={}; global.fx_audio_buffers=[]; global.fx_last_sound=-1000;
+    }
+    if (current_time-global.fx_last_sound<135) return;
+    var _snd=global.fx_audio_cache[$ _kind];
+    if (_snd==undefined) {
+        var _buf=-1;
+        try {
+            var _rate=22050; var _duration=(_kind=="upgrade"?0.20:0.09);
+            var _n=round(_duration*_rate); _buf=buffer_create(_n*2,buffer_fixed,1);
+            for(var _i=0;_i<_n;_i++) {
+                var _t=_i/_rate; var _q=_i/max(1,_n-1);
+                var _freq=(_kind=="metal"?220:(_kind=="sale"?660:(_kind=="upgrade"?440:(_kind=="pickup"?540:170))));
+                if (_kind=="upgrade" && _q>0.48) _freq*=1.5;
+                var _env=min(1,_t/0.006)*power(1-_q,2);
+                var _wave=sin(2*pi*_freq*_t)+0.22*sin(2*pi*_freq*2.01*_t);
+                buffer_write(_buf,buffer_s16,round(clamp(_wave*_env*3400,-32760,32760)));
+            }
+            _snd=audio_create_buffer_sound(_buf,buffer_s16,_rate,0,_n*2,audio_mono);
+            if (_snd<0) { buffer_delete(_buf); _snd=-1; }
+            else array_push(global.fx_audio_buffers,_buf);
+        } catch (_error) {
+            if (_buf>=0 && buffer_exists(_buf)) buffer_delete(_buf);
+            _snd=-1;
+        }
+        global.fx_audio_cache[$ _kind]=_snd;
+    }
+    if (_snd<0) return;
+    var _voice=audio_play_sound(_snd,1,false);
+    if (_voice>=0) audio_sound_gain(_voice,clamp(_gain,0,1),0);
+    global.fx_last_sound=current_time;
 }
