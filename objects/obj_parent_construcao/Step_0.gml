@@ -49,7 +49,7 @@ generator_capacity = 4+module_speed+installed_modules[0];
 // A consulta de conexões usa o índice de portas, sem busca global
 register_ports();
 
-// Uma árvore por replantadora, com crescimento de 30 segundos após a colheita.
+// Uma árvore por replantadora, com crescimento base de 40 segundos após a colheita.
 if (item_type == "replantadora") {
     var tree = find_planted_tree();
     if (tree != noone) {
@@ -63,7 +63,7 @@ if (item_type == "replantadora") {
     } else {
         mark_work();
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
-        if (machine_timer >= 20 * game_get_speed(gamespeed_fps)) {
+        if (machine_timer >= 40 * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             planted.natural_resource = false;
             if (instance_exists(obj_game)) obj_game.feature_add("planted");

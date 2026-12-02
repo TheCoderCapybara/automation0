@@ -1382,6 +1382,15 @@
           "requiredTech": "mechanics"
         }
       ]
+    },
+    "replantadora": {
+      "name": "Replantadora",
+      "cost": {
+        "plank": 4,
+        "log": 3,
+        "stone": 3
+      },
+      "recipes": []
     }
   },
   "names": {
@@ -2236,6 +2245,11 @@
       "steel": 4,
       "reinforced_gear": 2,
       "busbar": 2
+    },
+    "replantadora": {
+      "plank": 4,
+      "log": 3,
+      "stone": 3
     }
   },
   "logistics": {
@@ -3521,6 +3535,7 @@
         "alt": "recycling",
         "requiredTech": "mechanics"
       }
-    ]
+    ],
+    "replantadora": []
   }
 }

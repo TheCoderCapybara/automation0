@@ -244,6 +244,12 @@
       "family": "farm",
       "requires": "food_processing",
       "cap": 1
+    },
+    {
+      "id": "nature",
+      "name": "Silvicultura",
+      "description": "Replantio +10%",
+      "weight": 6
     }
   ],
   "family": {

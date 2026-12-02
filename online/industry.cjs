@@ -51,6 +51,13 @@ function step(w,ticks){
   const grid=P.beginTick(network,Math.max(0,f.dayTicks-ticks+t));
   for(const m of ms){
    if(P.isNode(m)||m.type==='deposito')continue;
+   if(m.type==='replantadora'){
+    if(!L.current(w))continue;
+    const tree=Object.values(f.resources).find(r=>r.kind==='log'&&r.plantedBy===m.id);
+    if(tree){m.progress=0;continue;}
+    m.progress+=P.speed(m)*G.factor(f,'spec_speed_wood',.25)*G.factor(f,'nature',.1);dirty.add(m.id);
+    if(m.progress>=400){const id='resource-'+f.next++;f.resources[id]={id,x:m.x,y:m.y,kind:'log',hp:100,hpMax:100,plantedBy:m.id};m.progress=0;}continue;
+   }
    let r=selected(f,m);const cap=P.cap(m);let source=null;
    if(L.current(w)&&['extrator_mineral','colhedora','pedreira'].includes(m.type)){
     source=m.type==='extrator_mineral'?f.resources[m.depositId]:Object.values(f.resources).filter(v=>v.kind===(m.type==='colhedora'?'log':'stone')&&near(m,v,112)).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];

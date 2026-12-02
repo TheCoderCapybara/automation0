@@ -5,7 +5,7 @@ const speeds={standard:1,forest:1.25,stone:.8,mineral:.8,plants:1.15,fauna:1,fer
 const hp={log:100,stone:100,branch:40,pebble:40,block_iron:60,block_copper:60,block_coal:40,banana:40,carrot:40,wheat:40,cotton:40,cow:100,chicken:40,pig:80,monkey:40,jazida:200};
 const yields={branch:{log:2},pebble:{stone:2},block_iron:{ore_iron:2},block_copper:{ore_copper:2},block_coal:{ore_coal:2},banana:{banana:3},carrot:{carrot:3},wheat:{wheat:3},cotton:{cotton:3},cow:{meat:3,leather:1},chicken:{meat:1,feather:2,egg:1},pig:{meat:3}};
 const weight=r=>r.kind==='jazida'?2:1;
-const count=(f,s)=>Object.values(f.resources).filter(r=>r.sector===s.id).reduce((n,r)=>n+weight(r),0);
+const count=(f,s)=>Object.values(f.resources).filter(r=>r.sector===s.id&&!r.plantedBy).reduce((n,r)=>n+weight(r),0);
 const reserves={forest:.7,stone:1.5,mineral:1.5,fertile:.8,highlands:1.25};
 const rand=f=>{f.random=(Math.imul(f.random,1664525)+1013904223)>>>0;return f.random/4294967296;};
 const cap=f=>((f.economy==='free'?6:4)+2*(f.levels.capacity||0))*f.n;

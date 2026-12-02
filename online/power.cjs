@@ -3,7 +3,7 @@
 const D=require('./domain.cjs');
 const nodes=new Set(['gerador','poste','painel_solar','acumulador']);
 const electric=new Set(['forno_eletrico','prensa_industrial']);
-const noFuel=new Set(['plantacao','curral','deposito']);
+const noFuel=new Set(['plantacao','curral','deposito','replantadora']);
 const fuels={briquette:240,charcoal:150,ore_coal:200,log:100,plank:50};
 const moduleKinds=['capacity','speed','efficiency'];
 const moduleNames=['Capacidade','Velocidade','Eficiência'];

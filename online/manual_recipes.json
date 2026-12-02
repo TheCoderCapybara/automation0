@@ -1863,5 +1863,18 @@
       "stone": 3
     },
     "key": "manual:unificador"
+  },
+  {
+    "id": "replantadora",
+    "name": "Replantadora",
+    "ticks": 50,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "plank": 4,
+      "log": 3,
+      "stone": 3
+    },
+    "key": "manual:replantadora"
   }
 ]
