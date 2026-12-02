@@ -129,29 +129,29 @@ if (instance_exists(module_target) && show_inventory) {
     draw_fit_label(_mp.x+_mp.w/2,_mp.y+20,item_names[$ _machine.item_type]+" — Módulos",_mp.w-86,1);
     draw_text(_mp.x+_mp.w-22,_mp.y+20,"X");
     var _labels=["Capacidade","Velocidade","Eficiência"];
-    var _effects=["+25% por módulo","+15% por módulo","+15% por módulo"];
-    if (_machine.item_type=="gerador") _effects[0]="+1 consumidor";
+    var _roman=["","I","II","III","IV"];
     for (var _i=0;_i<3;_i++) {
         var _cx=_mp.x+(_i+0.5)*_mp.step;
         var _sx=_cx-16;
         var _sy=_mp.y+65;
         var _cap=_machine.module_cap(_i);
         var _qty=_machine.installed_modules[_i];
-        var _kind=scr_module_item(_i);
+        var _best=module_best_available(_i,_qty);
+        var _kind=scr_module_item(_i,max(1,_qty));
         draw_set_color(c_white);
         draw_fit_label(_cx,_mp.y+48,_labels[_i],_mp.step-8,0.9);
         draw_sprite(spr_inventory,0,_sx,_sy);
         draw_item_icon(_kind,_cx,_sy+16,32,_qty>0?1:0.28);
         if (_hover==_i) { draw_set_color(c_yellow); draw_rectangle(_sx,_sy,_sx+31,_sy+31,true); }
-        if (_qty>0) draw_slot_count(_sx,_sy,32,_qty);
+        if (_qty>0) draw_slot_count(_sx,_sy,32,1);
         draw_set_halign(fa_center); draw_set_valign(fa_middle);
         draw_set_color(_cap>0?c_white:c_gray);
-        draw_fit_label(_cx,_mp.y+114,_cap>0?string(_qty)+"/"+string(_cap):"Incompatível",_mp.step-8,0.85);
-        draw_fit_label(_cx,_mp.y+136,_cap>0?_effects[_i]:"—",_mp.step-8,0.73);
-        draw_fit_label(_cx,_mp.y+157,"Estoque: "+string(count_item(_kind)),_mp.step-8,0.75);
+        draw_fit_label(_cx,_mp.y+114,_cap>0?(_qty>0?"Nível "+_roman[_qty]+" (1/1)":"Vazio (0/1)"):"Incompatível",_mp.step-8,0.85);
+        draw_fit_label(_cx,_mp.y+136,_cap>0?"+"+string(_qty*25)+"%":"—",_mp.step-8,0.73);
+        draw_fit_label(_cx,_mp.y+157,_best>0?"Disponível: "+_roman[_best]+" (+"+string(_best*25)+"%)":"Sem módulo melhor",_mp.step-8,0.75);
     }
     draw_set_color(c_white);
-    draw_fit_label(_mp.x+_mp.w/2,_mp.y+187,"Esquerdo: instalar 1 | Direito: retirar 1",_mp.w-16,0.8);
+    draw_fit_label(_mp.x+_mp.w/2,_mp.y+187,"Esquerdo: instalar/melhorar | Direito: retirar",_mp.w-16,0.8);
     draw_set_halign(fa_left); draw_set_valign(fa_top);
     exit;
 }
@@ -334,9 +334,11 @@ if (instance_exists(industrial_target)) {
     if (machine.recipe_mode_count() > 0) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        var _mode_step=160/machine.recipe_mode_count();
-        for (var mode = 0; mode < machine.recipe_mode_count(); mode++) {
-            var bx = craft_x + mode*_mode_step;
+        var _mode_count=machine.recipe_mode_count();
+        var _mode_step=_mode_count>3 ? 160 : 160/_mode_count;
+        for (var _mi=0; _mi<(_mode_count>3?1:_mode_count); _mi++) {
+            var mode=_mode_count>3 ? machine.recipe_mode : _mi;
+            var bx = craft_x + _mi*_mode_step;
             var by = craft_y+76;
             draw_set_color(make_color_rgb(35,60,90));
             if (machine.recipe_mode == mode) draw_set_color(make_color_rgb(70,110,150));
@@ -344,6 +346,7 @@ if (instance_exists(industrial_target)) {
             draw_set_color(machine.recipe_mode_available(mode) ? c_white : c_gray);
             draw_rectangle(bx,by,bx+_mode_step-4,by+24,true);
             var mode_name = machine.recipe_mode_name(mode);
+            if (_mode_count>3) mode_name+=" >";
             if (!machine.recipe_mode_available(mode)) mode_name += " (bloq.)";
             var label_scale = min(0.8,(_mode_step-8)/max(1,string_width(mode_name)));
             draw_text_transformed(bx+(_mode_step-4)/2,by+12,mode_name,label_scale,label_scale,0);
@@ -536,8 +539,8 @@ if (array_length(craft_queue) > 0) {
     draw_set_valign(fa_top);
     draw_set_color(c_white);
     var status = string_format(job.remaining / game_get_speed(gamespeed_fps), 0, 1) + " s";
-    if (job.remaining <= 0) status = "Inventário cheio";
-    draw_fit_label(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status + " | Direito: cancelar", gui_w-queue_x-8, 1);
+    if (job.remaining <= 0) status = "Concluindo";
+    draw_fit_label(queue_x, queue_y, "Fila: " + string(craft_queue_qty) + " | " + item_names[$ job.type] + " - " + status + " | Direito: cancelar pedido", gui_w-queue_x-8, 1);
     var visible_jobs = min(array_length(craft_queue), max(1, floor((gui_w - queue_x - 8) / 36)));
     for (var i = 0; i < visible_jobs; i++) {
         var queued = craft_queue[i];

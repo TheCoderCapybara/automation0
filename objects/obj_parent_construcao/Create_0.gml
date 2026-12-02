@@ -44,17 +44,11 @@ installed_modules=[0,0,0];
 // Limites por tipo: [capacidade, velocidade, eficiência]. Níveis antigos ficam separados.
 module_cap = function(_slot) {
     if (_slot<0 || _slot>2) return 0;
-    if (item_type=="deposito") return _slot==0 ? 3 : 0;
-    if (item_type=="gerador") return _slot==1 ? 0 : 2;
+    if (item_type=="deposito") return _slot==0 ? 1 : 0;
+    if (item_type=="gerador") return _slot==1 ? 0 : 1;
     if (item_type=="replantadora") return _slot==1 ? 1 : 0;
-    if (item_type=="estacao_manutencao") return 2;
-    if (is_belt) return _slot==0 ? 0 : (item_type=="esteira_expressa" ? 3 : 1);
-    if (is_extractor || is_harvester) return 2;
-    if (array_length(industrial_recipes)>0) {
-        if (item_type=="serraria" || item_type=="triturador" || item_type=="fundicao" || item_type=="prensa" || item_type=="carvoaria") return 1;
-        if (item_type=="montadora_rapida" || item_type=="laboratorio_avancado" || item_type=="centro_dados" || item_type=="integrador" || item_type=="fabrica_modulos") return 3;
-        return 2;
-    }
+    if (is_belt) return _slot==0 ? 0 : 1;
+    if (item_type=="estacao_manutencao" || is_extractor || is_harvester || array_length(industrial_recipes)>0) return 1;
     return 0;
 };
 module_supported = function() { return module_cap(0)+module_cap(1)+module_cap(2)>0; };
@@ -68,14 +62,14 @@ local_stack_limit = function() {
 };
 module_can_remove = function(_slot) {
     if (_slot!=0 || item_type=="gerador") return true;
-    var _limit=floor(ITEM_STACK_LIMIT*(1+0.25*max(0,installed_modules[0]-1)));
+    var _limit=floor(ITEM_STACK_LIMIT*(1));
     var _all=array_concat(input_slots,output_slots);
     if (fuel_slot!=undefined) array_push(_all,fuel_slot);
     for (var _i=0;_i<array_length(_all);_i++) if (_all[_i]!=undefined && _all[_i].qty>_limit) return false;
     return true;
 };
-local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*(module_speed+installed_modules[1])); };
-local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*(module_efficiency+installed_modules[2])); };
+local_speed = function() { return (item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" ? 2 : (item_type=="montadora_rapida" ? 1.8 : 1)))*(1+0.15*module_speed+0.25*installed_modules[1]); };
+local_efficiency = function() { return (item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency+0.25*installed_modules[2]); };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
 produced_total = 0;

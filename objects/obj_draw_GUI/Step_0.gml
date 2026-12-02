@@ -358,8 +358,15 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
 if (show_inventory && instance_exists(industrial_target) && industrial_target.recipe_mode_count() > 0
     && mouse_check_button_pressed(mb_left)) {
     var selected_mode = -1;
-    var _mode_step=160/industrial_target.recipe_mode_count();
-    for (var _mi=0;_mi<industrial_target.recipe_mode_count();_mi++) {
+    var _mode_count=industrial_target.recipe_mode_count();
+    if (_mode_count>3 && point_in_rectangle(mx,my,craft_x,craft_y+76,craft_x+160,craft_y+100)) {
+        for (var _offset=1;_offset<=_mode_count;_offset++) {
+            var _next=(industrial_target.recipe_mode+_offset) mod _mode_count;
+            if (industrial_target.recipe_mode_available(_next)) { selected_mode=_next; break; }
+        }
+    }
+    var _mode_step=160/_mode_count;
+    for (var _mi=0;_mode_count<=3 && _mi<_mode_count;_mi++) {
         var _bx=craft_x+_mi*_mode_step;
         if (point_in_rectangle(mx,my,_bx,craft_y+76,_bx+_mode_step-4,craft_y+100)) selected_mode=_mi;
     }

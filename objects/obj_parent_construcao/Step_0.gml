@@ -25,7 +25,7 @@ if (hp <= 0) {
         var cost = module_cost("efficiency",i);
         scr_refund_item(cost.type,cost.qty,x,y);
     }
-    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi),installed_modules[_mi],x,y);
+    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi,installed_modules[_mi]),1,x,y);
     var contents = array_concat(input_slots,output_slots);
     if (fuel_slot != undefined) array_push(contents,fuel_slot);
     if (belt_item != "") array_push(contents,{type:belt_item,qty:1});

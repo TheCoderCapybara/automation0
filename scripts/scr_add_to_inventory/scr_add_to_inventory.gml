@@ -147,6 +147,15 @@ function scr_industrial_recipes(_type) {
     if (_type == "laboratorio_avancado") array_push(recipes,{name:"Placa lógica",ingredients:[{type:"advanced_circuit",qty:1},{type:"insulated_wire",qty:2},{type:"heat_sink",qty:1}],product:"logic_board",qty:1,seconds:8,complexity:4});
     if (_type == "montadora_rapida") array_push(recipes,{name:"Circuito avançado em lote",ingredients:[{type:"circuit",qty:2},{type:"plastic",qty:2},{type:"insulated_wire",qty:4}],product:"advanced_circuit",qty:2,seconds:10,complexity:4});
     if (_type == "montadora_rapida") array_push(recipes,{name:"Motor elétrico em lote",ingredients:[{type:"motor",qty:2},{type:"coil",qty:2},{type:"electrolyte",qty:2}],product:"electric_motor",qty:2,seconds:10,complexity:4});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de capacidade II",ingredients:[{type:"capacity_module",qty:1},{type:"controller",qty:1},{type:"steel",qty:2}],product:"capacity_module_2",qty:1,seconds:12,complexity:5});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de capacidade III",ingredients:[{type:"capacity_module_2",qty:1},{type:"advanced_circuit",qty:2},{type:"electric_motor",qty:1}],product:"capacity_module_3",qty:1,seconds:16,complexity:6});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de capacidade IV",ingredients:[{type:"capacity_module_3",qty:1},{type:"processing_unit",qty:2},{type:"logic_board",qty:2}],product:"capacity_module_4",qty:1,seconds:20,complexity:7});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade II",ingredients:[{type:"speed_module",qty:1},{type:"controller",qty:1},{type:"steel",qty:2}],product:"speed_module_2",qty:1,seconds:12,complexity:5});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade III",ingredients:[{type:"speed_module_2",qty:1},{type:"advanced_circuit",qty:2},{type:"electric_motor",qty:1}],product:"speed_module_3",qty:1,seconds:16,complexity:6});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de velocidade IV",ingredients:[{type:"speed_module_3",qty:1},{type:"processing_unit",qty:2},{type:"logic_board",qty:2}],product:"speed_module_4",qty:1,seconds:20,complexity:7});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência II",ingredients:[{type:"efficiency_module",qty:1},{type:"controller",qty:1},{type:"steel",qty:2}],product:"efficiency_module_2",qty:1,seconds:12,complexity:5});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência III",ingredients:[{type:"efficiency_module_2",qty:1},{type:"advanced_circuit",qty:2},{type:"electric_motor",qty:1}],product:"efficiency_module_3",qty:1,seconds:16,complexity:6});
+    if (_type == "fabrica_modulos") array_push(recipes,{name:"Módulo de eficiência IV",ingredients:[{type:"efficiency_module_3",qty:1},{type:"processing_unit",qty:2},{type:"logic_board",qty:2}],product:"efficiency_module_4",qty:1,seconds:20,complexity:7});
     return recipes;
 }
 
@@ -257,12 +266,16 @@ function scr_tech_catalog() {
 }
 function scr_craft_available(_type) {
     if (!instance_exists(obj_game)) return true;
+    var _tier=scr_module_tier(_type);
+    if (_tier>1) return obj_game.tech_has("modules") && obj_game.tech_has(scr_module_research(_tier));
     var _tech=obj_game.tech_for_item[$ _type];
     if (_tech==undefined) return true;
     return obj_game.tech_has(_tech) || (obj_game.technology_legacy_day>0 && scr_legacy_unlock_day(_type)<=obj_game.technology_legacy_day);
 }
 function scr_tech_name(_type) {
     if (!instance_exists(obj_game)) return "";
+    var _tier=scr_module_tier(_type);
+    if (_tier>1) return "Módulos + "+obj_game.tech_by_key[$ scr_module_research(_tier)].name;
     var _tech=obj_game.tech_for_item[$ _type];
     if (_tech==undefined) return "Oficina inicial";
     return obj_game.tech_by_key[$ _tech].name;
@@ -304,11 +317,85 @@ function scr_economy_rules(_kind) {
     return {base:10,growth:1.5,percent_limit:1000,step_a:500,step_a_limit:2000,step_b:1000};
 }
 
-function scr_module_item(_slot) {
+function scr_module_item(_slot,_tier=1) {
+    var _base="";
     switch (_slot) {
-        case 0: return "capacity_module";
-        case 1: return "speed_module";
-        case 2: return "efficiency_module";
+        case 0: _base="capacity_module"; break;
+        case 1: _base="speed_module"; break;
+        case 2: _base="efficiency_module"; break;
     }
-    return "";
+    if (_base=="" || _tier<1 || _tier>4) return "";
+    return _tier==1 ? _base : _base+"_"+string(_tier);
+}
+function scr_module_tier(_type) {
+    for (var _i=0;_i<3;_i++) for (var _t=1;_t<=4;_t++) if (_type==scr_module_item(_i,_t)) return _t;
+    return 0;
+}
+function scr_module_research(_tier) {
+    switch (_tier) {
+        case 2: return "precision";
+        case 3: return "advanced_electronics";
+        case 4: return "processing";
+    }
+    return "modules";
+}
+// Planejador transacional. O estoque real não é alterado durante a busca.
+// Usa materiais existentes antes de produzir, reutiliza sobras de lotes e ordena dependências.
+function scr_craft_amount(_stock,_kind) {
+    var _n=_stock[$ _kind];
+    return _n==undefined ? 0 : _n;
+}
+function scr_craft_copy(_stock) {
+    var _out={};
+    var _keys=variable_struct_get_names(_stock);
+    for (var _i=0;_i<array_length(_keys);_i++) _out[$ _keys[_i]]=_stock[$ _keys[_i]];
+    return _out;
+}
+function scr_craft_clone(_plan) {
+    var _jobs=[];
+    for (var _i=0;_i<array_length(_plan.jobs);_i++) array_push(_jobs,_plan.jobs[_i]);
+    return {stock:scr_craft_copy(_plan.stock),reserved:scr_craft_copy(_plan.reserved),surplus:scr_craft_copy(_plan.surplus),jobs:_jobs};
+}
+function scr_craft_require(_plan,_kind,_qty,_index,_path) {
+    var _take=min(_qty,scr_craft_amount(_plan.stock,_kind));
+    if (_take>0) {
+        _plan.stock[$ _kind]-=_take;
+        _plan.reserved[$ _kind]=scr_craft_amount(_plan.reserved,_kind)+_take;
+        _qty-=_take;
+    }
+    _take=min(_qty,scr_craft_amount(_plan.surplus,_kind));
+    if (_take>0) { _plan.surplus[$ _kind]-=_take; _qty-=_take; }
+    if (_qty<=0) return _plan;
+    if (array_contains(_path,_kind) || array_length(_path)>=48) return undefined;
+    var _recipes=_index[$ _kind];
+    if (!is_array(_recipes)) return undefined;
+    for (var _i=0;_i<array_length(_recipes);_i++) {
+        var _rec=_recipes[_i];
+        if (!scr_manual_recipe_available(_rec) || _rec.result_qty<=0) continue;
+        var _lots=ceil(_qty/_rec.result_qty);
+        var _trial=scr_craft_clone(_plan);
+        _trial=scr_craft_expand(_trial,_rec,_lots,_index,_path);
+        if (_trial==undefined) continue;
+        _trial.surplus[$ _kind]=scr_craft_amount(_trial.surplus,_kind)-_qty;
+        return _trial;
+    }
+    return undefined;
+}
+function scr_craft_expand(_plan,_recipe,_lots,_index,_path) {
+    if (_lots<=0 || _lots>100000 || array_length(_plan.jobs)>=2048 || !scr_manual_recipe_available(_recipe)) return undefined;
+    var _next=array_concat(_path,[_recipe.result]);
+    for (var _i=0;_i<array_length(_recipe.cost);_i++) {
+        var _cost=_recipe.cost[_i];
+        if (_cost.qty<=0) return undefined;
+        _plan=scr_craft_require(_plan,_cost.type,_cost.qty*_lots,_index,_next);
+        if (_plan==undefined) return undefined;
+    }
+    array_push(_plan.jobs,{recipe:_recipe,lots:_lots});
+    _plan.surplus[$ _recipe.result]=scr_craft_amount(_plan.surplus,_recipe.result)+_recipe.result_qty*_lots;
+    return _plan;
+}
+function scr_craft_plan(_recipe,_lots,_stock,_index) {
+    if (!scr_manual_recipe_available(_recipe) || _lots<1 || _lots>999) return undefined;
+    var _plan={stock:scr_craft_copy(_stock),reserved:{},surplus:{},jobs:[]};
+    return scr_craft_expand(_plan,_recipe,_lots,_index,[]);
 }

@@ -81,7 +81,7 @@ function save_read(_slot = -1) {
                 if (!is_array(entry.installed_modules) || array_length(entry.installed_modules)!=3) return undefined;
                 for (var _mi=0;_mi<3;_mi++) {
                     var _qty=entry.installed_modules[_mi];
-                    if (!is_real(_qty) || floor(_qty)!=_qty || _qty<0 || _qty>3) return undefined;
+                    if (!is_real(_qty) || floor(_qty)!=_qty || _qty<0 || _qty>4) return undefined;
                 }
             }
             var slot_fields = ["input_slots","output_slots"];
@@ -99,12 +99,28 @@ function save_read(_slot = -1) {
     if (variable_struct_exists(data,"land_owned_ids") && !is_array(data.land_owned_ids)) return undefined;
     if (variable_struct_exists(data,"tile_frames") && !is_array(data.tile_frames)) return undefined;
     if (variable_struct_exists(data.game,"pending_upgrades") && !is_array(data.game.pending_upgrades)) return undefined;
+    if (variable_struct_exists(data,"craft_orders")) {
+        if (!is_struct(data.craft_orders)) return undefined;
+        var _ids=variable_struct_get_names(data.craft_orders);
+        for (var _oi=0;_oi<array_length(_ids);_oi++) {
+            var _order=data.craft_orders[$ _ids[_oi]];
+            if (!is_struct(_order) || !is_struct(_order[$ "pool"])) return undefined;
+            var _keys=variable_struct_get_names(_order.pool);
+            for (var _ki=0;_ki<array_length(_keys);_ki++) {
+                var _amount=_order.pool[$ _keys[_ki]];
+                if (!is_real(_amount) || _amount<0 || floor(_amount)!=_amount) return undefined;
+            }
+        }
+    }
     if (variable_struct_exists(data,"craft_queue")) {
         if (!is_array(data.craft_queue)) return undefined;
         for (var i=0;i<array_length(data.craft_queue);i++) {
             var job = data.craft_queue[i];
             if (!save_valid_stack(job) || !save_has_numbers(job,["duration","remaining","result_qty"])) return undefined;
             if (job.duration <= 0 || job.result_qty <= 0 || floor(job.result_qty) != job.result_qty || job.remaining < 0 || job.remaining > job.duration) return undefined;
+            if (variable_struct_exists(job,"order_id")) {
+                if (!is_string(job.order_id) || !is_struct(data[$ "craft_orders"]) || !is_struct(data.craft_orders[$ job.order_id]) || !is_array(job[$ "reserved_cost"])) return undefined;
+            }
             if (variable_struct_exists(job,"reserved_cost")) {
                 if (!is_array(job.reserved_cost)) return undefined;
                 for (var j=0;j<array_length(job.reserved_cost);j++) if (!save_valid_stack(job.reserved_cost[j])) return undefined;
@@ -230,6 +246,7 @@ function save_game() {
             export_reserve: building.export_reserve,
             supply_cursor: building.supply_cursor,
             installed_modules: building.installed_modules,
+            module_slots_version:2,
             module_speed: building.module_speed,
             module_efficiency: building.module_efficiency,
             battery_energy: building.battery_energy,
@@ -279,6 +296,8 @@ function save_game() {
         inventory: inventory,
         hotbar: gui.hotbar,
         craft_queue: gui.craft_queue,
+        craft_orders: gui.craft_orders,
+        craft_next_order: gui.craft_next_order,
         held: gui.held,
         sell_boxes_in_buildings: true,
         resources: resources,
@@ -407,6 +426,8 @@ function save_apply(_data) {
         }
         gui.craft_queue = [];
         gui.craft_queue_qty = 0;
+        gui.craft_orders = is_struct(_data[$ "craft_orders"]) ? _data.craft_orders : {};
+        gui.craft_next_order = is_real(_data[$ "craft_next_order"]) ? max(1,floor(_data.craft_next_order)) : 1;
         if (variable_struct_exists(_data,"craft_queue") && is_array(_data.craft_queue)) {
             gui.craft_queue = _data.craft_queue;
             for (var j = 0; j < array_length(gui.craft_queue); j++) gui.craft_queue_qty += gui.craft_queue[j].qty;
@@ -477,7 +498,7 @@ function save_apply(_data) {
             var _installed=saved_building[$ "installed_modules"];
             if (is_array(_installed)) {
                 for (var _mi=0;_mi<min(3,array_length(_installed));_mi++) {
-                    if (is_real(_installed[_mi])) building.installed_modules[_mi]=clamp(floor(_installed[_mi]),0,building.module_cap(_mi));
+                    if (is_real(_installed[_mi])) building.installed_modules[_mi]=(building.module_cap(_mi)>0 ? clamp(floor(_installed[_mi]),0,4) : 0);
                 }
             }
             building.module_speed = clamp(floor(building.module_speed),0,building.module_limit);

@@ -342,12 +342,30 @@ item_sprites[$ "advanced_circuit"] = spr_advanced_circuit;
 item_names[$ "electric_motor"] = "Motor elétrico";
 item_sprites[$ "electric_motor"] = spr_electric_motor;
 item_names[$ "upgrade_wrench"] = "Chave de melhoria";
+item_names[$ "capacity_module_2"] = "Módulo de capacidade II";
+item_sprites[$ "capacity_module_2"] = spr_capacity_module_2;
+item_names[$ "capacity_module_3"] = "Módulo de capacidade III";
+item_sprites[$ "capacity_module_3"] = spr_capacity_module_3;
+item_names[$ "capacity_module_4"] = "Módulo de capacidade IV";
+item_sprites[$ "capacity_module_4"] = spr_capacity_module_4;
+item_names[$ "speed_module_2"] = "Módulo de velocidade II";
+item_sprites[$ "speed_module_2"] = spr_speed_module_2;
+item_names[$ "speed_module_3"] = "Módulo de velocidade III";
+item_sprites[$ "speed_module_3"] = spr_speed_module_3;
+item_names[$ "speed_module_4"] = "Módulo de velocidade IV";
+item_sprites[$ "speed_module_4"] = spr_speed_module_4;
+item_names[$ "efficiency_module_2"] = "Módulo de eficiência II";
+item_sprites[$ "efficiency_module_2"] = spr_efficiency_module_2;
+item_names[$ "efficiency_module_3"] = "Módulo de eficiência III";
+item_sprites[$ "efficiency_module_3"] = spr_efficiency_module_3;
+item_names[$ "efficiency_module_4"] = "Módulo de eficiência IV";
+item_sprites[$ "efficiency_module_4"] = spr_efficiency_module_4;
 item_sprites[$ "upgrade_wrench"] = spr_upgrade_wrench;
-item_names[$ "capacity_module"] = "Módulo de capacidade";
+item_names[$ "capacity_module"] = "Módulo de capacidade I";
 item_sprites[$ "capacity_module"] = spr_capacity_module;
-item_names[$ "speed_module"] = "Módulo de velocidade";
+item_names[$ "speed_module"] = "Módulo de velocidade I";
 item_sprites[$ "speed_module"] = spr_speed_module;
-item_names[$ "efficiency_module"] = "Módulo de eficiência";
+item_names[$ "efficiency_module"] = "Módulo de eficiência I";
 item_sprites[$ "efficiency_module"] = spr_efficiency_module;
 item_names[$ "light_structure"] = "Estrutura leve";
 item_sprites[$ "light_structure"] = spr_light_structure;
@@ -393,19 +411,19 @@ recipes = [
     {result:"upgrade_wrench",name:"Chave de melhoria",description:"Equipe na hotbar ou clique duas vezes no inventário. Direito em uma máquina abre os módulos.",seconds:4,category:"tools",result_qty:1,cost:[{type:"bar_iron",qty:2},{type:"gear",qty:1}]},
     {result:"quimica",name:"Indústria química",description:"Processa resinas em plástico e borracha.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"glass",qty:4}]},
     {result:"eletrolise",name:"Oficina de cabos",description:"Produz composto eletrolítico e cabos isolados.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"coil",qty:2},{type:"plastic",qty:4}]},
-    {result:"montadora_avancada",name:"Montadora avançada",description:"Produz circuitos avançados e motores elétricos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"controller",qty:2},{type:"pipe",qty:4}]},
+    {result:"montadora_avancada",name:"Montadora avançada",description:"Produz circuitos avançados e motores elétricos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"montadora",qty:1}, {type:"frame",qty:2},{type:"controller",qty:2},{type:"pipe",qty:4}]},
     {result:"fabrica_modulos",name:"Fábrica de módulos",description:"Fabrica módulos de capacidade, velocidade e eficiência.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"circuit",qty:3},{type:"gear",qty:4}]},
-    {result:"estruturas_leves",name:"Prensa de estruturas leves",description:"Produz estruturas leves e dissipadores.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"alloy",qty:6},{type:"gear",qty:4}]},
-    {result:"laboratorio_avancado",name:"Laboratório avançado",description:"Produz unidades de processamento e placas lógicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"advanced_circuit",qty:3},{type:"heat_sink",qty:4}]},
-    {result:"montadora_rapida",name:"Montadora de alto rendimento",description:"Produz circuitos avançados e motores elétricos em lotes, com 80% mais velocidade e 50% mais eficiência térmica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"light_structure",qty:2},{type:"logic_board",qty:2},{type:"processing_unit",qty:1},{type:"speed_module",qty:2},{type:"efficiency_module",qty:2}]},
-    {result:"esteira_expressa",name:"Esteira expressa",description:"Transporta itens a três vezes a velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"esteira_rapida",qty:2},{type:"steel",qty:1},{type:"speed_module",qty:1}]},
+    {result:"estruturas_leves",name:"Prensa de estruturas leves",description:"Produz estruturas leves e dissipadores.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"caldeiraria",qty:1}, {type:"frame",qty:2},{type:"alloy",qty:6},{type:"gear",qty:4}]},
+    {result:"laboratorio_avancado",name:"Laboratório avançado",description:"Produz unidades de processamento e placas lógicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"laboratorio",qty:1}, {type:"light_structure",qty:2},{type:"advanced_circuit",qty:3},{type:"heat_sink",qty:4}]},
+    {result:"montadora_rapida",name:"Montadora de alto rendimento",description:"Produz circuitos avançados e motores elétricos em lotes, com 80% mais velocidade e 50% mais eficiência térmica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"montadora_avancada",qty:1}, {type:"light_structure",qty:2},{type:"logic_board",qty:2},{type:"processing_unit",qty:1},{type:"speed_module",qty:2},{type:"efficiency_module",qty:2}]},
+    {result:"esteira_expressa",name:"Esteira expressa",description:"Transporta itens a três vezes a velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"esteira_rapida",qty:1}, {type:"steel",qty:1},{type:"speed_module",qty:1}]},
     {result:"compactadora",name:"Compactadora",description:"Produz tábuas reforçadas e briquetes de maior duração.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:6},{type:"bar_iron",qty:2}]},
     {result:"metalurgia",name:"Metalúrgica",description:"Funde aço e ligas metálicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"stone",qty:8},{type:"bar_iron",qty:4}]},
     {result:"extrusora",name:"Extrusora",description:"Produz resina e isolantes.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"steel",qty:4},{type:"gear",qty:2}]},
     {result:"caldeiraria",name:"Caldeiraria",description:"Monta chassis e tubos metálicos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"steel",qty:6},{type:"alloy",qty:4},{type:"gear",qty:2}]},
     {result:"eletrotecnica",name:"Oficina elétrica",description:"Produz bobinas e células de energia.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"insulation",qty:4},{type:"copper_wire",qty:6}]},
     {result:"automacao",name:"Montadora de precisão",description:"Monta atuadores e controladores industriais.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"coil",qty:4},{type:"motor",qty:2}]},
-    {result:"esteira_rapida",name:"Esteira rápida",description:"Transporta itens ao dobro da velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}]},
+    {result:"esteira_rapida",name:"Esteira rápida",description:"Transporta itens ao dobro da velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"esteira",qty:1}, {type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}]},
     {result:"estacao_manutencao",name:"Estação de manutenção",description:"Repara máquinas próximas usando kits e energia.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"actuator",qty:2},{type:"controller",qty:1},{type:"battery_cell",qty:2}]},
     { result: "repair_kit", name: "Kit de reparo", description: "Restaura até 25 pontos de vida de uma construção. H sobre a estrutura.", seconds: 3, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "bridge", name: "Ponte de madeira", description: "Permite atravessar água. Coloque junto a terra ou outra ponte.", seconds: 5, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: BRIDGE_PLANK_COST } ] },
@@ -414,9 +432,9 @@ recipes = [
     { result: "forno_ceramico", name: "Forno cerâmico", description: "Transforma pedra em cerâmica ou vidro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 8 }, { type: "stone", qty: 12 }, { type: "bar_iron", qty: 2 } ] },
     { result: "usinadora", name: "Usinadora", description: "Fabrica engrenagens ou rolamentos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 10 }, { type: "stone", qty: 8 }, { type: "bar_iron", qty: 4 }, { type: "iron_plate", qty: 4 } ] },
     { result: "fotolitografia", name: "Fotolitografia", description: "Produz fibra óptica ou sensores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "glass", qty: 4 }, { type: "component", qty: 4 }, { type: "gear", qty: 4 } ] },
-    { result: "centro_dados", name: "Centro de dados", description: "Produz módulos de memória ou núcleos de dados.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 10 }, { type: "bearing", qty: 6 }, { type: "sensor", qty: 4 }, { type: "processor", qty: 4 } ] },
+    { result: "centro_dados", name: "Centro de dados", description: "Produz módulos de memória ou núcleos de dados.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"integrador",qty:1}, { type: "ceramic", qty: 10 }, { type: "bearing", qty: 6 }, { type: "sensor", qty: 4 }, { type: "processor", qty: 4 }] },
     { result: "laboratorio", name: "Laboratório", description: "Produz processadores a partir de circuitos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 16 }, { type: "circuit", qty: 4 }, { type: "motor", qty: 2 } ] },
-    { result: "integrador", name: "Integrador", description: "Monta servidores e supercomputadores.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 20 }, { type: "stone", qty: 20 }, { type: "processor", qty: 4 }, { type: "motor", qty: 4 } ] },
+    { result: "integrador", name: "Integrador", description: "Monta servidores e supercomputadores.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"laboratorio",qty:1}, { type: "plank", qty: 20 }, { type: "stone", qty: 20 }, { type: "processor", qty: 4 }, { type: "motor", qty: 4 }] },
     { result: "gerador", name: "Gerador", description: "Converte combustível em energia para até quatro máquinas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 5 }, { type: "copper_wire", qty: 4 } ] },
     { result: "poste", name: "Poste elétrico", description: "Estende a rede elétrica a até 128 pixels.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "copper_wire", qty: 2 } ] },
     { result: "carvoaria", name: "Carvoaria", description: "Transforma madeira em combustível concentrado.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "plank", qty: 8 }, { type: "stone", qty: 8 } ] },
@@ -428,10 +446,10 @@ recipes = [
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },
     { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 10 }, { type: "stone", qty: 5 } ] },
     { result: "esteira", name: "Esteira", description: "Transporta itens usando combustível.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
-    { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
-    { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 5 }, { type: "stone", qty: 3 } ] },
+    { result: "esteira_direita", name: "Esteira à direita", description: "Desvia itens 90 graus à direita.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 2 }, { type: "stone", qty: 1 }] },
+    { result: "esteira_esquerda", name: "Esteira à esquerda", description: "Desvia itens 90 graus à esquerda.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 2 }, { type: "stone", qty: 1 }] },
+    { result: "divisor", name: "Divisor", description: "Alterna itens entre duas saídas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 5 }, { type: "stone", qty: 3 }] },
+    { result: "unificador", name: "Unificador", description: "Reúne itens de duas entradas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"esteira",qty:1}, { type: "plank", qty: 5 }, { type: "stone", qty: 3 }] },
     { result: "extrator_mineral", name: "Extrator mineral", description: "Extrai blocos de uma jazida.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 8 }, { type: "plank", qty: 12 }, { type: "stone", qty: 10 } ] },
     { result: "triturador", name: "Triturador", description: "Tritura blocos em minérios.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
     { result: "fundicao", name: "Fundição", description: "Produz barras de ferro ou cobre.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 } ] },
@@ -447,6 +465,15 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
         var label = item_names[$ source.product];
         array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
     }
+}
+// Índice de receitas: alternativas são ordenadas pela receita manual original.
+craft_recipe_index={};
+for (var _ri=0;_ri<array_length(recipes);_ri++) {
+    var _rec=recipes[_ri];
+    var _list=craft_recipe_index[$ _rec.result];
+    if (!is_array(_list)) _list=[];
+    array_push(_list,_rec);
+    craft_recipe_index[$ _rec.result]=_list;
 }
 // Cada grupo possui famílias em ordem estável, independentemente do estoque.
 craft_categories = [
@@ -478,7 +505,7 @@ craft_categories = [
         {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]},
         {label:"Polímeros",items:["plastic","rubber","electrolyte","insulated_wire","light_structure","heat_sink"]},
         {label:"Avançados",items:["advanced_circuit","electric_motor","processing_unit","logic_board"]},
-        {label:"Módulos",items:["upgrade_wrench","capacity_module","speed_module","efficiency_module"]}
+        {label:"Módulos",items:["upgrade_wrench","capacity_module","speed_module","efficiency_module","capacity_module_2","capacity_module_3","capacity_module_4","speed_module_2","speed_module_3","speed_module_4","efficiency_module_2","efficiency_module_3","efficiency_module_4"]}
     ]}
 ];
 // Construir linhas uma vez, incluindo todas as variantes da mesma receita juntas.
@@ -517,6 +544,8 @@ craft_buttons = [];      // Botões do painel (refeitos todo frame)
 craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
 craft_queue = [];          // Pedidos em ordem de fabricação
 craft_queue_qty = 0;
+craft_orders={};
+craft_next_order=1;
 
 // Espaço de venda (da caixa de venda): 1 slot ao lado do inventário. O que é solto nele é vendido
 sell_open = false;
@@ -823,25 +852,18 @@ inventory_totals = function() {
 /// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
 get_max_craft = function(_recipe,_stock = undefined) {
     if (!scr_manual_recipe_available(_recipe)) return 0;
-    if (_stock == undefined) _stock = inventory_totals();
-    var _required = {};
-    for (var _i=0;_i<array_length(_recipe.cost);_i++) {
-        var _ingredient = _recipe.cost[_i];
-        if (_ingredient.qty<=0) return 0;
-        var _previous = _required[$ _ingredient.type];
-        if (_previous == undefined) _previous = 0;
-        _required[$ _ingredient.type] = _previous+_ingredient.qty;
+    if (_stock==undefined) _stock=inventory_totals();
+    // Limite de segurança para manter a interface responsiva; busca exponencial/binária.
+    if (scr_craft_plan(_recipe,1,_stock,craft_recipe_index)==undefined) return 0;
+    var _lo=1;
+    var _hi=2;
+    while (_hi<999 && scr_craft_plan(_recipe,_hi,_stock,craft_recipe_index)!=undefined) { _lo=_hi; _hi=min(999,_hi*2); }
+    while (_lo<_hi) {
+        var _mid=ceil((_lo+_hi)/2);
+        if (scr_craft_plan(_recipe,_mid,_stock,craft_recipe_index)!=undefined) _lo=_mid;
+        else _hi=_mid-1;
     }
-    var _keys = variable_struct_get_names(_required);
-    if (array_length(_keys)==0) return 0;
-    var _max_lots = 9999;
-    for (var _i=0;_i<array_length(_keys);_i++) {
-        var _kind = _keys[_i];
-        var _available = _stock[$ _kind];
-        if (_available == undefined) return 0;
-        _max_lots = min(_max_lots,_available div _required[$ _kind]);
-    }
-    return _max_lots;
+    return _lo;
 };
 
 /// Quantos itens de um tipo ainda cabem no inventário
@@ -875,67 +897,105 @@ remove_item = function(_type, _qty) {
 };
 
 /// Adiciona pedidos à fila e reserva os materiais imediatamente
-craft = function(_recipe, _times) {
-    var game = instance_find(obj_game, 0);
-    if (game != noone && !scr_manual_recipe_available(_recipe)) {
-        game.show_notice("Tecnologia necessária: "+scr_manual_recipe_tech(_recipe));
-        return;
+craft = function(_recipe,_times) {
+    var _amount=min(max(0,floor(_times)),get_max_craft(_recipe));
+    if (_amount<=0) { if (instance_exists(obj_game)) obj_game.show_notice("Faltam recursos ou pesquisas"); return; }
+    var _plan=scr_craft_plan(_recipe,_amount,inventory_totals(),craft_recipe_index);
+    if (_plan==undefined) return;
+    // Commit único: nada é retirado até todas as dependências terem sido resolvidas.
+    var _keys=variable_struct_get_names(_plan.reserved);
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _kind=_keys[_i];
+        if (count_item(_kind)<_plan.reserved[$ _kind]) return;
     }
-    var amount = min(max(0,floor(_times)), get_max_craft(_recipe));
-    if (amount <= 0) {
-        if (game != noone) game.show_notice("Faltam materiais");
-        return;
+    for (var _i=0;_i<array_length(_keys);_i++) remove_item(_keys[_i],_plan.reserved[$ _keys[_i]]);
+    var _id=string(craft_next_order);
+    craft_next_order+=1;
+    craft_orders[$ _id]={pool:_plan.reserved,product:_recipe.result};
+    for (var _i=0;_i<array_length(_plan.jobs);_i++) {
+        var _job=_plan.jobs[_i];
+        var _frames=max(1,round(_job.recipe.seconds*game_get_speed(gamespeed_fps)));
+        array_push(craft_queue,{type:_job.recipe.result,qty:_job.lots,result_qty:_job.recipe.result_qty,duration:_frames,remaining:_frames,reserved_cost:_job.recipe.cost,order_id:_id});
+        craft_queue_qty+=_job.lots;
     }
-    for (var i = 0; i < array_length(_recipe.cost); i++) {
-        var cost = _recipe.cost[i];
-        remove_item(cost.type, cost.qty * amount);
-    }
-    var frames = max(1, round(_recipe.seconds * game_get_speed(gamespeed_fps)));
-    var last = array_length(craft_queue) - 1;
-    var recipe_key = _recipe[$ "recipe_key"];
-    if (recipe_key == undefined) recipe_key = _recipe.result;
-    if (last >= 0 && craft_queue[last][$ "recipe_key"] == recipe_key) {
-        craft_queue[last].qty += amount;
-    } else {
-        array_push(craft_queue, {type: _recipe.result, qty: amount, result_qty: _recipe.result_qty, duration: frames, remaining: frames, reserved_cost: _recipe.cost,recipe_key:recipe_key});
-    }
-    craft_queue_qty += amount;
 };
-
-/// Fabrica uma unidade por vez; não perde resultados se o inventário estiver cheio
+craft_return_order = function(_id) {
+    var _order=craft_orders[$ _id];
+    if (!is_struct(_order) || !instance_exists(obj_player)) return;
+    var _keys=variable_struct_get_names(_order.pool);
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _kind=_keys[_i];
+        var _qty=_order.pool[$ _kind];
+        if (_qty>0) scr_refund_item(_kind,_qty,obj_player.x,obj_player.y);
+    }
+    variable_struct_remove(craft_orders,_id);
+};
 update_craft_queue = function() {
-    if (array_length(craft_queue) == 0) return;
-    var job = craft_queue[0];
-    if (job.remaining > 0) job.remaining -= instance_exists(obj_game) ? obj_game.upgrade_factor("craft",0.2) : 1;
-    job.remaining = max(0,job.remaining);
-    if (job.remaining > 0 || get_free_space(job.type) < job.result_qty) return;
-    repeat (job.result_qty) scr_add_to_inventory(job.type);
-    if (instance_exists(obj_game) && !variable_struct_exists(building_objects,job.type)) obj_game.record_production(job.type,job.result_qty);
-    job.qty -= 1;
-    craft_queue_qty -= 1;
-    if (job.qty <= 0) array_delete(craft_queue, 0, 1);
-    else job.remaining = job.duration;
-};
-
-/// Cancela pedidos ainda não concluídos e devolve os materiais reservados.
-cancel_craft_job = function(_index) {
-    if (_index < 0 || _index >= array_length(craft_queue) || !instance_exists(obj_player)) return false;
-    var job = craft_queue[_index];
-    var costs = job[$ "reserved_cost"];
-    if (!is_array(costs)) {
-        // Compatibilidade com filas salvas antes de guardar a receita original.
-        for (var i = 0; i < array_length(recipes); i++) {
-            if (recipes[i].result == job.type) { costs = recipes[i].cost; break; }
+    if (array_length(craft_queue)==0) return;
+    var _job=craft_queue[0];
+    if (_job.remaining>0) _job.remaining=max(0,_job.remaining-(instance_exists(obj_game)?obj_game.upgrade_factor("craft",0.2):1));
+    if (_job.remaining>0) return;
+    var _id=_job[$ "order_id"];
+    if (is_string(_id)) {
+        var _order=craft_orders[$ _id];
+        if (!is_struct(_order)) { array_delete(craft_queue,0,1); craft_queue_qty-= _job.qty; return; }
+        // Custos de cada lote são descontados exclusivamente do estoque reservado.
+        var _required={};
+        for (var _i=0;_i<array_length(_job.reserved_cost);_i++) {
+            var _cost=_job.reserved_cost[_i];
+            _required[$ _cost.type]=scr_craft_amount(_required,_cost.type)+_cost.qty;
         }
+        var _keys=variable_struct_get_names(_required);
+        for (var _i=0;_i<array_length(_keys);_i++) {
+            var _kind=_keys[_i];
+            if (scr_craft_amount(_order.pool,_kind)<_required[$ _kind]) {
+                cancel_craft_job(0);
+                return;
+            }
+        }
+        for (var _i=0;_i<array_length(_keys);_i++) {
+            var _kind=_keys[_i];
+            _order.pool[$ _kind]-=_required[$ _kind];
+        }
+        _order.pool[$ _job.type]=scr_craft_amount(_order.pool,_job.type)+_job.result_qty;
+    } else {
+        // Filas antigas já reservaram o custo por lote; não cobrar novamente.
+        if (get_free_space(_job.type)<_job.result_qty) return;
+        repeat (_job.result_qty) scr_add_to_inventory(_job.type);
     }
-    if (!is_array(costs)) return false;
-    array_delete(craft_queue,_index,1);
-    craft_queue_qty -= job.qty;
-    for (var i = 0; i < array_length(costs); i++) {
-        var cost = costs[i];
-        scr_refund_item(cost.type,cost.qty*job.qty,obj_player.x,obj_player.y);
+    if (instance_exists(obj_game) && !variable_struct_exists(building_objects,_job.type)) obj_game.record_production(_job.type,_job.result_qty);
+    _job.qty-=1;
+    craft_queue_qty-=1;
+    if (_job.qty<=0) {
+        array_delete(craft_queue,0,1);
+        if (is_string(_id) && (array_length(craft_queue)==0 || craft_queue[0][$ "order_id"]!=_id)) craft_return_order(_id);
+    } else _job.remaining=_job.duration;
+};
+cancel_craft_job = function(_index) {
+    if (_index<0 || _index>=array_length(craft_queue) || !instance_exists(obj_player)) return false;
+    var _job=craft_queue[_index];
+    var _id=_job[$ "order_id"];
+    if (is_string(_id)) {
+        // Cancelar qualquer dependência cancela o pedido inteiro, preservando produtos já feitos.
+        for (var _i=array_length(craft_queue)-1;_i>=0;_i--) {
+            if (craft_queue[_i][$ "order_id"]!=_id) continue;
+            craft_queue_qty-=craft_queue[_i].qty;
+            array_delete(craft_queue,_i,1);
+        }
+        craft_return_order(_id);
+    } else {
+        var _costs=_job[$ "reserved_cost"];
+        if (!is_array(_costs)) {
+            for (var _i=0;_i<array_length(recipes);_i++) {
+                if (recipes[_i].result==_job.type) { _costs=recipes[_i].cost; break; }
+            }
+        }
+        if (!is_array(_costs)) return false;
+        array_delete(craft_queue,_index,1);
+        craft_queue_qty-=_job.qty;
+        for (var _i=0;_i<array_length(_costs);_i++) scr_refund_item(_costs[_i].type,_costs[_i].qty*_job.qty,obj_player.x,obj_player.y);
     }
-    if (instance_exists(obj_game)) obj_game.show_notice("Pedido cancelado; materiais devolvidos");
+    if (instance_exists(obj_game)) obj_game.show_notice("Pedido cancelado; estoque reservado devolvido");
     return true;
 };
 
@@ -1268,20 +1328,30 @@ module_slot_at = function(_mx,_my) {
     }
     return -1;
 };
+module_best_available = function(_slot,_minimum=0) {
+    for (var _tier=4;_tier>_minimum;_tier--) {
+        var _kind=scr_module_item(_slot,_tier);
+        if (count_item(_kind)>0) return _tier;
+    }
+    return 0;
+};
 module_panel_click = function(_slot,_remove) {
     if (!instance_exists(module_target) || _slot<0 || _slot>2) return;
     var _machine=module_target;
-    var _kind=scr_module_item(_slot);
+    if (_machine.module_cap(_slot)==0) return;
+    var _old=_machine.installed_modules[_slot];
     if (_remove) {
-        if (_machine.installed_modules[_slot]<=0) return;
-        if (!_machine.module_can_remove(_slot)) { if (instance_exists(obj_game)) obj_game.show_notice("Retire o excedente do armazenamento antes de remover o módulo"); return; }
-        if (!scr_add_to_inventory(_kind)) { if (instance_exists(obj_game)) obj_game.show_notice("Inventário cheio"); return; }
-        _machine.installed_modules[_slot]-=1;
+        if (_old<=0) return;
+        if (!_machine.module_can_remove(_slot)) { if (instance_exists(obj_game)) obj_game.show_notice("Retire o excedente do armazenamento antes de remover"); return; }
+        if (!scr_add_to_inventory(scr_module_item(_slot,_old))) { if (instance_exists(obj_game)) obj_game.show_notice("Inventário cheio"); return; }
+        _machine.installed_modules[_slot]=0;
     } else {
-        if (_machine.installed_modules[_slot]>=_machine.module_cap(_slot)) return;
-        if (count_item(_kind)<=0) { if (instance_exists(obj_game)) obj_game.show_notice("Necessário: "+item_names[$ _kind]); return; }
+        var _tier=module_best_available(_slot,_old);
+        if (_tier==0) { if (instance_exists(obj_game)) obj_game.show_notice("Nenhum módulo melhor no estoque"); return; }
+        var _kind=scr_module_item(_slot,_tier);
         remove_item(_kind,1);
-        _machine.installed_modules[_slot]+=1;
+        _machine.installed_modules[_slot]=_tier;
+        if (_old>0) scr_refund_item(scr_module_item(_slot,_old),1,obj_player.x,obj_player.y);
     }
 };
 slot_stack_limit = function(_slot) {

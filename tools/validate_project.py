@@ -190,3 +190,4 @@ if errors:
     print("\n".join("ERRO: " + error for error in errors))
     sys.exit(1)
 print("Validação estática concluída. Compile e execute no GameMaker para validar os eventos.")
+
