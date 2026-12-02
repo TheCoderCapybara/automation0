@@ -250,6 +250,24 @@
       "name": "Silvicultura",
       "description": "Replantio +10%",
       "weight": 6
+    },
+    {
+      "id": "spec_speed_fauna",
+      "name": "Equipe experiente",
+      "description": "Fauna: +25% velocidade",
+      "family": "fauna",
+      "requires": "animals",
+      "cap": 3,
+      "weight": 3
+    },
+    {
+      "id": "spec_eff_fauna",
+      "name": "Nutrição eficiente",
+      "description": "Alimento dura +25%",
+      "family": "fauna",
+      "requires": "animals",
+      "cap": 3,
+      "weight": 3
     }
   ],
   "family": {

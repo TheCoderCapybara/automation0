@@ -1,7 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs'),Bio=require('./biology.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -49,12 +49,12 @@ function advance(w,ticks,active,now){
  if(!active.length||ticks<=0)return 0;
  const usable=Math.min(ticks,1200-f.dayTicks);
  const Stats=require('./stats.cjs');Stats.record(w,active,false);
- f.dayTicks+=usable;f.spawnTicks+=usable;
- if(L.current(w)){N.advance(w,usable);for(const [,p] of active)Q.advance(f,p,usable);}else if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
- // Stable staged flow: an item advances at most one belt per simulation step.
- for(let t=0;t<usable;t++){
-  if(!L.current(w)&&(w.tick+t)%5!==0)continue;
-  I.flow(w);
+ if(L.current(w)){
+  const changed=new Set();for(let t=0;t<usable;t++){f.dayTicks++;f.spawnTicks++;N.advance(w,1);for(const [,p] of active)Q.advance(f,p,1);for(const id of I.step(w,1))changed.add(id);I.flow(w);Stats.record(w,active,false);}
+  w.productionDirty=[...changed];
+ }else{
+  f.dayTicks+=usable;f.spawnTicks+=usable;if(f.spawnTicks>=Math.max(20,80-10*f.levels.renewal)){f.spawnTicks=0;spawn(w,f.n);}
+  for(let t=0;t<usable;t++)if((w.tick+t)%5===0)I.flow(w);
  }
  if(f.dayTicks>=1200){
   Stats.record(w,active,true);
@@ -84,6 +84,7 @@ function apply(w,id,p,c,now){
  if(c.kind==='craft_enqueue'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.enqueue(f,p,c.machine,c.qty);return [];}
  if(c.kind==='craft_cancel'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.cancel(p,c.qty);return [];}
  if(c.kind==='sell_all'){I.sellAll(w,p,c.machine,c.qty);return [];}
+ if(c.kind==='tame'){if(!L.current(w))D.fail(409,'Mundo legado.');Bio.tame(w,p,c.machine);return [];}
  if(c.kind==='buy_land'){L.buy(w,c.qty);return [];}
  if(c.kind==='build_bridge'){L.bridge(w,p,c.dx,c.dy);return [];}
  if(c.kind==='gather'){
@@ -124,5 +125,5 @@ function apply(w,id,p,c,now){
  }
  D.fail(400,'Comando desconhecido.');
 }
-const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel','build_logistics'];
+const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel','build_logistics','tame'];
 module.exports={init,advance,apply,publicState,kinds,tax};

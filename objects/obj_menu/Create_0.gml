@@ -524,7 +524,7 @@ build_buttons = function() {
                 array_push(list,online_button("sync_ind_take","Retirar produtos",935,342,310,_play));
                 array_push(list,online_button("sync_ind_unload","Retirar insumos / combustível",935,390,310,_play));
                 array_push(list,online_button("sync_ind_recipe","Próxima receita",935,438,310,_play && _m.recipeCount>1));
-                if(_m.canFuel)array_push(list,online_button("sync_ind_fuel","Abastecer combustível",935,486,310,_play));
+                if(_m.canFuel)array_push(list,online_button("sync_ind_fuel",(_m.type=="curral"||_m.type=="cabana_extracao"?"Inserir alimento":"Abastecer combustível"),935,486,310,_play));
                 var _mod=sync_module_pick();
                 if(_mod!=undefined){
                     array_push(list,online_button("sync_mod_prev","<",935,540,36,_play));

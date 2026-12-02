@@ -47,7 +47,8 @@ function advance(w,now){
  if(ticks>0)w.lastTick=now-(elapsed%TICK_MS);
  const dirty=new Set(),people=[];
  const productionTicks=F.advance(w,ticks,active,now);
- if(active.length)for(const id of I.step(w,productionTicks))dirty.add(id);
+ if(active.length&&!L.current(w))for(const id of I.step(w,productionTicks))dirty.add(id);
+ for(const id of w.productionDirty||[])dirty.add(id);delete w.productionDirty;
  for(const [id,p] of Object.entries(w.players)){
   if(p.connection!==null&&!online(p,now)){p.previousConnection=p.connection;p.connection=null;people.push(id);for(const m of release(w,id))dirty.add(m);}
  }

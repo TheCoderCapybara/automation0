@@ -1391,6 +1391,14 @@
         "stone": 3
       },
       "recipes": []
+    },
+    "cabana_extracao": {
+      "name": "Cabana de extração",
+      "cost": {
+        "plank": 6,
+        "stone": 4
+      },
+      "recipes": []
     }
   },
   "names": {
@@ -2250,6 +2258,10 @@
       "plank": 4,
       "log": 3,
       "stone": 3
+    },
+    "cabana_extracao": {
+      "plank": 6,
+      "stone": 4
     }
   },
   "logistics": {
@@ -3536,6 +3548,7 @@
         "requiredTech": "mechanics"
       }
     ],
-    "replantadora": []
+    "replantadora": [],
+    "cabana_extracao": []
   }
 }

@@ -21,4 +21,5 @@ function gather(w,p,id,now){const f=w.factory,r=typeof id==='string'&&Object.has
  const damage=20*(1+.1*(f.levels.harvest||0)),next=r.hp-damage;
  if(next<=0){const loot=r.kind==='log'?{log:3+Math.floor(rand(f)*3)}:r.kind==='stone'?{stone:2+Math.floor(rand(f)*2)}:r.kind==='jazida'?{[r.blockType]:1}:yields[r.kind]||{[kind]:1};if(Object.entries(loot).some(([k,q])=>(p.inventory[k]||0)+q>100))D.fail(409,'Inventário cheio.');for(const [k,q] of Object.entries(loot))p.inventory[k]=(p.inventory[k]||0)+q;if(r.kind==='jazida'&&--r.reserve>0)r.hp=r.hpMax;else delete f.resources[id];}else r.hp=next;p.nextHit=now+667;
 }
-module.exports={initial,advance,gather,cap,pool,spawn};
+function workerLoot(kind){return kind==='log'?{log:4}:kind==='stone'?{stone:2}:yields[kind]||{};}
+module.exports={initial,advance,gather,cap,pool,spawn,workerLoot};

@@ -26,6 +26,7 @@ function choices(f,p){const result=[];for(let slot=0;slot<3;slot++)for(let tier=
 function moduleAction(f,m,p,kind,code){state(m);if(!D.int(code,0,11))D.fail(400,'Módulo inválido.');const slot=Math.floor(code/4),tier=code%4+1,old=m.modules[slot]||0;
  if(isNode(m)&&m.type!=='gerador')D.fail(409,'Construção sem suporte a módulos.');
  if(m.type==='gerador'&&slot===1)D.fail(409,'Gerador não possui slot de velocidade.');
+ if(f.simulationVersion===2&&((m.type==='deposito'&&slot!==0)||(m.type==='replantadora'&&slot!==1)||(m.type==='plantacao'&&slot===2)||m.type==='cabana_extracao'||m.type==='curral'))D.fail(409,'Esta construção não aceita esse módulo.');
  const next=kind==='module_install'?tier:0;
  if(kind==='module_install'&&(!unlocked(f,slot,tier)||!(p.inventory[modType(slot,tier)]>0)))D.fail(409,'Módulo não disponível.');
  if(kind==='module_remove'&&!old)D.fail(409,'Slot vazio.');

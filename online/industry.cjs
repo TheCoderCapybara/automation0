@@ -1,7 +1,7 @@
 'use strict';
 // Cooperative industrial catalog, derived from the local GML recipe and construction definitions.
 // The server owns all quantities, costs, technology prerequisites, and production ticks.
-const D=require('./domain.cjs'), C=require('./catalog.json'), P=require('./power.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs');
+const D=require('./domain.cjs'), C=require('./catalog.json'), P=require('./power.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs'),Bio=require('./biology.cjs');
 const relevantTech=new Set(["mining","mechanics","automation1","electronics","computing","advanced_comp","ceramics","optics","steelwork","electric_industry","chemistry","electricity2","precision","advanced_electronics","modules","processing","lightweight","express","farming","animals","plants","food_processing","textile","husbandry","power","solar","logistics2"]);
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const near=(a,b,r=180)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
@@ -16,7 +16,7 @@ function list(f){return Object.entries(f.simulationVersion===2?{...basic,...C.ma
 function available(f,m){const rs=f.simulationVersion===2?(C.modernRecipes[m.type]||C.machines[m.type].recipes):C.machines[m.type].recipes;return rs.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product)&&(!o.r.alt||!!f.levels[o.r.alt])&&(!o.r.requiredTech||!!f.levels[o.r.requiredTech]));}
 function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
 function pay(p,cost){for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes: '+costLabel(cost));for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
-function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:r?.name||'Sem receita desbloqueada',ingredients:r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length,dir:m.dir??0,...P.status(m)};}
+function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Criação de animais':'Coleta com ajudantes'):r?.name||'Sem receita desbloqueada',ingredients:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Animal domesticado + alimento':'Macacos + alimento (ferramenta opcional)'):r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length,dir:m.dir??0,...P.status(m),...(Bio.isBio(m)&&L.current(w)?{canFuel:true,recipeCount:0,powerStatus:'Alimento: '+Math.ceil((m.fuelCredit||0)/10)+'s'}:{})};}
 function publicState(f,p){return {catalog:list(f),moduleChoices:P.choices(f,p),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:unitPrice(f,k)}))};}
 function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlocked(f,k))D.fail(409,'Construção não desbloqueada.');
  if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
@@ -34,6 +34,7 @@ function craft(w,p,k){if((!own(C.crafts,k)&&!own(basic,k))||!unlocked(w.factory,
 function transfer(src,dst,keys,limit=100){for(const k of keys){const q=Math.min(src[k]||0,limit-(dst[k]||0));if(q>0){src[k]-=q;dst[k]=(dst[k]||0)+q;}}}
 function action(w,p,m,kind,qty){
  P.state(m);const r=selected(w.factory,m);
+ if(L.current(w)&&Bio.isBio(m)){if(kind==='fuel'){Bio.feed(m,p);return;}if(kind==='insert_all'){Bio.insertAll(w.factory,m,p);return;}}
  if(kind==='fuel'){P.addFuel(m,p);return;}
  if(kind==='module_install'||kind==='module_remove'){if(L.current(w)&&!(p.inventory.upgrade_wrench>0))D.fail(409,'Equipe a chave de melhoria.');P.moduleAction(w.factory,m,p,kind,qty);return;}
  if(m.type==='deposito'){if(kind==='insert_all')transfer(p.inventory,m.inputs,Object.keys(p.inventory),Math.floor(100*G.factor(w.factory,'spec_storage',.25)));else if(kind==='take_all'||kind==='unload')transfer(m.inputs,p.inventory,Object.keys(m.inputs));else D.fail(400,'Comando de depósito inválido.');return;}
@@ -51,6 +52,7 @@ function step(w,ticks){
   const grid=P.beginTick(network,Math.max(0,f.dayTicks-ticks+t));
   for(const m of ms){
    if(P.isNode(m)||m.type==='deposito')continue;
+   if(L.current(w)&&Bio.isBio(m)){Bio.step(w,m);dirty.add(m.id);continue;}
    if(m.type==='replantadora'){
     if(!L.current(w))continue;
     const tree=Object.values(f.resources).find(r=>r.kind==='log'&&r.plantedBy===m.id);
@@ -85,7 +87,7 @@ function sell(f,k,q,automated=false){const value=unitPrice(f,k);if(!value)return
 function sellAll(w,p,k,q){if(!near(p,w.factory.sell,150))D.fail(409,'Aproxime-se da caixa de venda.');if(!own(p.inventory,k)||!D.int(q,1,100)||p.inventory[k]<q||!price(k,w.factory))D.fail(409,'Item ou quantidade inválida.');sell(w.factory,k,q);p.inventory[k]-=q;}
 // Convert old plank-only buffers without changing their serialized count.
 function queue(b){if(!Array.isArray(b.items))b.items=Array(b.buffer||0).fill('plank');return b.items;}
-function receive(w,m,item){if(m.type==='deposito'){if((m.inputs[item]||0)>=Math.floor(100*G.factor(w.factory,'spec_storage',.25)))return false;m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;return true;}if(m.type){const r=selected(w.factory,m);if(r&&own(r.ingredients,item)&&(m.inputs[item]||0)<P.cap(m)){m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;return true;}if(P.acceptFuel(m,item)){w.factoryDirty=true;return true;}}else if(item==='log'&&m.input<100){m.input++;w.factoryDirty=true;return true;}return false;}
+function receive(w,m,item){if(L.current(w)&&Bio.isBio(m)){const ok=Bio.accept(w.factory,m,item);if(ok)w.factoryDirty=true;return ok;}if(m.type==='deposito'){if((m.inputs[item]||0)>=Math.floor(100*G.factor(w.factory,'spec_storage',.25)))return false;m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;return true;}if(m.type){const r=selected(w.factory,m);if(r&&own(r.ingredients,item)&&(m.inputs[item]||0)<P.cap(m)){m.inputs[item]=(m.inputs[item]||0)+1;w.factoryDirty=true;return true;}if(P.acceptFuel(m,item)){w.factoryDirty=true;return true;}}else if(item==='log'&&m.input<100){m.input++;w.factoryDirty=true;return true;}return false;}
 function takeSupply(m){if(m.type==='deposito')return null;if(m.type){const k=Object.keys(m.outputs).find(k=>m.outputs[k]>0);if(k){m.outputs[k]--;return k;}}else if(m.output>0){m.output--;return 'plank';}return null;}
 function flow(w){if(L.current(w))return B.flow(w,{sell,receive,takeSupply});const f=w.factory,belts=Object.values(f.belts),machines=Object.values(w.machines),dirs=[[1,0],[0,1],[-1,0],[0,-1]];
  const ready=belts.filter(b=>queue(b).length>0),incoming=new Map();

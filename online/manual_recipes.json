@@ -1876,5 +1876,17 @@
       "stone": 3
     },
     "key": "manual:replantadora"
+  },
+  {
+    "id": "cabana_extracao",
+    "name": "Cabana de extração",
+    "ticks": 40,
+    "category": "buildings",
+    "qty": 1,
+    "cost": {
+      "plank": 6,
+      "stone": 4
+    },
+    "key": "manual:cabana_extracao"
   }
 ]

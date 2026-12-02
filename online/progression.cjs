@@ -1,6 +1,6 @@
 'use strict';
 const C=require('./catalog.json'),R=require('./progression.json');
-const techs=new Set(['mining','mechanics','automation1','electronics','computing','advanced_comp','ceramics','optics','steelwork','electric_industry','chemistry','electricity2','precision','advanced_electronics','modules','processing','lightweight','express','farming','animals','plants','food_processing','textile','husbandry','power','solar','logistics2','small_ores','industrial_logistics']);
+const techs=new Set(['mining','mechanics','automation1','electronics','computing','advanced_comp','ceramics','optics','steelwork','electric_industry','chemistry','electricity2','precision','advanced_electronics','modules','processing','lightweight','express','farming','animals','plants','food_processing','textile','husbandry','power','solar','logistics2','small_ores','industrial_logistics','monkey_tools']);
 const family=(type,k)=>R.family[type][k]||'';
 const factor=(f,k,v)=>1+v*(f.levels[k]||0);
 function eligibleTech(f){return Object.keys(C.tech).filter(k=>techs.has(k)&&!f.levels[k]&&C.tech[k].requires.every(q=>f.levels[q]));}
