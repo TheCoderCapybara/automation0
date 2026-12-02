@@ -68,3 +68,8 @@ Priorizar mudança de estado, sinais de gargalo, transferência de itens visíve
 23. [Mindustry — Achievements](https://steamcommunity.com/achievements/1127400)
 24. [Designing Game Feel: A Survey](https://doi.org/10.1109/TG.2021.3072241)
 25. [Xbox Accessibility Guideline 117](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117)
+
+## Verificações estáticas complementares
+- 179 chaves efetivas de conquistas; dependências das 20 especializações existentes no catálogo de 33 tecnologias.
+- 50.000 combinações de preço, quantidade e percentual verificaram equivalência matemática da venda unitária e em lote.
+- 19750 ofertas simuladas em 250 sequências de 79 dias (modelo JavaScript simplificado dos filtros, sem reproduzir integralmente os pesos de GML); 250 sequências distintas nos primeiros 11 dias. Nenhuma carta duplicada, dependência inválida ou violação de limite no modelo. Não é teste de equivalência econômica nem compilação.

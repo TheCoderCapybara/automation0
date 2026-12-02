@@ -162,7 +162,7 @@ var _specialties=[
 {key:"spec_speed_mineral",name:"Oficina mineral",description:"Mineração: +25% velocidade",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
 {key:"spec_eff_mineral",name:"Fornos isolados",description:"Mineração: +25% eficiência",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
 {key:"spec_market_mineral",name:"Mercado mineral",description:"Mineração: +20% receita de venda",family:"mineral",requires:"mining",cap:3,rarity:"Especialização",weight:3},
-{key:"spec_speed_farm",name:"Cultivo intensivo",description:"Agricultura: +25% velocidade",family:"farm",requires:"plants",cap:3,rarity:"Especialização",weight:3},
+{key:"spec_speed_farm",name:"Cultivo intensivo",description:"Agricultura: +25% velocidade",family:"farm",requires:"farming",cap:3,rarity:"Especialização",weight:3},
 {key:"spec_eff_farm",name:"Cozinha econômica",description:"Cozinha/tecelagem: +25% eficiência",family:"farm",requires:"food_processing",cap:3,rarity:"Especialização",weight:3},
 {key:"spec_market_farm",name:"Mercado agrícola",description:"Agricultura: +20% receita de venda",family:"farm",requires:"plants",cap:3,rarity:"Especialização",weight:3},
 {key:"spec_speed_fauna",name:"Equipe experiente",description:"Fauna: +25% velocidade",family:"fauna",requires:"animals",cap:3,rarity:"Especialização",weight:3},
@@ -352,6 +352,12 @@ progression_hint = function() {
     if (tech_has("plants") && !tech_has("farming")) return "Agricultura: pesquise Plantações";
     if (tech_has("farming") && production_count("wheat")<25) return "Agricultura: produza 25 trigos";
     if (!tech_has("mining") && !scr_craft_available("extrator_mineral") && !tech_has("farming") && !tech_has("animals")) return "Escolha um ramo: mineração, fauna ou agricultura";
+    if (!tech_has("mining") && (tech_has("animals") || tech_has("plants"))) {
+        if (tech_has("animals") && tech_has("plants") && !tech_has("husbandry")) return "Fauna: pesquise Criação de animais";
+        if (tech_has("animals") && tech_has("plants") && !tech_has("food_processing")) return "Alimentação: pesquise Cozinha";
+        if (automated_units<100) return "Logística: venda 100 itens automaticamente";
+        return "Economia local: amplie produção e exportação";
+    }
     if (production_count("bar_iron")<3) return "Metalurgia: produza 3 barras de ferro";
     if (!tech_has("mechanics") && !scr_craft_available("prensa")) return "Próxima etapa: pesquise Mecânica";
     if (!tech_has("automation1") && !scr_craft_available("fabrica")) return "Próxima etapa: pesquise Automação básica";
