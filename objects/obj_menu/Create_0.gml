@@ -259,7 +259,9 @@ build_buttons = function() {
             array_push(list, resolution_button);
             if (!dropdown_open) {
                 array_push(list, vsync_button);
-                array_push(list, make_button("toggle_effects", video.effects ? "Ligados" : "Reduzidos", row_x, row_y+row_step*3, row_w, true, "Efeitos visuais"));
+                var _effects_button=make_button("toggle_effects",video.effects?"Ligados":"Reduzidos",row_x,row_y+row_step*3,row_w,true,"Efeitos visuais");
+                _effects_button.h=row_h;
+                array_push(list,_effects_button);
             }
 
             // Lista de resoluções aberta: entra por último, para ficar por cima dos botões de baixo
@@ -282,7 +284,11 @@ build_buttons = function() {
         }
 
         // Aba de som: o volume é uma barra desenhada e tratada à parte (ver Step e Draw)
-        if (settings_tab=="audio") array_push(list,make_button("toggle_fx_audio",global.settings.audio.industrial?"Ligados":"Desligados",row_x,row_y+row_step*2,row_w,true,"Sons de ações"));
+        if (settings_tab=="audio") {
+            var _sound_button=make_button("toggle_fx_audio",global.settings.audio.industrial?"Ligados":"Desligados",row_x,row_y+row_step*2,row_w,true,"Sons de ações");
+            _sound_button.h=row_h;
+            array_push(list,_sound_button);
+        }
 
         array_push(list, make_button("back", "Voltar", left, 640, button_w, true, ""));
     }

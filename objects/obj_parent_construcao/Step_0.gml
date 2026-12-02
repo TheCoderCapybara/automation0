@@ -122,6 +122,7 @@ if (item_type == "estacao_manutencao") {
                 maintenance_target.alarm[0]=maintenance_target.health_bar_duration;
                 production_flash=24;
                 production_flash_type="repair_kit";
+                production_flash_qty=0;
                 if (instance_exists(obj_game)) obj_game.feature_add("station_repair");
                 maintenance_target=noone;
                 maintenance_retry=0;

@@ -37,11 +37,11 @@ if (instance_exists(obj_game) && array_contains(["gerador","poste","painel_solar
 // Sprite da construção, meio transparente
 var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
-    draw_set_alpha(0.6);
+    draw_set_alpha(1);
     draw_set_color(c_white);
     var visual = scr_structure_view(placing_type,placing_display_angle);
     if (scr_new_structure(placing_type)) draw_sprite_ext(building_sprite,0,placing_x,placing_y,1,1,placing_display_angle,c_white,0.6);
-    else if (visual == undefined) draw_sprite(building_sprite,0,placing_x,placing_y);
+    else if (visual == undefined) draw_sprite_ext(building_sprite,0,placing_x,placing_y,1,1,0,c_white,0.6);
     else draw_sprite_ext(building_sprite,visual.frame,placing_x,placing_y,visual.flip,1,0,c_white,0.6);
 }
 

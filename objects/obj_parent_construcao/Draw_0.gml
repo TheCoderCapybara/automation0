@@ -1,3 +1,8 @@
+// Só omite desenho fora da visão; o Step continua funcionando em todo o arquipélago.
+if (!scr_world_visible(x,y,256)) { select_start=-1; exit; }
+var _fx=scr_fx_enabled();
+var _near_fx=scr_fx_near(x,y);
+var _inspected=instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id);
 // Cabos visíveis na visão da rede. A ligação é determinada pela distância, não por rotação.
 if (is_power_node && instance_exists(obj_game) && obj_game.show_power_network) {
     obj_game.rebuild_power_network();
@@ -13,7 +18,7 @@ if (is_power_node && instance_exists(obj_game) && obj_game.show_power_network) {
     draw_set_alpha(1);
     draw_set_color(c_white);
 }
-if (is_built && scr_fx_near(x,y) && !is_belt) {
+if (is_built && _near_fx && !is_belt) {
     draw_set_color(make_color_rgb(28,35,35)); draw_set_alpha(0.22);
     draw_ellipse(x-grid_w*15,y+grid_h*9-6,x+grid_w*15,y+grid_h*15+4,false);
     draw_set_alpha(1); draw_set_color(c_white);
@@ -65,7 +70,7 @@ if (instance_exists(obj_player)
     && tile_top < y + grid_h*16 && tile_top+16 > y-grid_h*16
     && point_distance(obj_player.x,obj_player.y,x,y) <= select_range) {
     if (select_start == -1) select_start = current_time;
-    var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
+    var blink_alpha = _fx ? 0.65 + 0.35*cos((current_time-select_start)/1250*2*pi) : 0.9;
     draw_sprite_ext(spr_select, 0, x, y, grid_w / 2, grid_h / 2, 0, c_white, blink_alpha);
 } else {
     select_start = -1;
@@ -90,16 +95,17 @@ if (is_built && alarm[0] > 0) {
 
 if (is_built) {
     draw_set_color(c_white);
-    var entry_port = get_port(false);
-    var exit_port = get_port(true);
+    // As posições das portas só são calculadas quando serão desenhadas.
     // Setas somente na estrutura sob o cursor; evita poluir linhas densas.
     var inspect_ports = instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id;
     if (inspect_ports && port_count(false) > 0) {
+        var entry_port=get_port(false);
         draw_set_color(c_lime);
         draw_arrow(entry_port.x-lengthdir_x(14,port_angle),entry_port.y-lengthdir_y(14,port_angle),entry_port.x,entry_port.y,5);
     }
-    var out_angle = get_port_angle(true);
     if (inspect_ports && port_count(true) > 0) {
+        var exit_port=get_port(true);
+        var out_angle=get_port_angle(true);
         draw_set_color(c_yellow);
         draw_arrow(exit_port.x,exit_port.y,exit_port.x+lengthdir_x(14,out_angle),exit_port.y+lengthdir_y(14,out_angle),5);
     }
@@ -115,7 +121,7 @@ if (is_built) {
     }
     draw_set_color(c_white);
     // Marcações de fluxo seguem a rota real da carga.
-    if (is_belt && visual_work && scr_fx_near(x,y)) {
+    if (is_belt && visual_work && _near_fx) {
         draw_set_color(make_color_rgb(178,204,197)); draw_set_alpha(0.48);
         for (var _bi=0;_bi<3;_bi++) {
             var _off=((visual_phase*0.65+_bi*11) mod 32)-16;
@@ -135,7 +141,7 @@ if (is_built) {
 
 
 // Diagnóstico opcional da fábrica: verde operando, âmbar aguardando, vermelho sem energia.
-if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
+if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && _inspected) {
     var production_machine = is_extractor || is_harvester || array_length(industrial_recipes) > 0;
     if (is_belt || production_machine || item_type == "gerador") {
         var state_color = c_yellow;
@@ -157,7 +163,7 @@ if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && ob
 
 // Detalhe do módulo sob o cursor, sem sobrecarregar o mapa inteiro.
 if (module_supported() && instance_exists(obj_draw_GUI) && obj_draw_GUI.module_tool_equipped
-    && !obj_draw_GUI.show_inventory && obj_draw_GUI.inspect_machine(id)) {
+    && !obj_draw_GUI.show_inventory && _inspected) {
     draw_set_halign(fa_center); draw_set_valign(fa_bottom);
     draw_set_color(c_white);
     draw_text_transformed(x,y-grid_h*16-10,"Direito: módulos",0.8,0.8,0);
@@ -186,7 +192,7 @@ if (is_built && hp>0 && hp<hp_max && instance_exists(obj_draw_GUI) && instance_e
 
 // Indicadores diegéticos de produção: nenhum objeto/partícula persistente por lote.
 if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
-    if (!is_belt && visual_work) {
+    if (!is_belt && visual_work && _near_fx) {
         var _work_phase=(visual_phase mod 60)/60;
         var _work_alpha=0.45+0.45*dsin(_work_phase*360);
         draw_set_color(make_color_rgb(113,223,152));
@@ -194,7 +200,7 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
         draw_circle(x+grid_w*16-8,y+grid_h*16-8,3,false);
         draw_set_alpha(1);
     }
-    if (item_type=="estacao_manutencao" && instance_exists(maintenance_target) && machine_timer>0 && energy_available()) {
+    if (item_type=="estacao_manutencao" && _near_fx && instance_exists(maintenance_target) && visual_work) {
         var _pulse=(current_time mod 600)/600;
         draw_set_color(make_color_rgb(115,230,160));
         draw_set_alpha(0.35);
@@ -207,7 +213,7 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
         var _flash_t=1-production_flash/24;
         // Um lote real, não uma recompensa decorativa. Mostra apenas perto do jogador.
         if (instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=384) {
-            var _fy=y-grid_h*16-6-14*_flash_t;
+            var _fy=y-grid_h*16-6-(_fx?14*_flash_t:0);
             obj_draw_GUI.draw_item_icon(production_flash_type,x,_fy,22,1-_flash_t);
             if (production_flash_qty>0) {
                 draw_set_alpha(1-_flash_t);
@@ -222,13 +228,13 @@ if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
 }
 
 // Representação visual dos ajudantes, sem instâncias de navegação por tarefa.
-if (item_type=="cabana_extracao" && hp>0) {
+if (is_built && item_type=="cabana_extracao" && hp>0) {
     for (var _i=0;_i<worker_count();_i++) {
         var _target=worker_targets[_i];
         var _px=x-20+_i*10;
         var _py=y+24;
         var _walking=false;
-        if (worker_role(_i)!=0 && worker_task_age[_i]>0) {
+        if (_fx && worker_role(_i)!=0 && worker_task_age[_i]>0) {
             var _duration=max(1,round(3*game_get_speed(gamespeed_fps)/specialty_speed()));
             var _t=clamp(1-worker_task_age[_i]/_duration,0,1);
             if (_t<0.65) {
@@ -240,20 +246,22 @@ if (item_type=="cabana_extracao" && hp>0) {
                 _py=lerp(worker_task_y[_i],_py,(_t-0.65)/0.35);
             }
             _walking=true;
-        } else if (worker_eligible(_target) && energy_available() && instance_exists(obj_player)) {
+        } else if (_fx && worker_role(_i)==0 && worker_eligible(_target) && energy_available() && instance_exists(obj_player)) {
             _walking=true;
             var _progress=clamp(worker_clock[_i]/max(1,obj_player.attack_cooldown*2),0,1);
             var _phase=sin(_progress*pi);
             _px=lerp(_px,_target.x,_phase);
             _py=lerp(_py,_target.y,_phase);
         }
-        draw_set_color(make_color_rgb(31,37,36)); draw_set_alpha(0.22);
-        draw_ellipse(_px-7,_py+5,_px+7,_py+10,false);
-        draw_set_alpha(1); draw_set_color(c_white);
-        var _frame=(_walking && scr_fx_enabled())?1+(floor(visual_phase/5) mod 2):0;
+        if (_near_fx) {
+            draw_set_color(make_color_rgb(31,37,36)); draw_set_alpha(0.22);
+            draw_ellipse(_px-7,_py+5,_px+7,_py+10,false);
+            draw_set_alpha(1); draw_set_color(c_white);
+        }
+        var _frame=(_walking && _near_fx)?1+(floor(visual_phase/5) mod 2):0;
         draw_sprite_ext(spr_monkey,_frame,_px,_py,0.75,0.75,0,c_white,1);
     }
-    if (instance_exists(obj_draw_GUI) && obj_draw_GUI.inspect_machine(id)) {
+    if (instance_exists(obj_draw_GUI) && _inspected) {
         draw_set_color(c_lime); draw_set_alpha(0.3);
         var _left=(floor(x/64)-2)*64;
         var _top=(floor(y/64)-2)*64;
@@ -263,7 +271,7 @@ if (item_type=="cabana_extracao" && hp>0) {
 }
 
 // Ateliê visual: animação local, sem criar instâncias ou alterar a produção.
-if (is_built && hp>0 && scr_fx_near(x,y)) {
+if (is_built && hp>0) {
     var _phase=visual_phase*8;
     var _kind=item_type;
     var _metal=make_color_rgb(128,153,153);
@@ -271,7 +279,7 @@ if (is_built && hp>0 && scr_fx_near(x,y)) {
     var _green=make_color_rgb(100,192,122);
     var _wx=x+lengthdir_x(7,port_angle);
     var _wy=y+lengthdir_y(7,port_angle);
-    if (visual_work && !is_belt) {
+    if (visual_work && !is_belt && _near_fx) {
         if (is_extractor || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0) {
             // Disco de corte/roda dentada: rotação vinculada ao trabalho.
             var _r=7;
@@ -323,16 +331,16 @@ if (is_built && hp>0 && scr_fx_near(x,y)) {
         var _growth=clamp(1-machine_timer/max(1,production_time),0,1);
         for (var _ci=0;_ci<3;_ci++) {
             var _sz=7+8*_growth;
-            obj_draw_GUI.draw_item_icon(_recipe.product,x-12+_ci*12,y+6+dsin(_phase+_ci*70)*0.8,_sz,1);
+            obj_draw_GUI.draw_item_icon(_recipe.product,x-12+_ci*12,y+6+(_near_fx?dsin(_phase+_ci*70)*0.8:0),_sz,1);
         }
     }
     if (_kind=="curral" && array_length(input_slots)>0 && input_slots[0]!=undefined) {
         var _pet=input_slots[0].type;
         var _pet_spr=_pet=="cow"?spr_cow:(_pet=="chicken"?spr_chicken:spr_pig);
-        var _pet_f=visual_work?floor(visual_phase/15) mod 3:0;
+        var _pet_f=visual_work && _near_fx?floor(visual_phase/15) mod 3:0;
         draw_sprite_ext(_pet_spr,_pet_f,x+6,y+8,0.72,0.72,0,c_white,1);
     }
-    if (production_flash>0 && production_flash_type!="") {
+    if (_near_fx && production_flash>0 && production_flash_type!="") {
         // Pequeno anel de conclusão, sem flashes de tela.
         var _t=1-production_flash/24;
         draw_set_color(_gold); draw_set_alpha((1-_t)*0.50);
@@ -342,11 +350,11 @@ if (is_built && hp>0 && scr_fx_near(x,y)) {
         }
         draw_set_alpha(1);
     }
-    if (visual_transfer>0 && visual_transfer_type!="" && instance_exists(obj_draw_GUI)) {
+    if (_near_fx && visual_transfer>0 && visual_transfer_type!="" && instance_exists(obj_draw_GUI)) {
         var _t=1-visual_transfer/12;
         obj_draw_GUI.draw_item_icon(visual_transfer_type,lerp(x,visual_transfer_x,_t),lerp(y,visual_transfer_y,_t)-sin(_t*pi)*7,12,1-_t*0.4);
     }
-    if (visual_age<15) {
+    if (_near_fx && visual_age<15) {
         var _t=visual_age/15;
         draw_set_alpha((1-_t)*0.5); draw_set_color(_metal);
         for(var _i=0;_i<4;_i++) {
@@ -357,16 +365,21 @@ if (is_built && hp>0 && scr_fx_near(x,y)) {
     draw_set_alpha(1); draw_set_color(c_white);
 }
 // Diagnóstico contextual: distingue trabalho real de relógio parado.
-if (is_built && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.inspect_machine(id) && !obj_draw_GUI.module_tool_equipped) {
+if (is_built && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && _inspected && !obj_draw_GUI.module_tool_equipped) {
     var _label="";
     if (visual_work) _label="Operando";
     else if (is_belt && belt_item!="") _label="Aguardando saída";
+    else if ((item_type=="cabana_extracao" || item_type=="curral") && !energy_available()) _label="Sem alimentação";
+    else if (item_type=="cabana_extracao" && worker_count()==0) _label="Sem ajudantes";
+    else if (item_type=="curral" && input_slots[0]==undefined) _label="Sem animal";
     else if (active_recipe>=0 && active_recipe<array_length(industrial_recipes)) {
         var _r=industrial_recipes[active_recipe];
         if (output_space(_r.product)<recipe_batch_qty(_r)) _label="Saída cheia";
         else if (!energy_available()) _label="Sem energia";
         else _label="Aguardando insumo";
-    } else if (array_length(industrial_recipes)>0 || is_extractor || is_harvester) _label="Aguardando insumo";
+    } else if (is_extractor) _label="Aguardando jazida";
+    else if (is_harvester) _label="Aguardando recurso";
+    else if (array_length(industrial_recipes)>0) _label="Aguardando insumo";
     if (_label!="") {
         var _w=string_width(_label)*0.70+12;
         draw_set_alpha(0.85); draw_set_color(make_color_rgb(35,42,43));

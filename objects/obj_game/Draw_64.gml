@@ -42,7 +42,9 @@ if (state == "playing") {
         var _fit=min(0.88,(_tw-20)/max(1,string_width(_hint)));
         draw_text_transformed(26,149,_hint,_fit,_fit,0);
         var _next_tax="Próximo imposto: "+string(get_tax(day+1))+" moedas";
-        draw_text_transformed(26,174,expedition_won!=""?"Expedição concluída | "+_next_tax:_next_tax,0.85,0.85,0);
+        var _tax_text=expedition_won!=""?"Expedição concluída | "+_next_tax:_next_tax;
+        var _tax_fit=min(0.85,(_tw-20)/max(1,string_width(_tax_text)));
+        draw_text_transformed(26,174,_tax_text,_tax_fit,_tax_fit,0);
         var _ep=expedition_progress();
         var _et=_ep.name+": "+string(round(100*_ep.progress))+"% | dia 11+"; var _ef=min(0.75,(_tw-20)/max(1,string_width(_et))); draw_text_transformed(26,192,_et,_ef,_ef,0);
     }
@@ -68,7 +70,7 @@ if (state == "playing") {
         var _ease=1-power(1-_visibility,3);
         var _w=min(340,gui_w*0.30);
         var _h=90;
-        var _x=gui_w-16-_w+(1-_ease)*(_w+16);
+        var _x=gui_w-16-_w+(scr_fx_enabled()?(1-_ease)*(_w+16):0);
         var _y=16;
         draw_set_alpha(_visibility);
         draw_set_color(make_color_rgb(25,36,44));
@@ -136,7 +138,7 @@ if (state == "playing") {
         var _family=choice[$ "family"];
         var _symbol=-1;
         if (_family!=undefined) {
-            if (_family=="wood") _symbol=asset_get_index("spr_wood");
+            if (_family=="wood") _symbol=asset_get_index("spr_log");
             else if (_family=="mineral") _symbol=asset_get_index("spr_ore_iron");
             else if (_family=="farm") _symbol=asset_get_index("spr_wheat");
             else if (_family=="fauna") _symbol=asset_get_index("spr_monkey");

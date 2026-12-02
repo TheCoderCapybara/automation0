@@ -25,9 +25,9 @@ if (land_mode && instance_exists(obj_game)) {
         draw_set_color(hot && can_buy ? make_color_rgb(36,62,79) : make_color_rgb(23,40,55));
         draw_rectangle(bx+1,by+1,ex-1,ey-1,false);
         var preview = sector.owned ? sector.owned_tiles : sector.tiles;
+        var _base=scr_biome_color(sector.biome);
         for (var k=0;k<array_length(preview);k++) {
             var tile = preview[k];
-            var _base=scr_biome_color(sector.biome);
             draw_set_color(merge_color(_base,make_color_rgb(23,40,55),sector.owned?(tile.frame==0?0:0.13):(can_buy?0.22:0.62)));
             var tx = layout.x+tile.tx*cell;
             var ty = layout.y+tile.ty*cell;
@@ -52,7 +52,8 @@ if (land_mode && instance_exists(obj_game)) {
     with (obj_chao_jangada) {
         var px = layout.x+floor(x/64)*cell;
         var py = layout.y+floor(y/64)*cell;
-        draw_rectangle(px+1,py+1,px+cell-2,py+cell-2,false);
+        var _inset=cell>=4?1:0;
+        draw_rectangle(px+_inset,py+_inset,px+cell-1-_inset,py+cell-1-_inset,false);
     }
     var detail = "Selecione uma ilha vizinha para comprar.";
     if (hover != undefined) {
@@ -249,7 +250,7 @@ if (instance_exists(industrial_target)) {
                 draw_set_color(c_white);
                 draw_fit_label(_wx+3,craft_y+169,(_role==0?"C":(_role==1?"T":"M"))+string(_w+1),25,0.8);
             }
-            draw_fit_label(craft_x,craft_y+191,"Clique: coleta / transporte / manutenção",craft_w-8,0.7);
+            draw_fit_label(craft_x,craft_y+191,obj_game.upgrade_level("worker_repair")>0?"Clique: coleta / transporte / manutenção":"Clique: coleta / transporte",craft_w-8,0.7);
         }
     } else if (machine.item_type=="curral") {
         draw_text(craft_x,craft_y,"Curral");

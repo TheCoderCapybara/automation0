@@ -273,7 +273,7 @@ function settings_apply_video() {
     display_set_gui_size(view_size.w, view_size.h);
 
     // A superfície da aplicação acompanha a resolução
-    surface_resize(application_surface, size.w, size.h);
+    if (surface_exists(application_surface) && (surface_get_width(application_surface)!=size.w || surface_get_height(application_surface)!=size.h)) surface_resize(application_surface,size.w,size.h);
 
     // O vsync só é reaplicado quando muda (o display_reset recria a tela)
     if (global.applied_vsync != video.vsync) {
@@ -338,8 +338,16 @@ function key_get_name(_key) {
 function scr_fx_enabled() {
     return variable_global_exists("settings") && global.settings.video.effects;
 }
+function scr_world_visible(_x,_y,_margin=96) {
+    if (!instance_exists(obj_camera)) return true;
+    var _cam=obj_camera.camera;
+    var _left=camera_get_view_x(_cam);
+    var _top=camera_get_view_y(_cam);
+    return _x>=_left-_margin && _x<=_left+obj_camera.view_w+_margin
+        && _y>=_top-_margin && _y<=_top+obj_camera.view_h+_margin;
+}
 function scr_fx_near(_x,_y) {
-    return scr_fx_enabled() && instance_exists(obj_player) && point_distance(_x,_y,obj_player.x,obj_player.y)<=640;
+    return scr_fx_enabled() && instance_exists(obj_player) && sqr(_x-obj_player.x)+sqr(_y-obj_player.y)<=409600;
 }
 // PCM original e curto. Buffers mantidos durante a sessão, sem alocações por evento.
 function scr_fx_sound(_kind,_gain=0.5) {

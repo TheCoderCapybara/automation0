@@ -8,5 +8,6 @@ depth = -bbox_bottom;
 select_start = -1;          // Instante (current_time) em que passou a ser o alvo; -1 = não está selecionado
 
 visual_age=0;
+visual_clock=0;
 visual_last_hp=hp;
 visual_hit=0;

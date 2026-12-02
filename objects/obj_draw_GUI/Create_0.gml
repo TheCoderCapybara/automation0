@@ -552,7 +552,7 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
     for (var ri = 0; ri < array_length(industrial); ri++) {
         var source = industrial[ri];
         var label = item_names[$ source.product];
-        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
+        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),alt:source[$ "alt"],required_tech:source[$ "required_tech"],unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
     }
 }
 // Índice de receitas: alternativas são ordenadas pela receita manual original.

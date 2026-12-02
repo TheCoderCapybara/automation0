@@ -351,7 +351,7 @@ if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
     if (array_length(_tip_lines)>0) {
         var _tw=375;
         var _th=48+array_length(_tip_lines)*24;
-        var _tx=_tip_island ? _tip_button.x+_tip_button.w+12 : _tip_button.x-_tw-12;
+        var _tx=clamp(_tip_island?_tip_button.x+_tip_button.w+12:_tip_button.x-_tw-12,12,max(12,gui_w-_tw-12));
         var _ty=clamp(_tip_button.y+_tip_button.h/2-_th/2,12,gui_h-_th-12);
         draw_set_color(make_color_rgb(17,26,35));
         draw_rectangle(_tx,_ty,_tx+_tw,_ty+_th,false);

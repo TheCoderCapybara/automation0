@@ -354,6 +354,12 @@ function scr_industrial_recipe_ready(_owner,_recipe) {
 }
 function scr_manual_recipe_available(_recipe) {
     if (!scr_craft_available(_recipe.result)) return false;
+    var _alt=_recipe[$ "alt"];
+    if (_alt!=undefined) {
+        if (!instance_exists(obj_game) || obj_game.upgrade_level(_alt)<=0) return false;
+        var _tech=_recipe[$ "required_tech"];
+        if (_tech!=undefined && _tech!="" && !obj_game.tech_has(_tech)) return false;
+    }
     var _required=_recipe[$ "unlock_type"];
     return _required==undefined || scr_craft_available(_required);
 }

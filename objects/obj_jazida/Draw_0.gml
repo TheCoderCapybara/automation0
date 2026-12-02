@@ -1,3 +1,4 @@
+if (!scr_world_visible(x,y,96)) { select_start=-1; exit; }
 // Uma única jazida, centralizada no tile e sem ampliar o sprite
 var draw_x = x + sprite_get_xoffset(sprite_index) - sprite_get_width(sprite_index) / 2;
 var draw_y = y + sprite_get_yoffset(sprite_index) - sprite_get_height(sprite_index) / 2;
@@ -5,7 +6,7 @@ draw_sprite(sprite_index, image_index, draw_x, draw_y);
 if (instance_exists(obj_player) && floor(mouse_x/64) == floor(x/64) && floor(mouse_y/64) == floor(y/64)
     && point_distance(x,y,obj_player.x,obj_player.y) <= obj_player.range) {
     if (select_start == -1) select_start = current_time;
-    var blink_alpha = 0.5 + 0.5*cos((current_time-select_start)/1250*2*pi);
+    var blink_alpha = scr_fx_enabled()?0.65+0.35*cos((current_time-select_start)/1250*2*pi):0.9;
     draw_sprite_ext(spr_select,0,x,y,1,1,0,c_white,blink_alpha);
 } else select_start = -1;
 if (alarm[0] > 0) {

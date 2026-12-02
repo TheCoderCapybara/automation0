@@ -1,7 +1,8 @@
+if (!scr_world_visible(x,y,96)) { select_start=-1; exit; }
+var _animal=scr_wild_animal(object_index)!="";
 if (scr_fx_near(x,y)) {
-    var _animal=scr_wild_animal(object_index)!="";
-    var _frame=_animal && sprite_get_number(sprite_index)>=3 ? ((floor((visual_age+floor(x+y) mod 53)/13) mod 8)<2?1+(floor(visual_age/9) mod 2):0) : image_index;
-    var _bob=_animal?dsin((visual_age+floor(x+y) mod 47)*6)*0.75:0;
+    var _frame=_animal && sprite_get_number(sprite_index)>=3 ? ((floor((visual_clock+floor(x+y) mod 53)/13) mod 8)<2?1+(floor(visual_clock/9) mod 2):0) : image_index;
+    var _bob=_animal?dsin((visual_clock+floor(x+y) mod 47)*6)*0.75:0;
     var _shake=visual_hit>0?dsin(visual_hit*95)*1.5:0;
     var _pop=0.87+0.13*clamp(visual_age/12,0,1);
     draw_set_color(make_color_rgb(27,39,36)); draw_set_alpha(0.18);
@@ -25,7 +26,7 @@ if (object_index==obj_wild_monkey && instance_exists(obj_player) && point_distan
     draw_set_halign(fa_left);
 }
 
-if (object_index!=obj_wild_monkey && scr_wild_animal(object_index)!="" && instance_exists(obj_game) && obj_game.tech_has("husbandry") && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range && floor(mouse_x/64)==floor(x/64) && floor(mouse_y/64)==floor(y/64)) {
+if (object_index!=obj_wild_monkey && _animal && instance_exists(obj_game) && obj_game.tech_has("husbandry") && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range && floor(mouse_x/64)==floor(x/64) && floor(mouse_y/64)==floor(y/64)) {
     draw_set_halign(fa_center); draw_set_color(c_white);
     draw_text_transformed(x,y-22,"Direito: domesticar",0.75,0.75,0);
     draw_set_halign(fa_left);
@@ -43,7 +44,7 @@ if (instance_exists(obj_player)
     }
 
     // Pisca: a opacidade oscila entre 0 e 1 (um ciclo a cada 1,25 s) e começa em 100%
-    var blink_alpha = 0.5 + 0.5 * cos((current_time - select_start) / 1250 * 2 * pi);
+    var blink_alpha = scr_fx_enabled()?0.65+0.35*cos((current_time-select_start)/1250*2*pi):0.9;
     draw_sprite_ext(spr_select, 0, x, y, 1, 1, 0, c_white, blink_alpha);
 } else {
     // Deixou de ser o alvo (ou ficou fora de alcance)
