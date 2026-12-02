@@ -18,6 +18,7 @@ if (_data[$ "error"]!=undefined) {
         screen="online_account"; online_return="game_type";
     } else if (_route=="/sync/exchange" && (_http==409 || _http==403 || _http==404)) {
         sync_need_resume=true; sync_target=""; sync_pending=undefined;
+        sync_auto_reconnect=(_http==409);
     } else if (_http==404 && (_route=="/lobby/status" || _route=="/lobby/leave")) {
         online_room=undefined; online_password=""; online_show_password=false; screen="game_type";
     } else if (_http==409 && _route=="/cloud/put") {
@@ -56,7 +57,7 @@ switch (_route) {
     case "/sync/resume":
         if (!is_string(_data[$ "connection"])) { online_notice="Resposta de reconexão inválida."; break; }
         sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined;
-        sync_need_resume=false;
+        sync_need_resume=false; sync_auto_reconnect=false; sync_last_renew=current_time;
         if (sync_apply(_data)) { screen="online_sync"; sync_last_poll=current_time; }
         else { sync_need_resume=true; online_notice="Snapshot inválido."; }
         break;
@@ -64,6 +65,7 @@ switch (_route) {
         if (!sync_apply(_data)) online_notice="Requisitando snapshot completo.";
         break;
     case "/sync/disconnect":
+        sync_auto_reconnect=false;
         sync_connection=""; sync_target=""; sync_pending=undefined; sync_need_resume=false; online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/lobby/leave": online_room=undefined; online_password=""; online_show_password=false; screen="game_type"; break;
     case "/friends":

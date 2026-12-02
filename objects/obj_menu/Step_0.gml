@@ -72,11 +72,15 @@ if (screen=="online_sync") {
     if (online_request!=-1 && current_time-sync_request_started>5000) {
         online_request=-1; online_route=""; sync_retry+=1; online_notice="Conexão instável. Repetindo solicitação...";
     }
+    if (sync_auto_reconnect && sync_need_resume && online_request==-1 && current_time-sync_last_poll>=2000) {
+        sync_last_poll=current_time; sync_auto_reconnect=false;
+        online_call("/sync/resume",{id:online_room.id,previous:sync_connection});
+    }
     if (sync_connection!="" && !sync_need_resume && online_request==-1 && current_time-sync_last_poll>=200+min(1800,sync_retry*300)) {
         sync_last_poll=current_time;
         if (sync_pending==undefined) {
             if (sync_target!="" && current_time-sync_last_success<5000) {
-                if (current_time mod 2000<400) sync_queue("renew",sync_target);
+                if (current_time-sync_last_renew>=2000) { if (sync_queue("renew",sync_target)) sync_last_renew=current_time; }
             } else {
                 var _keys=global.settings.controls;
                 var _dx=keyboard_check(_keys.right)-keyboard_check(_keys.left);

@@ -141,6 +141,8 @@ sync_last_poll=0;
 sync_last_success=0;
 sync_request_started=0;
 sync_retry=0;
+sync_auto_reconnect=false;
+sync_last_renew=0;
 sync_need_resume=false;
 sync_paused=false;
 sync_world_w=1024;
@@ -172,6 +174,7 @@ sync_apply=function(_data) {
             sync_pending=undefined;
         }
     }
+    if (sync_retry>0 && _data[$ "result"]==undefined) online_notice="";
     sync_last_success=current_time; sync_retry=0;
     return true;
 };
@@ -608,17 +611,23 @@ run_action = function(_id) {
         case "online_refresh": online_call("/lobbies",{}); break;
         case "sync_mine": online_call("/lobby/mine",{}); break;
         case "sync_start": if (online_room!=undefined) online_call("/sync/start",{id:online_room.id}); break;
-        case "sync_resume": if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id}); break;
+        case "sync_resume":
+            sync_auto_reconnect=false;
+            if (online_room!=undefined) online_call("/sync/resume",{id:online_room.id});
+            break;
         case "sync_open": sync_queue("open",sync_nearest()); break;
         case "sync_insert": sync_queue("insert",sync_target); break;
         case "sync_take": sync_queue("take",sync_target); break;
         case "sync_close": sync_queue("close",sync_target); break;
         case "sync_exit":
-            if (online_room!=undefined && sync_connection!="") online_call("/sync/disconnect",{id:online_room.id,connection:sync_connection});
-            else { screen="game_type"; online_room=undefined; }
+            if (online_room!=undefined && sync_connection!="" && !sync_need_resume) online_call("/sync/disconnect",{id:online_room.id,connection:sync_connection});
+            else { screen="game_type"; online_room=undefined; sync_connection=""; sync_pending=undefined; sync_target=""; sync_need_resume=false; sync_auto_reconnect=false; }
             break;
         case "online_join": online_call("/lobby/join",{id:online_room_id,password:online_password}); break;
-        case "online_leave": if (online_room!=undefined) online_call("/lobby/leave",{id:online_room.id}); break;
+        case "online_leave":
+            if (online_room!=undefined && online_room.phase=="sync_test") { screen="game_type"; online_room=undefined; }
+            else if (online_room!=undefined) online_call("/lobby/leave",{id:online_room.id});
+            break;
         case "online_reveal": online_show_password=!online_show_password; break;
         case "online_friends_open": screen="online_friends"; online_page=0; online_call("/friends",{}); break;
         case "online_friend_code": online_focus("friend",online_friend_code); break;

@@ -44,3 +44,5 @@ Base revisada: 4edd901. Este documento descreve requisitos de aceitação, não 
 
 ## Progresso: laboratório privado
 O transporte de revisão/deltas, reconexão e lease de máquina agora existe em `online/sync.cjs` e no menu experimental. A integração dos objetos da fábrica GML permanece uma etapa independente. Não considere os critérios acima aprovados pela execução deste cenário reduzido.
+
+Verificações do laboratório: comandos repetidos, conflito por máquina, transferência de estoque, produção com UI aberta, lease por saída/distância/timeout, retomada com JSON persistido, exclusão de conexão antiga e recuperação por snapshot. Testes de domínio não equivalem a testes HTTP, SQLite real ou quatro executáveis GameMaker.
