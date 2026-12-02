@@ -328,7 +328,12 @@ function scr_module_item(_slot,_tier=1) {
     return _tier==1 ? _base : _base+"_"+string(_tier);
 }
 function scr_module_tier(_type) {
-    for (var _i=0;_i<3;_i++) for (var _t=1;_t<=4;_t++) if (_type==scr_module_item(_i,_t)) return _t;
+    switch (_type) {
+        case "capacity_module": case "speed_module": case "efficiency_module": return 1;
+        case "capacity_module_2": case "speed_module_2": case "efficiency_module_2": return 2;
+        case "capacity_module_3": case "speed_module_3": case "efficiency_module_3": return 3;
+        case "capacity_module_4": case "speed_module_4": case "efficiency_module_4": return 4;
+    }
     return 0;
 }
 function scr_module_research(_tier) {
@@ -373,7 +378,8 @@ function scr_craft_require(_plan,_kind,_qty,_index,_path) {
         var _rec=_recipes[_i];
         if (!scr_manual_recipe_available(_rec) || _rec.result_qty<=0) continue;
         var _lots=ceil(_qty/_rec.result_qty);
-        var _trial=scr_craft_clone(_plan);
+        // Não copiar o plano inteiro quando há apenas uma receita possível.
+        var _trial=array_length(_recipes)==1 ? _plan : scr_craft_clone(_plan);
         _trial=scr_craft_expand(_trial,_rec,_lots,_index,_path);
         if (_trial==undefined) continue;
         _trial.surplus[$ _kind]=scr_craft_amount(_trial.surplus,_kind)-_qty;

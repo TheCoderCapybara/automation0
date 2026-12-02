@@ -122,6 +122,14 @@ if (state == "playing") {
                 if (_j>0) _items_text+=", ";
                 _items_text+=_label;
             }
+            // Níveis superiores aparecem como consequência das pesquisas industriais, nunca como cartão próprio.
+            var _module_tiers=["","I","II","III","IV"];
+            for (var _tier=2;_tier<=4;_tier++) {
+                var _require=scr_module_research(_tier);
+                if ((_technology==_require && tech_has("modules")) || (_technology=="modules" && tech_has(_require))) {
+                    _items_text+=", módulos "+_module_tiers[_tier]+" (+"+string(_tier*25)+"%)";
+                }
+            }
             var _space=max(24,_card.bottom-_card.top-96);
             var _fit=0.8;
             var _text_height=string_height_ext(_items_text,14,(cw-20)/_fit)*_fit;

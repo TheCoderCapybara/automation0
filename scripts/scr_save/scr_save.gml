@@ -560,7 +560,7 @@ function save_apply(_data) {
         var drop_object = asset_get_index(saved_drop.kind);
 
         // Ignora tipos que não existem mais
-        if (drop_object == -1 || !object_exists(drop_object) || !object_is_ancestor(drop_object,obj_parent_drop_item)) {
+        if (drop_object == -1 || !object_exists(drop_object) || (drop_object!=obj_parent_drop_item && !object_is_ancestor(drop_object,obj_parent_drop_item))) {
             continue;
         }
 

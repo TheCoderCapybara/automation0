@@ -184,6 +184,15 @@ check("scr_economy_rules(economy_mode)" in game, "Parâmetros econômicos diverg
 check("installed_modules: building.installed_modules" in save_code, "Módulos não persistidos")
 check("module_target" in gui and "open_module_panel(" in bridge_step, "Painel exclusivo de módulos ausente")
 check('building.module_upgrade(' not in bridge_step, "Atalhos antigos de melhoria ainda ativos")
+check("craft_orders: gui.craft_orders" in save_code, "Estoque reservado não persistido")
+check("scr_craft_plan(" in gui and "function scr_craft_require(" in machine, "Planejamento recursivo ausente")
+for base in ("capacity_module", "speed_module", "efficiency_module"):
+    for tier in range(2, 5):
+        product = f"{base}_{tier}"
+        previous = base if tier == 2 else f"{base}_{tier-1}"
+        check(any(result == product and (previous, "1") in costs for _, result, costs in industrial), f"Módulo sem predecessor: {product}")
+for product, previous in (("esteira_rapida","esteira"),("esteira_expressa","esteira_rapida"),("montadora_avancada","montadora"),("montadora_rapida","montadora_avancada"),("laboratorio_avancado","laboratorio")):
+    check((previous, "1") in craft.get(product, []), f"Construção sem predecessor: {product}")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(buildings)} receitas de construção; {len(craft)-len(buildings)} utilitárias; {len(industrial)} receitas industriais.")
 if errors:

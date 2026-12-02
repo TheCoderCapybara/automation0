@@ -546,6 +546,8 @@ craft_queue = [];          // Pedidos em ordem de fabricação
 craft_queue_qty = 0;
 craft_orders={};
 craft_next_order=1;
+craft_max_cache={};
+craft_max_signature="";
 
 // Espaço de venda (da caixa de venda): 1 slot ao lado do inventário. O que é solto nele é vendido
 sell_open = false;
@@ -853,8 +855,21 @@ inventory_totals = function() {
 get_max_craft = function(_recipe,_stock = undefined) {
     if (!scr_manual_recipe_available(_recipe)) return 0;
     if (_stock==undefined) _stock=inventory_totals();
+    // Cache invalidado por mudanças de estoque ou pesquisas, não a cada frame.
+    var _signature=json_stringify(_stock)+(instance_exists(obj_game) ? ":"+string(obj_game.tech_count())+":"+string(obj_game.technology_legacy_day) : "");
+    if (_signature!=craft_max_signature) {
+        craft_max_signature=_signature;
+        craft_max_cache={};
+    }
+    var _key=_recipe[$ "recipe_key"];
+    if (_key==undefined) _key=_recipe.result;
+    var _cached=craft_max_cache[$ _key];
+    if (_cached!=undefined) return _cached;
     // Limite de segurança para manter a interface responsiva; busca exponencial/binária.
-    if (scr_craft_plan(_recipe,1,_stock,craft_recipe_index)==undefined) return 0;
+    if (scr_craft_plan(_recipe,1,_stock,craft_recipe_index)==undefined) {
+        craft_max_cache[$ _key]=0;
+        return 0;
+    }
     var _lo=1;
     var _hi=2;
     while (_hi<999 && scr_craft_plan(_recipe,_hi,_stock,craft_recipe_index)!=undefined) { _lo=_hi; _hi=min(999,_hi*2); }
@@ -863,6 +878,7 @@ get_max_craft = function(_recipe,_stock = undefined) {
         if (scr_craft_plan(_recipe,_mid,_stock,craft_recipe_index)!=undefined) _lo=_mid;
         else _hi=_mid-1;
     }
+    craft_max_cache[$ _key]=_lo;
     return _lo;
 };
 
@@ -910,6 +926,7 @@ craft = function(_recipe,_times) {
     }
     for (var _i=0;_i<array_length(_keys);_i++) remove_item(_keys[_i],_plan.reserved[$ _keys[_i]]);
     var _id=string(craft_next_order);
+    while (variable_struct_exists(craft_orders,_id)) { craft_next_order+=1; _id=string(craft_next_order); }
     craft_next_order+=1;
     craft_orders[$ _id]={pool:_plan.reserved,product:_recipe.result};
     for (var _i=0;_i<array_length(_plan.jobs);_i++) {
