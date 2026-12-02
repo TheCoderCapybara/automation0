@@ -366,12 +366,40 @@ function scr_manual_recipe_tech(_recipe) {
 // Perfis fixos por mundo. Valores compartilhados pelo jogo e pelo tooltip.
 function scr_island_rules(_kind) {
     switch (_kind) {
-        case "forest": return {spawn_speed:1.25,base_capacity:12,reserve_factor:0.7,rare_weight:1,rare_guarantee:3};
-        case "stone": return {spawn_speed:0.8,base_capacity:8,reserve_factor:1.5,rare_weight:2.5,rare_guarantee:2};
-        case "fertile": return {spawn_speed:1.1,base_capacity:10,reserve_factor:0.8,rare_weight:0.8,rare_guarantee:4};
-        case "highlands": return {spawn_speed:0.95,base_capacity:9,reserve_factor:1.25,rare_weight:1.8,rare_guarantee:3};
+        case "forest": return {spawn_speed:1.25,base_capacity:4,reserve_factor:0.7,rare_weight:1,rare_guarantee:3};
+        case "mineral":
+        case "stone": return {spawn_speed:0.8,base_capacity:4,reserve_factor:1.5,rare_weight:2.5,rare_guarantee:2};
+        case "plants": return {spawn_speed:1.15,base_capacity:4,reserve_factor:1,rare_weight:1,rare_guarantee:3};
+        case "fauna": return {spawn_speed:1.0,base_capacity:4,reserve_factor:1,rare_weight:1,rare_guarantee:3};
+        case "fertile": return {spawn_speed:1.1,base_capacity:4,reserve_factor:0.8,rare_weight:0.8,rare_guarantee:4};
+        case "highlands": return {spawn_speed:0.95,base_capacity:4,reserve_factor:1.25,rare_weight:1.8,rare_guarantee:3};
     }
-    return {spawn_speed:1,base_capacity:8,reserve_factor:1,rare_weight:1,rare_guarantee:3};
+    return {spawn_speed:1,base_capacity:4,reserve_factor:1,rare_weight:1,rare_guarantee:3};
+}
+function scr_biome_name(_biome) {
+    switch (_biome) {
+        case "forest": return "Floresta";
+        case "mineral": return "Minério";
+        case "plants": return "Plantas";
+        case "fauna": return "Fauna";
+    }
+    return "Mista";
+}
+function scr_biome_color(_biome) {
+    switch (_biome) {
+        case "forest": return make_color_rgb(54,113,71);
+        case "mineral": return make_color_rgb(126,133,141);
+        case "plants": return make_color_rgb(139,165,73);
+        case "fauna": return make_color_rgb(175,142,82);
+    }
+    return make_color_rgb(75,143,120);
+}
+function scr_biome_rules_at(_x,_y) {
+    if (instance_exists(obj_game)) {
+        var _sector=obj_game.land_at(floor(_x/64),floor(_y/64));
+        if (_sector!=undefined && _sector.biome!="mixed") return scr_island_rules(_sector.biome);
+    }
+    return scr_current_island_rules();
 }
 function scr_current_island_rules() {
     return scr_island_rules(instance_exists(obj_game) ? obj_game.starting_scenario : "standard");

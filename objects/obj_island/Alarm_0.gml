@@ -15,6 +15,7 @@ if (variable_global_exists("continue_game") && global.continue_game) {
                 var saved_owned = undefined;
                 if (save_data[$ "land_layout_version"] == 2) saved_owned = save_data[$ "land_owned_ids"];
                 obj_game.land_rebuild(saved_owned);
+                obj_game.land_restore_spawners(save_data);
                 obj_game.world_ready = true;
                 continued = true;
             }
@@ -58,11 +59,12 @@ if (!continued) {
     // Distribuição inicial reprodutível; eventos futuros usam RNG normal.
     random_set_seed(1+(abs(floor(global.world_seed)) mod 2147483646));
     // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
-    if (instance_exists(obj_spawner)) {
+    if (starter.spawner!=undefined && instance_exists(starter.spawner)) {
+        var _starter_spawner=starter.spawner;
         var scenario = instance_exists(obj_game) ? obj_game.starting_scenario : "standard";
         var trees = scenario == "forest" ? 3 : (scenario == "stone" ? 1 : 2);
-        repeat (trees) obj_spawner.spawn_resource(obj_tree);
-        repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
+        repeat (trees) _starter_spawner.spawn_resource(obj_tree);
+        repeat (4-trees) _starter_spawner.spawn_resource(obj_rock);
     }
 
     // Kit inicial material (não dinheiro): acelera a primeira linha sem alterar a escolha da ilha.

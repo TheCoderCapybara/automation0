@@ -137,7 +137,7 @@ upgrade_pool = [
     {key:"harvest",name:"Ferramentas reforçadas",description:"Dano de coleta +10%",rarity:"Comum",weight:6},
     {key:"belts",name:"Logística",description:"Esteiras +15%",rarity:"Comum",weight:6},
     {key:"nature",name:"Silvicultura",description:"Replantio +10%",rarity:"Comum",weight:6},
-    {key:"capacity",name:"Abundância",description:"+2 recursos naturais",rarity:"Rara",weight:3},
+    {key:"capacity",name:"Abundância",description:"+2 recursos por ilha",rarity:"Rara",weight:3},
     {key:"extraction",name:"Perfuração",description:"Extração +20%",rarity:"Rara",weight:3},
     {key:"craft",name:"Oficina organizada",description:"Fabricação +20%",rarity:"Rara",weight:3},
     {key:"movement",name:"Mobilidade",description:"Movimento +10%",rarity:"Rara",weight:3},
@@ -639,12 +639,28 @@ land_generate = function(_seed) {
         for (var col=0;col<land_cols;col++) {
             var sector = {col:col,row:row,left:cuts_x[col],right:cuts_x[col+1],
                 top:cuts_y[row],bottom:cuts_y[row+1],tiles:[],owned_tiles:[],
-                area:0,cx:0,cy:0,spawn_x:0,spawn_y:0,owned:false,price:0,distance:0};
+                area:0,cx:0,cy:0,spawn_x:0,spawn_y:0,owned:false,price:0,distance:0,biome:"mixed",spawner:undefined};
             land_shape(sector,rng,col==land_start_col && row==land_start_row);
             array_push(land_sectors,sector);
         }
     }
     var starter = land_get(land_start_col,land_start_row);
+    // Sorteio independente do relevo: vizinhos imediatos recebem biomas distintos.
+    var _biome_types=["forest","mineral","plants","fauna"];
+    var _biome_seed={value:1+(abs(floor(_seed*31+7919)) mod 2147483646)};
+    for (var _bi=3;_bi>0;_bi--) {
+        var _swap=floor(land_random(_biome_seed)*(_bi+1));
+        var _temp=_biome_types[_bi]; _biome_types[_bi]=_biome_types[_swap]; _biome_types[_swap]=_temp;
+    }
+    var _assigned=0;
+    for (var _dist=1;_dist<land_cols+land_rows;_dist++) {
+        for (var _bi=0;_bi<array_length(land_sectors);_bi++) {
+            var _sector=land_sectors[_bi];
+            if (abs(_sector.col-land_start_col)+abs(_sector.row-land_start_row)!=_dist) continue;
+            _sector.biome=_biome_types[_assigned mod 4];
+            _assigned+=1;
+        }
+    }
     land_origin_x = starter.cx;
     land_origin_y = starter.cy;
     land_start_area = starter.area;
@@ -671,10 +687,71 @@ land_rebuild = function(_saved_owned = undefined) {
         var sector = land_at(floor(grass.x/64),floor(grass.y/64));
         if (sector == undefined) continue;
         sector.owned = true;
+        grass.image_blend=merge_color(c_white,scr_biome_color(sector.biome),sector.biome=="mixed"?0:0.22);
         array_push(sector.owned_tiles,{tx:floor(grass.x/64),ty:floor(grass.y/64),frame:grass.image_index});
         land_total_area += 1;
     }
     land_topology_revision += 1;
+    land_sync_spawners();
+};
+
+land_spawn_limit=function() {
+    // Clássico/Industrial: 4. Leve: 6. Cada Abundância acrescenta duas vagas a cada ilha.
+    return 4+(economy_mode=="free"?2:0)+2*max(0,upgrade_level("capacity"));
+};
+land_sync_spawners=function() {
+    var _starter=land_get(land_start_col,land_start_row);
+    if (_starter==undefined) return;
+    var _unused=noone;
+    with (obj_spawner) { if (sector_index<0 && _unused==noone) _unused=id; }
+    for (var _i=0;_i<array_length(land_sectors);_i++) {
+        var _sector=land_sectors[_i];
+        if (!_sector.owned) continue;
+        var _sp=noone;
+        with (obj_spawner) { if (sector_index==_i && _sp==noone) _sp=id; }
+        if (_sp==noone && _sector==_starter && instance_exists(_unused)) { _sp=_unused; _unused=noone; }
+        if (_sp==noone) _sp=instance_create_layer(_sector.spawn_x,_sector.spawn_y,"Instances",obj_spawner);
+        _sp.sector_index=_i;
+        _sp.x=_sector.spawn_x; _sp.y=_sector.spawn_y;
+        _sp.resource_max=land_spawn_limit();
+        _sector.spawner=_sp;
+    }
+    // Elimina apenas controladores órfãos ou duplicados, nunca recursos.
+    with (obj_spawner) {
+        var _valid=sector_index>=0 && sector_index<array_length(other.land_sectors);
+        if (_valid) {
+            var _sector=other.land_sectors[sector_index];
+            _valid=_sector.owned && _sector.spawner==id;
+        }
+        if (!_valid) instance_destroy();
+    }
+};
+land_save_spawners=function() {
+    var _result=[];
+    with (obj_spawner) {
+        if (sector_index>=0) array_push(_result,{sector:sector_index,spawn_timer:spawn_timer,jazidas_enabled:jazidas_enabled,spawns_without_jazida:spawns_without_jazida,wild_spawn_cursor:wild_spawn_cursor});
+    }
+    return _result;
+};
+land_restore_spawners=function(_data) {
+    var _rows=_data[$ "island_spawners"];
+    if (!is_array(_rows)) {
+        // Saves legados tinham um único relógio. Migra apenas para a ilha inicial.
+        var _legacy=_data.spawner;
+        _rows=[{sector:land_start_row*land_cols+land_start_col,spawn_timer:_legacy.spawn_timer,jazidas_enabled:_legacy[$ "jazidas_enabled"],spawns_without_jazida:_legacy[$ "spawns_without_jazida"],wild_spawn_cursor:_legacy[$ "wild_spawn_cursor"]}];
+    }
+    for (var _i=0;_i<array_length(_rows);_i++) {
+        var _row=_rows[_i];
+        if (!is_struct(_row) || !is_real(_row[$ "sector"])) continue;
+        var _idx=_row.sector;
+        if (floor(_idx)!=_idx || _idx<0 || _idx>=array_length(land_sectors)) continue;
+        var _sp=land_sectors[_idx].spawner;
+        if (_sp==undefined || !instance_exists(_sp)) continue;
+        if (is_real(_row[$ "spawn_timer"])) _sp.spawn_timer=clamp(_row.spawn_timer,0,24*_sp.frames_per_second);
+        if (is_real(_row[$ "spawns_without_jazida"])) _sp.spawns_without_jazida=max(0,floor(_row.spawns_without_jazida));
+        if (is_real(_row[$ "wild_spawn_cursor"])) _sp.wild_spawn_cursor=max(0,floor(_row.wild_spawn_cursor));
+        if (_row[$ "jazidas_enabled"]!=undefined) _sp.jazidas_enabled=_row.jazidas_enabled==true;
+    }
 };
 
 land_owned_ids = function() {
@@ -711,11 +788,13 @@ land_create = function(_col,_row) {
         if (position_meeting(px+32,py+32,obj_chao_grama)) continue;
         var grass = instance_create_layer(px,py,"Instances",obj_chao_grama);
         grass.image_index = cell.frame;
+        grass.image_blend=merge_color(c_white,scr_biome_color(sector.biome),sector.biome=="mixed"?0:0.22);
         array_push(sector.owned_tiles,cell);
         land_total_area += 1;
     }
     sector.owned = true;
     land_topology_revision += 1;
+    land_sync_spawners();
     return true;
 };
 buy_land = function(_col,_row) {
@@ -725,7 +804,7 @@ buy_land = function(_col,_row) {
     if (!land_create(_col,_row)) return false;
     money -= price;
     land_purchases += 1;
-    show_notice("Ilha adquirida");
+    show_notice("Ilha adquirida: "+scr_biome_name(land_get(_col,_row).biome));
     return true;
 };
 

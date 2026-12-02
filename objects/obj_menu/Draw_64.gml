@@ -326,12 +326,12 @@ if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
         _tip_title=_kind=="forest"?"Ilha florestal":(_kind=="stone"?"Ilha rochosa":(_kind=="fertile"?"Ilha fértil":(_kind=="highlands"?"Terras altas":"Ilha equilibrada")));
         _tip_lines=[
             {label:"Geração: "+string(round(_rules.spawn_speed*100))+"% da padrão",tone:_rules.spawn_speed>1?1:(_rules.spawn_speed<1?-1:0)},
-            {label:"Capacidade inicial: "+string(_rules.base_capacity)+" vagas",tone:_rules.base_capacity>8?1:0},
+            {label:"Capacidade base: 4 vagas por ilha (Leve: 6)",tone:0},
             {label:"Reserva por jazida: "+string(round(150*_rules.reserve_factor))+" blocos",tone:_rules.reserve_factor>1?1:(_rules.reserve_factor<1?-1:0)},
             {label:"Peso de sorteio de jazidas: "+string(round(_rules.rare_weight*100))+"% do padrão",tone:_rules.rare_weight>1?1:0}
         ];
-        if (_kind=="fertile") array_push(_tip_lines,{label:"Mais plantas e fauna após pesquisa.",tone:1});
-        if (_kind=="highlands") array_push(_tip_lines,{label:"Mais minérios pequenos após pesquisa.",tone:1});
+        if (_kind=="fertile") array_push(_tip_lines,{label:"Ilha inicial mista; geração mais rápida.",tone:1});
+        if (_kind=="highlands") array_push(_tip_lines,{label:"Ilha inicial mista; reservas minerais maiores.",tone:1});
         if (_kind=="standard") array_push(_tip_lines,{label:"Sem bônus ou penalidades.",tone:0});
         if (_kind=="stone") array_push(_tip_lines,{label:"Jazida após 2 gerações comuns, se houver vaga.",tone:1});
     } else if (_tip_button.enabled && string_pos("economy_",_tip_id)==1) {

@@ -27,8 +27,8 @@ if (land_mode && instance_exists(obj_game)) {
         var preview = sector.owned ? sector.owned_tiles : sector.tiles;
         for (var k=0;k<array_length(preview);k++) {
             var tile = preview[k];
-            if (sector.owned) draw_set_color(tile.frame == 0 ? make_color_rgb(65,116,77) : make_color_rgb(84,135,90));
-            else draw_set_color(can_buy ? make_color_rgb(80,110,99) : make_color_rgb(46,66,68));
+            var _base=scr_biome_color(sector.biome);
+            draw_set_color(merge_color(_base,make_color_rgb(23,40,55),sector.owned?(tile.frame==0?0:0.13):(can_buy?0.22:0.62)));
             var tx = layout.x+tile.tx*cell;
             var ty = layout.y+tile.ty*cell;
             draw_rectangle(tx,ty,tx+cell-1,ty+cell-1,false);
@@ -36,7 +36,7 @@ if (land_mode && instance_exists(obj_game)) {
         draw_set_color(hot && can_buy ? c_white : make_color_rgb(66,91,106));
         draw_rectangle(bx+1,by+1,ex-1,ey-1,true);
         if (sector.owned || can_buy) {
-            var label = sector.owned ? "Adquirida" : string(sector.price)+" moedas";
+            var label = scr_biome_name(sector.biome)+" · "+(sector.owned?"Adquirida":string(sector.price)+" moedas");
             var scale = min(0.9,(ex-bx-12)/max(1,string_width(label)));
             var half = string_width(label)*scale/2+5;
             var label_x = (bx+ex)/2;
@@ -57,7 +57,10 @@ if (land_mode && instance_exists(obj_game)) {
     var detail = "Selecione uma ilha vizinha para comprar.";
     if (hover != undefined) {
         var area = hover.owned ? array_length(hover.owned_tiles) : hover.area;
-        detail = string(area)+" tiles de terra";
+        detail = scr_biome_name(hover.biome)+" | "+string(area)+" tiles | "+string(game.land_spawn_limit())+" vagas naturais";
+        if (hover.biome=="fauna" && !game.tech_has("animals")) detail+=" | Requer Animais";
+        if (hover.biome=="plants" && !game.tech_has("plants") && !game.tech_has("animals")) detail+=" | Requer Mais plantas ou Animais";
+        if (hover.owned && hover.spawner!=undefined && instance_exists(hover.spawner)) detail+=" | "+string(hover.spawner.get_resource_count())+" ocupadas";
         if (!hover.owned) {
             if (game.land_can_buy(hover.col,hover.row)) detail += " | "+string(hover.price)+" moedas";
             else detail += " | Adquira uma ilha vizinha primeiro";

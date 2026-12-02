@@ -97,6 +97,7 @@ function save_read(_slot = -1) {
     }
     if (variable_struct_exists(data,"held") && data.held != undefined && !save_valid_stack(data.held)) return undefined;
     if (variable_struct_exists(data,"land_owned_ids") && !is_array(data.land_owned_ids)) return undefined;
+    if (variable_struct_exists(data,"island_spawners") && !is_array(data.island_spawners)) return undefined;
     if (variable_struct_exists(data,"tile_frames") && !is_array(data.tile_frames)) return undefined;
     if (variable_struct_exists(data.game,"pending_upgrades") && !is_array(data.game.pending_upgrades)) return undefined;
     if (variable_struct_exists(data,"craft_orders")) {
@@ -156,7 +157,8 @@ function save_game() {
     var game = instance_find(obj_game, 0);
     var player = instance_find(obj_player, 0);
     var gui = instance_find(obj_draw_GUI, 0);
-    var spawner = instance_find(obj_spawner, 0);
+    var spawner = noone;
+    if (game!=noone) { var _starter=game.land_get(game.land_start_col,game.land_start_row); if (_starter!=undefined && _starter.spawner!=undefined) spawner=_starter.spawner; }
 
     // Precisa de todas as partes do jogo presentes
     if (game == noone || player == noone || gui == noone || spawner == noone) {
@@ -289,6 +291,7 @@ function save_game() {
         seed: global.world_seed,
         land_layout_version: 2,
         land_owned_ids: game.land_owned_ids(),
+        island_spawners: game.land_save_spawners(),
         tiles: tiles,
         tile_frames: tile_frames,
         bridges: bridges,
@@ -403,17 +406,6 @@ function save_apply(_data) {
         game.pending_upgrades = restored_upgrades;
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
         if (!array_contains(["standard","forest","stone","fertile","highlands"],game.starting_scenario)) game.starting_scenario="standard";
-    }
-
-    // Contador do gerador de recursos
-    var spawner = instance_find(obj_spawner, 0);
-    if (spawner != noone) {
-        spawner.spawn_timer = _data.spawner.spawn_timer;
-        if (variable_struct_exists(_data.spawner,"spawns_without_jazida")) spawner.spawns_without_jazida = _data.spawner.spawns_without_jazida;
-        if (variable_struct_exists(_data.spawner,"wild_spawn_turn")) spawner.wild_spawn_turn=_data.spawner.wild_spawn_turn==true;
-        if (is_real(_data.spawner[$ "wild_spawn_cursor"])) spawner.wild_spawn_cursor=max(0,floor(_data.spawner.wild_spawn_cursor));
-        // A evolução diária poderá liberar jazidas sem perder a escolha ao carregar.
-        if (variable_struct_exists(_data.spawner,"jazidas_enabled")) spawner.jazidas_enabled = _data.spawner.jazidas_enabled;
     }
 
     // Inventário: esvazia todos os slots e preenche os salvos
