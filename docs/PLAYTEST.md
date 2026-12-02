@@ -191,3 +191,14 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - Atribuir construção à hotbar por clique, arrasto ou número fecha o inventário e entra no modo de posicionamento. A referência não duplica nem reserva itens. O clique de seleção não coloca uma construção no mundo.
 - [ ] Fabrique, cancele e salve kits de reparo; teste reparo com estoque zero, dano menor que 25, dano maior que 25 e HP cheio. Confira que pedra não é consumida diretamente.
 - [ ] Atribua máquinas e pontes à hotbar pelos três métodos; verifique início imediato de posicionamento, estoque inalterado, cancelamento, cliques protegidos e persistência após recarregar.
+
+## Atualização industrial: dias, materiais e máquinas
+
+- Escolha diária: clique no cartão da melhoria; botão de novas opções também por mouse. Tecnologia é liberada automaticamente com a passagem dos dias. Receitas futuras permanecem visíveis com D2–D8 e não podem ser enfileiradas antes do dia indicado. Máquinas já construídas em saves antigos permanecem operantes.
+- Oito construções novas: Compactadora, Metalúrgica, Extrusora, Caldeiraria, Oficina elétrica, Montadora de precisão, Esteira rápida, Estação de manutenção. Doze produtos novos: Tábua reforçada, Briquete, Aço, Liga metálica, Resina industrial, Isolante, Chassi, Tubo metálico, Bobina, Célula de energia, Atuador, Controlador. Cada máquina de processamento possui duas receitas selecionáveis e fabricação manual com tempo dobrado. Esteira rápida tem velocidade base 2×; estação consome um kit e energia para restaurar até 25 HP de outra estrutura em 112 px, com intervalo de 2 s.
+- Briquetes duram 24 s como combustível. A serraria agora tem portas de entrada/saída; indicadores animados de atividade e ícone flutuante após conclusão de lote, extração, colheita e manutenção. Arte própria em pixel art (20 sprites).
+- [ ] Em mundo novo, confira que todos os produtos e máquinas liberam nos dias previstos, que os bloqueados não entram na fila por clique direito/Shift, que não há bloqueio circular de materiais, e que saves antigos mantêm estoque e máquinas.
+- [ ] Teste as duas receitas de cada máquina nova, inserção automática, energia local/rede, buffers cheios, cancelamento, rotação e restauração de saves.
+- [ ] Compare velocidades das esteiras e confira a estação sem kits, sem energia, com máquina cheia de HP, danificada e fora do alcance.
+- [ ] Confira clique em cada melhoria, clique fora dos cartões e botão de novas opções; verifique a UI em diferentes proporções de tela. Confira feedback de produção sem novos objetos persistentes.
+- Referências de design: https://wiki.factorio.com/Research ; https://wiki.factorio.com/Assembling_machine_1 ; https://wiki.factorio.com/Chemical_plant ; https://wiki.factorio.com/Foundry .

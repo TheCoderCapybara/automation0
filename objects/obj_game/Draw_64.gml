@@ -45,13 +45,18 @@ if (state == "playing") {
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
     draw_text_transformed(gui_w/2,gui_h*0.15,"Dia "+string(day)+" — Escolha uma melhoria",1.5,1.5,0);
-    var cw = min(280,(gui_w-64)/3);
+    draw_text_transformed(gui_w/2,gui_h*0.23,"Tecnologia: "+scr_tech_stage(day),0.95,0.95,0);
+    var _mx=device_mouse_x_to_gui(0);
+    var _my=device_mouse_y_to_gui(0);
     for (var i = 0; i < array_length(pending_upgrades); i++) {
         var choice = upgrade_pool[pending_upgrades[i]];
-        var bx = gui_w/2 + (i-1)*(cw+8);
-        var by = gui_h/2;
-        draw_set_color(make_color_rgb(49,64,77));
-        draw_rectangle(bx-cw/2,by-92,bx+cw/2,by+92,false);
+        var _card=upgrade_card_rect(i);
+        var cw=_card.w;
+        var bx=_card.cx;
+        var by=_card.cy;
+        var _hover=point_in_rectangle(_mx,_my,_card.left,_card.top,_card.right,_card.bottom);
+        draw_set_color(_hover ? make_color_rgb(68,88,102) : make_color_rgb(49,64,77));
+        draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,false);
         var col = c_white;
         if (choice.rarity == "Rara") col = make_color_rgb(105,195,245);
         if (choice.rarity == "Épica") col = make_color_rgb(215,148,244);
@@ -66,9 +71,18 @@ if (state == "playing") {
         var desc_h = string_height_ext(choice.description,16,wrap_w)*desc_fit;
         if (desc_h > 48) desc_fit *= 48/desc_h;
         draw_text_ext_transformed(bx,by+10,choice.description,16,(cw-24)/desc_fit,desc_fit,desc_fit,0);
-        draw_text(bx,by+66,"["+string(i+1)+"]");
+        draw_set_color(_hover ? c_yellow : c_white);
+        draw_text(bx,by+66,"Selecionar");
     }
-    if (!rerolled_today) draw_text_transformed(gui_w/2,gui_h*0.82,"[T] Novas opções: "+string(reroll_price())+" moedas",0.9,0.9,0);
+    if (!rerolled_today) {
+        var _rr=upgrade_reroll_rect();
+        var _can=money>=reroll_price();
+        var _over=point_in_rectangle(_mx,_my,_rr.left,_rr.top,_rr.right,_rr.bottom);
+        draw_set_color(_can && _over ? make_color_rgb(75,95,109) : make_color_rgb(43,55,65));
+        draw_rectangle(_rr.left,_rr.top,_rr.right,_rr.bottom,false);
+        draw_set_color(_can ? c_white : c_gray);
+        draw_text_transformed(gui_w/2,gui_h*0.82,"Novas opções: "+string(reroll_price())+" moedas",0.85,0.85,0);
+    }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 } else {

@@ -7,10 +7,18 @@ if (state == "game_over" || state == "paused") {
 
 // A escolha diária congela o mundo e o relógio, inclusive ao continuar um save.
 if (state == "upgrades") {
-    if (keyboard_check_pressed(ord("1"))) choose_upgrade(0);
-    else if (keyboard_check_pressed(ord("2"))) choose_upgrade(1);
-    else if (keyboard_check_pressed(ord("3"))) choose_upgrade(2);
-    else if (keyboard_check_pressed(ord("T")) && !rerolled_today && money >= reroll_price()) {
+    if (!mouse_check_button_pressed(mb_left)) exit;
+    var _upgrade_mx=device_mouse_x_to_gui(0);
+    var _upgrade_my=device_mouse_y_to_gui(0);
+    for (var _ui=0;_ui<array_length(pending_upgrades);_ui++) {
+        var _card=upgrade_card_rect(_ui);
+        if (point_in_rectangle(_upgrade_mx,_upgrade_my,_card.left,_card.top,_card.right,_card.bottom)) {
+            choose_upgrade(_ui);
+            exit;
+        }
+    }
+    var _reroll=upgrade_reroll_rect();
+    if (!rerolled_today && money >= reroll_price() && point_in_rectangle(_upgrade_mx,_upgrade_my,_reroll.left,_reroll.top,_reroll.right,_reroll.bottom)) {
         money -= reroll_price();
         rerolled_today = true;
         roll_upgrades();

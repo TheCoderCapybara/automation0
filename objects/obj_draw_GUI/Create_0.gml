@@ -264,7 +264,71 @@ building_sizes[$ "bridge"] = {w:2,h:2};
 // Crafting: ocupa a parte vazia à direita da grade de slots, dentro do painel do inventário
 // Todas as receitas estão liberadas. Formato: { result: "tipo", name: "Nome", description: "Texto",
 //   category: "tools", result_qty: 1, cost: [ { type: "log", qty: 5 } ] }. Receitas iniciais
+item_names[$ "reinforced_plank"] = "Tábua reforçada";
+item_sprites[$ "reinforced_plank"] = spr_reinforced_plank;
+item_names[$ "briquette"] = "Briquete";
+item_sprites[$ "briquette"] = spr_briquette;
+item_names[$ "steel"] = "Aço";
+item_sprites[$ "steel"] = spr_steel;
+item_names[$ "alloy"] = "Liga metálica";
+item_sprites[$ "alloy"] = spr_alloy;
+item_names[$ "resin"] = "Resina industrial";
+item_sprites[$ "resin"] = spr_resin;
+item_names[$ "insulation"] = "Isolante";
+item_sprites[$ "insulation"] = spr_insulation;
+item_names[$ "frame"] = "Chassi";
+item_sprites[$ "frame"] = spr_frame;
+item_names[$ "pipe"] = "Tubo metálico";
+item_sprites[$ "pipe"] = spr_pipe;
+item_names[$ "coil"] = "Bobina";
+item_sprites[$ "coil"] = spr_coil;
+item_names[$ "battery_cell"] = "Célula de energia";
+item_sprites[$ "battery_cell"] = spr_battery_cell;
+item_names[$ "actuator"] = "Atuador";
+item_sprites[$ "actuator"] = spr_actuator;
+item_names[$ "controller"] = "Controlador";
+item_sprites[$ "controller"] = spr_controller;
+item_names[$ "compactadora"] = "Compactadora";
+item_sprites[$ "compactadora"] = spr_compactadora;
+building_objects[$ "compactadora"] = obj_compactadora;
+building_sizes[$ "compactadora"] = {w:2,h:2};
+item_names[$ "metalurgia"] = "Metalúrgica";
+item_sprites[$ "metalurgia"] = spr_metalurgia;
+building_objects[$ "metalurgia"] = obj_metalurgia;
+building_sizes[$ "metalurgia"] = {w:2,h:2};
+item_names[$ "extrusora"] = "Extrusora";
+item_sprites[$ "extrusora"] = spr_extrusora;
+building_objects[$ "extrusora"] = obj_extrusora;
+building_sizes[$ "extrusora"] = {w:2,h:2};
+item_names[$ "caldeiraria"] = "Caldeiraria";
+item_sprites[$ "caldeiraria"] = spr_caldeiraria;
+building_objects[$ "caldeiraria"] = obj_caldeiraria;
+building_sizes[$ "caldeiraria"] = {w:2,h:2};
+item_names[$ "eletrotecnica"] = "Oficina elétrica";
+item_sprites[$ "eletrotecnica"] = spr_eletrotecnica;
+building_objects[$ "eletrotecnica"] = obj_eletrotecnica;
+building_sizes[$ "eletrotecnica"] = {w:2,h:2};
+item_names[$ "automacao"] = "Montadora de precisão";
+item_sprites[$ "automacao"] = spr_automacao;
+building_objects[$ "automacao"] = obj_automacao;
+building_sizes[$ "automacao"] = {w:2,h:2};
+item_names[$ "esteira_rapida"] = "Esteira rápida";
+item_sprites[$ "esteira_rapida"] = spr_esteira_rapida;
+building_objects[$ "esteira_rapida"] = obj_esteira_rapida;
+building_sizes[$ "esteira_rapida"] = {w:1,h:1};
+item_names[$ "estacao_manutencao"] = "Estação de manutenção";
+item_sprites[$ "estacao_manutencao"] = spr_estacao_manutencao;
+building_objects[$ "estacao_manutencao"] = obj_estacao_manutencao;
+building_sizes[$ "estacao_manutencao"] = {w:2,h:2};
 recipes = [
+    {result:"compactadora",name:"Compactadora",description:"Produz tábuas reforçadas e briquetes de maior duração.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:6},{type:"bar_iron",qty:2}]},
+    {result:"metalurgia",name:"Metalúrgica",description:"Funde aço e ligas metálicas.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"stone",qty:8},{type:"bar_iron",qty:4}]},
+    {result:"extrusora",name:"Extrusora",description:"Produz resina e isolantes.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:6},{type:"steel",qty:4},{type:"gear",qty:2}]},
+    {result:"caldeiraria",name:"Caldeiraria",description:"Monta chassis e tubos metálicos.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"steel",qty:6},{type:"alloy",qty:4},{type:"gear",qty:2}]},
+    {result:"eletrotecnica",name:"Oficina elétrica",description:"Produz bobinas e células de energia.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"insulation",qty:4},{type:"copper_wire",qty:6}]},
+    {result:"automacao",name:"Montadora de precisão",description:"Monta atuadores e controladores industriais.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"coil",qty:4},{type:"motor",qty:2}]},
+    {result:"esteira_rapida",name:"Esteira rápida",description:"Transporta itens ao dobro da velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}]},
+    {result:"estacao_manutencao",name:"Estação de manutenção",description:"Repara máquinas próximas usando kits e energia.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"actuator",qty:2},{type:"controller",qty:1},{type:"battery_cell",qty:2}]},
     { result: "repair_kit", name: "Kit de reparo", description: "Restaura até 25 pontos de vida de uma construção. H sobre a estrutura.", seconds: 3, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "bridge", name: "Ponte de madeira", description: "Permite atravessar água. Coloque junto a terra ou outra ponte.", seconds: 5, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: BRIDGE_PLANK_COST } ] },
     { result: "painel_solar", name: "Painel solar", description: "Gera energia durante a maior parte do dia.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "glass", qty: 8 }, { type: "ceramic", qty: 6 }, { type: "copper_wire", qty: 8 }, { type: "component", qty: 3 } ] },
@@ -297,7 +361,7 @@ recipes = [
     { result: "fabrica", name: "Fábrica", description: "Combina chapas e fios em componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "iron_plate", qty: 6 }, { type: "copper_wire", qty: 6 } ] }
 ];
 // Receitas manuais derivadas da fonte industrial: insumos, rendimento e tempo base.
-var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados"];
+var manual_types = ["serraria","triturador","fundicao","prensa","fabrica","carvoaria","montadora","laboratorio","integrador","forno_ceramico","usinadora","fotolitografia","centro_dados","compactadora","metalurgia","extrusora","caldeiraria","eletrotecnica","automacao"];
 for (var mi = 0; mi < array_length(manual_types); mi++) {
     var industrial = scr_industrial_recipes(manual_types[mi]);
     for (var ri = 0; ri < array_length(industrial); ri++) {
@@ -310,16 +374,18 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
 craft_categories = [
     {id:"logistics",name:"Logística",families:[
         {label:"Terreno",items:["bridge"]},
-        {label:"Manutenção",items:["repair_kit"]},
+        {label:"Manutenção",items:["repair_kit","estacao_manutencao"]},
         {label:"Armazenar",items:["deposito","sell_box"]},
-        {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador"]},
+        {label:"Transporte",items:["esteira","esteira_direita","esteira_esquerda","divisor","unificador","esteira_rapida"]},
         {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
     ]},
     {id:"production",name:"Produção",families:[
         {label:"Extração",items:["replantadora","colhedora","pedreira","extrator_mineral"]},
         {label:"Refino",items:["serraria","triturador","fundicao","carvoaria","forno_ceramico"]},
         {label:"Montagem",items:["prensa","usinadora","fabrica","montadora"]},
-        {label:"Tecnologia",items:["fotolitografia","laboratorio","integrador","centro_dados"]}
+        {label:"Tecnologia",items:["fotolitografia","laboratorio","integrador","centro_dados"]},
+        {label:"Materiais",items:["compactadora","metalurgia","extrusora","caldeiraria"]},
+        {label:"Precisão",items:["eletrotecnica","automacao"]}
     ]},
     {id:"tools",name:"Componentes",families:[
         {label:"Básicos",items:["plank","charcoal","ceramic","glass"]},
@@ -327,7 +393,9 @@ craft_categories = [
         {label:"Metais",items:["bar_iron","bar_copper","iron_plate","copper_plate","iron_wire","copper_wire"]},
         {label:"Mecânica",items:["gear","bearing","motor"]},
         {label:"Eletrônica",items:["component","circuit","optical_fiber","sensor"]},
-        {label:"Computação",items:["processor","memory","server","supercomputer","data_core"]}
+        {label:"Computação",items:["processor","memory","server","supercomputer","data_core"]},
+        {label:"Compostos",items:["reinforced_plank","briquette","steel","alloy","resin","insulation"]},
+        {label:"Estruturas",items:["frame","pipe","coil","battery_cell","actuator","controller"]}
     ]}
 ];
 // Construir linhas uma vez, incluindo todas as variantes da mesma receita juntas.
@@ -672,6 +740,7 @@ inventory_totals = function() {
 
 /// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
 get_max_craft = function(_recipe,_stock = undefined) {
+    if (instance_exists(obj_game) && obj_game.day < scr_unlock_day(_recipe.result)) return 0;
     if (_stock == undefined) _stock = inventory_totals();
     var _required = {};
     for (var _i=0;_i<array_length(_recipe.cost);_i++) {
@@ -726,6 +795,10 @@ remove_item = function(_type, _qty) {
 /// Adiciona pedidos à fila e reserva os materiais imediatamente
 craft = function(_recipe, _times) {
     var game = instance_find(obj_game, 0);
+    if (game != noone && game.day < scr_unlock_day(_recipe.result)) {
+        game.show_notice("Disponível no dia "+string(scr_unlock_day(_recipe.result)));
+        return;
+    }
     var amount = min(max(0,floor(_times)), get_max_craft(_recipe));
     if (amount <= 0) {
         if (game != noone) game.show_notice("Faltam materiais");
@@ -812,6 +885,8 @@ build_craft_buttons = function() {
             var available = get_max_craft(recipe,_craft_stock);
             var entry = make_button("recipe","",xx,yy,craft_cell,craft_cell,available>=1,recipe);
             entry.available = available;
+            entry.unlock_day = scr_unlock_day(recipe.result);
+            entry.locked = instance_exists(obj_game) && obj_game.day < entry.unlock_day;
             array_push(list,entry);
         }
     }

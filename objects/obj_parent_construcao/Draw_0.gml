@@ -15,7 +15,8 @@ if (is_power_node && instance_exists(obj_game) && obj_game.show_power_network) {
 }
 if (is_built) {
     var visual = scr_structure_view(item_type,port_angle);
-    if (visual == undefined) draw_self();
+    if (scr_new_structure(item_type)) draw_sprite_ext(sprite_index,0,x,y,1,1,port_angle,c_white,1);
+    else if (visual == undefined) draw_self();
     else draw_sprite_ext(sprite_index,visual.frame,x,y,visual.flip,1,0,c_white,1);
 } else {
     // Em obra: o sprite aparece meio transparente
@@ -175,4 +176,22 @@ if (is_built && hp>0 && hp<hp_max && instance_exists(obj_draw_GUI) && instance_e
     draw_set_color(c_white);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+}
+
+// Indicadores diegéticos de produção: nenhum objeto/partícula persistente por lote.
+if (is_built && hp>0 && instance_exists(obj_draw_GUI)) {
+    if (!is_belt && machine_timer>0 && (active_recipe>=0 || is_extractor || is_harvester) && energy_available()) {
+        var _work_phase=(current_time mod 900)/900;
+        var _work_alpha=0.45+0.45*dsin(_work_phase*360);
+        draw_set_color(make_color_rgb(113,223,152));
+        draw_set_alpha(_work_alpha);
+        draw_circle(x+grid_w*16-8,y+grid_h*16-8,3,false);
+        draw_set_alpha(1);
+    }
+    if (production_flash>0 && production_flash_type!="") {
+        var _flash_t=1-production_flash/24;
+        obj_draw_GUI.draw_item_icon(production_flash_type,x,y-grid_h*16-6-14*_flash_t,22,1-_flash_t);
+    }
+    draw_set_color(c_white);
+    draw_set_alpha(1);
 }

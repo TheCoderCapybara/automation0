@@ -62,7 +62,7 @@ module_upgrade = function(_kind) {
     obj_game.show_notice("Módulo "+(_kind == "speed" ? "de velocidade" : "de eficiência")+" N"+string(level+1));
     return true;
 };
-local_speed = function() { return 1+0.15*module_speed; };
+local_speed = function() { return (item_type == "esteira_rapida" ? 2 : 1)*(1+0.15*module_speed); };
 local_efficiency = function() { return 1+0.15*module_efficiency; };
 
 filter_type = ""; // Divisor sem filtro alterna as duas saídas.
@@ -106,6 +106,7 @@ if (item_type == "esteira_esquerda") belt_turn = 90;
 has_fuel_slot = item_type != "deposito" && item_type != "sell_box" && item_type != "replantadora" && item_type != "poste" && item_type != "painel_solar" && item_type != "acumulador";
 fuel_slot = undefined;
 if (item_type == "deposito") input_slots = array_create(10, undefined);
+if (item_type == "estacao_manutencao") input_slots = array_create(5, undefined);
 if (item_type == "serraria") {
     input_slots = array_create(2, undefined);
     output_slots = array_create(2, undefined);
@@ -115,6 +116,8 @@ if (item_type == "serraria") {
 }
 if (is_extractor || is_harvester) output_slots = array_create(5, undefined);
 machine_timer = 0;
+production_flash = 0;
+production_flash_type = "";
 find_planted_tree = function() {
     var tree = noone;
     with (obj_tree) {
@@ -137,6 +140,7 @@ get_fuel_duration = function(_type) {
     if (_type == "plank") seconds = 5;
     if (_type == "ore_coal") seconds = 20;
     if (_type == "charcoal") seconds = 15;
+    if (_type == "briquette") seconds = 24;
     if (instance_exists(obj_game)) seconds *= obj_game.upgrade_factor("fuel",0.15);
     return round(seconds * game_get_speed(gamespeed_fps));
 };
@@ -144,16 +148,18 @@ port_angle = 0;
 if (variable_instance_exists(id, "initial_angle")) port_angle = initial_angle;
 
 is_fuel = function(_type) {
-    return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal";
+    return _type == "log" || _type == "plank" || _type == "ore_coal" || _type == "charcoal" || _type == "briquette";
 };
 
 // Modos de produção: famílias existentes e seletores de duas receitas.
 recipe_mode_count = function() {
+    if (scr_new_processor(item_type)) return 2;
     if (item_type == "prensa" || item_type == "montadora" || item_type == "integrador"
         || item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") return 2;
     return 0;
 };
 recipe_mode_name = function(_mode) {
+    if (scr_new_processor(item_type)) return industrial_recipes[clamp(_mode,0,1)].name;
     if (item_type == "prensa") return _mode == 0 ? "Placas" : "Fios";
     if (item_type == "montadora") return _mode == 0 ? "Motores" : "Circuitos";
     if (item_type == "integrador") return _mode == 0 ? "Servidores" : "Supercomp.";
@@ -164,6 +170,8 @@ recipe_mode_name = function(_mode) {
     return "";
 };
 recipe_allowed = function(_recipe) {
+    // Máquinas já colocadas em saves anteriores permanecem operantes.
+    if (scr_new_processor(item_type)) return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
     if (item_type == "forno_ceramico" || item_type == "usinadora" || item_type == "fotolitografia" || item_type == "centro_dados") {
         return _recipe.product == industrial_recipes[clamp(recipe_mode,0,1)].product;
     }
@@ -303,8 +311,8 @@ get_port_angle = function(_output) {
 
 // Portas adicionais: divisor sai à direita; unificador recebe pela lateral inferior
 port_count = function(_output) {
-    if (item_type == "serraria" || item_type == "replantadora" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador") return 0;
-    if (_output && (item_type == "sell_box" || item_type == "gerador")) return 0;
+    if (item_type == "replantadora" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador") return 0;
+    if (_output && (item_type == "sell_box" || item_type == "gerador" || item_type == "estacao_manutencao")) return 0;
     if (!_output && (is_extractor || is_harvester)) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
@@ -379,6 +387,7 @@ accept_input = function(_type) {
     if (is_belt) return false;
     if (is_extractor || is_harvester) return false;
     if (item_type == "deposito") return true;
+    if (item_type == "estacao_manutencao") return _type == "repair_kit";
     for (var i = 0; i < array_length(industrial_recipes); i++) {
         if (!recipe_allowed(industrial_recipes[i])) continue;
         var ingredients = industrial_recipes[i].ingredients;
@@ -425,6 +434,8 @@ consume_recipe = function(_recipe) {
     }
     repeat (_recipe.qty) put_item(_recipe.product,true);
     produced_total += _recipe.qty;
+    production_flash = 24;
+    production_flash_type = _recipe.product;
     if (instance_exists(obj_game)) obj_game.record_production(_recipe.product,_recipe.qty);
 };
 can_receive_cargo = function(_type) {

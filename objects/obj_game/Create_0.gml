@@ -45,6 +45,18 @@ item_prices[$ "optical_fiber"] = 9;
 item_prices[$ "sensor"] = 100;
 item_prices[$ "memory"] = 260;
 item_prices[$ "data_core"] = 7000;
+item_prices[$ "reinforced_plank"] = 4;
+item_prices[$ "briquette"] = 4;
+item_prices[$ "steel"] = 15;
+item_prices[$ "alloy"] = 14;
+item_prices[$ "resin"] = 5;
+item_prices[$ "insulation"] = 8;
+item_prices[$ "frame"] = 45;
+item_prices[$ "pipe"] = 18;
+item_prices[$ "coil"] = 15;
+item_prices[$ "battery_cell"] = 15;
+item_prices[$ "actuator"] = 110;
+item_prices[$ "controller"] = 110;
 
 // --- Estado ---
 state = "playing";  // "playing", "paused" ou "game_over"
@@ -121,6 +133,19 @@ open_upgrades = function() {
     instance_deactivate_all(true);
 };
 reroll_price = function() { return 5 + 5 * floor(day/3); };
+// Mesmas áreas usadas pelo Step e Draw; funciona em GUI de qualquer proporção.
+upgrade_card_rect = function(_i) {
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    var _cw = min(280,max(64,(_gw-56)/3));
+    var _cx = _gw/2+(_i-(array_length(pending_upgrades)-1)/2)*(_cw+8);
+    return {left:_cx-_cw/2,top:_gh/2-92,right:_cx+_cw/2,bottom:_gh/2+92,cx:_cx,cy:_gh/2,w:_cw};
+};
+upgrade_reroll_rect = function() {
+    var _gw=display_get_gui_width();
+    var _gh=display_get_gui_height();
+    return {left:_gw/2-136,top:_gh*0.82-16,right:_gw/2+136,bottom:_gh*0.82+16};
+};
 
 // Progresso automático: estatísticas internas e recompensas de produção.
 land_purchases = 0;
@@ -659,6 +684,7 @@ end_day = function() {
         day_timer = day_length;
         rerolled_today = false;
         roll_upgrades();
+        if (day<=8) show_notice("Novas receitas: "+scr_tech_stage(day));
         if (!save_game()) show_debug_message("Falha ao salvar o início do dia "+string(day));
     } else {
         check_progress();

@@ -172,6 +172,8 @@ save_code = read("scripts/scr_save/scr_save.gml")
 check("land_layout_version: 2" in save_code and "land_owned_ids: game.land_owned_ids()" in save_code,
       "Identidade dos setores adquiridos não persistida")
 check("land_price()" not in bridge_gui, "Preço antigo sem identificação do setor")
+check("scr_unlock_day(_recipe.result)" in gui, "Bloqueio tecnológico de crafting ausente")
+check("upgrade_card_rect(" in read("objects/obj_game/Step_0.gml"), "Seleção diária por mouse ausente")
 print(f"{len(resources)} recursos registrados; {frames} frames; {len(sprites)} tipos de item.")
 print(f"{len(buildings)} receitas de construção; {len(craft)-len(buildings)} utilitárias; {len(industrial)} receitas industriais.")
 if errors:

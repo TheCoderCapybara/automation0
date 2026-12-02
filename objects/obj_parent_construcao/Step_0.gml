@@ -38,6 +38,7 @@ if (hp <= 0) {
     instance_destroy();
     exit;
 }
+production_flash = max(0,production_flash-1);
 register_footprint();
 generator_capacity = 4+module_speed;
 
@@ -67,6 +68,39 @@ if (item_type == "replantadora") {
     }
 }
 
+// Manutenção automática: procura apenas quando o intervalo terminou e existe kit.
+if (item_type == "estacao_manutencao") {
+    machine_timer=max(0,machine_timer-1);
+    if (machine_timer<=0) {
+        machine_timer=30;
+        var _kit_slot=-1;
+        for (var _ki=0;_ki<array_length(input_slots);_ki++) {
+            var _kit=input_slots[_ki];
+            if (_kit!=undefined && _kit.type=="repair_kit" && _kit.qty>0) { _kit_slot=_ki; break; }
+        }
+        if (_kit_slot>=0) {
+            var _repair_target=noone;
+            var _repair_dist=112;
+            with (obj_parent_construcao) {
+                var _d=point_distance(x,y,other.x,other.y);
+                if (id!=other.id && hp>0 && hp<hp_max && _d<=_repair_dist) {
+                    _repair_dist=_d;
+                    _repair_target=id;
+                }
+            }
+            if (instance_exists(_repair_target) && use_fuel()) {
+                input_slots[_kit_slot].qty-=1;
+                if (input_slots[_kit_slot].qty<=0) input_slots[_kit_slot]=undefined;
+                _repair_target.hp=min(_repair_target.hp_max,_repair_target.hp+25);
+                _repair_target.alarm[0]=_repair_target.health_bar_duration;
+                production_flash=24;
+                production_flash_type="repair_kit";
+                machine_timer=2*game_get_speed(gamespeed_fps);
+            }
+        }
+    }
+}
+
 // Esteiras e junções consomem energia continuamente.
 var belt_powered = false;
 if (is_belt) {
@@ -87,6 +121,8 @@ if (is_extractor) {
         if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
             deposit.extract_block();
             produced_total += 1;
+            production_flash=24;
+            production_flash_type=deposit.block_type;
             if (instance_exists(obj_game)) obj_game.record_production(deposit.block_type,1);
             machine_timer = 0;
         }
@@ -108,6 +144,8 @@ if (is_harvester) {
             instance_destroy(resource,false);
             repeat (harvest_qty) put_item(harvest_product,true);
             produced_total += harvest_qty;
+            production_flash=24;
+            production_flash_type=harvest_product;
             if (instance_exists(obj_game)) obj_game.record_production(harvest_product,harvest_qty);
             harvest_target = noone;
         }

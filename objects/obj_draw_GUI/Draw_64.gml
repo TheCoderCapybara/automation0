@@ -270,6 +270,10 @@ if (instance_exists(industrial_target)) {
         draw_fit_label(craft_x+6,craft_y+130,name,164,0.8);
         draw_text_transformed(craft_x,craft_y+160,"Clique com item: filtro; vazio: alternar",0.75,0.75,0);
     }
+    if (machine.item_type == "estacao_manutencao") {
+        draw_fit_label(craft_x,craft_y+108,"Alcance: 112 px | 25 HP por kit",craft_w-8,0.8);
+        draw_fit_label(craft_x,craft_y+128,"Recebe kits e repara estruturas automaticamente.",craft_w-8,0.75);
+    }
     if (machine.item_type == "sell_box") {
         draw_fit_label(craft_x,craft_y+32,"Vende automaticamente o que chega pela entrada.",craft_w-8,0.75);
     }
@@ -300,7 +304,7 @@ if (instance_exists(industrial_target)) {
             var entry = machine.output_slots[i];
             if (entry != undefined) {
                 draw_item_icon(entry.type, sx + slot_size / 2, sy + slot_size / 2, slot_size, 1);
-                draw_text(sx+16,sy+16,string(entry.qty));
+                draw_slot_count(sx,sy,slot_size,entry.qty);
             }
         }
     }
@@ -403,7 +407,12 @@ for (var ci=0;ci<array_length(craft_buttons);ci++) {
         draw_set_color(cb.enabled ? make_color_rgb(63,75,83) : make_color_rgb(35,42,48));
         draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,false);
         draw_item_icon(cb.recipe.result,cb.x+cb.w/2,cb.y+cb.h/2,cb.w,cb.enabled ? 1 : 0.42);
-        if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
+        if (cb.locked) {
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_bottom);
+            draw_set_color(c_yellow);
+            draw_fit_label(cb.x+cb.w/2,cb.y+cb.h-2,"D"+string(cb.unlock_day),cb.w-4,0.65);
+        } else if (cb.available>0) draw_slot_count(cb.x,cb.y,cb.w,cb.available);
         draw_set_color(ci == craft_hover ? c_yellow : make_color_rgb(95,110,120));
         draw_rectangle(cb.x,cb.y,cb.x+cb.w-1,cb.y+cb.h-1,true);
         draw_set_halign(fa_center);
@@ -427,7 +436,9 @@ var detail_x = craft_x;
 if (craft_hover >= 0 && craft_hover<array_length(craft_buttons) && craft_buttons[craft_hover].recipe != undefined) {
     var hovered_recipe = craft_buttons[craft_hover].recipe;
     draw_fit_label(detail_x,craft_detail_y,hovered_recipe.name+" | "+string(hovered_recipe.result_qty)+" un. / "+string(hovered_recipe.seconds)+" s",craft_w-4,0.85);
-    draw_fit_label(detail_x,craft_detail_y+15,hovered_recipe.description,craft_w-4,0.72);
+    var _locked=craft_buttons[craft_hover].locked;
+    if (_locked) draw_set_color(c_yellow);
+    draw_fit_label(detail_x,craft_detail_y+15,_locked ? "Bloqueado até o dia "+string(scr_unlock_day(hovered_recipe.result)) : hovered_recipe.description,craft_w-4,0.72);
     for (var ci=0;ci<array_length(hovered_recipe.cost);ci++) {
         var cost = hovered_recipe.cost[ci];
         var owned = count_item(cost.type);
