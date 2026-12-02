@@ -223,6 +223,8 @@ battery_capacity = 30*game_get_speed(gamespeed_fps);
 battery_energy = 0;
 is_power_node = item_type == "gerador" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador";
 last_grid_frame = -100;
+// Energia acumulada em unidades de trabalho de um frame (máximo de um pedido).
+grid_work_credit = 0;
 belt_ready = false;
 provide_power = function(_frame) {
     if (item_type == "painel_solar" || item_type == "acumulador") {
@@ -246,21 +248,24 @@ provide_power = function(_frame) {
     return true;
 };
 use_fuel = function() {
-    if (electric_only) {
-        if (instance_exists(obj_game) && obj_game.request_power(id)) { last_grid_frame=obj_game.power_frame; return true; }
-        return false;
+    if (!electric_only && !has_fuel_slot) return true;
+    // Eficiência também reduz pedidos à rede. Um pedido bem-sucedido compra
+    // até local_efficiency() frames de trabalho, sem acumular energia ociosa.
+    if (item_type!="gerador" && instance_exists(obj_game)) {
+        if (grid_work_credit<1 && obj_game.request_power(id)) grid_work_credit+=local_efficiency();
+        if (grid_work_credit>=1) {
+            grid_work_credit-=1;
+            last_grid_frame=obj_game.power_frame;
+            return true;
+        }
     }
-    if (!has_fuel_slot) return true;
-    if (item_type != "gerador" && instance_exists(obj_game) && obj_game.request_power(id)) {
-        last_grid_frame = obj_game.power_frame;
-        return true;
-    }
+    if (electric_only) return false;
     return burn_fuel();
 };
 grid_powered = function() {
     return instance_exists(obj_game) && obj_game.power_frame-last_grid_frame <= 1;
 };
-energy_available = function() { return electric_only ? grid_powered() : (!has_fuel_slot || grid_powered() || fuel_timer > 0 || fuel_slot != undefined); };
+energy_available = function() { return electric_only ? (grid_powered() || grid_work_credit>=1) : (!has_fuel_slot || grid_powered() || grid_work_credit>=1 || fuel_timer > 0 || fuel_slot != undefined); };
 
 // Combustível nunca participa dos ingredientes da receita.
 fuel_space = function(_type) {

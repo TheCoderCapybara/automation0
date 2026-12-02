@@ -11,6 +11,11 @@ function ingredients(str) {
 }
 const recipes=[...gui.matchAll(/\{\s*result:\s*"([^"]+)".*?cost:\s*\[(.*?)\]/g)].map(m=>({result:m[1],cost:ingredients(m[2]),result_qty:1}));
 recipes.push(...[...script.matchAll(/if \(_type == "([^"]+)"\) array_push\(recipes,\s*\{.*?ingredients:\s*\[(.*?)\].*?product:\s*"([^"]+)"\s*,\s*qty:\s*(\d+)/g)].map(m=>({owner:m[1],result:m[3],cost:ingredients(m[2]),result_qty:+m[4]})));
+// Excluir variantes exclusivamente industriais (rendimento/custos distintos).
+for(let i=recipes.length-1;i>=0;i--) {
+    const rec=recipes[i];
+    if(rec.owner==="montadora_logistica" || (["forno_eletrico","prensa_industrial"].includes(rec.owner) && !["reinforced_gear","busbar"].includes(rec.result))) recipes.splice(i,1);
+}
 recipes.push({owner:"serraria",result:"plank",cost:[{type:"log",qty:1}],result_qty:2});
 const index={};
 for(const rec of recipes) (index[rec.result]??=[]).push(rec);

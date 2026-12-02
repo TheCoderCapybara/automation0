@@ -19,6 +19,7 @@ item_prices[$ "esteira_esquerda"] = 2;
 item_prices[$ "bridge"] = 3;
 item_prices[$ "repair_kit"] = 3;
 item_prices[$ "esteira_rapida"] = 12;
+item_prices[$ "esteira_expressa"] = 105;
 item_prices[$ "fundicao"] = 8;
 item_prices[$ "prensa"] = 30;
 item_prices[$ "fabrica"] = 45;
@@ -253,6 +254,22 @@ record_production = function(_type,_qty) {
 production_count = function(_key) {
     var amount = production_totals[$ _key];
     return amount == undefined ? 0 : amount;
+};
+progression_hint = function() {
+    if (production_count("plank")<10) return "Oficina: produza 10 tábuas ("+string(production_count("plank"))+"/10)";
+    if (!tech_has("mining") && !scr_craft_available("extrator_mineral")) return "Próxima etapa: pesquise Mineração e fundição";
+    if (production_count("bar_iron")<3) return "Metalurgia: produza 3 barras de ferro";
+    if (!tech_has("mechanics") && !scr_craft_available("prensa")) return "Próxima etapa: pesquise Mecânica";
+    if (!tech_has("automation1") && !scr_craft_available("fabrica")) return "Próxima etapa: pesquise Automação básica";
+    if (production_count("component")<3) return "Indústria: produza 3 componentes";
+    if (automated_units<30) return "Logística: venda 30 itens automaticamente ("+string(automated_units)+"/30)";
+    if (!scr_craft_available("gerador")) return "Próxima etapa: pesquise Rede elétrica";
+    if (!tech_has("electric_industry")) return "Escala: pesquise Indústria elétrica";
+    if (!tech_has("industrial_logistics")) return "Escala: pesquise Produção de infraestrutura";
+    if (production_count("server")<1) return "Computação: produza um servidor";
+    if (production_count("data_core")<1) return "Projeto avançado: produza um núcleo de dados";
+    if (automated_units<2500) return "Exportação: venda 2500 itens automaticamente";
+    return "Projeto industrial concluído — expanda no seu ritmo";
 };
 get_milestones = function() {
     return [

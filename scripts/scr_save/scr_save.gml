@@ -518,6 +518,12 @@ function save_apply(_data) {
                 // Esteiras antigas eram abastecidas individualmente; devolve combustível e módulo de eficiência.
                 if (building.fuel_slot!=undefined) { scr_refund_item(building.fuel_slot.type,building.fuel_slot.qty,building.x,building.y); building.fuel_slot=undefined; }
                 building.fuel_timer=0;
+                // Níveis legados de eficiência das esteiras também deixam de ter efeito.
+                for (var _li=0;_li<building.module_efficiency;_li++) {
+                    var _old_cost=building.module_cost("efficiency",_li);
+                    scr_refund_item(_old_cost.type,_old_cost.qty,building.x,building.y);
+                }
+                building.module_efficiency=0;
                 var _old_modules=saved_building[$ "installed_modules"];
                 if (is_array(_old_modules) && array_length(_old_modules)==3 && _old_modules[2]>0) scr_refund_item(scr_module_item(2,_old_modules[2]),1,building.x,building.y);
                 for (var k = 0; k < array_length(building.input_slots); k++) {

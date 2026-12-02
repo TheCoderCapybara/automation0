@@ -168,7 +168,9 @@ function scr_industrial_recipes(_type) {
     if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à direita",ingredients:[{type:"esteira",qty:1}],product:"esteira_direita",qty:1,seconds:1,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Curva à esquerda",ingredients:[{type:"esteira",qty:1}],product:"esteira_esquerda",qty:1,seconds:1,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Kit de reparo",ingredients:[{type:"plank",qty:2},{type:"stone",qty:1}],product:"repair_kit",qty:1,seconds:2,complexity:4});
-    if (_type == "montadora_logistica") array_push(recipes,{name:"Ponte",ingredients:[{type:"plank",qty:5}],product:"bridge",qty:1,seconds:2,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Ponte",ingredients:[{type:"plank",qty:BRIDGE_PLANK_COST}],product:"bridge",qty:1,seconds:2,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira rápida",ingredients:[{type:"esteira",qty:1},{type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}],product:"esteira_rapida",qty:1,seconds:2,complexity:4});
+    if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira expressa",ingredients:[{type:"esteira_rapida",qty:1},{type:"steel",qty:1},{type:"speed_module",qty:1}],product:"esteira_expressa",qty:1,seconds:3,complexity:4});
     return recipes;
 }
 

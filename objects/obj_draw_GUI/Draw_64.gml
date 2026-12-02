@@ -201,6 +201,7 @@ if (instance_exists(industrial_target)) {
     draw_set_valign(fa_top);
     if (machine.is_belt) {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type]);
+        draw_text_transformed(craft_x,craft_y+34,"Transporte passivo — sem combustível",0.75,0.75,0);
     } else if (machine.item_type == "replantadora") {
         draw_text(craft_x,craft_y,"Replantadora");
         draw_text(craft_x,craft_y+32,"Cresce uma árvore a cada 20 s.");

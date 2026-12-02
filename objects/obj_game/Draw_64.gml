@@ -27,6 +27,20 @@ if (state == "playing") {
     draw_text(28, 102, economy_mode == "free" ? "Modo livre: sem imposto" : "Imposto de hoje: " + string(tax));
     draw_set_color(c_white);
 
+    // Informação contextual, sem novo painel permanente: próxima meta e imposto.
+    if (point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),16,16,292,132)) {
+        var _hint=progression_hint();
+        var _tw=min(365,gui_w-32);
+        draw_set_color(make_color_rgb(24,34,43));
+        draw_rectangle(16,138,16+_tw,213,false);
+        draw_set_color(make_color_rgb(130,152,166));
+        draw_rectangle(16,138,16+_tw,213,true);
+        draw_set_color(c_white);
+        var _fit=min(0.88,(_tw-20)/max(1,string_width(_hint)));
+        draw_text_transformed(26,149,_hint,_fit,_fit,0);
+        var _next_tax=economy_mode=="free" ? "Modo livre: sem imposto" : "Próximo imposto: "+string(get_tax(day+1))+" moedas";
+        draw_text_transformed(26,174,_next_tax,0.85,0.85,0);
+    }
     // Aviso temporário, com fade nos últimos 30 frames
     if (notice_timer > 0) {
         draw_set_alpha(min(1, notice_timer / 30));
