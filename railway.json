@@ -1,0 +1,8 @@
+{
+  "deploy": {
+    "startCommand": "node online/server.cjs",
+    "healthcheckPath": "/health",
+    "healthcheckTimeout": 30,
+    "numReplicas": 1
+  }
+}

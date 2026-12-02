@@ -105,7 +105,9 @@ if (slot_notice != "" && !in_game) open_save_slots();
 if (!variable_global_exists("online_session")) global.online_session="";
 if (!variable_global_exists("online_account")) global.online_account=undefined;
 online_url=environment_get_variable("AUTOMATION_ONLINE_URL");
-if (online_url=="") online_url="http://127.0.0.1:8787";
+if (online_url=="") { ini_open("online.ini"); online_url=ini_read_string("server","url","http://127.0.0.1:8787"); ini_close(); }
+while (string_length(online_url)>0 && string_char_at(online_url,string_length(online_url))=="/") online_url=string_delete(online_url,string_length(online_url),1);
+online_url_input=online_url;
 online_allowed=string_pos("https://",online_url)==1 || online_url=="http://127.0.0.1:8787";
 online_request=-1;
 online_route="";
@@ -220,10 +222,10 @@ online_call=function(_route,_body) {
     online_clear_field();
     var _headers=ds_map_create();
     _headers[? "Content-Type"]="application/json";
-    if (global.online_session!="") _headers[? "Authorization"]="Bearer "+global.online_session;
+    if (_route!="/health" && global.online_session!="") _headers[? "Authorization"]="Bearer "+global.online_session;
     online_route=_route;
     sync_request_started=current_time;
-    online_request=http_request(online_url+_route,"POST",_headers,json_stringify(_body));
+    online_request=http_request(online_url+_route,_route=="/health"?"GET":"POST",_headers,_route=="/health"?"":json_stringify(_body));
     ds_map_destroy(_headers);
     if (online_request<0) { online_request=-1; online_notice="Não foi possível iniciar a conexão."; }
     else if (_route!="/sync/exchange") online_notice="Conectando...";
@@ -296,7 +298,13 @@ build_buttons = function() {
         array_push(list,make_button("local_worlds","Criar jogo / continuar",left,300,button_w,true,""));
         array_push(list,make_button("online_join_open","Entrar em um jogo online (teste)",left,384,button_w,true,""));
         array_push(list,make_button("online_create_open","Criar sala online (teste)",left,468,button_w,true,""));
+        array_push(list,online_button("online_server_open","Configurar servidor",left,552,button_w));
         array_push(list,make_button("back","Voltar",left,640,button_w,true,""));
+    }
+    if (screen=="online_server") {
+        array_push(list,online_button("online_server_edit",online_url_input,cx-420,270,840));
+        array_push(list,online_button("online_server_save","Salvar e testar conexão",cx-240,340,480));
+        array_push(list,online_button("back","Voltar",left,640,button_w));
     }
     if (screen=="online_account") {
         if (global.online_session=="") {
@@ -660,6 +668,22 @@ run_action = function(_id) {
         case "online_account_open": screen="online_account"; online_return="settings"; break;
         case "online_join_open": online_enter("online_join"); break;
         case "online_create_open": online_enter("online_create"); break;
+        case "online_server_open": online_url_input=online_url; screen="online_server"; online_notice=""; break;
+        case "online_server_edit": online_focus("url",online_url_input); break;
+        case "online_server_save":
+            online_clear_field();
+            var _url=string_trim(online_url_input);
+            while (string_length(_url)>0 && string_char_at(_url,string_length(_url))=="/") _url=string_delete(_url,string_length(_url),1);
+            var _valid=_url=="http://127.0.0.1:8787";
+            if (string_pos("https://",_url)==1) {
+                var _host=string_delete(_url,1,8); _valid=string_length(_host)>0;
+                for(var _i=1;_i<=string_length(_host);_i++) if(string_pos(string_char_at(_host,_i),"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:")==0) _valid=false;
+            }
+            if (!_valid) { online_notice="Use o endereço HTTPS do servidor, sem /health."; break; }
+            if (_url!=online_url) { global.online_session=""; global.online_account=undefined; online_room=undefined; sync_connection=""; sync_pending=undefined; }
+            online_url=_url; online_url_input=_url; online_allowed=true;
+            ini_open("online.ini"); ini_write_string("server","url",_url); ini_close();
+            online_call("/health",{}); break;
         case "online_email": online_focus("email",online_email); break;
         case "online_code": online_focus("code",online_code); break;
         case "online_send": online_call("/auth/send",{email:online_email}); break;
@@ -828,6 +852,7 @@ run_action = function(_id) {
             settings_tab = "data";
             break;
         case "back":
+            if (screen=="online_server") { if(online_request==-1){online_clear_field(); screen="game_type"; online_notice="";} break; }
             if (online_field!="") { online_clear_field(); break; }
             if (online_request!=-1) break;
             if (screen=="online_sync") { if (sync_build!="") sync_build=""; else if (sync_target!="") sync_queue("close",sync_target); else run_action("sync_exit"); break; }
