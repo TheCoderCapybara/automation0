@@ -147,7 +147,7 @@ if (screen == "quit") {
 // Tela de novo jogo: campo da seed
 if (screen == "new_game") {
     var cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
-    draw_text_transformed(cx, 310, "Seed do mundo (somente números). Vazio = aleatória", 1.25, 1.25, 0);
+    draw_text_transformed(cx, 310, "Seed do mundo (opcional; vazio = aleatória)", 1.25, 1.25, 0);
     draw_set_color(c_black);
     draw_rectangle(cx - 180, 340, cx + 180, 385, false);
     draw_set_color(c_white);

@@ -231,3 +231,5 @@ A compilação, FPS, comportamento de APIs de arquivo no sandbox do GameMaker e 
 - [ ] Confirme ausência de moedas ao alcançar conquistas/marcos. Cancele uma limpeza total, depois confirme em cópias de teste e verifique slots, backups, perfil, desbloqueios e configurações após reiniciar.
 
 - [ ] Complete uma conquista inédita: confira o cartão animado no canto superior direito, com nome e descrição, por 4,5 s. Complete duas no mesmo intervalo e confirme a exibição sequencial, sem moedas. Pause durante a notificação e retome; conquistas já registradas não devem reaparecer ao carregar o save.
+
+- [ ] Na criação de mundo, confira que só existem os botões Começar e Voltar abaixo do campo de seed. Deixe-o vazio para gerar a seed ao começar ou informe um número para reproduzir o arquipélago.

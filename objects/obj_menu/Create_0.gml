@@ -197,9 +197,8 @@ build_buttons = function() {
         array_push(list, make_button("economy_free", selected_economy == "free" ? "> Livre" : "Livre", 985, 370, 245, true, ""));
         array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 454, 245, true, ""));
         array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 538, 245, true, ""));
-        array_push(list, make_button("roll_seed", "Sortear seed", left, 400, button_w, true, ""));
-        array_push(list, make_button("start", "Começar", left, 400 + step, button_w, true, ""));
-        array_push(list, make_button("back", "Voltar", left, 400 + step * 2, button_w, true, ""));
+        array_push(list, make_button("start", "Começar", left, 400, button_w, true, ""));
+        array_push(list, make_button("back", "Voltar", left, 400 + step, button_w, true, ""));
     }
 
     if (screen == "delete_all_data") {
@@ -440,12 +439,6 @@ run_action = function(_id) {
                 delete_save_slot = -1;
                 open_save_slots();
             } else screen = start_screen;
-            break;
-
-        case "roll_seed":
-            randomize();
-            seed_input = string(irandom_range(1, 999999999));
-            keyboard_string = seed_input;
             break;
 
         case "random_world":
