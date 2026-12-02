@@ -305,7 +305,13 @@ sync_apply=function(_data) {
     for (var _i=0;_i<array_length(_data.machines);_i++) {
         var _m=_data.machines[_i]; sync_machines[$ _m.id]=_m;
     }
-    sync_inventory=_data.inventory; sync_factory=_data[$ "factory"]; sync_revision=_data.revision;
+    var _incoming=_data[$ "factory"];
+    if(!is_struct(_incoming)){sync_revision=-1;return false;}
+    if(_incoming[$ "simulationVersion"]==2&&!is_struct(_incoming[$ "land"])){
+        if(!is_struct(sync_factory)||!is_struct(sync_factory[$ "land"])||sync_land_rev!=_incoming[$ "landRevision"]){sync_revision=-1;return false;}
+        _incoming.land=sync_factory.land;
+    }
+    sync_inventory=_data.inventory; sync_factory=_incoming; sync_revision=_data.revision;
     if(sync_modern()&&is_struct(sync_factory.land)&&(sync_land_rev!=sync_factory.land.revision||_data.full)){
         sync_land_cells={};sync_land_rev=sync_factory.land.revision;
         for(var _j=0;_j<array_length(sync_factory.land.sectors);_j++){var _s=sync_factory.land.sectors[_j];if(!_s.owned)continue;for(var _k=0;_k<array_length(_s.tiles);_k++){var _t=_s.tiles[_k];sync_land_cells[$ string(_t.tx)+":"+string(_t.ty)]={frame:_t.frame,biome:_s.biome,bridge:false};}}
@@ -320,7 +326,7 @@ sync_apply=function(_data) {
         if (sync_pending!=undefined && _data.ack>=sync_pending.seq) {
             if (is_struct(_data[$ "result"]) && !_data.result.ok) online_notice=_data.result.error;
             else if (sync_pending.kind=="open") { sync_target=sync_pending.machine; sync_clear_build(); sync_panel=""; }
-            else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt" || sync_pending.kind=="build_industry") online_notice="Construção realizada.";
+            else if (sync_pending.kind=="build_saw" || sync_pending.kind=="build_belt" || sync_pending.kind=="build_industry" || sync_pending.kind=="build_logistics" || sync_pending.kind=="build_bridge") online_notice="Construção realizada.";
             sync_pending=undefined;
         }
     }

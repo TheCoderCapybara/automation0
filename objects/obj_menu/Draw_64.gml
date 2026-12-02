@@ -82,7 +82,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 for(var _j=0;_j<array_length(sync_factory.resources);_j++){
                     var _r=sync_factory.resources[_j];
                     var _spr=_r.kind=="jazida"?spr_jazida:(_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+(_r.kind=="branch"?"log":(_r.kind=="pebble"?"stone":_r.kind)))));
-                    if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false});
+                    if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false,hp:_r[$ "hp"],maxhp:_r[$ "maxHp"]});
                 }
                 var _sell=sync_factory.sell;
                 array_push(_entities,{x:_sell.x,y:_sell.y,spr:spr_sell_box,frame:0,flip:1,who:"",own:false});
@@ -90,7 +90,11 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 for(var _j=0;_j<array_length(_ms);_j++){
                     var _m=sync_machines[$ _ms[_j]];
                     var _spr=_m[$ "type"]==undefined?spr_serraria:asset_get_index("spr_"+_m.type);
-                    if(_spr>=0)array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:0,flip:1,who:"",own:false});
+                    if(_spr>=0){
+                        var _dir=is_real(_m[$ "dir"])?_m.dir:0;
+                        var _visual=is_string(_m[$ "type"])?scr_structure_view(_m.type,-90*_dir):undefined;
+                        array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:_visual==undefined?0:_visual.frame,flip:_visual==undefined?1:_visual.flip,angle:_visual==undefined?-90*_dir:0,who:"",own:false});
+                    }
                 }
                 var _ps=variable_struct_get_names(sync_players);
                 var _run=[spr_player_running1,spr_player_running2,spr_player_running3,spr_player_running4,spr_player_running5];
@@ -106,7 +110,11 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 for(var _j=0;_j<array_length(_entities);_j++){
                     var _e=_entities[_j],_x=sync_screen_x(_e.x),_y=sync_screen_y(_e.y);
                     if(!sync_visible(_x,_y))continue;
-                    draw_sprite_ext(_e.spr,_e.frame,_x,_y,_z*_e.flip,_z,0,c_white,1);
+                    draw_sprite_ext(_e.spr,_e.frame,_x,_y,_z*_e.flip,_z,is_real(_e[$ "angle"])?_e.angle:0,c_white,1);
+                    if(is_real(_e[$ "hp"])&&is_real(_e[$ "maxhp"])&&_e.maxhp>0&&_e.hp<_e.maxhp){
+                        draw_set_color(c_black);draw_rectangle(_x-18,_y-30,_x+18,_y-25,false);
+                        draw_set_color(c_lime);draw_rectangle(_x-17,_y-29,_x-17+34*clamp(_e.hp/_e.maxhp,0,1),_y-26,false);draw_set_color(c_white);
+                    }
                     if(_e.who!=""&&!_e.own){draw_set_color(c_black);draw_text(_x+1,_y-35,_e.who);draw_set_color(c_white);draw_text(_x,_y-36,_e.who);}
                 }
                 if(sync_selected>=0&&sync_build!=""&&!sync_paused){

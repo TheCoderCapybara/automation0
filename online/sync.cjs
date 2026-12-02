@@ -142,7 +142,7 @@ function exchange(l,id,b,now){
   const entries=w.history.filter(e=>e.revision>b.since);
   const ps={},ms={};
   for(const e of entries){for(const a of e.players)ps[a.id]=a;for(const a of e.machines)ms[a.id]=a;}
-  state={full:false,base:b.since,revision:w.revision,tick:w.tick,players:Object.values(ps),machines:Object.values(ms),inventory:copy(p.inventory),factory:F.publicState(w,id,now),ack:p.lastSeq};
+  state={full:false,base:b.since,revision:w.revision,tick:w.tick,players:Object.values(ps),machines:Object.values(ms),inventory:copy(p.inventory),factory:F.publicState(w,id,now,b.landRevision),ack:p.lastSeq};
  }
  return {...state,result};
 }

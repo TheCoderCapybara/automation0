@@ -151,7 +151,7 @@ if (screen=="online_sync") {
                 if (_dx!=0 || _dy!=0) sync_queue("move","",1,_dx,_dy);
             }
         }
-        online_call("/sync/exchange",{id:online_room.id,connection:sync_connection,since:sync_revision,command:sync_pending});
+        online_call("/sync/exchange",{id:online_room.id,connection:sync_connection,since:sync_revision,landRevision:sync_land_rev,command:sync_pending});
     }
 }
 if (screen=="online_lobby" && online_request==-1 && current_time-online_last_poll>=5000 && online_room!=undefined) {

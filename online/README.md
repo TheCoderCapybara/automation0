@@ -48,3 +48,6 @@ Serrarias novas utilizam insumo, combustível, rede elétrica e módulos no mesm
 
 ### Progressão e recursos
 O sorteio diário novo usa duas tecnologias de famílias diferentes quando disponíveis, pesos por especialização, mineração garantida na fronteira inicial e bônus implementados do GML. Votos continuam compartilhados e únicos. Bônus fiscais, movimento, fabricação, colheita, combustível, logística, vendas e famílias industriais têm efeito no servidor. Recursos naturais menores usam HP e rendimentos da versão local; jazidas têm reserva finita e ocupam duas vagas, e extratores exigem uma jazida. Colhedora e pedreira retiram recursos existentes em vez de gerar itens do nada. Conquistas de carreira, reroll, fauna domesticada e especializações não portadas ainda não têm equivalência completa.
+
+## Paridade cooperativa — versão 2
+Novas sessões usam arquipélago, fabricação pessoal temporizada, catálogo industrial expandido, logística direcional e progressão compartilhada. Sessões antigas conservam o modelo legado. O cliente informa `landRevision`; o terreno completo só é enviado quando muda ou em snapshots completos. A ausência do mapa no cache provoca ressincronização completa. Execute `node online/test_all.cjs` na raiz. Consulte `docs/MULTIPLAYER_PARITY_AUDIT.md` para a matriz de diferenças e limites da integração.
