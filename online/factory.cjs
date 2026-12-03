@@ -83,7 +83,7 @@ function apply(w,id,p,c,now){
  if(L.current(w)&&c.kind==='build_belt'){B.build(w,p,{...c,machine:'esteira'},I.unlocked);return [];}
  if(c.kind==='craft_industry'){if(L.current(w))D.fail(409,'Use a fila de fabricação.');I.craft(w,p,c.machine);return [];}
  if(c.kind==='craft_enqueue'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.enqueue(f,p,c.machine,c.qty);return [];}
- if(c.kind==='craft_cancel'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.cancel(p,c.qty);return [];}
+ if(c.kind==='craft_cancel'){if(!L.current(w))D.fail(409,'Mundo legado.');Q.cancel(p,c.qty,f);return [];}
  if(c.kind==='sell_all'){I.sellAll(w,p,c.machine,c.qty);return [];}
  if(c.kind==='tame'){if(!L.current(w))D.fail(409,'Mundo legado.');Bio.tame(w,p,c.machine);return [];}
  if(c.kind==='buy_land'){L.buy(w,c.qty);return [];}
