@@ -7,7 +7,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 | Gate | Situação | Evidência ou responsável |
 |---|---|---|
 | P0 — Reconciliação | ✅ Local | Tag, bundle verificado, 19 arquivos de dados copiados e suíte local verde com 56 testes Node. Ver `INTEGRACAO_COOPERATIVA_CHECKPOINT.md`. |
-| P1 — Compilação | ⛔ Aguardando o dono | Roteiro entregue. Falta F5, abertura do menu, cinco minutos solo e Output. |
+| P1 — Compilação | ✅ Provado | Output do dono e repetição na IDE. Menu abriu, partida solo nova rodou mais de cinco minutos e o runner encerrou com código 0. |
 | P2 — Base | Parcial | Há trabalho local reconciliado de migração, saves, menu e validação. Falta verificar todo o escopo de P2 após P1. |
 | P3 — Relay e contas | Parcial | Laboratório local e testes existentes. PostgreSQL, autenticação de produção e carga definida ainda pendentes. |
 | P4 — Transporte | ⛔ Aguardando preparação e teste do dono | Probe HTTP histórico preservado. Falta cobertura T1/T2 e decisão registrada. |
@@ -17,7 +17,31 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 
 ### Output do GameMaker para P1
 
-Aguardando a execução do dono conforme `ROTEIRO_COMPILACAO.md`.
+Output enviado pelo dono em 2026-12-03. Windows VM, runtime LTS 2026.1.1.30 e IDE 2026.1.1.34 observada durante a repetição. Trecho arquivado com os caminhos de perfil e os argumentos privados omitidos:
+
+```text
+Found Project Format 2
+Core Resources : Info - +++ GMSC serialisation:  SUCCESSFUL LOAD AND LINK TIME: 344.5625ms
+Final Compile finished.
+Igor complete.
+[Run] Run game
+Run_Start
+Entering main loop.
+###game_end###0
+Runner.exe DONE (0)
+Igor complete.
+elapsed time 00:00:10.9242614s
+SUCCESS: Run Program Complete
+```
+
+O tempo acima inclui compilação e execução da primeira sessão. A repetição na IDE abriu o menu e criou uma partida de economia Clássica e ilha Equilibrada no slot livre 4. O teste observou coleta, venda, pagamento de dois impostos e escolha de melhorias. A partida chegou ao dia 3 com 54 segundos restantes no relógio, cerca de 5 min 06 s de simulação. Ao pausar, a interface informou que o mundo estava salvo. A execução terminou pelo menu com o seguinte Output:
+
+```text
+Runner.exe DONE (0)
+Igor complete.
+elapsed time 00:05:51.1935098s
+SUCCESS: Run Program Complete
+```
 
 ## Base e escopo
 
