@@ -3,11 +3,6 @@
 #macro ITEM_STACK_LIMIT 50
 #macro REPLANT_SECONDS 40
 
-// IDs legados preservados somente para ler mundos antigos e devolver materiais.
-function scr_retired_structure(_type) {
-    return _type == "colhedora" || _type == "pedreira";
-}
-
 /// @desc Adiciona 1 item ao inventário: empilha num slot do mesmo tipo ou usa o primeiro slot vazio.
 /// @param {String} _item_type Tipo do item (ex.: "log", "stone")
 /// @returns {Bool} true se o item foi adicionado; false se o inventário está cheio
@@ -90,7 +85,7 @@ function scr_structure_view(_type,_angle) {
         return {frame:dir,flip:1};
     }
     if (_type == "fundicao" || _type == "triturador" || _type == "prensa" || _type == "fabrica"
-        || _type == "extrator_mineral" || _type == "colhedora" || _type == "pedreira" || _type == "carvoaria"
+        || _type == "extrator_mineral" || _type == "carvoaria"
         || _type == "montadora" || _type == "laboratorio" || _type == "integrador" || _type == "gerador"
         || _type == "forno_ceramico" || _type == "usinadora" || _type == "fotolitografia" || _type == "centro_dados") {
         return {frame:dir == 1 ? 1 : (dir == 3 ? 2 : 0),flip:dir == 2 ? -1 : 1};
@@ -237,8 +232,6 @@ function scr_legacy_unlock_day(_type) {
         case "compactadora":
         case "reinforced_plank":
         case "briquette": return 2;
-        case "colhedora":
-        case "pedreira":
         case "fabrica":
         case "forno_ceramico":
         case "usinadora":
@@ -330,7 +323,6 @@ function scr_tech_catalog() {
     ];
 }
 function scr_craft_available(_type) {
-    if (scr_retired_structure(_type)) return false;
     if (!instance_exists(obj_game)) return true;
     var _tier=scr_module_tier(_type);
     if (_tier>1) return obj_game.tech_has("modules") && obj_game.tech_has(scr_module_research(_tier));
@@ -347,7 +339,6 @@ function scr_tech_name(_type) {
     return obj_game.tech_by_key[$ _tech].name;
 }
 function scr_recipe_available(_owner,_product) {
-    if (scr_retired_structure(_product)) return false;
     if (scr_craft_available(_product)) return true;
     // Apenas saves anteriores à progressão original mantêm receitas antigas nas máquinas.
     return instance_exists(obj_game) && obj_game.legacy_technology && scr_legacy_unlock_day(_product)<999999 && !scr_new_structure(_owner);
@@ -501,8 +492,8 @@ function scr_pen_food(_type) {
 
 
 function scr_specialty_build(_kind) {
-    if (array_contains(["replantadora","colhedora","serraria","carvoaria","compactadora"],_kind)) return "wood";
-    if (array_contains(["pedreira","extrator_mineral","triturador","fundicao","forno_eletrico","prensa","prensa_industrial","metalurgia","forno_ceramico","usinadora"],_kind)) return "mineral";
+    if (array_contains(["replantadora","serraria","carvoaria","compactadora"],_kind)) return "wood";
+    if (array_contains(["extrator_mineral","triturador","fundicao","forno_eletrico","prensa","prensa_industrial","metalurgia","forno_ceramico","usinadora"],_kind)) return "mineral";
     if (array_contains(["plantacao","cozinha","tecelagem"],_kind)) return "farm";
     if (array_contains(["cabana_extracao","curral"],_kind)) return "fauna";
     if (array_contains(["fabrica","montadora","montadora_avancada","montadora_rapida","laboratorio","laboratorio_avancado","integrador","fotolitografia","centro_dados","quimica","eletrolise","eletrotecnica","automacao","caldeiraria","extrusora","fabrica_modulos","estruturas_leves","montadora_logistica"],_kind)) return "industry";

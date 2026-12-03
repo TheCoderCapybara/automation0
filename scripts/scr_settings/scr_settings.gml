@@ -53,7 +53,7 @@ function settings_init() {
 
 /// @desc Lê settings.json e troca os valores padrão pelos salvos (ignora o que for inválido).
 function settings_load() {
-    var saved = json_file_read(SETTINGS_FILE);
+    var saved = json_file_read(json_file_profile_path(SETTINGS_FILE));
     if (saved == undefined) {
         return;
     }
@@ -110,7 +110,7 @@ function settings_load() {
 
 /// @desc Grava as configurações atuais em settings.json.
 function settings_save() {
-    json_file_write(SETTINGS_FILE, global.settings);
+    json_file_write(json_file_profile_path(SETTINGS_FILE), global.settings);
 }
 
 /// @desc Volta os controles ao padrão (não mexe em vídeo nem som).

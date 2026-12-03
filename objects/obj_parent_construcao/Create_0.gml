@@ -19,6 +19,7 @@ player_near = false;     // true enquanto o jogador está ao alcance
 // Vida da construção
 hp_max = 100;
 hp = hp_max;
+demolition_gui = noone;
 health_bar_duration = 120;
 select_start = -1;
 
@@ -49,7 +50,7 @@ module_cap = function(_slot) {
     if (item_type=="replantadora") return _slot==1 ? 1 : 0;
     if (item_type=="plantacao") return _slot==2 ? 0 : 1;
     if (is_belt) return _slot==1 ? 1 : 0;
-    if (item_type=="estacao_manutencao" || is_extractor || is_harvester || array_length(industrial_recipes)>0) return 1;
+    if (item_type=="estacao_manutencao" || is_extractor || array_length(industrial_recipes)>0) return 1;
     return 0;
 };
 module_supported = function() { return module_cap(0)+module_cap(1)+module_cap(2)>0; };
@@ -93,28 +94,6 @@ worker_scan_cursor=array_create(5,0);
 demand_priority=false;
 alt_indices=[];
 for (var _ai=0;_ai<array_length(industrial_recipes);_ai++) if (industrial_recipes[_ai][$ "alt"]!=undefined) array_push(alt_indices,_ai);
-is_harvester = item_type == "colhedora" || item_type == "pedreira";
-harvest_object = item_type == "colhedora" ? obj_tree : obj_rock;
-harvest_product = item_type == "colhedora" ? "log" : "stone";
-harvest_qty = item_type == "colhedora" ? 4 : 2;
-harvest_time = 4 * game_get_speed(gamespeed_fps);
-harvest_range = 112;
-harvest_target = noone;
-find_harvest_target = function() {
-    if (instance_exists(harvest_target) && harvest_target.hp > 0
-        && point_distance(x,y,harvest_target.x,harvest_target.y) <= harvest_range) return harvest_target;
-    if (harvest_target != noone) machine_timer = 0;
-    harvest_target = noone;
-    var best = harvest_range;
-    with (harvest_object) {
-        var distance = point_distance(x,y,other.x,other.y);
-        if (hp > 0 && distance <= best) {
-            best = distance;
-            other.harvest_target = id;
-        }
-    }
-    return harvest_target;
-};
 is_extractor = item_type == "extrator_mineral";
 deposit_target = noone;
 deposit_checked = false;
@@ -137,7 +116,7 @@ if (item_type == "serraria") {
     input_slots = array_create(5, undefined);
     output_slots = array_create(5, undefined);
 }
-if (is_extractor || is_harvester) output_slots = array_create(5, undefined);
+if (is_extractor) output_slots = array_create(5, undefined);
 if (item_type=="cabana_extracao") { input_slots=array_create(2,undefined); output_slots=array_create(5,undefined); }
 if (item_type=="curral") { input_slots=array_create(1,undefined); output_slots=array_create(5,undefined); }
 if (item_type=="plantacao") has_fuel_slot=false;
@@ -595,7 +574,7 @@ get_port_angle = function(_output) {
 port_count = function(_output) {
     if (item_type == "replantadora" || item_type == "poste" || item_type == "painel_solar" || item_type == "acumulador") return 0;
     if (_output && (item_type == "sell_box" || item_type == "gerador" || item_type == "estacao_manutencao")) return 0;
-    if (!_output && (is_extractor || is_harvester)) return 0;
+    if (!_output && (is_extractor)) return 0;
     if (_output && item_type == "divisor") return 2;
     if (!_output && item_type == "unificador") return 2;
     return 1;
@@ -669,7 +648,7 @@ accept_input = function(_type) {
     if (item_type=="cabana_extracao") return (_type=="monkey" && worker_count()<worker_limit()) || (_type=="monkey_tool" && instance_exists(obj_game) && obj_game.tech_has("monkey_tools") && input_slots[1]==undefined);
     if (item_type=="curral") return array_contains(["cow","chicken","pig"],_type) && input_slots[0]==undefined;
     if (is_belt) return false;
-    if (is_extractor || is_harvester) return false;
+    if (is_extractor) return false;
     if (item_type == "deposito") return true;
     if (item_type == "estacao_manutencao") return _type == "repair_kit";
     for (var i = 0; i < array_length(industrial_recipes); i++) {

@@ -45,13 +45,14 @@ image_index = 0;
 
 // Entrada normalizada do ator. A rede poderá preencher estes eixos sem copiar a física.
 native_remote_control = false;
+native_replica = false;
 native_move_x = 0;
 native_move_y = 0;
 native_set_input = function(_dx,_dy) {
     native_move_x = clamp(round(_dx),-1,1);
     native_move_y = clamp(round(_dy),-1,1);
 };
-native_movement_step = function(move_x,move_y) {
+native_animate = function(move_x,move_y) {
     // Espelha o sprite conforme a direção horizontal
     if (move_x != 0) {
         image_xscale = move_x;
@@ -82,7 +83,10 @@ native_movement_step = function(move_x,move_y) {
         image_index = facing_frame;
     }
     is_running = is_pressing;
+};
 
+native_movement_step = function(move_x,move_y) {
+    native_animate(move_x,move_y);
     // Acelera até a velocidade desejada; sem entrada, o alvo é 0 (desacelera)
     var max_spd = spd;
     if (instance_exists(obj_game)) max_spd = min(10,spd*obj_game.upgrade_factor("movement",0.1));

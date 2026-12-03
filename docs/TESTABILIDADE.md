@@ -1,0 +1,84 @@
+# Multiplayer testável — checkpoint 2026-12-03
+
+## Gates da integração atual
+
+Os relatos anteriores de execução abaixo ficam como histórico. A confirmação dos gates usa evidência da branch `cooperativo-integracao`.
+
+| Gate | Situação | Evidência ou responsável |
+|---|---|---|
+| P0 — Reconciliação | ✅ Local | Tag, bundle verificado, 19 arquivos de dados copiados e suíte local verde com 56 testes Node. Ver `INTEGRACAO_COOPERATIVA_CHECKPOINT.md`. |
+| P1 — Compilação | ⛔ Aguardando o dono | Roteiro entregue. Falta F5, abertura do menu, cinco minutos solo e Output. |
+| P2 — Base | Parcial | Há trabalho local reconciliado de migração, saves, menu e validação. Falta verificar todo o escopo de P2 após P1. |
+| P3 — Relay e contas | Parcial | Laboratório local e testes existentes. PostgreSQL, autenticação de produção e carga definida ainda pendentes. |
+| P4 — Transporte | ⛔ Aguardando preparação e teste do dono | Probe HTTP histórico preservado. Falta cobertura T1/T2 e decisão registrada. |
+| P5 — Coop no jogo | Parcial | Arena local e alterações de crafting preservadas. Crafting por avatar implementado, não testado em runtime. M1–M6 completos ainda pendentes. |
+| P6 — Aceitação | ⛔ Pendente | Falta execução da fábrica compartilhada pelo dono e medição com quatro jogadores. |
+| P7 — Build para o amigo | ⛔ Pendente | Falta o pacote da branch e a partida com o amigo. |
+
+### Output do GameMaker para P1
+
+Aguardando a execução do dono conforme `ROTEIRO_COMPILACAO.md`.
+
+## Base e escopo
+
+Base do trabalho: ZIP `automation0-revisao-profunda.zip`, comentário Git `9d45cfae0b9e0f9a10531360e0a625ffa3d4c861`, exportado sobre `multiplayer-port` remoto `a8e662c9440ac5c51613a42e011bcdadb721f5bd`. Histórico local reconstruído; não fazer merge de históricos independentes. O branch remoto foi conferido nesta execução e não mudou. O terminal não resolve `github.com`; não houve push. Patch cumulativo destinado à base remota original, sem force push. Nenhum sprite alterado no lote, inclusive metadados de árvore: a divergência histórica de bbox indicada no diagnóstico não foi revertida porque a proveniência já protege o arquivo atual e o proprietário proibiu alterações de sprites protegidos.
+
+Brevo: o proprietário informa que o SMTP já está configurado e solucionou o limite anterior de dois e-mails/hora. Não reconfigurar SMTP, não enviar OTP real nem inferir nova cota ou comprovação de entrega. O laboratório não depende de e-mail. A autenticação real deverá receber tokens obtidos pelo GML diretamente do Supabase Auth, validar no backend e confirmar titularidade/revogação. Não usar a identidade sintética como autenticação real.
+
+## O que foi efetivamente implementado
+
+- `online/lab_server.cjs`: HTTP JSON loopback, sem dependências externas, sessão opaca sintética em memória, amizade, convites, bloqueio/denúncia, sala privada, tickets vinculados à conta/room/relay/geração/papel, revogação, retransmissão idempotente na mesma conexão, polling com confirmação, limites de mensagem/conexão/filas, perda do host com tolerância de 30 s. Node **não simula gameplay**. Apenas `INPUT` (direção -1/0/1) e `STATE` (posições de até quatro membros) são mensagens aceitas. A identidade do remetente é atribuída pelo relay. Não existe chat.
+- Um token de sessão sintético só é aceito no laboratório. O processo de linha de comando exige `AUTOMATION0_ENV=local`, bind fixo `127.0.0.1`, rejeita `NODE_ENV=production` e variáveis `RAILWAY_*`; valida `Host`, rejeita `Origin` e cabeçalhos de proxy. Nunca usar em VPN, internet ou produção.
+- `obj_menu`: diagnóstico HTTP explícito com `--a0-net-probe`; eco de 1.024 e 16.000 caracteres, timeout de 10 s por etapa, saída de texto sem dados sensíveis. Não altera o fluxo normal e não habilita entrada multiplayer.
+- `tools/static_check.py`: adaptação do apêndice do diagnóstico, análise estática complementar (não é parser/compilador GML).
+- `online/package.json`, lockfile sem dependências externas, `npm test` executa os testes online.
+
+## Gates
+
+| Gate | Situação | Evidência/limite |
+|---|---|---|
+| Limpeza anterior | Parcial aprovado | Validador, migração e recuperação simuladas; falta GameMaker |
+| M0 HTTP | Validado para o caminho HTTP local | Servidor testado com Node e probe aprovado no GameMaker pelo proprietário |
+| M1 movimento | Integração local experimental | Dois runners Windows trocaram INPUT/STATE e detectaram perda do host. Um teste adicional enviou entrada direcional ao host GML e confirmou movimento e parada nas posições publicadas. |
+| M2 inventário por jogador | Pendente | Contexto de jogador no host não integrado |
+| M3 construção/coleta/crafting | Pendente | Autoridade e comandos de gameplay ainda não implementados |
+| M4 replicação | Pendente | Sem snapshot de mundo, deltas, IDs estáveis ou tombstones |
+| M5 voto, pausa, loja | Pendente | Exclusividade e fluxo GML não integrados |
+| M6 saves e escala | Pendente | Sem persistência online ou paridade comprovada |
+| SQL | Bloqueado | Executor local retorna 77; nenhum banco alterado |
+| Supabase Auth real | Pendente | Brevo já configurado segundo proprietário; JWT, revogação e entrega real não testados |
+| Segurança de produção | Bloqueado | Redis, persistência, TLS, validação de gameplay e testes reais faltam |
+| Build e clientes GameMaker | Parcial | Compilação Windows VM e teste automatizado com dois runners aprovados para a arena. Teste manual dos controles nas duas janelas e gameplay em mundo compartilhado pendentes. |
+| Push | Bloqueado | DNS do terminal indisponível; não publicar parcialmente o pacote cumulativo |
+
+## Protocolo experimental v1
+
+POST JSON autenticado por `Authorization: Bearer <token sintético>`. `GET /health` informa `gameplay:false`. `POST /lab/register` recebe `name` e retorna conta, código de amizade de dez dígitos e token aleatório (não registrar token em logs). `POST /friends/request {code}`, `/friends/inbox {}`, `/friends/accept {account}`. `POST /room/create {max}`, `/room/invite {room,account}`, `/room/join {room}`. `POST /relay/ticket {room}`, `/relay/connect {room,ticket}` devolve canal vinculado à sessão. `POST /relay/send {channel,seq,type,payload}` aceita somente INPUT `{x,y}` de cliente e STATE `{players:[{id,x,y}]}` de host. Sequência começa em 1; repetição idêntica do último envio é reconhecida sem duplicar; lacunas rejeitadas. `POST /relay/poll {channel,ack}` retorna até 16 eventos, repetidos até confirmar o campo `delivery`; ACK começa em zero e não pode ultrapassar último evento entregue. Heartbeat por polling/envio em menos de 10 s. `/relay/disconnect` encerra canal; `/room/leave` sai da sala. Host perdido invalida todos os canais e tickets da sala, sem transferência de autoridade; reconectar exige tickets novos. `epoch:1` é a época única do laboratório por UUID de sala, não um mecanismo de deduplicação de gameplay persistente. Cada novo canal começa com sequência zero. Não usar esta versão para comandos mutáveis de mundo: deduplicação entre reconexões e saves ainda não existem.
+
+Limites locais: 256 contas sintéticas por processo, máximo 4 por sala, 64 eventos pendentes por canal, 64 KiB por corpo, até 16 eventos por poll, 10 s sem atividade, sessão de 1 h. Sem senha opcional de sala, sem autenticação real, sem capacidade de 50 salas demonstrada. Polling imediato, não WebSocket nem long polling. Filas são descartadas ao desconectar; nenhuma promessa de recuperar gameplay. Não há dados persistidos no relay. Uso apenas em loopback. Reiniciar zera identidades e estado do laboratório.
+
+## Execução
+
+### Arena de movimento no Windows
+
+Inicie o relay com `$env:AUTOMATION0_ENV = 'local'; node online/lab_server.cjs` na raiz do projeto, na porta padrão 8788. Execute duas cópias do mesmo build Windows na mesma máquina:
+
+1. Abra o anfitrião com `--a0-movement-host` e copie o código exibido. No runner com console, ele também aparece após `A0 MOVEMENT JOIN`.
+2. Abra o convidado com `--a0-movement-join=<código>`. Cada código admite um convidado. Para repetir o teste, abra um novo anfitrião.
+3. Use as teclas de movimento já configuradas nos dois processos. Confira movimento diagonal, desaceleração, limite da arena e atualização dos dois personagens quando cada janela recebe foco.
+4. Saia do convidado com Esc e confirme que o personagem some do anfitrião. Em outra sessão, feche o anfitrião e confirme que o convidado recebe o aviso de encerramento.
+
+A arena usa o menu inicial como sala de teste, com limites próprios e sem mundo, inventário ou saves de partida. O relay é local, e a posição vem exclusivamente da simulação do anfitrião. A etapa ainda não inclui predição no convidado ou replicação de terreno e colisões do mundo.
+
+### Suíte local
+
+```powershell
+cd C:\Jogos\automation0
+python tools/run_checks.py
+$env:AUTOMATION0_ENV="local"
+node online/lab_server.cjs
+```
+
+Porta 8788 por padrão. Em outro PowerShell, `Invoke-RestMethod http://127.0.0.1:8788/health` confirma que o laboratório está disponível. A suíte usa portas efêmeras próprias e não depende desse processo. Para o GameMaker, ver `ROTEIRO_TESTE_REAL.md`.
+
+Referências oficiais consultadas: Node HTTP v22 (https://nodejs.org/download/release/latest-jod/docs/api/http.html), GameMaker HTTP (https://manual.gamemaker.io/beta/en/GameMaker_Language/GML_Reference/Asynchronous_Functions/HTTP/http_request.htm), parâmetros (https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/OS_And_Compiler/parameter_string.htm), Supabase OTP (https://supabase.com/docs/guides/auth/auth-email-passwordless), limites (https://supabase.com/docs/guides/auth/rate-limits). Investigação de 50 fontes por tema não concluída.

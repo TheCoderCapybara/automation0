@@ -48,7 +48,7 @@ if (is_built) {
     draw_sprite_stretched(spr_build_progress, 0, bar_x, bar_y + (bar_h - fill_h) / 2, fill_w, fill_h);
 
     // Dica da tecla
-    if (player_near && instance_exists(obj_draw_GUI) && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id) {
+    if (player_near && instance_exists(obj_draw_GUI) && scr_world_get_building_at(mouse_x,mouse_y) == id) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_bottom);
         draw_text(x, bar_y - 4, "[" + key_get_name(global.settings.controls.interact) + "] Construir");
@@ -97,7 +97,7 @@ if (is_built) {
     draw_set_color(c_white);
     // As posições das portas só são calculadas quando serão desenhadas.
     // Setas somente na estrutura sob o cursor; evita poluir linhas densas.
-    var inspect_ports = instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && obj_draw_GUI.get_building_at(mouse_x,mouse_y) == id;
+    var inspect_ports = instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type == "" && scr_world_get_building_at(mouse_x,mouse_y) == id;
     if (inspect_ports && port_count(false) > 0) {
         var entry_port=get_port(false);
         draw_set_color(c_lime);
@@ -142,7 +142,7 @@ if (is_built) {
 
 // Diagnóstico opcional da fábrica: verde operando, âmbar aguardando, vermelho sem energia.
 if (is_built && instance_exists(obj_game) && instance_exists(obj_draw_GUI) && _inspected) {
-    var production_machine = is_extractor || is_harvester || array_length(industrial_recipes) > 0;
+    var production_machine = is_extractor || array_length(industrial_recipes) > 0;
     if (is_belt || production_machine || item_type == "gerador") {
         var state_color = c_yellow;
         if (is_belt) {
@@ -173,7 +173,7 @@ if (module_supported() && instance_exists(obj_draw_GUI) && obj_draw_GUI.module_t
 // Dica de manutenção apenas sobre uma construção danificada ao alcance.
 if (is_built && hp>0 && hp<hp_max && instance_exists(obj_draw_GUI) && instance_exists(obj_player)
     && !obj_draw_GUI.show_inventory && obj_draw_GUI.placing_type=="" && !obj_draw_GUI.land_mode
-    && obj_draw_GUI.get_building_at(mouse_x,mouse_y)==id
+    && scr_world_get_building_at(mouse_x,mouse_y)==id
     && point_distance(x,y,obj_player.x,obj_player.y)<=obj_player.range) {
     var _repair_count = obj_draw_GUI.count_item("repair_kit");
     var _repair_text = "H: reparar ("+string(_repair_count)+" kits)";
@@ -281,7 +281,7 @@ if (is_built && hp>0) {
     var _wy=y+lengthdir_y(7,port_angle);
     if (visual_work && _near_fx && !is_belt) {
         var _frame=floor(visual_phase/5) mod 4;
-        if (is_extractor || is_harvester || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0)
+        if (is_extractor || string_pos("tritur",_kind)>0 || string_pos("serr",_kind)>0)
             scr_draw_life(0,_frame,_wx,_wy);
         else if (string_pos("prensa",_kind)>0 || string_pos("montadora",_kind)>0)
             scr_draw_life(1,_frame,x,y-9);
@@ -354,7 +354,6 @@ if (is_built && instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory &&
         else if (!energy_available()) _label="Sem energia";
         else _label="Aguardando insumo";
     } else if (is_extractor) _label="Aguardando jazida";
-    else if (is_harvester) _label="Aguardando recurso";
     else if (array_length(industrial_recipes)>0) _label="Aguardando insumo";
     if (_label!="") {
         var _w=string_width(_label)*0.70+12;

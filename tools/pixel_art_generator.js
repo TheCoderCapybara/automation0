@@ -37,12 +37,10 @@ function machine(name,view=0){
  }else if(name==="prensa"){
   prism(a,13,32,28,12,12,C.dark,C.shadow,C.edge);panel(a,25,44,19,9,C.edge,C.steel);for(let x of [15,42]){prism(a,x,9,5,6,29,C.steel,C.dark,C.edge);L(x+1,15,x+1,39,C.light)}
   prism(a,10,5,34,12,8,C.metal,C.dark,C.edge);R(28,19,9,12,C.ink);R(30,19,5,12,C.steel);prism(a,22,30,20,9,4,C.gold,C.bronze,C.edge);vent(a,46,33,10,10);lamp(a,26,47,C.mint);
- }else if(name==="extrator_mineral"||name==="pedreira"){
+ }else if(name==="extrator_mineral"){
   prism(a,9,29,32,13,15,C.metal,C.dark,C.edge);vent(a,27,42,19,10);let x=v===0?42:v===1?23:28;let y=v===0?28:v===1?20:37;
   tube(a,17,33,17,11,C.metal);prism(a,12,8,11,6,7,C.steel,C.dark,C.edge);L(21,13,x,Math.max(8,y-14),C.ink,8);L(21,13,x,Math.max(8,y-14),C.gold,5);L(21,11,x,Math.max(6,y-16),C.glint,1);wheel(a,20,13,5);L(x,Math.max(8,y-14),x,y+7,C.ink,8);L(x,Math.max(8,y-14),x,y+5,C.steel,5);
   for(let j=0;j<5;j++)L(x-5+j%2,y-3+j*3,x+5-j%2,y-1+j*3,C.ink,2);P([[x-3,y+10],[x+3,y+10],[x,y+15]],C.light,C.ink);lamp(a,49,47,C.gold);
- }else if(name==="colhedora"){
-  prism(a,9,27,30,13,16,C.soil2,C.dark,C.edge);panel(a,25,42,18,10,C.edge,C.steel);let x=v===0?45:v===1?21:32,y=v===0?26:v===1?13:37;wheel(a,22,25,8,C.bronze);L(22,25,x,y,C.ink,9);L(22,25,x,y,C.gold,5);L(22,23,x,y-2,C.glint,1);wheel(a,x,y,10,C.steel);E(x,y,4,4,C.dark);lamp(a,46,47,C.mint);
  }else if(name==="fabrica"||name==="montadora"){
   prism(a,9,23,31,13,20,C.metal,C.dark,C.edge);P([[13,25],[38,20],[48,29],[23,34]],C.edge,C.ink);P([[17,26],[32,23],[39,29],[24,32]],name==="montadora"?C.green:C.bronze,C.ink);for(let i=0;i<5;i++)L(20+i*3,28-Math.floor(i/2),22+i*3,28-Math.floor(i/2),C.gold);
   let x=v===0?45:v===1?18:35,y=v===0?14:v===1?9:28;wheel(a,19,22,5,C.bronze);L(19,22,26,8,C.ink,7);L(19,22,26,8,C.gold,4);wheel(a,26,8,4,C.dark);L(26,8,x,y,C.ink,7);L(26,8,x,y,C.gold,4);L(x,y,x,y+8,C.steel,4);L(x-4,y+8,x+4,y+8,C.ink,2);vent(a,26,39,19,10);lamp(a,48,46,C.mint);
@@ -100,7 +98,7 @@ function item(name){
   prism(a,4,3,12,4,16,C.metal,C.dark,C.edge);for(let j=0;j<4;j++){R(9,8+j*3,11,2,C.ink);R(10,8+j*3,6,1,C.steel);a.px(18,8+j*3,j%2?C.gold:C.mint)}if(name==="supercomputer"){R(2,5,4,15,C.teal);R(19,5,4,15,C.teal);R(3,6,1,13,C.cyan);R(20,6,1,13,C.cyan);R(8,4,8,2,C.gold)}
  }return a;
 }
-function paint_base(name,view=0){if(["esteira_direita","esteira_esquerda","divisor","unificador"].includes(name))return belt(name,view);if(["fundicao","triturador","prensa","fabrica","extrator_mineral","replantadora","carvoaria","colhedora","pedreira","montadora","laboratorio","integrador","gerador","poste"].includes(name))return machine(name,view);return item(name)}
+function paint_base(name,view=0){if(["esteira_direita","esteira_esquerda","divisor","unificador"].includes(name))return belt(name,view);if(["fundicao","triturador","prensa","fabrica","extrator_mineral","replantadora","carvoaria","montadora","laboratorio","integrador","gerador","poste"].includes(name))return machine(name,view);return item(name)}
 function encodePNG(a){const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];function chunk(name,data){let q=[...name].map(c=>c.charCodeAt(0)).concat(data),c=0xffffffff;for(const b of q){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0)}return [...u32(data.length),...q,...u32((c^0xffffffff)>>>0)]}
  let raw=[];for(let i=0;i<a.n;i++)raw.push(0,...a.b.slice(i*a.n*4,(i+1)*a.n*4));let z=[0x78,0x01];for(let off=0;off<raw.length;off+=60000){let len=Math.min(60000,raw.length-off);z.push(off+len===raw.length?1:0,len&255,len>>8,(~len)&255,((~len)>>8)&255,...raw.slice(off,off+len))}let x=1,y=0;for(const v of raw){x=(x+v)%65521;y=(y+x)%65521}z.push(...u32((y<<16)|x));const bytes=[137,80,78,71,13,10,26,10,...chunk("IHDR",[...u32(a.n),...u32(a.n),8,6,0,0,0]),...chunk("IDAT",z),...chunk("IEND",[])];const abc="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<bytes.length;i+=3){let v=(bytes[i]<<16)|((bytes[i+1]||0)<<8)|(bytes[i+2]||0);s+=abc[v>>18]+abc[(v>>12)&63]+(i+1<bytes.length?abc[(v>>6)&63]:"=")+(i+2<bytes.length?abc[v&63]:"=")}return s;
 }

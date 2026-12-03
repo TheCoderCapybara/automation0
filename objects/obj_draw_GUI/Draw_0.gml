@@ -67,7 +67,7 @@ var ix = placing_x - px*dcos(placing_display_angle) + py*dsin(placing_display_an
 var iy = placing_y + px*dsin(placing_display_angle) + py*dcos(placing_display_angle);
 var ox = placing_x + px*dcos(placing_display_angle) + py*dsin(placing_display_angle);
 var oy = placing_y - px*dsin(placing_display_angle) + py*dcos(placing_display_angle);
-if (placing_type != "extrator_mineral" && placing_type != "colhedora" && placing_type != "pedreira") {
+if (placing_type != "extrator_mineral") {
     draw_set_color(c_lime);
     draw_arrow(ix-lengthdir_x(14,placing_display_angle),iy-lengthdir_y(14,placing_display_angle),ix,iy,5);
 }

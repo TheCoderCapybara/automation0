@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "decisions": [
+    {
+      "id": "D01",
+      "tema": "Arquitetura",
+      "decisao": "Gameplay GML compartilhado; Node somente para serviços, relay e coordenação. Até quatro jogadores; não restaurar motor paralelo.",
+      "origem": "Protocolo mestre §§2.1,6.1; auditoria do porte",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Sem compilação ou relay real: autoridade integral não demonstrada",
+      "testes": "Arquitetura e matriz de aceite"
+    },
+    {
+      "id": "D02",
+      "tema": "Custo e produção",
+      "decisao": "R$ 0 adicional; testes locais; sem deploy, DNS, e-mail real, credenciais ou mudanças de infraestrutura real.",
+      "origem": "Protocolo mestre §1, §8 e mandato vigente",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Integrações disponíveis não equivalem a autorização de produção",
+      "testes": "Nenhuma rede externa nos testes"
+    },
+    {
+      "id": "D03",
+      "tema": "Identidade e salas",
+      "decisao": "Código de amizade de dez dígitos, salas privadas por padrão, sem chat; bloqueio, denúncia, suspensão.",
+      "origem": "Protocolo mestre §2.1; decisão de moderação",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Descoberta pública não ativada; senha opcional e OTP pendentes",
+      "testes": "private_beta.test.cjs"
+    },
+    {
+      "id": "D04",
+      "tema": "Host",
+      "decisao": "Encerrar sessão após perda definitiva do host e tolerância de 30 s para reconexão; preservar save. Não transferir autoridade.",
+      "origem": "Decisão de revisão de 2026-12-03; protocolo mestre §2.1",
+      "data": "2026-12-03",
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Domínio local apenas; save/relay real pendente",
+      "testes": "private_beta.test.cjs"
+    },
+    {
+      "id": "D05",
+      "tema": "Exclusão de conta",
+      "decisao": "Excluir mundos do proprietário inclusive compartilhados, e dados associados; notificar membros.",
+      "origem": "Instrução específica posterior de 2026-12-03, prevalece sobre seleção de arquivamento",
+      "data": "2026-12-03",
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Exclusão física de Storage, Auth, backups e notificação real pendentes; retenção residual de moderação e auditoria exige política coerente",
+      "testes": "tools/test_metadata.sql (não executado)"
+    },
+    {
+      "id": "D06",
+      "tema": "Persistência",
+      "decisao": "Supabase PostgreSQL e Storage privado; memória em desenvolvimento; Redis obrigatório antes de produção; cinco revisões anteriores mais atual e backups diários por 30 dias.",
+      "origem": "Decisões de infraestrutura; protocolo mestre §2.1",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Backups reais, Redis e worker não implementados",
+      "testes": "Matriz de testes"
+    },
+    {
+      "id": "D07",
+      "tema": "Migração",
+      "decisao": "Remover Colhedora e Pedreira após backup; restituir receitas integrais, reservas, módulos e estoques. Compensar pesquisas antigas; contratos concluídos não recebem pagamento duplicado.",
+      "origem": "Decisões da revisão; histórico main d2daf31",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Migração GML real não executada; cap de segurança pode bloquear saves extremos sem alterar original",
+      "testes": "test_save_migration.cjs"
+    },
+    {
+      "id": "D08",
+      "tema": "Unicode",
+      "decisao": "Permitir emojis ZWJ válidos, nome com máximo de 23 pontos de código; bloquear controles/formato indevido.",
+      "origem": "Decisão de revisão de 2026-12-03",
+      "data": "2026-12-03",
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "SQL real não executado",
+      "testes": "test_metadata_unicode.cjs; private_beta.test.cjs"
+    },
+    {
+      "id": "D09",
+      "tema": "UX e progressão",
+      "decisao": "Câmera fixa, hotbar com referências, interfaces contextuais; M para loja, sem novos atalhos/poluição; remover contratos e pesquisas antigas; tecnologias diárias; replantio base 40 s; um módulo por slot de 25–100%.",
+      "origem": "Protocolo mestre §§2.1,9,12; instrução atual",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Não alterar regras de gameplay sem prova; playtest pendente",
+      "testes": "PLAYTEST.md; validate_project.py"
+    },
+    {
+      "id": "D10",
+      "tema": "Arte",
+      "decisao": "Personagem e sell_box absolutamente protegidos; demais sprites de autoria do dono ou incerta protegidos. Alterar somente elegíveis com proveniência e backup.",
+      "origem": "Instrução explícita e protocolo mestre §13",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "164 sprites e um diretório órfão conservadoramente protegidos; nenhuma autoria individual IA comprovada",
+      "testes": "audit_sprites.py"
+    },
+    {
+      "id": "D11",
+      "tema": "Git",
+      "decisao": "Manter histórico e branches; sem force push/exclusões; ordem fase 1 → 2 → 3 → 4; integração em main apenas após gates; documentação antiga arquivada.",
+      "origem": "Documento anterior e protocolo mestre §§1,2.1,15",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Exportação local com histórico reconstruído; git de terminal sem DNS; branch remota intocada",
+      "testes": "git diff --check; hashes da base"
+    },
+    {
+      "id": "D12",
+      "tema": "Compras e voto",
+      "decisao": "Compra individual com saldo compartilhado, preço por N, lease exclusivo na loja M; votação diária de 30 s ou unanimidade.",
+      "origem": "Decisões multiplayer anteriores; protocolo mestre §2.1",
+      "data": null,
+      "status": "confirmada",
+      "escopo": "desenvolvimento local",
+      "restricoes": "Parâmetros exatos e validação concorrente ainda devem ser recuperados antes de implementar; não inventar regras",
+      "testes": "Matriz de aceite"
+    }
+  ]
+}

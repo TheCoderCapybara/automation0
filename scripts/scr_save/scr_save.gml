@@ -1,6 +1,6 @@
 // Quatro mundos independentes. O slot 1 conserva o nome legado para não perder saves antigos.
 #macro SAVE_SLOT_COUNT 4
-#macro SAVE_VERSION 1
+#macro SAVE_VERSION 2
 
 function save_active_slot() {
     if (!variable_global_exists("active_save_slot")) global.active_save_slot = 1;
@@ -15,8 +15,7 @@ function save_select_slot(_slot) {
 
 function save_slot_path(_slot = -1) {
     if (_slot == -1) _slot = save_active_slot();
-    if (_slot == 1) return "save.json";
-    return "save_" + string(_slot) + ".json";
+    return json_file_profile_path(_slot == 1 ? "save.json" : "save_" + string(_slot) + ".json");
 }
 
 // Validação de campos obrigatórios de saves antigos e novos.
@@ -29,18 +28,79 @@ function save_has_numbers(_value,_keys) {
 }
 
 function save_valid_stack(_entry) {
-    return is_struct(_entry) && is_string(_entry[$ "type"]) && is_real(_entry[$ "qty"]) && _entry.qty > 0 && floor(_entry.qty) == _entry.qty;
+    return is_struct(_entry) && is_string(_entry[$ "type"]) && is_real(_entry[$ "qty"]) && _entry.qty > 0 && _entry.qty <= 100000 && floor(_entry.qty) == _entry.qty;
 }
 
-/// Lê exclusivamente o slot indicado (ou o ativo).
+// Nomes antigos e atuais das esteiras que devolvem combustível no carregamento.
+function save_legacy_belt(_kind) {
+    return _kind=="obj_esteira" || _kind=="obj_esteira_rapida" || _kind=="obj_esteira_expressa" || _kind=="obj_esteira_direita" || _kind=="obj_esteira_esquerda" || _kind=="obj_divisor" || _kind=="obj_unificador";
+}
+
+// Campos opcionais de versões anteriores só são verificados quando presentes.
+function save_optional_types(_value,_keys,_kind) {
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _key=_keys[_i];
+        if (!variable_struct_exists(_value,_key)) continue;
+        var _entry=_value[$ _key];
+        if (_kind=="number" && !is_real(_entry)) return false;
+        if (_kind=="string" && !is_string(_entry)) return false;
+        if (_kind=="struct" && !is_struct(_entry)) return false;
+    }
+    return true;
+}
+
+// Contadores usados em aritmética não podem conter strings, structs ou valores negativos.
+function save_nonnegative_map(_value,_integer=false) {
+    if (!is_struct(_value)) return false;
+    var _keys=variable_struct_get_names(_value);
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _n=_value[$ _keys[_i]];
+        if (!is_real(_n) || _n<0 || (_integer && floor(_n)!=_n)) return false;
+    }
+    return true;
+}
+
+// Recusa dados excessivos antes de qualquer criação de instâncias.
+function save_shape_bounded(_value,_budget,_depth=0) {
+    _budget.left-=1;
+    if (_budget.left<0 || _depth>32) return false;
+    if (_value==undefined || is_bool(_value)) return true;
+    if (is_real(_value)) return _value==_value && abs(_value)<=1000000000000000;
+    if (is_string(_value)) return string_byte_length(_value)<=4096;
+    if (is_array(_value)) {
+        if (array_length(_value)>100000) return false;
+        for (var _i=0;_i<array_length(_value);_i++) if (!save_shape_bounded(_value[_i],_budget,_depth+1)) return false;
+        return true;
+    }
+    if (!is_struct(_value)) return false;
+    var _keys=variable_struct_get_names(_value);
+    if (array_length(_keys)>4096) return false;
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        if (string_byte_length(_keys[_i])>256 || !save_shape_bounded(_value[$ _keys[_i]],_budget,_depth+1)) return false;
+    }
+    return true;
+}
+
+function save_read_candidate(_path) {
+    try {
+        return save_validate_data(json_file_read_exact(_path));
+    } catch (_error) {
+        return undefined;
+    }
+}
+
+/// Lê exclusivamente o slot indicado, recuperando a última cópia válida.
 function save_read(_slot = -1) {
-    return save_validate_data(json_file_read(save_slot_path(_slot)));
+    var _path=save_slot_path(_slot);
+    var _data=save_read_candidate(_path);
+    if (_data!=undefined) return _data;
+    return save_read_candidate(_path+".bak");
 }
 
 // Também valida backups remotos antes de instalar qualquer arquivo.
 function save_validate_data(data) {
-    if (!is_struct(data)) return undefined;
-    if (data[$ "version"] != SAVE_VERSION) return undefined;
+    if (!is_struct(data) || !save_shape_bounded(data,{left:1000000})) return undefined;
+    if (data[$ "version"] != 1 && data[$ "version"] != SAVE_VERSION) return undefined;
     var required = ["seed", "tiles", "player", "game", "spawner", "inventory", "resources", "drops"];
     for (var i = 0; i < array_length(required); i++) {
         if (!variable_struct_exists(data, required[i])) return undefined;
@@ -48,7 +108,7 @@ function save_validate_data(data) {
     if (!is_struct(data.game) || !is_struct(data.player) || !is_struct(data.spawner)) return undefined;
     if (!is_array(data.tiles) || !is_array(data.inventory) || !is_array(data.resources) || !is_array(data.drops)) return undefined;
     if (!save_has_numbers(data.game,["day","money","day_timer"])) return undefined;
-    if (data.game.day < 1 || data.game.day_timer < 0 || !is_real(data.seed)) return undefined;
+    if (data.game.day < 1 || floor(data.game.day)!=data.game.day || data.game.day_timer < 0 || !is_real(data.seed)) return undefined;
     if (!save_has_numbers(data.player,["x","y","facing"]) || !save_has_numbers(data.spawner,["spawn_timer"])) return undefined;
     if (variable_struct_exists(data,"bridges")) {
         if (!is_array(data.bridges) || array_length(data.bridges) mod 2 != 0) return undefined;
@@ -58,11 +118,22 @@ function save_validate_data(data) {
     for (var i=0;i<array_length(data.tiles);i++) {
         if (!is_real(data.tiles[i])) return undefined;
     }
+    // Valores usados diretamente em índices, aritmética e tabelas de progresso.
+    if (!save_optional_types(data.player,["frame"],"number")) return undefined;
+    if (!save_optional_types(data.game,["upgrade_levels","sales_by_family","progress_events","production_totals","milestones","tech_unlocked"],"struct")) return undefined;
+    if (variable_struct_exists(data.game,"upgrade_levels") && !save_nonnegative_map(data.game.upgrade_levels,true)) return undefined;
+    var _counter_fields=["sales_by_family","progress_events","production_totals"];
+    for (var _ci=0;_ci<array_length(_counter_fields);_ci++) {
+        var _field=_counter_fields[_ci];
+        if (variable_struct_exists(data.game,_field) && !save_nonnegative_map(data.game[$ _field])) return undefined;
+    }
+    if (!save_optional_types(data.game,["land_purchases","sales_total","sales_units","trade_credit","expedition_finish_day","automated_units","technology_legacy_day"],"number")) return undefined;
     var _used_slots = {};
+    var _refund_budget=100000;
     for (var i=0;i<array_length(data.inventory);i++) {
         var entry = data.inventory[i];
         if (!save_valid_stack(entry) || !is_real(entry[$ "slot"])) return undefined;
-        if (entry.slot < 0 || floor(entry.slot) != entry.slot || entry.qty > ITEM_STACK_LIMIT) return undefined;
+        if (entry.slot < 0 || entry.slot >= 80 || floor(entry.slot) != entry.slot || entry.qty > ITEM_STACK_LIMIT) return undefined;
         var _slot_key = string(entry.slot);
         if (variable_struct_exists(_used_slots,_slot_key)) return undefined;
         _used_slots[$ _slot_key] = true;
@@ -70,6 +141,8 @@ function save_validate_data(data) {
     for (var i=0;i<array_length(data.resources);i++) {
         var entry = data.resources[i];
         if (!save_has_numbers(entry,["x","y","hp"]) || !is_string(entry[$ "kind"])) return undefined;
+        if (!save_optional_types(entry,["frame","reserve","reserve_max"],"number")) return undefined;
+        if (!save_optional_types(entry,["block_type"],"string")) return undefined;
     }
     for (var i=0;i<array_length(data.drops);i++) {
         var entry = data.drops[i];
@@ -81,6 +154,13 @@ function save_validate_data(data) {
         for (var i=0;i<array_length(data.buildings);i++) {
             var entry = data.buildings[i];
             if (!save_has_numbers(entry,["x","y"]) || !is_string(entry[$ "kind"])) return undefined;
+            if (!save_optional_types(entry,["hp","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","prospection_count","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_progress","port_angle"],"number")) return undefined;
+            if (!save_optional_types(entry,["last_crop","export_filter","deposit_last_type","filter_type","belt_item"],"string")) return undefined;
+            if (variable_struct_exists(entry,"fuel_slot") && entry.fuel_slot!=undefined) {
+                if (!save_valid_stack(entry.fuel_slot)) return undefined;
+                // Combustível legado da esteira é devolvido durante a carga.
+                if (save_legacy_belt(entry.kind)) _refund_budget-=entry.fuel_slot.qty;
+            }
             if (variable_struct_exists(entry,"installed_modules")) {
                 if (!is_array(entry.installed_modules) || array_length(entry.installed_modules)!=3) return undefined;
                 for (var _mi=0;_mi<3;_mi++) {
@@ -94,15 +174,22 @@ function save_validate_data(data) {
                 var slots = entry[$ slot_fields[j]];
                 if (!is_array(slots)) return undefined;
                 for (var k=0;k<array_length(slots);k++) {
-                    if (slots[k] != undefined && !save_valid_stack(slots[k])) return undefined;
+                    if (slots[k] == undefined) continue;
+                    if (!save_valid_stack(slots[k])) return undefined;
+                    // A carga de combustível antigo executa uma iteração por unidade.
+                    if (slot_fields[j]=="input_slots" && (save_legacy_belt(entry.kind) || (entry.kind=="obj_fundicao" && slots[k].type=="ore_coal") || (entry.kind=="obj_cabana_extracao" && k==0 && slots[k].qty>5))) _refund_budget-=slots[k].qty;
                 }
             }
         }
     }
+    if (_refund_budget<0) return undefined;
     if (variable_struct_exists(data,"held") && data.held != undefined && !save_valid_stack(data.held)) return undefined;
     if (variable_struct_exists(data,"land_owned_ids") && !is_array(data.land_owned_ids)) return undefined;
     if (variable_struct_exists(data,"island_spawners") && !is_array(data.island_spawners)) return undefined;
-    if (variable_struct_exists(data,"tile_frames") && !is_array(data.tile_frames)) return undefined;
+    if (variable_struct_exists(data,"tile_frames")) {
+        if (!is_array(data.tile_frames)) return undefined;
+        for (var _fi=0;_fi<array_length(data.tile_frames);_fi++) if (!is_real(data.tile_frames[_fi])) return undefined;
+    }
     if (variable_struct_exists(data.game,"pending_upgrades") && !is_array(data.game.pending_upgrades)) return undefined;
     if (variable_struct_exists(data,"craft_orders")) {
         if (!is_struct(data.craft_orders)) return undefined;
@@ -111,9 +198,12 @@ function save_validate_data(data) {
             var _order=data.craft_orders[$ _ids[_oi]];
             if (!is_struct(_order) || !is_struct(_order[$ "pool"])) return undefined;
             var _keys=variable_struct_get_names(_order.pool);
+            var _order_total=0;
             for (var _ki=0;_ki<array_length(_keys);_ki++) {
                 var _amount=_order.pool[$ _keys[_ki]];
-                if (!is_real(_amount) || _amount<0 || floor(_amount)!=_amount) return undefined;
+                if (!is_real(_amount) || _amount<0 || _amount>100000 || floor(_amount)!=_amount) return undefined;
+                _order_total+=_amount;
+                if (_order_total>100000) return undefined;
             }
         }
     }
@@ -122,17 +212,283 @@ function save_validate_data(data) {
         for (var i=0;i<array_length(data.craft_queue);i++) {
             var job = data.craft_queue[i];
             if (!save_valid_stack(job) || !save_has_numbers(job,["duration","remaining","result_qty"])) return undefined;
-            if (job.duration <= 0 || job.result_qty <= 0 || floor(job.result_qty) != job.result_qty || job.remaining < 0 || job.remaining > job.duration) return undefined;
+            if (job.duration <= 0 || job.result_qty <= 0 || job.result_qty > 100000 || floor(job.result_qty) != job.result_qty || job.remaining < 0 || job.remaining > job.duration) return undefined;
             if (variable_struct_exists(job,"order_id")) {
                 if (!is_string(job.order_id) || !is_struct(data[$ "craft_orders"]) || !is_struct(data.craft_orders[$ job.order_id]) || !is_array(job[$ "reserved_cost"])) return undefined;
             }
             if (variable_struct_exists(job,"reserved_cost")) {
                 if (!is_array(job.reserved_cost)) return undefined;
-                for (var j=0;j<array_length(job.reserved_cost);j++) if (!save_valid_stack(job.reserved_cost[j])) return undefined;
+                var _legacy_cost=0;
+                for (var j=0;j<array_length(job.reserved_cost);j++) {
+                    if (!save_valid_stack(job.reserved_cost[j])) return undefined;
+                    if (!variable_struct_exists(job,"order_id")) _legacy_cost+=job.reserved_cost[j].qty*job.qty;
+                }
+                if (_legacy_cost>100000) return undefined;
             }
         }
     }
+    // O resultado da migração precisa obedecer aos mesmos limites do formato atual.
+    if (data.version==1) {
+        var _migrated=save_migrate(data);
+        if (_migrated==undefined || _migrated.version!=SAVE_VERSION) return undefined;
+        return save_validate_data(_migrated);
+    }
     return data;
+}
+
+// Migração v1 -> v2: restitui máquinas aposentadas sem depender dos recursos removidos.
+function save_retired_recipe(_type) {
+    if (_type == "colhedora") return [{type:"plank",qty:12},{type:"stone",qty:8},{type:"iron_plate",qty:2}];
+    if (_type == "pedreira") return [{type:"plank",qty:12},{type:"stone",qty:10},{type:"iron_plate",qty:3}];
+    return undefined;
+}
+
+// Acumula reembolsos em pilhas, com limite para rejeitar saves corrompidos sem apagar o original.
+function save_migration_credit(_refund,_type,_qty) {
+    if (!is_string(_type) || !is_real(_qty) || _qty<0 || _qty>100000 || floor(_qty)!=_qty) return false;
+    if (_qty==0) return true;
+    var _recipe=save_retired_recipe(_type);
+    if (is_array(_recipe)) {
+        _refund.changed=true;
+        for (var _i=0;_i<array_length(_recipe);_i++) {
+            if (!save_migration_credit(_refund,_recipe[_i].type,_recipe[_i].qty*_qty)) return false;
+        }
+        return true;
+    }
+    _refund.total+=_qty;
+    if (_refund.total>100000) return false;
+    var _old=_refund.items[$ _type];
+    _refund.items[$ _type]=(is_real(_old)?_old:0)+_qty;
+    return true;
+}
+
+function save_migration_stack(_refund,_entry) {
+    if (_entry==undefined) return true;
+    if (!save_valid_stack(_entry)) return false;
+    return save_migration_credit(_refund,_entry.type,_entry.qty);
+}
+
+function save_migrate(_data) {
+    if (_data.version==2) return _data;
+    if (_data.version!=1) return undefined;
+    var _refund={items:{},total:0,changed:false};
+
+    // Inventário e mão representam itens físicos; a hotbar contém somente atalhos.
+    for (var _i=array_length(_data.inventory)-1;_i>=0;_i--) {
+        var _entry=_data.inventory[_i];
+        if (!is_array(save_retired_recipe(_entry.type))) continue;
+        if (!save_migration_stack(_refund,_entry)) return undefined;
+        array_delete(_data.inventory,_i,1);
+    }
+    if (is_struct(_data[$ "held"]) && is_array(save_retired_recipe(_data.held.type))) {
+        if (!save_migration_stack(_refund,_data.held)) return undefined;
+        _data.held=undefined;
+    }
+    if (is_array(_data[$ "hotbar"])) {
+        for (var _i=0;_i<array_length(_data.hotbar);_i++) {
+            if (is_array(save_retired_recipe(_data.hotbar[_i]))) {
+                _data.hotbar[_i]="";
+                _refund.changed=true;
+            }
+        }
+    }
+
+    // Restitui a construção, seus estoques, combustível e módulos; limpa itens obsoletos das máquinas restantes.
+    if (is_array(_data[$ "buildings"])) {
+        for (var _i=array_length(_data.buildings)-1;_i>=0;_i--) {
+            var _machine=_data.buildings[_i];
+            var _kind=string_delete(_machine.kind,1,4);
+            var _retired=is_array(save_retired_recipe(_kind));
+            if (_retired && !save_migration_credit(_refund,_kind,1)) return undefined;
+            var _fields=["input_slots","output_slots"];
+            for (var _j=0;_j<array_length(_fields);_j++) {
+                var _slots=_machine[$ _fields[_j]];
+                if (!is_array(_slots)) continue;
+                for (var _k=0;_k<array_length(_slots);_k++) {
+                    var _entry=_slots[_k];
+                    if (_entry==undefined) continue;
+                    if (_retired || is_array(save_retired_recipe(_entry.type))) {
+                        if (!save_migration_stack(_refund,_entry)) return undefined;
+                        _slots[_k]=undefined;
+                    }
+                }
+                _machine[$ _fields[_j]]=_slots;
+            }
+            var _fuel=_machine[$ "fuel_slot"];
+            if (is_struct(_fuel) && (_retired || is_array(save_retired_recipe(_fuel.type)))) {
+                if (!save_migration_stack(_refund,_fuel)) return undefined;
+                _machine.fuel_slot=undefined;
+            }
+            var _belt=_machine[$ "belt_item"];
+            if (is_string(_belt) && _belt!="" && (_retired || is_array(save_retired_recipe(_belt)))) {
+                if (!save_migration_credit(_refund,_belt,1)) return undefined;
+                _machine.belt_item="";
+            }
+            if (_retired) {
+                // Usa a mesma tabela histórica da desmontagem de módulos antigos.
+                var _levels=["module_speed","module_efficiency"];
+                var _materials=[["gear","bearing","memory","data_core"],["ceramic","sensor","memory","data_core"]];
+                for (var _j=0;_j<2;_j++) {
+                    var _level=_machine[$ _levels[_j]];
+                    if (_level==undefined) continue;
+                    if (!is_real(_level) || _level<0 || _level>12 || floor(_level)!=_level) return undefined;
+                    for (var _k=0;_k<_level;_k++) {
+                        if (!save_migration_credit(_refund,_materials[_j][floor(_k/3)],2+(_k mod 3))) return undefined;
+                    }
+                }
+                if (is_array(_machine[$ "installed_modules"])) {
+                    for (var _j=0;_j<array_length(_machine.installed_modules);_j++) {
+                        var _tier=_machine.installed_modules[_j];
+                        if (_tier>0 && !save_migration_credit(_refund,scr_module_item(_j,_tier),1)) return undefined;
+                    }
+                }
+                array_delete(_data.buildings,_i,1);
+            } else {
+                var _filters=["filter_type","export_filter","deposit_last_type","last_crop"];
+                for (var _j=0;_j<array_length(_filters);_j++) {
+                    if (is_array(save_retired_recipe(_machine[$ _filters[_j]]))) _machine[$ _filters[_j]]="";
+                }
+            }
+        }
+    }
+
+    // Drops antigos guardam o tipo do item e, em alguns saves, apenas o nome do objeto.
+    for (var _i=array_length(_data.drops)-1;_i>=0;_i--) {
+        var _drop=_data.drops[_i];
+        var _type=_drop[$ "item_type"];
+        if (!is_array(save_retired_recipe(_type))) _type=string_delete(_drop.kind,1,9);
+        if (!is_array(save_retired_recipe(_type))) continue;
+        if (!save_migration_credit(_refund,_type,1)) return undefined;
+        array_delete(_data.drops,_i,1);
+    }
+
+    // Cancela pedidos inteiros que envolvem máquinas retiradas, devolvendo o pool uma única vez.
+    var _orders=_data[$ "craft_orders"];
+    var _queue=_data[$ "craft_queue"];
+    var _cancel={};
+    if (is_struct(_orders)) {
+        var _ids=variable_struct_get_names(_orders);
+        for (var _i=0;_i<array_length(_ids);_i++) {
+            var _order=_orders[$ _ids[_i]];
+            if (is_array(save_retired_recipe(_order[$ "product"]))) _cancel[$ _ids[_i]]=true;
+            var _keys=variable_struct_get_names(_order.pool);
+            for (var _j=0;_j<array_length(_keys);_j++) {
+                if (is_array(save_retired_recipe(_keys[_j]))) _cancel[$ _ids[_i]]=true;
+            }
+        }
+    }
+    if (is_array(_queue)) {
+        for (var _i=0;_i<array_length(_queue);_i++) {
+            var _job=_queue[_i];
+            var _order_id=_job[$ "order_id"];
+            var _affected=is_array(save_retired_recipe(_job.type));
+            if (is_array(_job[$ "reserved_cost"])) {
+                for (var _j=0;_j<array_length(_job.reserved_cost);_j++) {
+                    if (is_array(save_retired_recipe(_job.reserved_cost[_j].type))) _affected=true;
+                }
+            }
+            if (_affected && is_string(_order_id)) _cancel[$ _order_id]=true;
+        }
+        for (var _i=array_length(_queue)-1;_i>=0;_i--) {
+            var _job=_queue[_i];
+            var _order_id=_job[$ "order_id"];
+            if (is_string(_order_id)) {
+                if (_cancel[$ _order_id]==true) array_delete(_queue,_i,1);
+                continue;
+            }
+            var _affected=is_array(save_retired_recipe(_job.type));
+            var _costs=_job[$ "reserved_cost"];
+            if (is_array(_costs)) {
+                for (var _j=0;_j<array_length(_costs);_j++) {
+                    if (is_array(save_retired_recipe(_costs[_j].type))) _affected=true;
+                }
+            }
+            if (!_affected) continue;
+            if (!is_array(_costs)) _costs=save_retired_recipe(_job.type);
+            if (!is_array(_costs)) return undefined;
+            for (var _j=0;_j<array_length(_costs);_j++) {
+                if (!save_migration_credit(_refund,_costs[_j].type,_costs[_j].qty*_job.qty)) return undefined;
+            }
+            _refund.changed=true;
+            array_delete(_queue,_i,1);
+        }
+        _data.craft_queue=_queue;
+    }
+    if (is_struct(_orders)) {
+        var _ids=variable_struct_get_names(_cancel);
+        for (var _i=0;_i<array_length(_ids);_i++) {
+            var _order=_orders[$ _ids[_i]];
+            if (!is_struct(_order)) return undefined;
+            var _keys=variable_struct_get_names(_order.pool);
+            for (var _j=0;_j<array_length(_keys);_j++) {
+                if (!save_migration_credit(_refund,_keys[_j],_order.pool[$ _keys[_j]])) return undefined;
+            }
+            variable_struct_remove(_orders,_ids[_i]);
+            _refund.changed=true;
+        }
+        _data.craft_orders=_orders;
+    }
+
+    // Pesquisa histórica: somente entregas parciais, pois etapas e contratos concluídos já pagaram moedas.
+    var _game=_data[$ "game"];
+    if (is_struct(_game) && is_struct(_game[$ "research_delivered"])) {
+        var _programs=[
+            {key:"production",items:["plank","iron_plate","component","motor","processor","server","supercomputer","sensor","memory","data_core"]},
+            {key:"fuel",items:["charcoal","ore_coal","copper_wire","circuit","processor","server","supercomputer","sensor","memory","data_core"]},
+            {key:"belts",items:["stone","iron_wire","copper_plate","motor","circuit","server","supercomputer","sensor","memory","data_core"]},
+            {key:"extraction",items:["stone","bar_iron","bar_copper","component","motor","processor","supercomputer","sensor","memory","data_core"]},
+            {key:"craft",items:["log","plank","iron_plate","component","circuit","server","supercomputer","sensor","memory","data_core"]},
+            {key:"nature",items:["log","plank","charcoal","copper_plate","motor","processor","supercomputer","sensor","memory","data_core"]}
+        ];
+        for (var _i=0;_i<array_length(_programs);_i++) {
+            var _program=_programs[_i];
+            var _qty=_game.research_delivered[$ _program.key];
+            if (_qty==undefined || _qty==0) continue;
+            var _levels=_game[$ "research_levels"];
+            var _level=is_struct(_levels)?_levels[$ _program.key]:undefined;
+            if (_level==undefined) _level=0;
+            if (!is_real(_level) || _level<0 || floor(_level)!=_level) return undefined;
+            var _phase=min(_level,array_length(_program.items)-1);
+            if (!save_migration_credit(_refund,_program.items[_phase],_qty)) return undefined;
+            _data.retired_research_notice=true;
+        }
+        variable_struct_remove(_game,"research_delivered");
+        variable_struct_remove(_game,"research_levels");
+    }
+
+    // Preenche pilhas e slots livres; cada excedente vira um drop junto do jogador.
+    var _occupied=array_create(80,false);
+    for (var _i=0;_i<array_length(_data.inventory);_i++) {
+        var _slot=_data.inventory[_i].slot;
+        if (_slot<0 || _slot>=80) return undefined;
+        _occupied[_slot]=true;
+    }
+    var _keys=variable_struct_get_names(_refund.items);
+    for (var _i=0;_i<array_length(_keys);_i++) {
+        var _type=_keys[_i];
+        var _left=_refund.items[$ _type];
+        for (var _j=0;_j<array_length(_data.inventory) && _left>0;_j++) {
+            var _entry=_data.inventory[_j];
+            if (_entry.type!=_type) continue;
+            var _amount=min(_left,ITEM_STACK_LIMIT-_entry.qty);
+            _entry.qty+=_amount;
+            _left-=_amount;
+        }
+        for (var _j=0;_j<80 && _left>0;_j++) {
+            if (_occupied[_j]) continue;
+            var _amount=min(_left,ITEM_STACK_LIMIT);
+            array_push(_data.inventory,{slot:_j,type:_type,qty:_amount});
+            _occupied[_j]=true;
+            _left-=_amount;
+        }
+        for (var _j=0;_j<_left;_j++) {
+            var _object_kind=(_type=="log" || _type=="plank")?"obj_log":"obj_stone";
+            array_push(_data.drops,{kind:_object_kind,item_type:_type,x:_data.player.x,y:_data.player.y,attraction:false});
+        }
+    }
+    _data.version=2;
+    if (_refund.changed) _data.retired_machines_notice=true;
+    return _data;
 }
 
 /// Resumo leve para o menu: um arquivo inválido nunca aparece como vazio.
@@ -147,7 +503,11 @@ function save_slot_summary(_slot) {
 
 /// Escreve somente no mundo ativo.
 function save_write(_data) {
-    return json_file_write(save_slot_path(),_data);
+    if (save_validate_data(_data)==undefined) return false;
+    var _path=save_slot_path();
+    // Se o principal estiver corrompido, não o promova a backup sobre a cópia válida.
+    var _preserve=file_exists(_path) && save_read_candidate(_path)==undefined && save_read_candidate(_path+".bak")!=undefined;
+    return json_file_write(_path,_data,_preserve);
 }
 
 /// Apaga somente o mundo ativo (fim de jogo) ou o slot explicitamente confirmado.
@@ -163,7 +523,7 @@ function save_game() {
     return save_write(snapshot);
 }
 
-// Captura somente o jogador indicado. O chamador serializa antes de mutar o mundo.
+// Captura somente o jogador indicado e copia as estruturas mutáveis do inventário.
 function save_capture_personal(player, gui) {
     if (!instance_exists(player) || !instance_exists(gui)) return undefined;
     // Inventário: só os slots ocupados
@@ -176,7 +536,7 @@ function save_capture_personal(player, gui) {
     }
 
 
-    return {
+    return variable_clone({
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         inventory: inventory,
         hotbar: gui.hotbar,
@@ -184,10 +544,10 @@ function save_capture_personal(player, gui) {
         craft_orders: gui.craft_orders,
         craft_next_order: gui.craft_next_order,
         held: gui.held
-    };
+    });
 }
 
-// Captura sem escrita em disco. Formato local permanece idêntico ao v1.
+// Captura sem escrita em disco. O formato v2 não inclui máquinas aposentadas.
 function save_capture_world(_player = noone, _gui = noone) {
     var game = instance_find(obj_game, 0);
     var player = _player;
@@ -590,7 +950,7 @@ function save_apply(_data) {
                     building.input_slots[k] = undefined;
                 }
             }
-            if (building.item_type=="cabana_extracao" && building.input_slots[0]!=undefined && building.input_slots[0].qty>building.worker_limit()) {
+            if (building.item_type=="cabana_extracao" && array_length(building.input_slots)>0 && building.input_slots[0]!=undefined && building.input_slots[0].qty>building.worker_limit()) {
                 var _overflow=building.input_slots[0].qty-building.worker_limit();
                 building.input_slots[0].qty=building.worker_limit();
                 scr_refund_item("monkey",_overflow,building.x,building.y);
@@ -642,6 +1002,11 @@ function save_apply(_data) {
         drop.attraction = saved_drop.attraction; // false = inventário estava cheio (fica parado)
         drop.speed = saved_drop.attraction ? 2 : 0;
     }
+    if (_data[$ "retired_machines_notice"]==true && instance_exists(game)) {
+        game.show_notice(_data[$ "retired_research_notice"]==true?"Máquinas aposentadas e pesquisas foram devolvidas como materiais.":"Máquinas aposentadas foram devolvidas como materiais.");
+    } else if (_data[$ "retired_research_notice"]==true && instance_exists(game)) {
+        game.show_notice("Materiais de pesquisas antigas devolvidos.");
+    }
 }
 
 
@@ -658,7 +1023,7 @@ function save_delete_all() {
     }
     if (!_ok) return false;
     try {
-        if (!json_file_delete(PROFILE_FILE)) return false;
+        if (!json_file_delete(json_file_profile_path(PROFILE_FILE))) return false;
     } catch (_delete_error) { return false; }
     global.automation_profile={best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0}};
     global.active_save_slot=1;
@@ -671,7 +1036,7 @@ function save_delete_all() {
 function profile_init() {
     if (variable_global_exists("automation_profile")) return;
     global.automation_profile = {best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0}};
-    var data = json_file_read(PROFILE_FILE);
+    var data = json_file_read(json_file_profile_path(PROFILE_FILE));
     if (!is_struct(data)) return;
     if (is_real(data[$ "best_day"])) global.automation_profile.best_day = max(1,data.best_day);
     if (is_struct(data[$ "achievements"])) global.automation_profile.achievements = data.achievements;
@@ -701,7 +1066,7 @@ function profile_record_stats(_day,_money,_completed=false) {
 }
 function profile_save() {
     profile_init();
-    json_file_write(PROFILE_FILE,global.automation_profile);
+    json_file_write(json_file_profile_path(PROFILE_FILE),global.automation_profile);
 }
 function profile_has(_key) {
     profile_init();

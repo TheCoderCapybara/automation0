@@ -1,3 +1,8 @@
+if (is_struct(lab_movement)) {
+    lab_movement.draw_status();
+    exit;
+}
+
 var cx = gui_w / 2;
 
 draw_set_halign(fa_center);
@@ -18,209 +23,18 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "online_sync" && screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
 draw_set_color(c_white);
 
-// Telas de infraestrutura online: indicação explícita de que o gameplay ainda não está liberado.
-if (screen=="game_type" || string_pos("online_",screen)==1) {
-    draw_set_color(make_color_rgb(13,21,31)); draw_rectangle(0,0,gui_w,gui_h,false);
+// Mantém apenas o seletor local, com entradas cooperativas desativadas.
+if (screen=="game_type") {
+    draw_set_color(make_color_rgb(13,21,31));
+    draw_rectangle(0,0,gui_w,gui_h,false);
     draw_set_color(c_white);
-    var _title="Selecionar tipo de jogo";
-    switch (screen) {
-        case "online_account": _title="Dados da conta"; break;
-        case "online_create": _title="Criar sala online"; break;
-        case "online_join": _title="Entrar em sala online"; break;
-        case "online_lobby": _title="Sala cooperativa"; break;
-        case "online_friends": _title="Amigos"; break;
-        case "online_cloud": _title="Backups da conta"; break;
-        case "online_sync": _title="Automation0 cooperativo — beta"; break;
-    }
-    if(screen!="online_sync")draw_text_transformed(cx,88,_title,2,2,0);
-    if (screen!="game_type") {
-        if(screen!="online_sync")draw_text(cx,143,"Entre com sua conta para jogar com outros colonos.");
-        if (online_field!="") draw_text(cx,190,"Digite o campo selecionado e pressione Enter.");
-        if (screen=="online_account" && global.online_account!=undefined) {
-            draw_text(cx,206,"Conta: "+global.online_account.email);
-            draw_text(cx,237,"Código de amizade: "+global.online_account.friendCode);
-        }
-        if(screen=="online_join"&&array_length(online_rooms)==0)draw_text(cx,570,online_mine_mode?"Nenhuma sessão salva.":"Nenhuma sala disponível no momento.");
-        if (screen=="online_lobby" && online_room!=undefined) {
-            draw_text(cx,235,"Código da sala: "+online_room.id);
-            draw_text(cx,274,"Jogadores: "+string(online_room.count)+" / "+string(online_room.maxPlayers));
-            draw_text(cx,310,"Capacidade: "+string(online_room.maxPlayers)+"x | "+(online_room.listed?"Sala pública":"Sala privada"));
-            if (online_show_password && online_password!="") draw_text(cx,420,"Senha desta sala: "+online_password);
-        }
-        if (screen=="online_sync") {
-            // Mesmos sprites do single-player, câmera individual, sem executar a simulação local.
-            var _self=sync_players[$ global.online_account.id];
-            if(_self!=undefined && is_struct(sync_factory)){
-                var _z=sync_zoom;
-                var _x0=floor(sync_world_x(0)/64)*64,_y0=floor(sync_world_y(0)/64)*64;
-                var _x1=sync_world_x(gui_w),_y1=sync_world_y(gui_h);
-                for(var _tx=_x0;_tx<_x1;_tx+=64)for(var _ty=_y0;_ty<_y1;_ty+=64){
-                    var _sx=sync_screen_x(_tx),_sy=sync_screen_y(_ty);
-                    draw_sprite_ext(spr_oceano,0,_sx,_sy,_z,_z,0,c_white,1);
-                    if(sync_modern()){
-                        var _tile=sync_land_cells[$ string(floor(_tx/64))+":"+string(floor(_ty/64))];
-                        if(_tile!=undefined){var _spr=_tile.bridge?spr_chao_jangada:spr_chao_grama;var _blend=_tile.bridge||_tile.biome=="mixed"?c_white:merge_color(c_white,scr_biome_color(_tile.biome),0.22);draw_sprite_ext(_spr,_tile.frame,_sx,_sy,_z,_z,0,_blend,1);}
-                    }else if(_tx>=0&&_ty>=0&&_tx<sync_world_w&&_ty<sync_world_h){
-                        var _frame=abs((_tx div 64)*37+(_ty div 64)*73) mod 16;
-                        _frame=_frame<12?0:1+(_frame mod 3);
-                        draw_sprite_part_ext(spr_chao_grama,_frame,0,0,min(64,sync_world_w-_tx),min(64,sync_world_h-_ty),_sx,_sy,_z,_z,c_white,1);
-                    }
-                }
-                for(var _j=0;_j<array_length(sync_factory.belts);_j++){
-                    var _b=sync_factory.belts[_j],_x=sync_screen_x(_b.x),_y=sync_screen_y(_b.y);
-                    if(!sync_visible(_x,_y))continue;
-                    var _kind=_b[$ "type"]==undefined?"esteira":_b.type;var _spr=asset_get_index("spr_"+_kind);if(_spr<0)_spr=spr_esteira;var _visual=scr_structure_view(_kind,-90*_b.dir);if(_visual==undefined)draw_sprite_ext(_spr,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);else draw_sprite_ext(_spr,_visual.frame,_x,_y,_z*_visual.flip,_z,0,c_white,1);
-                    if(is_real(_b[$ "hp"])&&_b.hp<100){draw_set_color(c_lime);draw_rectangle(_x-16,_y-24,_x-16+32*_b.hp/100,_y-21,false);draw_set_color(c_white);}
-                    if(_b.buffer>0){var _item=is_array(_b[$ "items"])&&array_length(_b.items)>0?_b.items[0]:"plank";sync_icon(_item,_x,_y,18,1);}
-                }
-                if(is_array(sync_factory[$ "drops"]))for(var _j=0;_j<array_length(sync_factory.drops);_j++){
-                    var _drop=sync_factory.drops[_j],_dx=sync_screen_x(_drop.x),_dy=sync_screen_y(_drop.y);
-                    if(sync_visible(_dx,_dy)){sync_icon(_drop.kind,_dx,_dy,24);draw_set_color(c_white);draw_text_transformed(_dx+8,_dy+6,string(_drop.qty),0.65,0.65,0);}
-                }
-                // Ordenação por Y como no mundo local, sem recriar instâncias de produção.
-                var _entities=[];
-                for(var _j=0;_j<array_length(sync_factory.resources);_j++){
-                    var _r=sync_factory.resources[_j];
-                    var _spr=_r.kind=="jazida"?spr_jazida:(_r.kind=="log"?spr_arvore:(_r.kind=="stone"?spr_rock:asset_get_index("spr_"+(_r.kind=="branch"?"log":(_r.kind=="pebble"?"stone":_r.kind)))));
-                    if(_spr>=0)array_push(_entities,{x:_r.x,y:_r.y,spr:_spr,frame:0,flip:1,who:"",own:false,hp:_r[$ "hp"],maxhp:_r[$ "hpMax"]});
-                }
-                var _sell=sync_factory.sell;
-                array_push(_entities,{x:_sell.x,y:_sell.y,spr:spr_sell_box,frame:0,flip:1,who:"",own:false});
-                var _ms=variable_struct_get_names(sync_machines);
-                for(var _j=0;_j<array_length(_ms);_j++){
-                    var _m=sync_machines[$ _ms[_j]];
-                    var _spr=_m[$ "type"]==undefined?spr_serraria:asset_get_index("spr_"+_m.type);
-                    if(_spr>=0){
-                        var _dir=is_real(_m[$ "dir"])?_m.dir:0;
-                        var _visual=is_string(_m[$ "type"])?scr_structure_view(_m.type,-90*_dir):undefined;
-                        array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:_visual==undefined?0:_visual.frame,flip:_visual==undefined?1:_visual.flip,angle:_visual==undefined?-90*_dir:0,who:"",own:false,hp:_m[$ "hp"],maxhp:_m[$ "hpMax"]});
-                    }
-                }
-                var _ps=variable_struct_get_names(sync_players);
-                var _run=[spr_player_running1,spr_player_running2,spr_player_running3,spr_player_running4,spr_player_running5];
-                for(var _j=0;_j<array_length(_ps);_j++){
-                    var _p=sync_players[$ _ps[_j]],_v=sync_visual[$ _ps[_j]];
-                    if(!_p.online)continue;
-                    if(_v==undefined)_v={x:_p.x,y:_p.y,frame:0,flip:1,moving:false};
-                    var _spr=_v.moving?_run[_v.frame]:spr_player;
-                    var _frame=_v.moving?(floor(current_time/100) mod max(1,sprite_get_number(_spr))):_v.frame;
-                    array_push(_entities,{x:_v.x,y:_v.y,spr:_spr,frame:_frame,flip:_v.flip,who:"Colono "+string(_j+1),own:_p.id==global.online_account.id});
-                }
-                array_sort(_entities,function(_a,_b){return sign(_a.y-_b.y);});
-                for(var _j=0;_j<array_length(_entities);_j++){
-                    var _e=_entities[_j],_x=sync_screen_x(_e.x),_y=sync_screen_y(_e.y);
-                    if(!sync_visible(_x,_y))continue;
-                    draw_sprite_ext(_e.spr,_e.frame,_x,_y,_z*_e.flip,_z,is_real(_e[$ "angle"])?_e.angle:0,c_white,1);
-                    if(is_real(_e[$ "hp"])&&is_real(_e[$ "maxhp"])&&_e.maxhp>0&&_e.hp<_e.maxhp){
-                        draw_set_color(c_black);draw_rectangle(_x-18,_y-30,_x+18,_y-25,false);
-                        draw_set_color(c_lime);draw_rectangle(_x-17,_y-29,_x-17+34*clamp(_e.hp/_e.maxhp,0,1),_y-26,false);draw_set_color(c_white);
-                    }
-                    if(_e.who!=""&&!_e.own){draw_set_color(c_black);draw_text(_x+1,_y-35,_e.who);draw_set_color(c_white);draw_text(_x,_y-36,_e.who);}
-                }
-                if(sync_selected>=0&&sync_build!=""&&!sync_paused){
-                    var _mx=device_mouse_x_to_gui(0)-ui_x,_my=device_mouse_y_to_gui(0)-ui_y;
-                    var _wx=sync_modern()?floor(sync_world_x(_mx)/64)*64+32:round(sync_world_x(_mx)/64)*64,_wy=sync_modern()?floor(sync_world_y(_my)/64)*64+32:round(sync_world_y(_my)/64)*64;
-                    var _kind=sync_hotbar[sync_selected],_spr=_kind=="bridge"?spr_chao_jangada:asset_get_index("spr_"+_kind);
-                    var _ok=point_distance(_self.x,_self.y,_wx,_wy)<=(sync_modern()?224:180)&&_wx>=48&&_wy>=48&&_wx<=sync_world_w-48&&_wy<=sync_world_h-48&&sync_qty(_kind)>0;
-                    if(sync_modern()){var _tile=sync_land_cells[$ string(floor(_wx/64))+":"+string(floor(_wy/64))];_ok=_ok&&(_kind=="bridge"?_tile==undefined:_tile!=undefined);}
-                    if(_spr>=0)draw_sprite_ext(_spr,0,sync_screen_x(_wx)-(_kind=="bridge"?32*_z:0),sync_screen_y(_wy)-(_kind=="bridge"?32*_z:0),_z,_z,(string_pos("esteira",_kind)==1||_kind=="divisor"||_kind=="unificador")?-90*sync_dir:0,_ok?c_white:c_red,0.55);
-                }
-                // HUD com o mesmo layout de dia, tempo, moedas e imposto do jogo local.
-                draw_set_halign(fa_left);draw_set_valign(fa_top);
-                draw_set_color(c_black);draw_set_alpha(0.55);draw_rectangle(16,16,292,132,false);draw_set_alpha(1);
-                draw_set_color(c_white);draw_text_transformed(28,24,"Dia "+string(sync_factory.day),1.5,1.5,0);
-                var _secs=sync_factory.seconds mod 60;
-                draw_text(28,58,"Tempo: "+string(sync_factory.seconds div 60)+":"+(_secs<10?"0":"")+string(_secs));
-                draw_text(28,80,"Moedas: "+string(sync_factory.money));
-                draw_set_color(sync_factory.money>=sync_factory.tax?c_lime:c_red);draw_text(28,102,"Imposto de hoje: "+string(sync_factory.tax));
-                draw_set_color(make_color_rgb(49,59,63));draw_rectangle(28,123,280,127,false);
-                draw_set_color(sync_factory.money>=sync_factory.tax?make_color_rgb(111,194,142):make_color_rgb(210,168,84));
-                draw_rectangle(28,123,28+252*clamp(sync_factory.money/max(1,sync_factory.tax),0,1),127,false);
-                draw_set_color(c_white);
-                if(sync_panel==""&&sync_target==""&&!sync_paused&&!is_struct(sync_factory.vote)&&!sync_factory.ended){draw_set_halign(fa_center);draw_text_transformed(gui_w/2,sync_hot_y-23,sync_build!=""?"Clique para construir | botão direito cancela":"Colete com o botão esquerdo · interaja com o direito · venda na caixa",0.8,0.8,0);draw_set_halign(fa_left);}
-                for(var _h=0;_h<10;_h++){
-                    var _bx=sync_hot_x+_h*36,_by=sync_hot_y,_kind=sync_hotbar[_h];
-                    draw_set_color(_h==sync_selected?make_color_rgb(103,85,31):make_color_rgb(46,51,57));draw_rectangle(_bx,_by,_bx+34,_by+34,false);
-                    draw_set_color(_h==sync_selected?c_yellow:c_gray);draw_rectangle(_bx,_by,_bx+34,_by+34,true);
-                    if(_h==sync_selected)draw_rectangle(_bx+1,_by+1,_bx+33,_by+33,true);
-                    if(_kind!=""){var _qty=sync_qty(_kind);sync_icon(_kind,_bx+17,_by+17,34,_qty>0?1:0.35);draw_set_color(c_white);draw_text_transformed(_bx+17,_by+20,string(_qty),0.65,0.65,0);}
-                    draw_set_color(c_white);draw_text_transformed(_bx+2,_by+1,string((_h+1) mod 10),0.65,0.65,0);
-                }
-                var _m=sync_target==""?undefined:sync_machines[$ sync_target];
-                if(is_struct(sync_factory.vote)||sync_paused||sync_factory.ended||sync_need_resume){
-                    draw_set_color(c_black);draw_set_alpha(0.7);draw_rectangle(0,0,gui_w,gui_h,false);draw_set_alpha(1);
-                    draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
-                    if(is_struct(sync_factory.vote)&&!sync_need_resume){
-                        draw_text_transformed(gui_w/2,235,"Melhoria diária",2,2,0);
-                        draw_text(gui_w/2,282,(sync_factory.vote[$ "canVote"]==false?"Aguarde a próxima rodada":(sync_factory.vote.ownConfirmed?"Voto confirmado; aguardando os demais":"Clique na carta e novamente para confirmar"))+" — "+string(ceil(sync_factory.vote.remainingMs/1000))+"s");
-                    }else{
-                        draw_text_transformed(gui_w/2,220,sync_need_resume?"Conexão interrompida":(sync_factory.ended?"Expedição encerrada":"Jogo pausado"),2,2,0);
-                        if(sync_paused&&!sync_factory.ended&&!sync_need_resume)draw_text(gui_w/2,260,"O mundo continua enquanto houver jogadores conectados.");
-                    }
-                }else if(_m!=undefined||sync_panel=="sell"){
-                    draw_set_color(make_color_rgb(28,36,43));draw_rectangle(920,180,1260,686,false);
-                    draw_set_color(c_gray);draw_rectangle(920,180,1260,686,true);
-                    draw_set_color(c_white);draw_set_halign(fa_center);draw_set_valign(fa_middle);
-                    if(_m!=undefined){
-                        draw_text_transformed(1090,203,_m[$ "name"]==undefined?"Serraria":_m.name,1.2,1.2,0);
-                        if(_m[$ "type"]!=undefined){
-                            var _rows=[_m.recipe,_m.ingredients,_m.inputs,_m.outputs,_m.powerStatus];
-                            for(var _j=0;_j<array_length(_rows);_j++){var _line=string(_rows[_j]);var _fit=min(0.8,310/max(1,string_width(_line)));draw_text_transformed(1090,224+_j*14,_line,_fit,_fit,0);}
-                        }else draw_text(1090,245,"Madeira: "+string(_m.input)+" | Tábuas: "+string(_m.output));
-                    }else{
-                        draw_text_transformed(1090,220,"Caixa de venda",1.2,1.2,0);
-                        var _sale=sync_sell_pick();if(_sale!=undefined)draw_text(1090,275,string(_sale.price)+" moeda(s) por unidade");
-                    }
-                }else if(sync_panel=="land"&&sync_modern()){
-                    var _l=sync_factory.land,_p=sync_land_layout(),_cell=_p.cell;
-                    draw_set_color(make_color_rgb(18,31,43));draw_rectangle(0,0,gui_w,gui_h,false);
-                    draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);draw_text_transformed(gui_w/2,32,"Comprar ilhas",1.7,1.7,0);draw_text(gui_w/2,60,string(sync_factory.money)+" moedas");
-                    for(var _j=0;_j<array_length(_l.sectors);_j++){var _s=_l.sectors[_j],_bx=_p.x+_s.left*_cell,_by=_p.y+_s.top*_cell,_ex=_p.x+_s.right*_cell,_ey=_p.y+_s.bottom*_cell;draw_set_color(make_color_rgb(23,40,55));draw_rectangle(_bx,_by,_ex-1,_ey-1,false);
-                        for(var _k=0;_k<array_length(_s.tiles);_k++){var _t=_s.tiles[_k],_tx=_p.x+_t.tx*_cell,_ty=_p.y+_t.ty*_cell;draw_set_color(merge_color(scr_biome_color(_s.biome),make_color_rgb(23,40,55),_s.owned?0:(_s.canBuy?0.22:0.62)));draw_rectangle(_tx,_ty,_tx+_cell-1,_ty+_cell-1,false);}
-                        draw_set_color(c_gray);draw_rectangle(_bx,_by,_ex-1,_ey-1,true);if(_s.owned||_s.canBuy){var _label=scr_biome_name(_s.biome)+" · "+(_s.owned?"Adquirida":string(_s.price)+" moedas");var _fit=min(0.85,(_ex-_bx-8)/max(1,string_width(_label)));draw_set_color(c_white);draw_text_transformed((_bx+_ex)/2,(_by+_ey)/2,_label,_fit,_fit,0);}}
-                    draw_set_color(c_white);draw_text(gui_w/2,gui_h-40,"Clique numa ilha vizinha para comprar | Esc / botão direito: voltar");
-                }else if(sync_panel=="inventory"){
-                    if(sync_modern()){draw_set_color(make_color_rgb(46,51,57));draw_rectangle(24,140,172,170,false);draw_set_color(c_white);draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_text(98,155,"Comprar ilhas");}
-                    draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,180,730,520,false);
-                    draw_set_color(c_gray);draw_rectangle(24,180,730,520,true);
-                    draw_set_color(c_white);draw_set_halign(fa_left);draw_set_valign(fa_top);
-                    draw_text(36,190,"Inventário (clique na construção)");draw_text(392,190,"Fabricação");
-                    var _craft_list=sync_craft_list();
-                    for(var _j=0;_j<80;_j++){
-                        var _ix=36+(_j mod 10)*32,_iy=220+(_j div 10)*32,_cx=392+(_j mod 10)*32;
-                        draw_sprite(spr_inventory,0,_ix,_iy);draw_sprite(spr_inventory,0,_cx,_iy);
-                        if(_j<array_length(sync_factory.inventoryLabels)){var _it=sync_factory.inventoryLabels[_j];sync_icon(_it.id,_ix+16,_iy+16,32);draw_set_color(c_white);draw_text_transformed(_ix+14,_iy+18,string(_it.qty),0.65,0.65,0);}
-                        var _idx=sync_craft_scroll*10+_j;
-                        if(_idx<array_length(_craft_list)){var _cat=_craft_list[_idx];sync_icon(_cat.id,_cx+16,_iy+16,32);}
-                    }
-                    var _max_row=max(0,ceil(array_length(_craft_list)/10)-8);
-                    if(_max_row>0){draw_set_color(make_color_rgb(30,37,44));draw_rectangle(714,220,727,475,false);draw_set_color(c_gray);var _thumb_y=220+235*sync_craft_scroll/_max_row;draw_rectangle(714,_thumb_y,727,_thumb_y+20,false);draw_set_color(c_white);}
-                    var _hover=sync_craft_hit(device_mouse_x_to_gui(0)-ui_x,device_mouse_y_to_gui(0)-ui_y);
-                    if(_hover!=undefined){var _line=_hover.name+" — "+_hover.cost+(sync_modern()?" | "+string(_hover.seconds)+"s | x"+string(_hover.qty):"");draw_set_color(c_white);var _fit=min(0.85,676/max(1,string_width(_line)));draw_text_transformed(36,481,_line,_fit,_fit,0);}
-                    draw_set_color(c_white);draw_text_transformed(36,504,sync_modern()?"Clique: fabricar | Shift: 5 lotes | 1–0: fixar construção":"Clique para fabricar | Passe o mouse e pressione 1–0 para fixar na barra",0.75,0.75,0);
-                    if(sync_modern()&&is_array(sync_factory[$ "craftQueue"])){
-                        draw_set_color(make_color_rgb(28,36,43));draw_rectangle(24,524,730,594,false);draw_set_color(c_white);
-                        for(var _j=0;_j<min(19,array_length(sync_factory.craftQueue));_j++){var _o=sync_factory.craftQueue[_j],_x=36+_j*36;draw_sprite(spr_inventory,0,_x,535);sync_icon(_o.product,_x+16,551,32);draw_set_color(c_lime);draw_rectangle(_x,565,_x+32*(1-clamp(_o.remaining/max(1,_o.duration),0,1)),568,false);}
-                        draw_set_color(c_white);draw_text_transformed(36,574,"Fila pessoal — clique no pedido para cancelar",0.75,0.75,0);
-                    }
-                }
-                draw_set_halign(fa_center);draw_set_valign(fa_middle);draw_set_color(c_white);
-            }
-        }
-        if (screen=="online_cloud") draw_text(cx,195,online_cloud_revision<0?"Consulte o slot antes de transferir.":("Revisão do backup: "+string(online_cloud_revision)));
-        if (online_notice!="") {
-            draw_set_color(c_yellow);
-            var _fit=min(0.9,1100/max(1,string_width(online_notice)));
-            draw_text_transformed(cx,screen=="online_sync"?158:620,online_notice,_fit,_fit,0);
-        }
-        draw_set_color(c_white);
-    }
+    draw_text_transformed(cx,88,"Selecionar tipo de jogo",2,2,0);
 }
 // Tela de fim de jogo: o que aconteceu (dados guardados pelo obj_game)
 if (screen == "game_over") {
@@ -266,7 +80,7 @@ if (screen == "statistics") {
     var _labels=["Dias jogados","Maior dia alcançado","Maior saldo de moedas"];
     var _keys=["days_played","best_day","max_money"];
     for(var _side=0;_side<2;_side++){
-        var _x=180+_side*470;var _data=_side==0?_local:online_statistics;
+        var _x=180+_side*470;var _data=_side==0?_local:undefined;
         draw_set_color(make_color_rgb(38,47,58));draw_rectangle(_x,192,_x+450,550,false);
         draw_set_color(c_white);draw_text_transformed(_x+225,220,_side==0?"Single-player":"Multiplayer",1.5,1.5,0);
         for(var _j=0;_j<3;_j++){
@@ -275,10 +89,7 @@ if (screen == "statistics") {
         }
     }
     draw_set_color(c_silver);
-    var _stats_status = "Entre na conta para consultar os recordes online.";
-    if(global.online_session!="") _stats_status="Recordes online registrados pelo servidor.";
-    if(online_request!=-1) _stats_status="Carregando estatísticas online...";
-    else if(!is_struct(online_statistics) && online_notice!="") _stats_status=online_notice;
+    var _stats_status = "Recordes cooperativos indisponíveis nesta versão.";
     draw_text_transformed(cx,585,_stats_status,min(1,1100/max(1,string_width(_stats_status))),min(1,1100/max(1,string_width(_stats_status))),0);
 } else if (screen == "achievements") {
     var catalog = profile_catalog();

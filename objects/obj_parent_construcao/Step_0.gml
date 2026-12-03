@@ -1,32 +1,19 @@
 // Não altera o mundo durante a transição de dia ou ao restaurar uma escolha pendente.
 if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades) > 0)) exit;
 
-// Construções retiradas do jogo são desmontadas pelo caminho normal, com restituição.
-var _retired_structure = scr_retired_structure(item_type);
-if (_retired_structure) hp = 0;
 // Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
     // Receita integral: devolve ingredientes diretos, sem aplicar desconto por desgaste.
-    if (_retired_structure) {
-        // Receita histórica da main d2daf31; preserve todo o investimento em saves antigos.
-        scr_refund_item("plank",12,x,y);
-        if (item_type == "colhedora") {
-            scr_refund_item("stone",8,x,y);
-            scr_refund_item("iron_plate",2,x,y);
-        } else {
-            scr_refund_item("stone",10,x,y);
-            scr_refund_item("iron_plate",3,x,y);
-        }
-    }
     var gui = instance_find(obj_draw_GUI,0);
+    var recipient = demolition_gui == noone ? gui : demolition_gui;
     if (gui != noone) {
         if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
         for (var i = 0; i < array_length(gui.recipes); i++) {
             var recipe = gui.recipes[i];
-            if (_retired_structure || recipe.result != item_type) continue;
+            if (recipe.result != item_type) continue;
             for (var j = 0; j < array_length(recipe.cost); j++) {
                 var cost = recipe.cost[j];
-                scr_refund_item(cost.type,cost.qty,x,y);
+                scr_refund_item(cost.type,cost.qty,x,y,recipient);
             }
             break;
         }
@@ -34,19 +21,19 @@ if (hp <= 0) {
     // Desmontagem devolve os materiais investidos nos módulos, sem devolver energia já consumida.
     for (var i=0; i<module_speed; i++) {
         var cost = module_cost("speed",i);
-        scr_refund_item(cost.type,cost.qty,x,y);
+        scr_refund_item(cost.type,cost.qty,x,y,recipient);
     }
     for (var i=0; i<module_efficiency; i++) {
         var cost = module_cost("efficiency",i);
-        scr_refund_item(cost.type,cost.qty,x,y);
+        scr_refund_item(cost.type,cost.qty,x,y,recipient);
     }
-    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi,installed_modules[_mi]),1,x,y);
+    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi,installed_modules[_mi]),1,x,y,recipient);
     var contents = array_concat(input_slots,output_slots);
     if (fuel_slot != undefined) array_push(contents,fuel_slot);
     if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
     for (var i = 0; i < array_length(contents); i++) {
         var entry = contents[i];
-        if (entry != undefined) scr_refund_item(entry.type,entry.qty,x,y);
+        if (entry != undefined) scr_refund_item(entry.type,entry.qty,x,y,recipient);
     }
     unregister_ports();
     unregister_footprint();
@@ -184,6 +171,7 @@ if (item_type=="cabana_extracao") {
             _r.alarm[0]=_r.health_bar_duration;
             if (_r.hp<=0) {
                 if (instance_exists(obj_game)) { obj_game.feature_add("helper_gather"); if (worker_tool()) obj_game.feature_add("helper_tools"); }
+                if (_r.object_index==obj_tree && !_r.natural_resource && instance_exists(obj_game)) obj_game.feature_add("renewable_harvest");
                 instance_destroy(_r,false);
                 worker_targets[_i]=noone;
                 for (var _j=0;_j<array_length(_loot);_j++) {
@@ -256,32 +244,6 @@ if (is_extractor) {
         }
     }
     output_interval = max(1,extraction_time/2);
-}
-
-// Colheita automática de árvores e rochas existentes: sem gerar itens do nada.
-if (is_harvester) {
-    industrial_frames += 1;
-    var resource = find_harvest_target();
-    if (resource == noone) machine_timer = 0;
-    else if (output_space(harvest_product) >= harvest_qty && use_fuel()) {
-        mark_work();
-        if (machine_timer <= 0) machine_timer = harvest_time;
-        machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1));
-        if (machine_timer == 0 && instance_exists(resource) && resource.hp > 0) {
-            // O evento Destroy normal soltaria drops; a produção entra no buffer.
-            if (resource.object_index==obj_tree && !resource.natural_resource && instance_exists(obj_game)) obj_game.feature_add("renewable_harvest");
-            resource.hp = 0;
-            instance_destroy(resource,false);
-            repeat (harvest_qty) put_item(harvest_product,true);
-            produced_total += harvest_qty;
-            production_flash=24;
-            production_flash_type=harvest_product;
-            production_flash_qty=harvest_qty;
-            if (instance_exists(obj_game)) obj_game.record_production(harvest_product,harvest_qty);
-            harvest_target = noone;
-        }
-    }
-    output_interval = max(1,harvest_time/(harvest_qty*2));
 }
 
 // Receita mais complexa executável; ingredientes consumidos somente na conclusão

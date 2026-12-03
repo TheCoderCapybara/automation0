@@ -6,3 +6,5 @@
 *.yy text eol=lf
 *.yyp text eol=lf
 *.json text eol=lf
+# A suíte verifica o SHA-256 dos bytes da migração.
+online/migrations/001_metadata.sql text eol=lf

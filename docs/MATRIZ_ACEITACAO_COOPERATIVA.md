@@ -1,0 +1,53 @@
+# Matriz de aceitação cooperativa
+
+Referência de código observada em 03/12/2026: `multiplayer-port` em `a8e662c` com alterações locais, descendente da `main` remota `d2daf31`. Os cenários abaixo são critérios a executar no GameMaker. A suíte Node da árvore observada passou 56 testes, incluindo o relay de movimento em loopback. A árvore contém o probe de dois ecos HTTP, sem o contrato de comandos de mundo do checkpoint descrito no pedido.
+
+## Ações e estado
+
+| Ação original | Implementação solo | Estado alterado | Resultado e teste no convidado |
+| --- | --- | --- | --- |
+| Novo mundo, continuar, escolher seed | `obj_menu` Create, `obj_island` Alarm, `scr_save` | Mundo, avatar e inventário iniciais | Entrar numa seed idêntica e comparar terreno, posse, recursos e kit. Entrada tardia recebe o mundo que está rodando e seu próprio kit uma vez. |
+| Andar contra bordas e obstáculos | `obj_player` Step, `scr_lab_movement` apenas para a arena | Posição, velocidade e direção pessoais; câmera local | Andar com ambos e confirmar diagonal, frenagem, limites e colisão na `Room1`. Cada câmera segue o próprio jogador. |
+| Golpear árvore, rocha, jazida e fauna | `obj_mouse` Step, objetos quebráveis e Destroy dos recursos | Cooldown pessoal; HP, loot e RNG do mundo | Rejeitar golpe fora de alcance; disputar o último golpe e verificar uma emissão de loot. Incluir replantadora protegida e minério oculto. |
+| Recolher, largar e devolver itens | `obj_parent_drop_item` Step, `scr_drop_item`, `scr_add_to_inventory` | Pilhas e mão pessoais; drop e posição compartilhados | Disputar um drop com inventários cheios e com uma esteira ao lado. Conferir precedência, crédito único e excedente no chão. |
+| Roda, seleção e atribuição da hotbar, equipar ferramenta | `obj_draw_GUI` Step e `hotbar_select` | Referências e ferramenta pessoais; ghost e painel locais | Selecionar e trocar slot simultaneamente. Cada tela mantém seleção e painel próprios. Custo da construção continua saindo das pilhas. |
+| Pegar, dividir, empilhar, arrastar e transferir pelo painel | `obj_draw_GUI` Step, funções de slots e `quick_transfer` | Mão, pilhas pessoais e conteúdo do alvo compartilhado | Tirar a última unidade de um baú, repetir após perder a confirmação e conferir conservação. Fechar o painel sem afetar a interface do outro. |
+| Enfileirar ou cancelar fabricação manual | `scr_craft_plan`, `obj_draw_GUI` Create e Step | Reserva, fila, progresso e devolução pessoais | Exercitar dependências, lote máximo, fila parcial, cancelamento e estoque cheio. Comparar insumos e saídas por pedido, inclusive após retorno. |
+| Posicionar, girar, arrastar esteira, construir ou substituir | `obj_draw_GUI` `place_building`, `replace_building`; `obj_parent_construcao` Step | Inventário pessoal; ocupação, portas, progresso e entidade compartilhados | Disputar célula, comparar footprint e custo, confirmar construção nos dois clientes. Substituir com estoque presente e validar reabertura. |
+| Demolir | `obj_mouse` Step, `obj_parent_construcao` Step | HP e remoção compartilhados; restituição ao jogador do golpe final | Atacar mesma máquina, conferir bloqueio enquanto outro edita e total de materiais restaurado uma vez, inclusive overflow. |
+| Operar máquina, trocar receita, abastecer, retirar produtos | `obj_draw_GUI` Step, `obj_parent_construcao` Create/Step, `scr_industrial_recipes` | Receita, combustível, buffers e progresso compartilhados | Em fábrica ativa, convidado retira itens do baú, constrói máquina e inicia receita. Host vê evolução. Convidado sai e volta, depois ambos reabrem e conferem máquina, itens e inventários. |
+| Instalar ou remover módulos | `obj_draw_GUI` `module_panel_click`, `obj_parent_construcao` | Ferramenta pessoal, módulo e efeito na construção compartilhados | Disputar um slot, conferir elegibilidade e rendimento em cada tier aprovado. Retirar uma vez e verificar destinatário. |
+| Transportar, filtrar, priorizar, distribuir energia e automatizar recursos | `obj_parent_construcao` Create/Step, objetos filhos e `obj_game` Begin/End Step | Portas, rotas, buffers, carga, recursos renováveis e itens em trânsito | Entrar tarde com esteiras em trânsito, filtros ativos, baterias e produção parcial. Comparar contagem e destinos antes e após save. Incluir replantio e spawners. |
+| Vender na caixa | `obj_draw_GUI` `sell_held`, `obj_sell_box`, economia do `obj_game` | Debita mão pessoal; saldo, contadores e progresso compartilhados | Vender uma unidade e um lote, comparar preço e retenção, repetir o mesmo pedido após perder confirmação. |
+| Abrir mapa e comprar ilha | `obj_game`, painel de mapa e `obj_island` | Interface local; saldo, posse, mapa e desbloqueios compartilhados | Testar lease exclusivo da loja, adjacência e saldo, liberar ao fechar/desconectar. Testar disputa pela mesma ilha. |
+| Avançar dia, escolher tecnologia, fazer reroll | `obj_game` Step/End Step e `scr_tech_catalog` | Dia, impostos, saldo e tecnologia compartilhados; apresentação do voto local | Testar escolha individual, votos concorrentes, empate, desconexão no prazo e reroll debitado uma vez. Comparar desbloqueios com solo. |
+| Pesquisa industrial, carreira e melhorias | `obj_game`, catálogo de tecnologia, `scr_save` perfil e migração | Aplicar a regra do sistema ativo; progresso do mundo e perfil têm escopos distintos | Cobrir cada desbloqueio da revisão em uso. Comparar efeitos em receitas e capacidades, e conferir entrega de conquistas por participante elegível. |
+| Pausar, sair, retomar e recarregar | `obj_game`, `obj_menu`, `scr_save` e `scr_json_file` | Pausa individual; checkpoint do mundo e estado pessoal por conta | Pausar um e depois todos. Reconectar em ordem invertida e derrubar o host antes de confirmar uma mutação. Verificar recuperação íntegra, associação de inventário e resultado único. |
+
+## Paridade e escalas
+
+Use cópias da mesma seed/save. Compare no mesmo marco do relógio de simulação, após igual número de ações e antes de inputs novos. Inclua custos, quantidades, HP, tempos, itens em trânsito, desbloqueios e os campos do save. Exclua da igualdade entre modos apenas IDs de instância transitórios, sessão de rede, câmera, estado do painel, efeitos visuais e timestamps de transporte. Compare seleção, equipamento, movimento e posição quando fizerem parte da ação.
+
+O documento `MULTIPLAYER_PORT_AUDIT.md` registra capacidade planejada de 1 a 4 fixa no save, multiplicação por essa capacidade para preço de ilha, imposto e metas/recompensas quantitativas, e intenção de escalar a área por capacidade. Testar multiplicações nos valores de base para N=1, 2 e 4, inclusive após join/leave. Área depende da forma gerada; a aproximação dimensional por raiz quadrada registrada na auditoria ainda exige verificação de arredondamento, cap e RNG na implementação. Receitas, ferramentas, tempos de máquina e kit individual preservam valores do solo. A regra de trabalho soma um frame de obra por trabalhador elegível no frame atual. Voto diário conta eleitores elegíveis na abertura; o teste deve cobrir a entrada posterior, empate e saída no curso da votação. Estas regras estão documentadas, com implementação e paridade ainda por demonstrar.
+
+## Cenários de aceitação e evidência
+
+| Cenário | Execução e evidência | Estado |
+| --- | --- | --- |
+| Solo × online com um jogador | Mesma seed ou cópia do mesmo save, sequência idêntica e comparação no mesmo marco de simulação. Registrar diferenças de estado e os campos transitórios excluídos. | Pendente |
+| Host e convidado | Duas instâncias da mesma build, contas distintas e diretórios de save separados. Repetir cada família de ações da matriz pela interface, alternando a conta que hospeda. Guardar o resultado nas duas telas e o estado salvo. | Pendente |
+| Sessão completa e conteúdo tardio | Um jogador fornece recursos, o outro constrói, ambos operam as máquinas, instalam módulo, vendem, avançam o dia, pesquisam e usam o desbloqueio. Repetir com cópia de um save avançado. | Pendente |
+| Entrada tardia durante alterações | Durante a carga do convidado, transferir itens, construir e demolir pelo host. Comparar estoques, andamento de receitas, itens em trânsito e entidades removidas após sincronizar. | Pendente |
+| Disputas simultâneas | Última unidade, mesma célula, mesmo módulo, cancelamento e coleta de receita. Registrar o resultado de ambos e repetir a comparação após reabrir o save. | Pendente |
+| Queda e retorno | Interromper transporte antes e depois da confirmação; encerrar convidado e host em casos separados. Conferir menus, resultado único, inventários e produção após retorno e reabertura. | Pendente |
+| Escala e desempenho | Mesma fábrica com 1, 2 e 4 jogadores. Registrar tempo de frame/tick, bytes por cliente, bytes do estado inicial e latência da ação até confirmação. Repetir com a mesma carga após correções. | Pendente |
+| LAN e internet | Registrar a topologia de cada execução. Em redes distintas, usar instalação limpa da build privada, autenticar duas contas, convidar, jogar, reconectar e reabrir o mundo. | Pendente |
+
+Por execução, registrar revisão exata e identificação do binário, IDE/runtime, quantidade de clientes GameMaker, seed ou cópia do save, topologia, ações, resultados e caminhos dos logs sanitizados. Repetir a suíte automatizada e o fluxo pelo menu na revisão final. Usar automação para as variações de receitas, itens e máquinas e executar pelo menos um caso real de cada família pela interface.
+
+## Retomada no Windows
+
+- O ZIP de auditoria identifica `a8e662c`. Dos 1.183 arquivos no ZIP, 1.126 coincidem byte a byte com o checkout local. O patch cumulativo de Downloads tem alterações que já estão no checkout e outras que divergem. A verificação de aplicação direta e reversa encontrou conflitos. Os dois artefatos foram mantidos intactos.
+- O avanço e o cancelamento do crafting agora recebem o avatar do dono da fila. O crédito e a devolução usam o inventário que contém a fila, e o excedente de um pedido moderno cai na posição desse avatar. Inclua no teste com dois jogadores a conclusão e o cancelamento com os inventários em estados diferentes, inclusive com o inventário do convidado cheio.
+- `python tools/run_checks.py` passou com 56 testes Node e as verificações estáticas. O executor SQL requer PostgreSQL local completo e um usuário POSIX não root.
+- Igor Windows VM com o runtime LTS `2026.1.1.30` carregou os recursos, mas o asset compiler retornou `Permission Error` (`0000002A`). O runtime `2024.14.1.253` parou ao carregar o formato 2. A IDE instalada iniciou um processo sem janela acessível à sessão. Compilação, execução do menu e todos os cenários de jogo acima continuam pendentes.

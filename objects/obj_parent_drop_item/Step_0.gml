@@ -1,7 +1,7 @@
 // Uma esteira livre recolhe o item que cair sobre sua célula
 var belt = noone;
 if (instance_exists(obj_draw_GUI)) {
-    var candidate = obj_draw_GUI.get_belt_at(x,y);
+    var candidate = scr_world_get_belt_at(x,y);
     if (candidate != noone && candidate.belt_item == "") belt = candidate;
 }
 if (belt != noone) {

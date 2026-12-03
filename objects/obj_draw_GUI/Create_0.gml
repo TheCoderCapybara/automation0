@@ -188,10 +188,6 @@ item_sprites[$ "carvoaria"] = spr_carvoaria;
 item_names[$ "carvoaria"] = "Carvoaria";
 building_objects[$ "carvoaria"] = obj_carvoaria;
 building_sizes[$ "carvoaria"] = { w: 2, h: 2 };
-item_sprites[$ "colhedora"] = spr_colhedora;
-item_names[$ "colhedora"] = "Colhedora";
-item_sprites[$ "pedreira"] = spr_pedreira;
-item_names[$ "pedreira"] = "Pedreira";
 item_sprites[$ "montadora"] = spr_montadora;
 item_names[$ "montadora"] = "Montadora";
 building_objects[$ "montadora"] = obj_montadora;
@@ -1021,19 +1017,19 @@ craft = function(_recipe,_times) {
         craft_queue_qty+=_job.lots;
     }
 };
-craft_return_order = function(_id) {
+craft_return_order = function(_id,_player) {
     var _order=craft_orders[$ _id];
-    if (!is_struct(_order) || !instance_exists(obj_player)) return;
+    if (!is_struct(_order) || !instance_exists(_player)) return;
     var _keys=variable_struct_get_names(_order.pool);
     for (var _i=0;_i<array_length(_keys);_i++) {
         var _kind=_keys[_i];
         var _qty=_order.pool[$ _kind];
-        if (_qty>0) scr_refund_item(_kind,_qty,obj_player.x,obj_player.y);
+        if (_qty>0) scr_refund_item(_kind,_qty,_player.x,_player.y,id);
     }
     variable_struct_remove(craft_orders,_id);
 };
-update_craft_queue = function() {
-    if (array_length(craft_queue)==0) return;
+update_craft_queue = function(_player) {
+    if (!instance_exists(_player) || array_length(craft_queue)==0) return;
     var _job=craft_queue[0];
     if (_job.remaining>0) _job.remaining=max(0,_job.remaining-(instance_exists(obj_game)?obj_game.upgrade_factor("craft",0.2):1));
     if (_job.remaining>0) return;
@@ -1051,7 +1047,7 @@ update_craft_queue = function() {
         for (var _i=0;_i<array_length(_keys);_i++) {
             var _kind=_keys[_i];
             if (scr_craft_amount(_order.pool,_kind)<_required[$ _kind]) {
-                cancel_craft_job(0);
+                cancel_craft_job(0,_player);
                 return;
             }
         }
@@ -1063,18 +1059,18 @@ update_craft_queue = function() {
     } else {
         // Filas antigas já reservaram o custo por lote; não cobrar novamente.
         if (get_free_space(_job.type)<_job.result_qty) return;
-        repeat (_job.result_qty) scr_add_to_inventory(_job.type);
+        repeat (_job.result_qty) scr_add_to_inventory(_job.type,id);
     }
     if (instance_exists(obj_game) && !variable_struct_exists(building_objects,_job.type)) obj_game.record_production(_job.type,_job.result_qty);
     _job.qty-=1;
     craft_queue_qty-=1;
     if (_job.qty<=0) {
         array_delete(craft_queue,0,1);
-        if (is_string(_id) && (array_length(craft_queue)==0 || craft_queue[0][$ "order_id"]!=_id)) craft_return_order(_id);
+        if (is_string(_id) && (array_length(craft_queue)==0 || craft_queue[0][$ "order_id"]!=_id)) craft_return_order(_id,_player);
     } else _job.remaining=_job.duration;
 };
-cancel_craft_job = function(_index) {
-    if (_index<0 || _index>=array_length(craft_queue) || !instance_exists(obj_player)) return false;
+cancel_craft_job = function(_index,_player) {
+    if (_index<0 || _index>=array_length(craft_queue) || !instance_exists(_player)) return false;
     var _job=craft_queue[_index];
     var _id=_job[$ "order_id"];
     if (is_string(_id)) {
@@ -1084,7 +1080,7 @@ cancel_craft_job = function(_index) {
             craft_queue_qty-=craft_queue[_i].qty;
             array_delete(craft_queue,_i,1);
         }
-        craft_return_order(_id);
+        craft_return_order(_id,_player);
     } else {
         var _costs=_job[$ "reserved_cost"];
         if (!is_array(_costs)) {
@@ -1095,7 +1091,7 @@ cancel_craft_job = function(_index) {
         if (!is_array(_costs)) return false;
         array_delete(craft_queue,_index,1);
         craft_queue_qty-=_job.qty;
-        for (var _i=0;_i<array_length(_costs);_i++) scr_refund_item(_costs[_i].type,_costs[_i].qty*_job.qty,obj_player.x,obj_player.y);
+        for (var _i=0;_i<array_length(_costs);_i++) scr_refund_item(_costs[_i].type,_costs[_i].qty*_job.qty,_player.x,_player.y,id);
     }
     if (instance_exists(obj_game)) obj_game.show_notice("Pedido cancelado; estoque reservado devolvido");
     return true;
@@ -1159,7 +1155,6 @@ build_craft_buttons = function() {
 
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
-    if (scr_retired_structure(_type)) return;
     module_tool_equipped=false;
     placing_type = _type;
     placing_valid = false;
@@ -1192,16 +1187,14 @@ replacement_base = function(_type) {
     }
     return "";
 };
-replacement_valid = function(_old) {
+replacement_valid = function(_old,_type,_x,_y,_width,_height) {
     return instance_exists(_old) && _old.is_built && _old.hp>0
-        && _old.item_type==replacement_base(placing_type)
-        && _old.x==placing_x && _old.y==placing_y
-        && _old.grid_w==placing_w && _old.grid_h==placing_h;
+        && _old.item_type==replacement_base(_type)
+        && _old.x==_x && _old.y==_y
+        && _old.grid_w==_width && _old.grid_h==_height;
 };
-replace_building = function(_old) {
-    if (!replacement_valid(_old) || count_item(placing_type)<1) return false;
-    var _type=placing_type;
-    var _new=instance_create_layer(placing_x,placing_y,"Instances",building_objects[$ _type],{grid_w:placing_w,grid_h:placing_h,initial_angle:_old.port_angle});
+replace_building = function(_old,_type,_width,_height) {
+    var _new=instance_create_layer(_old.x,_old.y,"Instances",building_objects[$ _type],{grid_w:_width,grid_h:_height,initial_angle:_old.port_angle});
     if (!instance_exists(_new)) return false;
     remove_item(_type,1);
     // Mesmo tamanho/portas; os buffers não são consumidos enquanto a máquina trabalha.
@@ -1212,7 +1205,7 @@ replace_building = function(_old) {
         var _tier=_old.installed_modules[_mi];
         if (_tier<=0) continue;
         if (_new.module_cap(_mi)>0) _new.installed_modules[_mi]=_tier;
-        else scr_refund_item(scr_module_item(_mi,_tier),1,_old.x,_old.y);
+        else scr_refund_item(scr_module_item(_mi,_tier),1,_old.x,_old.y,id);
     }
     // Mantém a seleção de receita pelo produto, não pelo índice que pode ter mudado.
     if (_old.recipe_mode_count()>0 && _new.recipe_mode_count()>0) {
@@ -1233,14 +1226,14 @@ replace_building = function(_old) {
             if (_j<array_length(_dest)) {
                 var _qty=min(_entry.qty,_new.local_stack_limit());
                 _dest[_j]={type:_entry.type,qty:_qty};
-                if (_entry.qty>_qty) scr_refund_item(_entry.type,_entry.qty-_qty,_old.x,_old.y);
-            } else scr_refund_item(_entry.type,_entry.qty,_old.x,_old.y);
+                if (_entry.qty>_qty) scr_refund_item(_entry.type,_entry.qty-_qty,_old.x,_old.y,id);
+            } else scr_refund_item(_entry.type,_entry.qty,_old.x,_old.y,id);
         }
         if (_side==0) _new.input_slots=_dest; else _new.output_slots=_dest;
     }
     if (_old.fuel_slot!=undefined) {
         if (_new.has_fuel_slot) _new.fuel_slot=_old.fuel_slot;
-        else scr_refund_item(_old.fuel_slot.type,_old.fuel_slot.qty,_old.x,_old.y);
+        else scr_refund_item(_old.fuel_slot.type,_old.fuel_slot.qty,_old.x,_old.y,id);
     }
     if (_new.has_fuel_slot) {
         _new.fuel_timer=_old.fuel_timer;
@@ -1258,42 +1251,45 @@ replace_building = function(_old) {
     _old.unregister_ports();
     _old.unregister_footprint();
     _new.register_ports();
-    scr_refund_item(_old.item_type,1,_old.x,_old.y);
+    scr_refund_item(_old.item_type,1,_old.x,_old.y,id);
     instance_destroy(_old,false);
     if (instance_exists(obj_game)) obj_game.feature_add("machine_upgrade");
     if (instance_exists(obj_game)) obj_game.show_notice("Máquina substituída; itens preservados");
     return true;
 };
 
-/// Coloca a construção no tile escolhido, gasta 1 item e continua posicionando se ainda houver mais
-place_building = function() {
-    // Tira 1 item do inventário (se o item sumiu, para)
-    if (count_item(placing_type) < 1) {
-        stop_placing();
-        return;
-    }
-    if (!placing_valid || !variable_struct_exists(building_objects,placing_type)) return;
-    placement_attack_blocked = true;
-    if (instance_exists(placing_replace)) {
-        if (replace_building(placing_replace)) {
-            placing_replace=noone;
-            if (count_item(placing_type)<1) stop_placing();
-        }
-        return;
-    }
-    remove_item(placing_type, 1);
-    scr_fx_sound("wood",0.5);
-
-    // A ponte é uma construção de piso: não registra portas, energia ou colisão industrial.
-    if (placing_type == "bridge") {
-        instance_create_layer(placing_x,placing_y,"Instances",obj_chao_jangada);
-        if (instance_exists(obj_game)) obj_game.land_topology_revision += 1;
+// Confirma a construção com o inventário do contexto e a posição do ator.
+try_place_building = function(_player,_type,_x,_y,_angle,_replace=noone) {
+    if (!is_string(_type) || !variable_struct_exists(building_objects,_type) || count_item(_type)<1) return false;
+    if (!is_real(_x) || !is_real(_y) || !array_contains([0,90,180,270],_angle)) return false;
+    var _size = variable_struct_exists(building_sizes,_type) ? building_sizes[$ _type] : {w:1,h:1};
+    var _align = (_type=="bridge" || _type=="extrator_mineral" || _type=="replantadora") ? 64 : 32;
+    if ((_x-_size.w*16) mod _align != 0 || (_y-_size.h*16) mod _align != 0) return false;
+    if (_replace != noone && !replacement_valid(_replace,_type,_x,_y,_size.w,_size.h)) return false;
+    if (!scr_world_build_valid(_player,_type,_x,_y,_size.w,_size.h,_replace)) return false;
+    if (_replace != noone) return replace_building(_replace,_type,_size.w,_size.h);
+    // A ponte é piso; as demais construções registram portas e ocupação.
+    var _built = noone;
+    if (_type == "bridge") {
+        _built = instance_create_layer(_x,_y,"Instances",obj_chao_jangada);
+        if (instance_exists(_built) && instance_exists(obj_game)) obj_game.land_topology_revision += 1;
     } else {
-        instance_create_layer(placing_x, placing_y, "Instances", building_objects[$ placing_type], { grid_w: placing_w, grid_h: placing_h, initial_angle: placing_angle });
+        _built = instance_create_layer(_x,_y,"Instances",building_objects[$ _type],{grid_w:_size.w,grid_h:_size.h,initial_angle:_angle});
     }
+    if (!instance_exists(_built)) return false;
+    remove_item(_type,1);
+    scr_fx_sound("wood",0.5);
+    return true;
+};
 
-    if (count_item(placing_type) < 1) {
-        stop_placing();
+// O clique também atualiza a prévia local depois de confirmar o pedido.
+place_building = function() {
+    if (count_item(placing_type)<1) { stop_placing(); return; }
+    if (!placing_valid) return;
+    placement_attack_blocked = true;
+    if (try_place_building(instance_find(obj_player,0),placing_type,placing_x,placing_y,placing_angle,placing_replace)) {
+        placing_replace = noone;
+        if (count_item(placing_type)<1) stop_placing();
     }
 };
 
@@ -1418,17 +1414,6 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
 };
 
 // Consulta a esteira pela célula de 32x32, sem depender da máscara do sprite
-get_belt_at = function(_x,_y) {
-    var cx = floor(_x/32)*32+16;
-    var cy = floor(_y/32)*32+16;
-    var key = string(cx)+":"+string(cy);
-    if (!instance_exists(obj_game)) return noone;
-    var target = obj_game.world_index.belt_index[$ key];
-    if (target == undefined || !instance_exists(target)) return noone;
-    if (!target.is_belt || !target.is_built || target.hp <= 0 || target.x != cx || target.y != cy) return noone;
-    return target;
-};
-
 // Fecha uma interface sem deixar a pilha associada a outra máquina.
 close_inventory = function() {
     return_held();
@@ -1452,22 +1437,13 @@ close_inventory = function() {
 };
 
 // Consulta a área ocupada sem percorrer todas as construções.
-get_building_at = function(_x,_y) {
-    if (!instance_exists(obj_game)) return noone;
-    var target = obj_game.world_index.build_index[$ scr_build_cell_key(_x,_y)];
-    if (target == undefined || !instance_exists(target)) return noone;
-    if (_x < target.x-target.grid_w*16 || _x >= target.x+target.grid_w*16
-        || _y < target.y-target.grid_h*16 || _y >= target.y+target.grid_h*16) return noone;
-    return target;
-};
-
 // A interface não tem mais painéis de monitoramento. Apenas interações contextuais.
 inspect_machine = function(_machine) {
     if (land_mode || placing_type != "" || !instance_exists(obj_player)) return false;
     if (!instance_exists(_machine)) return false;
     if (point_distance(obj_player.x,obj_player.y,_machine.x,_machine.y) > _machine.access_range) return false;
     if (show_inventory) return industrial_target == _machine;
-    return get_building_at(mouse_x,mouse_y) == _machine;
+    return scr_world_get_building_at(mouse_x,mouse_y) == _machine;
 };
 
 hud_hit = function(_mx,_my) {
@@ -1481,21 +1457,6 @@ land_screen_layout = function() {
     var cell = max(1,min(floor((gui_w-96)/max(1,cols)),floor((gui_h-192)/max(1,rows))));
     return {cols:cols,rows:rows,cell:cell,x:floor((gui_w-cols*cell)/2),y:floor((gui_h-rows*cell)/2)};
 };
-bridge_valid = function(_x,_y) {
-    var bx = floor(_x/64)*64+32;
-    var by = floor(_y/64)*64+32;
-    if (!instance_exists(obj_player) || bx<32 || by<32 || bx>room_width-32 || by>room_height-32) return false;
-    if (point_distance(obj_player.x,obj_player.y,bx,by)>obj_player.range) return false;
-    if (position_meeting(bx,by,obj_chao_grama) || position_meeting(bx,by,obj_chao_jangada)) return false;
-    if (collision_rectangle(bx-32,by-32,bx+31,by+31,obj_parent_construcao,false,true) != noone) return false;
-    var dirs = [[64,0],[-64,0],[0,64],[0,-64]];
-    for (var i=0;i<4;i++) {
-        var xx=bx+dirs[i][0]; var yy=by+dirs[i][1];
-        if (position_meeting(xx,yy,obj_chao_grama) || position_meeting(xx,yy,obj_chao_jangada)) return true;
-    }
-    return false;
-};
-
 // Ferramenta equipada é uma referência ao estoque, nunca uma cópia do item.
 equip_upgrade_tool = function() {
     close_inventory();

@@ -1,7 +1,10 @@
+if (native_replica) exit;
+
 // A compra de ilhas não deixa o jogador mover-se atrás da tela modal.
 if (!native_remote_control && instance_exists(obj_draw_GUI) && obj_draw_GUI.land_mode) {
     hspd = 0;
     vspd = 0;
+    native_movement_step(0,0);
     exit;
 }
 

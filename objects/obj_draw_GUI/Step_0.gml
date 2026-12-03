@@ -7,7 +7,8 @@ update_layout();
 if (!mouse_check_button(mb_left)) placement_attack_blocked = false;
 
 // A fabricação continua mesmo com o inventário fechado.
-update_craft_queue();
+var _craft_player = instance_find(obj_player,0);
+update_craft_queue(_craft_player);
 
 // A barra nunca repassa cliques ao mundo.
 var hx = device_mouse_x_to_gui(0);
@@ -144,7 +145,7 @@ if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_b
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
     var tile_left = floor(mouse_x / 16) * 16;
     var tile_top = floor(mouse_y / 16) * 16;
-    var building = get_building_at(tile_left+8,tile_top+8);
+    var building = scr_world_get_building_at(tile_left+8,tile_top+8);
     if (building != noone && building.is_built && building.hp > 0
         && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= building.access_range) {
         if (module_tool_equipped) {
@@ -176,7 +177,7 @@ if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_b
 if (show_inventory && held!=undefined && held.type=="upgrade_wrench"
     && mouse_check_button_pressed(mb_right) && hud_hit(hx,hy)<0 && instance_exists(obj_player)
     && !point_in_rectangle(hx,hy,panel_x,panel_y,panel_x+panel_w,panel_y+panel_h)) {
-    var _wrench_target=get_building_at(mouse_x,mouse_y);
+    var _wrench_target=scr_world_get_building_at(mouse_x,mouse_y);
     if (_wrench_target!=noone && _wrench_target.is_built && _wrench_target.hp>0
         && point_distance(obj_player.x,obj_player.y,_wrench_target.x,_wrench_target.y)<=_wrench_target.access_range) {
         equip_upgrade_tool();
@@ -186,7 +187,7 @@ if (show_inventory && held!=undefined && held.type=="upgrade_wrench"
 }
 // Rotação e reparo no mundo, sem demolir uma linha produtiva.
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
-    var building = get_building_at(mouse_x,mouse_y);
+    var building = scr_world_get_building_at(mouse_x,mouse_y);
     if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
         if (keyboard_check_pressed(ord("P")) && building.is_extractor) building.prospect_deposit();
         if (keyboard_check_pressed(ord("C"))) {
@@ -238,7 +239,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft
     var qi = floor((mx-qx)/36);
     if (qi >= 0 && qi < min(array_length(craft_queue),max(1,floor((gui_w-qx-8)/36)))
         && point_in_rectangle(mx,my,qx+qi*36,qy,qx+qi*36+31,qy+31)) {
-        cancel_craft_job(qi);
+        cancel_craft_job(qi,_craft_player);
         exit;
     }
 }
@@ -257,54 +258,14 @@ if (placing_type != "") {
     placing_y = (top + bottom) / 2;
     placing_replace=noone;
     placing_display_angle=placing_angle;
-    var _candidate=get_building_at(placing_x,placing_y);
-    if (replacement_valid(_candidate)) {
+    var _candidate=scr_world_get_building_at(placing_x,placing_y);
+    if (replacement_valid(_candidate,placing_type,placing_x,placing_y,placing_w,placing_h)) {
         placing_replace=_candidate;
         placing_display_angle=_candidate.port_angle;
     }
 
     // Toda a área precisa estar dentro da sala, em grama livre e ao alcance do jogador
-    placing_valid = instance_exists(obj_player)
-        && left >= 0 && top >= 0 && right <= room_width && bottom <= room_height
-        && point_distance(obj_player.x, obj_player.y, placing_x, placing_y) <= obj_player.range
-        ;
-
-    if (placing_type == "bridge") {
-        placing_valid = bridge_valid(placing_x,placing_y);
-    } else {
-        // Extrator exige a jazida inteira; construções comuns não podem cobrir sua área.
-        if (placing_type == "extrator_mineral") {
-            var deposit = noone;
-            with (obj_jazida) {
-                if (x == other.placing_x && y == other.placing_y && reserve > 0) deposit = id;
-            }
-            if (deposit == noone) placing_valid = false;
-            else if (deposit.reserve <= 0) placing_valid = false;
-        } else {
-            placing_valid = placing_valid && collision_rectangle(left,top,right-1,bottom-1,obj_parent_breakable,false,true) == noone;
-            if (placing_valid) {
-                with (obj_jazida) {
-                    if (left < x+32 && right > x-32 && top < y+32 && bottom > y-32) other.placing_valid = false;
-                }
-            }
-        }
-
-        // Confere o terreno de cada célula (os tiles de grama continuam com 64x64)
-        for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
-            for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-                placing_valid = instance_position(gx + placing_tile / 2, gy + placing_tile / 2, obj_chao_grama) != noone;
-            }
-        }
-
-        // Cada célula já possui um índice de ocupação (inclusive em obra).
-        for (var gy = top; gy < bottom && placing_valid; gy += placing_tile) {
-            for (var gx = left; gx < right && placing_valid; gx += placing_tile) {
-                var _occupant=get_building_at(gx+placing_tile/2,gy+placing_tile/2);
-                if (_occupant!=noone && _occupant!=placing_replace) placing_valid=false;
-            }
-        }
-
-    }
+    placing_valid = scr_world_build_valid(instance_find(obj_player,0),placing_type,placing_x,placing_y,placing_w,placing_h,placing_replace);
 
     // Aguarda soltar o clique de seleção antes de permitir qualquer colocação.
     if (placing_wait_release && !mouse_check_button(mb_left)) placing_wait_release = false;
@@ -508,7 +469,7 @@ if (left_pick && !mouse_check_button(mb_left)) {
             // Arrastar até uma esteira no mundo deposita uma unidade de carga
             var belt = noone;
             if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
-                var candidate = get_belt_at(mouse_x,mouse_y);
+                var candidate = scr_world_get_belt_at(mouse_x,mouse_y);
                 if (candidate != noone && candidate.belt_item == "" && point_distance(candidate.x,candidate.y,obj_player.x,obj_player.y)<=candidate.access_range) belt = candidate;
             }
             if (belt != noone) {

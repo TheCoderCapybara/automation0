@@ -462,7 +462,7 @@ achievement_snapshot=function() {
                 if (!array_contains(_islands,_idx)) array_push(_islands,_idx);
             }
         }
-        if (visual_work && !is_belt && (is_harvester || is_extractor || array_length(industrial_recipes)>0 || item_type=="curral" || item_type=="cabana_extracao")) _out.working+=1;
+        if (visual_work && !is_belt && (is_extractor || array_length(industrial_recipes)>0 || item_type=="curral" || item_type=="cabana_extracao")) _out.working+=1;
         if (!is_belt && grid_powered()) _out.grid_consumers+=1;
         if (item_type=="cabana_extracao") {
             var _n=worker_count(); _out.workers+=_n; _out.largest_hut=max(_out.largest_hut,_n);

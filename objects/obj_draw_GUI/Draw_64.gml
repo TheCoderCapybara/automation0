@@ -242,19 +242,6 @@ if (instance_exists(industrial_target)) {
     } else if (machine.item_type=="curral") {
         draw_text(craft_x,craft_y,"Curral");
         draw_fit_label(craft_x,craft_y+76,"Animal domesticado + ração",164,0.8);
-    } else if (machine.is_harvester) {
-        draw_text(craft_x,craft_y,item_names[$ machine.item_type]);
-        var status = "Aguardando recurso próximo";
-        if (instance_exists(machine.harvest_target)) status = "Colhendo";
-        if (machine.output_space(machine.harvest_product) < machine.harvest_qty) status = "Saída cheia";
-        else if (instance_exists(machine.harvest_target) && !machine.energy_available()) status = "Sem combustível";
-        draw_text_transformed(craft_x,craft_y+36,status,0.8,0.8,0);
-        var progress = machine.machine_timer > 0 ? 1-machine.machine_timer/machine.harvest_time : 0;
-        draw_set_color(c_gray);
-        draw_rectangle(craft_x,craft_y+64,craft_x+160,craft_y+70,false);
-        draw_set_color(c_lime);
-        draw_rectangle(craft_x,craft_y+64,craft_x+160*clamp(progress,0,1),craft_y+70,false);
-        draw_set_color(c_white);
     } else if (machine.is_extractor) {
         draw_text(craft_x,craft_y,"Extrator mineral");
         var deposit = machine.deposit_target;

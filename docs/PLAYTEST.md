@@ -1,118 +1,50 @@
-# Automation0 — expansão industrial / roteiro de teste
+# Automation0 — roteiro ativo de teste local
 
-Versão de desenvolvimento, sem encerramento após o supercomputador. A falha fiscal continua encerrando a partida. O save da partida e o perfil de carreira são arquivos separados.
+Esta revisão é experimental, não compilada no GameMaker e não publicada. O menu online permanece desativado enquanto não há transporte, autenticação e integração GML reais. O estado verificável fica em `ESTADO_DO_PROJETO.md` e `review/TEST_MATRIX.md`.
 
-## Executar
+## Antes de jogar
 
-1. Atualize a branch main (git pull origin main) e abra Automation0.yyp no GameMaker.
-2. Compile e execute pelo IDE. Para um diagnóstico estático adicional, rode python tools/validate_project.py na raiz do projeto.
-3. Faça backup do seu save antes de testar uma versão nova. Crie primeiro um mundo novo; depois teste o carregamento de um save existente.
+1. Abra `Automation0.yyp` na cópia isolada desta revisão. Não faça pull sobre arquivos locais alterados.
+2. Preserve uma cópia externa dos quatro slots e do perfil. Teste primeiro em mundo novo, depois em cópias de saves antigos.
+3. Rode `python tools/run_checks.py` na raiz e compile pelo IDE GameMaker. Os testes automatizados não substituem essa compilação.
 
-## Controles
+## Controles atuais (inspeção de código, não playtest)
 
 | Ação | Controle |
 |---|---|
+| Movimento | W, A, S, D (configurável) |
 | Inventário | Q (configurável) |
-| Atacar / colocar | Clique esquerdo |
-| Abrir máquina / cancelar construção | Clique direito |
-| Posicionar estrutura | Duplo clique sobre o item no inventário |
-| Girar estrutura | R |
-| Reparar com uma pedra | H (sobre a estrutura) |
-| Comprar lote adjacente | B, depois clique no terreno de água |
-| Entregar contrato opcional | J |
-| Estatísticas | F2 |
-| Rede elétrica | F3 |
-| Diagnóstico das máquinas | F4 |
-| Minimapa | F5 |
-| Zoom | Roda do mouse no mundo |
-| Crafting | Clique esquerdo: 1; direito: 5; Shift + esquerdo: máximo |
-| Cancelar pedido pendente | Clique direito no ícone da fila de crafting |
-| Melhoria diária | 1, 2 ou 3; T para sortear novas opções (uma vez, com custo) |
-| Pausar | Esc |
+| Atacar, selecionar ou colocar | Clique esquerdo, conforme contexto |
+| Abrir máquina ou cancelar posicionamento | Clique direito |
+| Hotbar (10 posições) | Clique, roda do mouse, 1–9 e 0; atribuir a partir do inventário; clique direito remove referência |
+| Loja de ilhas | M; escolha no mapa com clique |
+| Girar | R, durante posicionamento ou sobre construção elegível |
+| Reparar | H, sobre construção elegível |
+| Prospecção/cópia de configuração (avançado) | P / C / V, quando aplicável |
+| Fabricação | Clique esquerdo (1), direito (lote), Shift + esquerdo (máximo) |
+| Melhorias diárias | Escolha e novo sorteio pelos cartões/botão na tela |
+| Módulos | Ferramenta de melhoria selecionada, interface contextual |
+| Pausa/fechar/cancelar | Esc, conforme contexto |
 
-## Progressão sugerida
+Não há zoom pela roda, entrega de contratos J/N ou programas de pesquisa F6. A roda seleciona hotbar. A complexidade dos sistemas de produção não exige novos atalhos nesta revisão.
 
-- **Início:** colher troncos/pedras, vender recursos, fabricar serraria, depósito e replantadora. Observe a primeira recompensa por produzir tábuas. Reserve moedas para o imposto.
-- **Mineração:** a partir do dia 2, procure jazidas. Triture os blocos; funda minério de ferro/cobre e selecione o modo de placas/fios na prensa. A caixa de venda pode receber carga por uma entrada direcional.
-- **Automação:** colhedora próxima a árvores, pedreira próxima a rochas, carvoaria para carvão vegetal, depósitos com exportação ligada e filtros de divisor. Use um gerador e postes para alimentar máquinas sem abastecer cada uma manualmente. Um gerador atende até quatro consumidores simultaneamente.
-- **Computação:** fábrica de componentes, montadora de motores/circuitos, laboratório de processadores e integrador de servidores/supercomputadores. Continue a produzir, vender e ampliar a ilha após produzir o primeiro supercomputador.
-- **Carreira:** conquistas ficam em automation_profile.json mesmo após perder um mundo. Complete cinco dias para desbloquear a abertura florestal; produza ferro para desbloquear a abertura rochosa. São alternativas de distribuição, sem bônus permanentes de poder.
+## Casos de aceite pendentes no runtime
 
-## Checklist de integração no GameMaker
+- [ ] Compilação e abertura em janela/tela cheia, incluindo resolução pequena e ultrawide.
+- [ ] Mundo novo em três seeds: terreno inicial, caixa de venda, recursos e câmera fixa. Reabrir mundo sem perder progresso.
+- [ ] Quatro slots: criar, continuar, alternar, salvar, excluir; arquivo inválido nunca aparece como vazio; corrupção do principal recupera o backup; sem backup válido, volta ao menu sem sobrescrever.
+- [ ] Saves v1 de teste: máquinas aposentadas, itens na mão, atalhos, estoques, combustível, módulos, drops, fila de crafting e pesquisas parcialmente entregues. Conferir materiais antes/depois, overflow, segunda carga sem duplicação, e aviso de migração.
+- [ ] Colher recursos, pagar imposto, escolher melhoria diária pela tela; testar novo sorteio e persistência.
+- [ ] Loja M durante corrida: animação para, movimento fica zerado; fechamento retorna controle e clique não alcança mundo.
+- [ ] Hotbar, crafting, máquina, módulo e inventário: foco, arrastar, cancelar, inventário cheio e falta de material. Atalhos são referências e não criam itens.
+- [ ] Replantadora: contador e barra de crescimento base de 40 s, árvore natural não conta erroneamente na área plantada; colher e verificar ciclo. Macacos equipados podem cumprir conquista de coleta automática de árvore replantada.
+- [ ] Cabana, curral, plantação e depósitos: ausência de recurso, combustível, lotação, configuração e restituição.
+- [ ] Extrator, triturador, fundição, prensa, esteiras e junções: rotas, filtro, congestionamento, orientação, save com itens em trânsito, conservação de inventário.
+- [ ] Rede elétrica: um/quatro/cinco consumidores, solar, acumulador, desligamento/destruição de poste, reconexão e múltiplos geradores; preservar ordem de atendimento existente.
+- [ ] Módulos de 25% a 100% e slots: cada tipo ocupa sua posição; comparar bônus e custos, sem novos atalhos.
+- [ ] Progressão até computação: dependências e marcos, produção após primeiro supercomputador, perfil separado da partida.
+- [ ] Identidade visual: personagem, caixa de venda, ícones, minérios ocultos e animações intactos. Testar leitura em contexto, sem editar arte protegida.
 
-- [ ] Compile sem erros de recurso ou GML.
-- [ ] Inicie três seeds diferentes. Confira a ilha conectada, a caixa de venda, os recursos iniciais e o acesso ao terreno.
-- [ ] Colha recursos e pague o imposto do primeiro dia. No próximo dia, confirme que o relógio congela na escolha das melhorias; escolha uma, salve e recarregue.
-- [ ] Faça reroll, confirme o custo e a impossibilidade de repetir no mesmo dia; saia e continue para conferir a persistência.
-- [ ] Fabrique um lote de construções, cancele parte da fila e compare os materiais antes/depois. Teste com inventário cheio, incluindo itens devolvidos ao chão.
-- [ ] Confirme que posicionar e cancelar estruturas não provoca ataques acidentais. Gire e repare uma máquina já colocada.
-- [ ] Replantadora: espere o crescimento, confira centralização, colha e verifique o novo ciclo. Não deve consumir vaga de recurso natural.
-- [ ] Teste colhedora/pedreira com recurso ausente, saída cheia, combustível vazio e dois coletores próximos ao mesmo recurso. Nenhum item deve duplicar.
-- [ ] Verifique as três espécies de jazida e o desbloqueio a partir do dia 2. O tipo bruto não deve ser revelado pelo sprite.
-- [ ] Monte uma linha extrator > esteira > triturador > esteira > depósito. Teste curvas, divisor, unificador, filtro e bloqueio quando o destino estiver cheio.
-- [ ] Ligue/desligue a exportação do depósito. Direcione a saída para a caixa de venda e compare unidades, moedas e estatísticas.
-- [ ] Teste prensa, montadora e integrador nos dois modos. Mudar o modo deve interromper somente a receita corrente, sem perder materiais.
-- [ ] Alimente um gerador com carvão. Confirme rede com um, quatro e cinco consumidores, combustível alternativo local, rede desligada, destruição de poste e conexão de um segundo gerador.
-- [ ] Compre lotes adjacentes; verifique preço, limite de recursos, ausência de sobreposição, minimapa e save.
-- [ ] Salve com itens em transporte, produção parcial e máquinas abastecidas. Reabra e compare a quantidade total de itens, orientações e progresso.
-- [ ] Produza um supercomputador: o mundo deve continuar. Verifique os marcos e o perfil de carreira após perder ou iniciar outro mundo.
-- [ ] Examine os sprites no mundo e no inventário; rotacione as máquinas, curvas e junções em todas as direções.
+## Multiplayer
 
-## Limites conhecidos desta entrega
-
-- A ilha é expansível dentro dos limites da sala atual; ainda não há geração infinita ou biomas completos.
-- O diagnóstico visual é uma estimativa de estado local, não um simulador de gargalos ou medidor elétrico preciso.
-- A rede opera com quatro consumidores por gerador por frame; a alocação depende da ordem dos eventos e ainda pode receber um escalonador mais justo.
-- Filas legadas sem o custo reservado usam a receita atual no cancelamento; filas novas guardam o custo original.
-- As mudanças passaram por inspeção estática e verificação de referências. Compilação, testes de jogabilidade, economia de longo prazo e validação de FPS ainda exigem o runtime do GameMaker.
-
-
-## Segunda expansão — pesquisa e produção em escala
-
-### Conteúdo
-
-- Seis programas de pesquisa, dez fases de material em cada, com níveis repetíveis depois do núcleo de dados.
-- Quatro novas máquinas de materiais e computação: forno cerâmico, usinadora, fotolitografia e centro de dados; oito produtos adicionais.
-- Painel solar e acumulador; a rede usa sol, armazenamento e combustível nessa ordem. Apenas excedente solar carrega os acumuladores.
-- Módulos locais de velocidade e eficiência, até doze níveis de cada. Eficiência local prolonga combustível próprio; não diminui a demanda da rede.
-- Estoques de reserva configuráveis em depósitos e cópia de configuração entre máquinas iguais.
-- Dezenove marcos industriais, três propostas diárias de contrato, catálogo de receitas e modos econômicos Clássico, Industrial e Livre. O recorde de dias considera somente o Clássico.
-- Prospecção profunda: após pesquisa de mineração N2, renova a reserva de um extrator esgotado mediante engrenagens, cerâmica e moedas. Preserva o minério conhecido; saves antigos sem essa informação sorteiam novamente.
-
-### Novos controles
-
-| Ação | Controle |
-|---|---|
-| Trocar proposta de contrato | N |
-| Programas industriais | F6 |
-| Selecionar programa / página | PgUp / PgDn |
-| Entregar material do inventário | K, com F6 aberto |
-| Vincular/desvincular caixa ao programa selecionado | Y sobre a caixa, com F6 aberto |
-| Catálogo de receitas | F7 |
-| Lista de marcos | F8 |
-| Módulo de velocidade / eficiência | U / I sobre máquina ao alcance |
-| Ver custos dos módulos | F4 e cursor sobre máquina |
-| Copiar / aplicar configuração | C / V sobre estruturas iguais ao alcance |
-| Renovar jazida esgotada | P sobre extrator ao alcance, com inventário fechado |
-
-Caixas vinculadas aceitam apenas o material da fase corrente. Entregas manuais e automáticas usam a mesma regra; desvincule para voltar à venda. A reserva do depósito vale para cada tipo de item.
-
-### Testes adicionais
-
-- [ ] Faça pesquisa parcial com K e com caixa vinculada; ao concluir uma fase, o excedente deve ficar no inventário/esteira.
-- [ ] Teste as seis pesquisas e confirme que os bônus acumulam com as melhorias diárias.
-- [ ] Fabrique as quatro máquinas novas; alterne receitas, compare custos do catálogo e chegue ao núcleo de dados.
-- [ ] Instale módulos, compare duração de combustível e produção, salve/recarregue, desmonte e confira devolução de materiais.
-- [ ] Configure depósito com reserva, filtro e exportação. Verifique retirada por esteira e máquina direta; copie configuração sem duplicar itens.
-- [ ] Ligue painel solar a uma rede; teste excedente, acumulador, noite e fallback para gerador; confira conservação de carga.
-- [ ] Escolha cada modo econômico em mundo novo; carregue save antigo (deve permanecer Clássico).
-- [ ] Teste prospecção em extrator vazio com e sem requisitos; verifique que não cria duas jazidas nem revela o minério pelo sprite.
-- [ ] Complete um marco e um contrato, confirme recompensa única e transição de dia após a produção.
-
-### Referências de design
-
-- Factorio, Friday Facts #376: https://www.factorio.com/blog/post/fff-376 — pesquisas continuadas e produtividade.
-- Shapez 2, milestones: https://shapez2.wiki.gg/wiki/Milestones — objetivos de volume e progressão legível.
-- Discussão de Forager: https://www.reddit.com/r/Forager/comments/1ejakz6 — evitar espera como única forma de prolongar o jogo.
-- Discussão de Factorio: https://www.reddit.com/r/factorio/comments/1y5704k/beacons_in_late_game/ — melhoria de capacidade.
-- Os sprites são gerados no próprio repositório, não extraídos desses jogos.
+Nenhum percurso de ponta a ponta está aprovado. Testes unitários de domínio e tickets são locais e não simulam um executável. Antes de liberar: autenticação OTP de teste, API, relay, isolamento, saves e recuperação, Redis, dois a quatro clientes GameMaker reais e redes distintas; depois medir capacidade e custo. A matriz detalhada está em `review/TEST_MATRIX.md`.

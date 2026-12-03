@@ -57,3 +57,9 @@ Temporary Items
 # GameMaker temporary files
 *.resource_order
 *.old
+
+# Banco local e pacote de auditoria arquivado fora do Git.
+/automation-online.sqlite
+/automation-online.sqlite-shm
+/automation-online.sqlite-wal
+/automation0-auditoria.zip

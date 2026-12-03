@@ -147,7 +147,7 @@ is_on_grass = function(_instance) {
     if (instance_exists(obj_draw_GUI)) {
         for (var gy = floor(top/32)*32; gy <= bottom; gy += 32) {
             for (var gx = floor(left/32)*32; gx <= right; gx += 32) {
-                if (obj_draw_GUI.get_building_at(gx+16,gy+16) != noone) return false;
+                if (scr_world_get_building_at(gx+16,gy+16) != noone) return false;
             }
         }
     } else {
