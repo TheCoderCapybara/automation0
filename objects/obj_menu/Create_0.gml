@@ -518,7 +518,30 @@ build_buttons = function() {
         if (_vote && !sync_need_resume) {
             for(var _i=0;_i<array_length(sync_factory.vote.choices);_i++) {
                 var _key=sync_factory.vote.choices[_i];
-                var _label=sync_modern()&&is_struct(sync_factory[$ "upgradeLabels"])&&is_string(sync_factory.upgradeLabels[$ _key])?sync_factory.upgradeLabels[$ _key]:_key=="production"?(sync_factory[$ "rulesVersion"]==2?"Engenharia: +10%":"Produção +25%"):(_key=="market"?"Venda +1 moeda":(_key=="renewal"?"Recursos mais rápidos":(_key=="tax"?"Incentivo fiscal: -5%":(_key=="capacity"?"Abundância: +2 recursos":sync_factory.technologyLabels[$ _key]))));
+                // Resolve the label explicitly; avoid chained ternaries in GML.
+                var _label = string(_key);
+                if (sync_modern() && is_struct(sync_factory[$ "upgradeLabels"])) {
+                    var _upgrade_label = sync_factory.upgradeLabels[$ _key];
+                    if (is_string(_upgrade_label)) _label = _upgrade_label;
+                }
+                if (_label == _key) {
+                    switch (_key) {
+                        case "production":
+                            if (sync_factory[$ "rulesVersion"] == 2) _label = "Engenharia: +10%";
+                            else _label = "Produção +25%";
+                            break;
+                        case "market": _label = "Venda +1 moeda"; break;
+                        case "renewal": _label = "Recursos mais rápidos"; break;
+                        case "tax": _label = "Incentivo fiscal: -5%"; break;
+                        case "capacity": _label = "Abundância: +2 recursos"; break;
+                        default:
+                            if (is_struct(sync_factory[$ "technologyLabels"])) {
+                                var _tech_label = sync_factory.technologyLabels[$ _key];
+                                if (is_string(_tech_label)) _label = _tech_label;
+                            }
+                            break;
+                    }
+                }
                 var _chosen=sync_factory.vote.selected==_i;
                 var _b=make_button("sync_vote_"+string(_i),(_chosen?" > ":"")+_label+" ("+string(sync_factory.vote.counts[_i])+")",185+_i*305,330,300,_idle && !sync_factory.vote.ownConfirmed && sync_factory.vote[$ "canVote"]!=false,""); _b.h=110; array_push(list,_b);
             }
