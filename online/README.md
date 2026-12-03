@@ -1,0 +1,10 @@
+# Infraestrutura experimental — somente desenvolvimento
+
+Nenhum endpoint HTTP, relay WebSocket ou configuração Railway está ativo nesta branch. O código não contrata, cria recursos, usa rede ou envia OTP. O simulador Node legado continua arquivado na branch anterior, não nesta árvore.
+
+- `migrations/001_metadata.sql`: proposta concreta de esquema PostgreSQL normalizado, RLS sem policies de cliente, chaves/índices, save imutável com ponteiro de revisão e moderação. **Não executada**: não há PostgreSQL local nesta sessão. Ainda faltam aplicador com checksum/transação, papel dedicado, migração SQLite idempotente e testes reais de concorrência/restauração. FK de mundos e saves deve ser tratada por rotina explícita de exclusão (objetos e anonimização de contextos), não apagar silenciosamente.
+- `security.cjs`: limites por janela e chave com capacidade limitada, ticket de relay HMAC com validade 60s, identidade/epoch/relay/sala/papel e replay rejeitado. **Apenas local**, memória perde replay/limites ao reiniciar; API não deve chamar issue antes de autenticar/autorizar. Não é implementação de Redis, autenticação Supabase ou relay.
+- `node --test online/security.test.cjs`: 3 testes executados em Node v22.16.0, 3 aprovados, zero falhas; verificam janela, expiração, replay, adulteração, sala/epoch e cache cheio. Não são testes HTTP ou de carga. SHA Git dos arquivos testados: security.cjs 3b28c99a78383073c74938ff953a29719b02ae87; security.test.cjs e378963fbefac0a88377a47005a86a132a87ef90.
+- Recurso de projeto: 291 referências .yy no Automation0.yyp verificadas presentes na árvore do commit 9982a968. Não substitui validate_project.py ou compilação GML.
+- Moderação privada por padrão, bloquear/denunciar/suspender, sem chat; política de proteção de menores inclui não expor contatos, restringir descoberta, operadores autorizados e tratamento de denúncias antes de liberar público. Nenhum mecanismo novo de comunicação. Ainda falta implementar e testar.
+- R$ 0: não aplicar SQL no Supabase nem configurar planos, backups ou storage externos. Redis compartilhado obrigatório antes de produção. Não publicar.
