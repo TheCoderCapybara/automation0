@@ -191,12 +191,8 @@ building_objects[$ "carvoaria"] = obj_carvoaria;
 building_sizes[$ "carvoaria"] = { w: 2, h: 2 };
 item_sprites[$ "colhedora"] = spr_colhedora;
 item_names[$ "colhedora"] = "Colhedora";
-building_objects[$ "colhedora"] = obj_colhedora;
-building_sizes[$ "colhedora"] = { w: 2, h: 2 };
 item_sprites[$ "pedreira"] = spr_pedreira;
 item_names[$ "pedreira"] = "Pedreira";
-building_objects[$ "pedreira"] = obj_pedreira;
-building_sizes[$ "pedreira"] = { w: 2, h: 2 };
 item_sprites[$ "montadora"] = spr_montadora;
 item_names[$ "montadora"] = "Montadora";
 building_objects[$ "montadora"] = obj_montadora;
@@ -527,10 +523,8 @@ recipes = [
     { result: "gerador", name: "Gerador", description: "Converte combustível em energia para até quatro máquinas.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 12 }, { type: "stone", qty: 8 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 5 }, { type: "copper_wire", qty: 4 } ] },
     { result: "poste", name: "Poste elétrico", description: "Estende a rede elétrica a até 128 pixels.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "copper_wire", qty: 2 } ] },
     { result: "carvoaria", name: "Carvoaria", description: "Transforma madeira em combustível concentrado.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "plank", qty: 8 }, { type: "stone", qty: 8 } ] },
-    { result: "colhedora", name: "Colhedora", description: "Colhe árvores próximas e armazena os troncos.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:4}] },
-    { result: "pedreira", name: "Pedreira", description: "Extrai pedras de rochas próximas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:6},{type:"stone",qty:6}] },
     { result: "montadora", name: "Montadora", description: "Produz motores ou circuitos a partir de componentes.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "plank", qty: 16 }, { type: "stone", qty: 12 }, { type: "component", qty: 4 }, { type: "bar_iron", qty: 3 } ] },
-    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore em 40 segundos, antes das melhorias.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:4},{type:"log",qty:3},{type:"stone",qty:3}] },
+    { result: "replantadora", name: "Replantadora", description: "Faz crescer uma árvore em "+string(REPLANT_SECONDS)+" segundos, antes das melhorias.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"plank",qty:4},{type:"log",qty:3},{type:"stone",qty:3}] },
     { result: "sell_box", name: "Caixa de venda", description: "Vende itens por dinheiro.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 5 }, { type: "stone", qty: 2 } ] },
     { result: "deposito", name: "Depósito", description: "Armazena itens recebidos.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "log", qty: 4 }, { type: "stone", qty: 2 } ] },
     { result: "serraria", name: "Serraria", description: "Transforma troncos em tábuas.", seconds: 5, category: "buildings", result_qty: 1, cost: [{type:"log",qty:6},{type:"stone",qty:3}] },
@@ -574,7 +568,7 @@ craft_categories = [
         {label:"Energia",items:["poste","gerador","painel_solar","acumulador"]}
     ]},
     {id:"production",name:"Produção",families:[
-        {label:"Extração",items:["replantadora","colhedora","pedreira","extrator_mineral","cabana_extracao"]},
+        {label:"Extração",items:["replantadora","extrator_mineral","cabana_extracao"]},
         {label:"Agropecuária",items:["plantacao","curral","cozinha","tecelagem"]},
         {label:"Refino",items:["serraria","triturador","fundicao","carvoaria","forno_ceramico"]},
         {label:"Montagem",items:["prensa","usinadora","fabrica","montadora"]},
@@ -1166,6 +1160,7 @@ build_craft_buttons = function() {
 
 /// Começa a posicionar uma construção no mapa (fecha o inventário)
 start_placing = function(_type) {
+    if (scr_retired_structure(_type)) return;
     module_tool_equipped=false;
     placing_type = _type;
     placing_valid = false;

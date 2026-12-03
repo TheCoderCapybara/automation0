@@ -441,30 +441,6 @@
     "key": "manual:carvoaria"
   },
   {
-    "id": "colhedora",
-    "name": "Colhedora",
-    "ticks": 50,
-    "category": "buildings",
-    "qty": 1,
-    "cost": {
-      "plank": 6,
-      "stone": 4
-    },
-    "key": "manual:colhedora"
-  },
-  {
-    "id": "pedreira",
-    "name": "Pedreira",
-    "ticks": 50,
-    "category": "buildings",
-    "qty": 1,
-    "cost": {
-      "plank": 6,
-      "stone": 6
-    },
-    "key": "manual:pedreira"
-  },
-  {
     "id": "montadora",
     "name": "Montadora",
     "ticks": 50,

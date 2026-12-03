@@ -3,7 +3,7 @@
 const D=require('./domain.cjs'),C=require('./catalog.json'),R=require('./manual_recipes.json'),P=require('./power.cjs');
 const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),num=(o,k)=>own(o,k)?o[k]:0,clone=x=>JSON.parse(JSON.stringify(x));
 const groups=new Map();for(const r of R){if(!groups.has(r.id))groups.set(r.id,[]);groups.get(r.id).push(r);}
-function unlocked(f,k){const m=k.match(/^(capacity|speed|efficiency)_module(?:_([234]))?$/);if(m)return P.unlocked(f,0,Number(m[2]||1));return !C.unlock[k]||!!f.levels[C.unlock[k]];}
+function unlocked(f,k){if(k==='colhedora'||k==='pedreira')return false;const m=k.match(/^(capacity|speed|efficiency)_module(?:_([234]))?$/);if(m)return P.unlocked(f,0,Number(m[2]||1));return !C.unlock[k]||!!f.levels[C.unlock[k]];}
 function ready(f,r){return unlocked(f,r.id)&&(!r.unlockType||unlocked(f,r.unlockType))&&(!r.alt||!!f.levels[r.alt])&&(!r.requiredTech||!!f.levels[r.requiredTech]);}
 function ensure(p){p.craftOrders??=[];p.craftNext??=1;}
 function plan(f,p,r,lots){let budget=1000;
