@@ -6,6 +6,7 @@ const {createRelay}=require('./relay.cjs');
 const {readConfig}=require('./config.cjs');
 const {createDevAuth}=require('./auth_dev.cjs');
 const {createJwtAuth}=require('./auth_jwt.cjs');
+const {attachChannel}=require('./ws_channel.cjs');
 
 const MAX_BODY=65536;
 
@@ -19,6 +20,8 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
     const relay=createRelay({beta,auth,now,limiter});
     const {active,byAccount,closeChannel}=relay;
     const movementRooms=new Set();
+    const allowed=req=>req.socket.remoteAddress==='127.0.0.1'&&req.headers.host===`127.0.0.1:${server.address().port}`
+        &&req.headers.origin===undefined&&req.headers['x-forwarded-for']===undefined&&req.headers.forwarded===undefined;
 
     function sweep(){
         beta.sweep();
@@ -93,8 +96,7 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
     const server=http.createServer({maxHeaderSize:8192,requestTimeout:5000,headersTimeout:5000},async(req,res)=>{
         const respond=(status,data)=>{if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
         try{
-            const address=server.address();
-            if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==`127.0.0.1:${address.port}`||req.headers.origin!==undefined||req.headers['x-forwarded-for']!==undefined||req.headers.forwarded!==undefined)fail(403);
+            if(!allowed(req))fail(403);
             if(req.method==='GET'&&req.url==='/health')return respond(200,{ok:true,mode:dev?'local-lab':'jwt',gameplay:false});
             if(req.method!=='POST'||req.headers['content-type']?.split(';')[0]!=='application/json')fail(415);
             if(!limiter.allow('http',1000,1000))fail(429);
@@ -106,8 +108,17 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
     });
     server.maxConnections=64;server.maxHeadersCount=32;server.keepAliveTimeout=2000;
     server.setTimeout(6000,socket=>socket.destroy());
+    const closeSockets=attachChannel(server,{
+        allowed,authenticate:auth.authenticate,
+        connect(session,body){
+            sweep();
+            if(!limiter.allow(session.account,120,1000))fail(429);
+            return relay.route(session,'/relay/connect',body,()=>{});
+        },
+        tick:relay.tick,disconnect:relay.disconnect,
+    });
     const timer=setInterval(sweep,1000);timer.unref();server.on('close',()=>clearInterval(timer));
-    return {server,listen(port=8788){return new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,bind,()=>{server.off('error',reject);resolve(server.address());});});},close(){clearInterval(timer);server.closeAllConnections();return new Promise(resolve=>server.close(resolve));}};
+    return {server,listen(port=8788){return new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,bind,()=>{server.off('error',reject);resolve(server.address());});});},close(){clearInterval(timer);closeSockets();server.closeAllConnections();return new Promise(resolve=>server.close(resolve));}};
 }
 module.exports={createServer};
 

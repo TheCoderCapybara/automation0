@@ -5,7 +5,7 @@
     {"$GMAudioGroup":"v1","%Name":"audiogroup_default","exportDir":"","name":"audiogroup_default","resourceType":"GMAudioGroup","resourceVersion":"2.0","targets":-1,},
   ],
   "configs":{
-    "children":[],
+    "children":[{"children":[],"name":"MovementLab",},],
     "name":"Default",
   },
   "defaultScriptType":1,
@@ -166,6 +166,7 @@
     {"id":{"name":"scr_add_to_inventory","path":"scripts/scr_add_to_inventory/scr_add_to_inventory.yy",},},
     {"id":{"name":"scr_json_file","path":"scripts/scr_json_file/scr_json_file.yy",},},
     {"id":{"name":"scr_lab_movement","path":"scripts/scr_lab_movement/scr_lab_movement.yy",},},
+    {"id":{"name":"scr_net","path":"scripts/scr_net/scr_net.yy",},},
     {"id":{"name":"scr_save","path":"scripts/scr_save/scr_save.yy",},},
     {"id":{"name":"scr_settings","path":"scripts/scr_settings/scr_settings.yy",},},
     {"id":{"name":"scr_world_attack","path":"scripts/scr_world_attack/scr_world_attack.yy",},},

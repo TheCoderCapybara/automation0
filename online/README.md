@@ -1,6 +1,8 @@
 # Infraestrutura experimental — apenas laboratório local
 
-O motor GML é responsável pelo gameplay. O relay HTTP encaminha mensagens de movimento entre membros de uma sala privada e escuta apenas em `127.0.0.1`. O transporte integrado à fábrica vem depois do Gate 0.
+O motor GML é responsável pelo gameplay. A arena M1 usa HTTP para sala e emissão do ticket e WebSocket para movimento. O relay escuta apenas em `127.0.0.1`. A integração à fábrica permanece pendente.
+
+No canal `/movement`, a primeira mensagem apresenta token, sala e ticket. As mensagens seguintes confirmam a última entrega e podem carregar uma ação. O host envia `HELLO` com `seed`, `n` e `player_id` para o convidado e publica `STATE`. O convidado envia `INPUT`. A sessão e o papel ficam vinculados ao socket. O relay valida o formato, encaminha os dados e invalida o canal ao fechar. A arena usa a configuração GameMaker `MovementLab`. Veja `../docs/ROTEIRO_TESTE_REAL.md`.
 
 - `src/security.cjs`: balde de tokens com recarga gradual, ticket HMAC de 60 s vinculado à conta, sala, relay, época e papel, e consumo único em memória. A chave e os tickets do processo são descartados ao reiniciar.
 - `src/rooms.cjs`: contas em memória, amigos, convites revogáveis, salas privadas, bloqueio, denúncia e suspensão. A perda do host gera um aviso com 30 s de tolerância. A recuperação gera outro aviso e a expiração encerra a sala.

@@ -2,6 +2,65 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const {createLab,assertLocal}=require('./lab_server.cjs');
 const vectors=require('./test/vectors/relay_v1.json');
+const {once}=require('node:events');
+const {setTimeout:delay}=require('node:timers/promises');
+const WebSocket=require('ws');
+
+test('WebSocket consome os ingressos, entrega HELLO, movimento e encerra com o host', {timeout: 10000}, async t=>{
+    const {req,register,ticket,base}=await setup(t);
+    const host=await register('Anfitrião');
+    const guest=await register('Convidado');
+    const room=(await req('/lab/movement/create',{},host)).id;
+
+    async function socket() {
+        const ws=new WebSocket(base.replace('http:','ws:')+'/movement');
+        t.after(()=>ws.terminate());
+        await once(ws,'open');
+        return ws;
+    }
+    async function rpc(ws,body){
+        const result=once(ws,'message');
+        ws.send(JSON.stringify(body));
+        const [bytes]=await result;
+        return JSON.parse(bytes);
+    }
+    const open=(ws,user,value)=>rpc(ws,{op:'connect',room,token:user.token,ticket:value});
+    const tick=(ws,ack,action=null)=>rpc(ws,{op:'tick',ack,action});
+    const {ticket: hostTicket}=await ticket(host,room);
+    const h=await socket();
+    assert.equal((await open(h,host,hostTicket)).data.role,'host');
+    const reuse=await socket();
+    assert.equal((await open(reuse,host,hostTicket)).op,'error');
+    await req('/lab/movement/join',{room},guest);
+    const {ticket: guestTicket}=await ticket(guest,room);
+    const g=await socket();
+    assert.equal((await open(g,guest,guestTicket)).data.role,'client');
+    assert.deepEqual((await tick(h,0)).data.connected,[host.account,guest.account]);
+    const hello={seed:1,n:2,player_id:guest.account};
+    const input={x:1,y:-1};
+    const players=[{id:host.account,x:520,y:400},{id:guest.account,x:761,y:399}];
+    await tick(h,0,{seq:1,type:'HELLO',payload:hello});
+    const guestReply=await tick(g,0,{seq:1,type:'INPUT',payload:input});
+    assert.equal(guestReply.data.events[0].type,'HELLO');
+    assert.deepEqual(guestReply.data.events[0].payload,hello);
+    const hostReply=await tick(h,0,{seq:2,type:'STATE',payload:{players}});
+    assert.equal(hostReply.data.events[0].from,guest.account);
+    assert.deepEqual(hostReply.data.events[0].payload,input);
+    const state=await tick(g,1);
+    assert.equal(state.data.events[0].type,'STATE');
+    assert.deepEqual(state.data.events[0].payload,{players});
+    assert.deepEqual((await tick(g,2)).data.events,[]);
+    const hClosed=once(h,'close');
+    h.close();
+    await hClosed;
+    // O fechamento chega a cada extremidade em momentos distintos.
+    let ended=false;
+    for(let attempt=0;attempt<20;attempt++){
+        if((await tick(g,2)).op==='error'){ended=true;break;}
+        await delay(10);
+    }
+    assert.equal(ended,true);
+});
 
 test('vetores v1 e fuzz de 256 cargas inválidas preservam sequência e fila', async t => {
     const {req, make, advance} = await setup(t);

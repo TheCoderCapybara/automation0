@@ -589,7 +589,7 @@ run_action = function(_id) {
 
 // Arena local de movimento para o desenvolvimento do cooperativo.
 lab_movement = undefined;
-if (!in_game && !game_over && os_type == os_windows) {
+if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows) {
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
         if (_option == "--a0-movement-host") {

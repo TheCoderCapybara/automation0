@@ -36,10 +36,14 @@ function createRelay({beta,auth,now,limiter}){
         c.queue.push({delivery:++c.delivery,...event});return true;
     }
     function send(c,b){
-        if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['INPUT','STATE'].includes(b.type))fail();
+        if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['HELLO','INPUT','STATE'].includes(b.type))fail();
         const p=b.payload;
         if(b.type==='INPUT'){
             if(c.role!=='client'||!shape(p,['x','y'])||!integer(p.x,-1,1)||!integer(p.y,-1,1))fail(403);
+        }else if(b.type==='HELLO'){
+            const room=beta.room(c.room);
+            if(c.role!=='host'||!shape(p,['seed','n','player_id'])||!integer(p.seed,0,2147483647)||
+                p.n!==room.max||p.player_id===c.account||!room.members.has(p.player_id))fail(403);
         }else{
             if(c.role!=='host'||!shape(p,['players'])||!Array.isArray(p.players)||p.players.length>4)fail(403);
             const r=beta.room(c.room),seen=new Set();
@@ -48,7 +52,8 @@ function createRelay({beta,auth,now,limiter}){
         const fingerprint=digest(JSON.stringify([b.type,p]));
         if(b.seq===c.seq&&c.fingerprint===fingerprint)return {seq:c.seq,duplicate:true};
         if(b.seq!==c.seq+1)fail(409);
-        const peers=[...channels.values()].filter(v=>v.room===c.room&&v!==c&&active(v)&&(c.role==='host'?v.role==='client':v.role==='host'));
+        const peers=[...channels.values()].filter(v=>v.room===c.room&&v!==c&&active(v)
+            &&(c.role==='host'?v.role==='client':v.role==='host')&&(b.type!=='HELLO'||v.account===p.player_id));
         if(c.role==='client'&&peers.length!==1)fail(409);
         if(c.role==='client'&&peers[0].queue.length>=MAX_QUEUE){closeChannel(peers[0]);fail(409);}
         c.seq=b.seq;c.fingerprint=fingerprint;
@@ -63,6 +68,15 @@ function createRelay({beta,auth,now,limiter}){
         const room=beta.view(c.account,c.room);
         const connected=room.members.filter(({id})=>byAccount.get(id)?.room===c.room).map(({id})=>id);
         return {events,room,connected};
+    }
+    function tick(s,key,body){
+        if(!auth.active(s.key))fail(401);
+        if(!limiter.allow(s.account,120,1000))fail(429);
+        const c=channel(s,{channel:key});
+        if(!shape(body,['ack','action'])||!integer(body.ack,c.ack,c.delivered))fail(409);
+        if(body.action!==null&&!shape(body.action,['seq','type','payload']))fail();
+        const sent=body.action===null?null:send(c,body.action);
+        return {...poll(c,body),sent};
     }
     async function route(s,path,b,check){
         const a=s.account;
@@ -92,6 +106,13 @@ function createRelay({beta,auth,now,limiter}){
         default:fail(404);
         }
     }
-    return {route,sweep,active,byAccount,clearTicket:a=>ticketContexts.delete(a),closeChannel};
+    return {
+        route,tick,sweep,active,byAccount,clearTicket:a=>ticketContexts.delete(a),
+        closeChannel,
+        disconnect(key){
+            const c=channels.get(key);
+            if(c)closeChannel(c);
+        },
+    };
 }
 module.exports={createRelay};

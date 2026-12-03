@@ -5,7 +5,13 @@ function LabMovement(_join_code) constructor {
     account = "";
     host_account = "";
     peer_account = "";
-    channel = "";
+    channel = new NetMovementChannel();
+    ticket = "";
+    waiting = false;
+    hello_pending = false;
+    hello_received = false;
+    seed = 1;
+    players_count = 2;
     request_id = -1;
     route = "";
     deadline = 0;
@@ -13,7 +19,6 @@ function LabMovement(_join_code) constructor {
     seq = 0;
     ack = 0;
     last_input = 0;
-    should_send = false;
     connected = false;
     failed = false;
     host_actor = noone;
@@ -26,6 +31,7 @@ function LabMovement(_join_code) constructor {
         host_actor = noone;
         guest_actor = noone;
         connected = false;
+        channel.close();
         if (token != "") post("/session/logout", {});
         token = "";
         request_id = -1;
@@ -72,7 +78,8 @@ function LabMovement(_join_code) constructor {
                 guest_actor = noone;
                 peer_account = _peer;
                 last_input = 0;
-                if (_peer != "") guest_actor = create_actor(760, 400);
+                hello_pending = _peer != "";
+                if (hello_pending) guest_actor = create_actor(760, 400);
             }
         }
         for (var _i = 0; _i < array_length(_reply.events); _i++) {
@@ -84,6 +91,11 @@ function LabMovement(_join_code) constructor {
                 guest_actor.native_set_input(_event.payload.x, _event.payload.y);
                 last_input = current_time;
             }
+            if (!is_host && _event.type == "HELLO" && _event.from == host_account) {
+                if (_event.payload.player_id != account || _event.payload.n != players_count) throw "HELLO inválido";
+                seed = _event.payload.seed;
+                hello_received = true;
+            }
             if (!is_host && _event.type == "STATE" && _event.from == host_account) {
                 var _players = _event.payload.players;
                 for (var _j = 0; _j < array_length(_players); _j++) {
@@ -93,8 +105,23 @@ function LabMovement(_join_code) constructor {
                         if (!instance_exists(host_actor)) host_actor = create_actor(_player.x, _player.y);
                         _actor = host_actor;
                     }
-                    if (_player.id == account) {
-                        if (!instance_exists(guest_actor)) guest_actor = create_actor(_player.x, _player.y);
+                    if (_player.id == account && hello_received) {
+                        if (!instance_exists(guest_actor)) {
+                            guest_actor = create_actor(_player.x, _player.y);
+                            guest_actor.native_replica = false;
+                            guest_actor.native_remote_control = false;
+                        } else {
+                            var _distance = point_distance(guest_actor.x, guest_actor.y, _player.x, _player.y);
+                            if (_distance > 80) {
+                                guest_actor.x = _player.x;
+                                guest_actor.y = _player.y;
+                                guest_actor.hspd = 0;
+                                guest_actor.vspd = 0;
+                            } else if (_distance > 8 || !guest_actor.is_running) {
+                                guest_actor.x = lerp(guest_actor.x, _player.x, 0.25);
+                                guest_actor.y = lerp(guest_actor.y, _player.y, 0.25);
+                            }
+                        }
                         _actor = guest_actor;
                     }
                     if (instance_exists(_actor)) {
@@ -105,7 +132,6 @@ function LabMovement(_join_code) constructor {
             }
             ack = _event.delivery;
         }
-        should_send = true;
     };
 
     response = function(_data) {
@@ -131,26 +157,49 @@ function LabMovement(_join_code) constructor {
                     post("/relay/ticket", {room: room_code});
                     break;
                 case "/relay/ticket":
-                    post("/relay/connect", {room: room_code, ticket: _reply.ticket});
+                    ticket = _reply.ticket;
+                    route = "WebSocket";
+                    deadline = current_time + 3000;
+                    if (!channel.open()) fail();
                     break;
-                case "/relay/connect":
-                    if (_reply.account != account || _reply.role != (is_host ? "host" : "client") || _reply.epoch != 1) {
-                        throw "Canal inválido";
-                    }
-                    channel = _reply.channel;
-                    connected = true;
-                    if (is_host) {
-                        host_actor = create_actor(520, 400);
-                        show_debug_message("A0 MOVEMENT JOIN " + room_code);
-                    }
+            }
+        } catch (_error) {
+            fail();
+        }
+    };
+
+    // Consome o ticket e confere a identidade antes de aceitar eventos de movimento.
+    network_event = function(_data) {
+        if (failed || channel.socket_id < 0 || _data[? "id"] != channel.socket_id) return;
+        try {
+            switch (_data[? "type"]) {
+                case network_type_non_blocking_connect:
+                    if (_data[? "succeeded"] != 1 ||
+                        !channel.send({op: "connect", token: token, room: room_code, ticket: ticket})) fail();
+                    ticket = "";
                     break;
-                case "/relay/poll":
-                    apply_poll(_reply);
+                case network_type_disconnect:
+                    fail();
                     break;
-                case "/relay/send":
-                    if (_reply.seq != seq + 1) throw "Sequência inválida";
-                    seq = _reply.seq;
-                    next_poll = current_time + 50;
+                case network_type_data:
+                    var _message = channel.receive(_data);
+                    var _reply = _message.data;
+                    if (_message.op == "connected" && !connected) {
+                        if (_reply.account != account || _reply.role != (is_host ? "host" : "client") || _reply.epoch != 1) {
+                            throw "Canal inválido";
+                        }
+                        connected = true;
+                        next_poll = current_time;
+                        if (is_host) {
+                            host_actor = create_actor(520, 400);
+                            show_debug_message("A0 MOVEMENT JOIN " + room_code);
+                        }
+                    } else if (_message.op == "tick" && connected && waiting) {
+                        if (_reply.sent.seq != seq + 1) throw "Sequência inválida";
+                        seq = _reply.sent.seq;
+                        waiting = false;
+                        apply_poll(_reply);
+                    } else fail();
                     break;
             }
         } catch (_error) {
@@ -170,7 +219,7 @@ function LabMovement(_join_code) constructor {
 
     step = function() {
         if (failed) return;
-        if ((request_id != -1 && current_time >= deadline) || (!connected && request_id == -1)) {
+        if ((request_id != -1 || waiting || !connected) && current_time >= deadline) {
             fail();
             return;
         }
@@ -184,24 +233,26 @@ function LabMovement(_join_code) constructor {
             if (instance_exists(guest_actor) && current_time - last_input >= 350) guest_actor.native_set_input(0, 0);
         } else {
             interpolate_actor(host_actor);
-            interpolate_actor(guest_actor);
         }
-        if (request_id != -1 || current_time < next_poll) return;
-        if (!should_send) {
-            post("/relay/poll", {channel: channel, ack: ack});
-            return;
-        }
-
-        should_send = false;
+        // Agenda mensagens a 20 Hz e limita a uma resposta em voo.
+        if (waiting || current_time < next_poll) return;
+        next_poll = max(current_time, next_poll + 50);
+        var _action = {seq: seq + 1, type: "INPUT", payload: {x: _dx, y: _dy}};
         if (is_host) {
-            var _players = [{id: account, x: host_actor.x, y: host_actor.y}];
-            if (instance_exists(guest_actor)) {
-                array_push(_players, {id: peer_account, x: guest_actor.x, y: guest_actor.y});
+            if (hello_pending) {
+                _action = {seq: seq + 1, type: "HELLO", payload: {seed: seed, n: players_count, player_id: peer_account}};
+                hello_pending = false;
+            } else {
+                var _players = [{id: account, x: host_actor.x, y: host_actor.y}];
+                if (instance_exists(guest_actor)) {
+                    array_push(_players, {id: peer_account, x: guest_actor.x, y: guest_actor.y});
+                }
+                _action = {seq: seq + 1, type: "STATE", payload: {players: _players}};
             }
-            post("/relay/send", {channel: channel, seq: seq + 1, type: "STATE", payload: {players: _players}});
-        } else {
-            post("/relay/send", {channel: channel, seq: seq + 1, type: "INPUT", payload: {x: _dx, y: _dy}});
         }
+        waiting = true;
+        deadline = current_time + 3000;
+        if (!channel.send({op: "tick", ack: ack, action: _action})) fail();
     };
 
     draw_status = function() {
