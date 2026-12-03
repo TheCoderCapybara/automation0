@@ -158,15 +158,6 @@ build_buttons = function() {
         array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
     }
 
-    if (screen=="game_type") {
-        array_push(list,make_button("local_worlds","Criar jogo / continuar",left,300,button_w,true,""));
-        array_push(list,make_button("native_join_unavailable","Encontrar partidas online",left,384,button_w,false,"Porte nativo em desenvolvimento"));
-        array_push(list,make_button("native_create_unavailable","Hostear partida",left,468,button_w,false,"Porte nativo em desenvolvimento"));
-        var _account=make_button("native_account_unavailable","Minha conta e amigos",left,552,button_w,false,"");
-        _account.h=44;
-        array_push(list,_account);
-        array_push(list,make_button("back","Voltar",left,640,button_w,true,""));
-    }
     if (screen == "save_slots") {
         for (var i = 1; i <= SAVE_SLOT_COUNT; i++) {
             var sy = 145 + (i-1)*116;
@@ -390,9 +381,8 @@ run_action = function(_id) {
 
         case "play":
             slot_notice="";
-            screen="game_type";
+            open_save_slots();
             break;
-        case "local_worlds": open_save_slots(); break;
         case "delete_confirm":
             if (delete_save_slot >= 1 && delete_save_slot <= SAVE_SLOT_COUNT) {
                 if (save_delete(delete_save_slot)) slot_notice = "";
@@ -472,7 +462,6 @@ run_action = function(_id) {
             settings_tab = "data";
             break;
         case "back":
-            if (screen=="save_slots") { screen="game_type"; break; }
             if (screen == "delete_all_data") {
                 screen = "settings";
                 settings_tab = "data";

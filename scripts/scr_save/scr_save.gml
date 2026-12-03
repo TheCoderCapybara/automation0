@@ -269,8 +269,10 @@ function save_migration_stack(_refund,_entry) {
 }
 
 function save_migrate(_data) {
-    if (_data.version==2) return _data;
+    if (_data.version==SAVE_VERSION) return _data;
     if (_data.version!=1) return undefined;
+    // Uma migração rejeitada deixa o snapshot recebido intacto.
+    _data=variable_clone(_data);
     var _refund={items:{},total:0,changed:false};
 
     // Inventário e mão representam itens físicos; a hotbar contém somente atalhos.
@@ -503,11 +505,12 @@ function save_slot_summary(_slot) {
 
 /// Escreve somente no mundo ativo.
 function save_write(_data) {
-    if (save_validate_data(_data)==undefined) return false;
+    var _validated=save_validate_data(_data);
+    if (_validated==undefined) return false;
     var _path=save_slot_path();
     // Se o principal estiver corrompido, não o promova a backup sobre a cópia válida.
     var _preserve=file_exists(_path) && save_read_candidate(_path)==undefined && save_read_candidate(_path+".bak")!=undefined;
-    return json_file_write(_path,_data,_preserve);
+    return json_file_write(_path,_validated,_preserve);
 }
 
 /// Apaga somente o mundo ativo (fim de jogo) ou o slot explicitamente confirmado.
@@ -701,7 +704,7 @@ function save_capture_world(_player = noone, _gui = noone) {
         drops: drops
     };
 
-    return data;
+    return variable_clone(data);
 }
 
 /// @desc Recria o mundo salvo: ilha, jogador, inventário, dia, dinheiro, recursos e itens.
@@ -764,6 +767,9 @@ function save_apply_inventory(_data, gui) {
 }
 
 function save_apply(_data) {
+    // As estruturas entregues ao mundo passam a ser mutáveis durante a partida.
+    _data = variable_clone(_data);
+
     // Seed do mundo (mostrada na tela de fim de jogo)
     global.world_seed = _data.seed;
 

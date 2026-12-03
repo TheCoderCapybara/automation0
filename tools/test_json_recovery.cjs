@@ -10,7 +10,7 @@ function fixture(initial,fail={}){
     const files=new Map(Object.entries(initial));const buffers=new Map();let next=0;
     const file_exists=p=>files.has(p);
     const file_delete=p=>fail.delete===p?false:files.delete(p);
-    const file_rename=(from,to)=>{if(fail.rename===from||!files.has(from)||files.has(to))return false;files.set(to,files.get(from));files.delete(from);return true;};
+    const file_rename=(from,to)=>{if(fail.rename===from||!files.has(from)||files.has(to))return false;files.set(to,fail.corruptInstall===from?'!':files.get(from));files.delete(from);return true;};
     const json_file_read_text=p=>files.get(p);
     const json_file_read_exact=p=>{try{const d=JSON.parse(files.get(p));return d&&typeof d==='object'&&!Array.isArray(d)?d:undefined;}catch{return undefined;}};
     const buffer_create=()=>{const id=next++;buffers.set(id,'');return id;};
@@ -26,3 +26,10 @@ test('falha de instalação restaura a última versão íntegra',()=>{const f=fi
 test('temporário inválido não substitui principal nem backup',()=>{const f=fixture({'save.json':'{"day":1}','save.json.bak':'{"day":0}'},{corruptTemp:true});assert.equal(f.write('save.json',{day:2}),false);assert.equal(f.files.get('save.json'),'{"day":1}');assert.equal(f.files.get('save.json.bak'),'{"day":0}');});
 test('perfil corrompido com backup válido não perde recuperação numa falha de escrita',()=>{const f=fixture({'profile.json':'!','profile.json.bak':'{"day":1}'},{rename:'profile.json.tmp'});assert.equal(f.write('profile.json',{day:2}),false);assert.deepEqual(f.read('profile.json'),{day:1});});
 test('falha ao apagar backup não apaga principal',()=>{const f=fixture({'save.json':'{"day":1}','save.json.bak':'{"day":0}'},{delete:'save.json.bak'});assert.equal(f.write('save.json',{day:2}),false);assert.deepEqual(f.read('save.json'),{day:1});});
+
+test('primeiro save corrompido na instalação deixa o slot vazio', () => {
+    const f = fixture({}, {corruptInstall: 'save.json.tmp'});
+    assert.equal(f.write('save.json', {day: 1}), false);
+    assert.equal(f.files.size, 0);
+    assert.equal(f.buffers.size, 0);
+});

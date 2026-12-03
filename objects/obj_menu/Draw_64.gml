@@ -29,13 +29,6 @@ if (screen != "settings" && screen != "achievements" && screen != "statistics" &
 }
 draw_set_color(c_white);
 
-// Mantém apenas o seletor local, com entradas cooperativas desativadas.
-if (screen=="game_type") {
-    draw_set_color(make_color_rgb(13,21,31));
-    draw_rectangle(0,0,gui_w,gui_h,false);
-    draw_set_color(c_white);
-    draw_text_transformed(cx,88,"Selecionar tipo de jogo",2,2,0);
-}
 // Tela de fim de jogo: o que aconteceu (dados guardados pelo obj_game)
 if (screen == "game_over") {
     draw_text_transformed(cx, 225, "Sem dinheiro para o imposto do dia " + string(obj_game.day), 1.5, 1.5, 0);

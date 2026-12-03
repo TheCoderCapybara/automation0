@@ -10,7 +10,7 @@ def main():
     commands = [
         [sys.executable,'tools/validate_project.py'],
         [sys.executable,'tools/static_check.py','.'],
-        [sys.executable,'tools/audit_sprites.py'],
+        [sys.executable,'tools/guard_sprites.py'],
         ['node','--test', *[str(p.relative_to(ROOT)) for p in sorted((ROOT/'online').glob('*.test.cjs'))], *[str(p.relative_to(ROOT)) for p in sorted((ROOT/'tools').glob('test_*.cjs'))]],
         ['node','tools/test_crafting.js'],
         ['node','tools/test_archipelago.js'],

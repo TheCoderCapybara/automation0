@@ -8,7 +8,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 |---|---|---|
 | P0 — Reconciliação | ✅ Local | Tag, bundle verificado, 19 arquivos de dados copiados e suíte local verde com 56 testes Node. Ver `INTEGRACAO_COOPERATIVA_CHECKPOINT.md`. |
 | P1 — Compilação | ✅ Provado | Output do dono e repetição na IDE. Menu abriu, partida solo nova rodou mais de cinco minutos e o runner encerrou com código 0. |
-| P2 — Base | Parcial | Há trabalho local reconciliado de migração, saves, menu e validação. Falta verificar todo o escopo de P2 após P1. |
+| P2 — Base | ✅ Gate estático | Validador de projeto, análise GML e guard de sprites aprovados. Alterações implementadas, não testadas em runtime. |
 | P3 — Relay e contas | Parcial | Laboratório local e testes existentes. PostgreSQL, autenticação de produção e carga definida ainda pendentes. |
 | P4 — Transporte | ⛔ Aguardando preparação e teste do dono | Probe HTTP histórico preservado. Falta cobertura T1/T2 e decisão registrada. |
 | P5 — Coop no jogo | Parcial | Arena local e alterações de crafting preservadas. Crafting por avatar implementado, não testado em runtime. M1–M6 completos ainda pendentes. |
@@ -42,6 +42,15 @@ Igor complete.
 elapsed time 00:05:51.1935098s
 SUCCESS: Run Program Complete
 ```
+
+### Verificação estática de P2
+
+- As remoções de colhedora e pedreira e a correção de `owns_position(_x,_y)` vieram de P0. P2 preserva a migração v1 → v2, usa o resultado validado ao salvar e copia o snapshot antes de migrar ou aplicar o mundo. A captura também devolve uma cópia profunda.
+- **Jogar** abre o seletor de mundos diretamente. A loja de ilhas anula a entrada local sem sair do Step do avatar. A URL de produção já estava removida na árvore reconciliada. O probe e a arena locais continuam disponíveis para preparação de P4.
+- `spr_arvore.yy` coincide com `origin/main` em `d2daf31`. O validador aceita a caixa manual histórica (11, 38, 53, 67) somente para esse recurso, e o guard confere o hash do metadado restaurado e dos PNGs preservados.
+- A gravação usa temporário verificado, instalação por renomeação e recuperação de `.bak`. A API GML documenta renomeação, sem estabelecer uma garantia de substituição atômica do arquivo principal no Windows. Os testes simulam falhas de escrita e recuperação, e a durabilidade em queda de energia segue sem prova. [Manual do GameMaker sobre arquivos](https://manual.gamemaker.io/beta/en/Additional_Information/The_File_System.htm)
+
+Para o teste de gameplay pelo dono, abra **Jogar**, confira os slots e use um mundo de teste para abrir e fechar a loja de ilhas enquanto tenta se mover. Depois pause, volte ao menu e reabra o mundo para conferir posição, estoque e dia. Em um slot separado, uma cópia de save v1 com máquinas aposentadas permite conferir reembolso, itens excedentes, atalhos e ausência de crédito duplicado ao recarregar.
 
 ## Base e escopo
 

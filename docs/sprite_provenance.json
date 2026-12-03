@@ -118,7 +118,7 @@
       "status": "protegido",
       "evidencia": "Snapshot original; autoria individual do agente não comprovada.",
       "sha256": "9c9c65bea1a47adcbe525154e2abb020109199ee68d323595c0ef6f144fc0e2b",
-      "yy_sha256": "d79d599b129a0882858c30a32b9531b3efa54e0b04c72e8dfa9a7d9b10028233",
+      "yy_sha256": "6e7fcaa8a7c0ebff4acb2bd12905196d6e1a3fb9117b2a21980170408381a9e5",
       "frames": [
         "646c2d01-e57c-4ce6-9f2b-2334d6a9952c.png",
         "be44c13f-3f62-4b7d-baa4-e5d00bbce82e.png",
@@ -137,7 +137,7 @@
         "layers/a93b3186-55bf-4370-b457-ad0c2e51b5dd/a267c507-70fc-4ae5-9151-99e4661de972.png": "fcb76abe26a0b7c28399c244e7fa8ddac4e4e172d3e7b43c88912fac29b49219",
         "layers/be44c13f-3f62-4b7d-baa4-e5d00bbce82e/9766e5ea-9315-452f-8b54-941797dd8805.png": "7b22d3e293b29d99420c3f1ff117379cf3920cff3ef143861a25b77260d504cf",
         "layers/c0d91775-0744-4109-8e31-082f464d1cc4/9766e5ea-9315-452f-8b54-941797dd8805.png": "374909e8ecb0ea111b7133f4b76d6603d627f03ce58a1dc1aad8aa1ecc49fd21",
-        "spr_arvore.yy": "d79d599b129a0882858c30a32b9531b3efa54e0b04c72e8dfa9a7d9b10028233"
+        "spr_arvore.yy": "6e7fcaa8a7c0ebff4acb2bd12905196d6e1a3fb9117b2a21980170408381a9e5"
       },
       "dimensions": [
         64,

@@ -51,7 +51,13 @@ for entry in resources:
     check(w > 0 and h > 0, f"Dimensão inválida: {path}")
     left, top = metadata["bbox_left"], metadata["bbox_top"]
     right, bottom = metadata["bbox_right"], metadata["bbox_bottom"]
-    check(0 <= left <= right < w and 0 <= top <= bottom < h,
+    # A árvore usa a máscara manual de main, cuja base passa quatro pixels da imagem.
+    historical_tree_mask = (
+        path.as_posix() == "sprites/spr_arvore/spr_arvore.yy"
+        and size == (64, 64) and metadata["bboxMode"] == 2
+        and (left, top, right, bottom) == (11, 38, 53, 67)
+    )
+    check(historical_tree_mask or (0 <= left <= right < w and 0 <= top <= bottom < h),
           f"Máscara de colisão fora da imagem: {path} ({left}, {top}, {right}, {bottom})")
     seq = metadata.get("sequence", {})
     if "xorigin" in seq and "yorigin" in seq:

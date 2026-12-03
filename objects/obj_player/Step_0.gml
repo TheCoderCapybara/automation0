@@ -1,13 +1,5 @@
 if (native_replica) exit;
 
-// A compra de ilhas não deixa o jogador mover-se atrás da tela modal.
-if (!native_remote_control && instance_exists(obj_draw_GUI) && obj_draw_GUI.land_mode) {
-    hspd = 0;
-    vspd = 0;
-    native_movement_step(0,0);
-    exit;
-}
-
 // Teclas de movimento (configuráveis no menu de configurações)
 var controls = global.settings.controls;
 
@@ -18,5 +10,11 @@ var move_y = keyboard_check(controls.down) - keyboard_check(controls.up);
 if (native_remote_control) {
     move_x = native_move_x;
     move_y = native_move_y;
+} else if (instance_exists(obj_draw_GUI) && obj_draw_GUI.land_mode) {
+    // A compra de ilhas bloqueia a entrada local e mantém a atualização do avatar.
+    move_x = 0;
+    move_y = 0;
+    hspd = 0;
+    vspd = 0;
 }
 native_movement_step(move_x,move_y);

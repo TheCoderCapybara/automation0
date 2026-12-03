@@ -85,8 +85,8 @@ function json_file_write(_path,_data,_preserve_backup=false) {
         _ok = false;
     }
     if (_json_buffer >= 0 && buffer_exists(_json_buffer)) buffer_delete(_json_buffer);
-    if (!_ok && _installed && file_exists(_backup)) {
-        // Só remove o destino recém-instalado; nunca remove a versão anterior.
+    if (!_ok && _installed) {
+        // Um primeiro save inválido também precisa ser removido.
         file_delete(_path);
     }
     if (!_ok && !file_exists(_path) && file_exists(_backup)) file_rename(_backup,_path);

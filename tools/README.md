@@ -7,6 +7,7 @@ Execute na raiz do projeto; nenhuma ferramenta de teste exige serviço externo.
 | `python tools/run_checks.py` | Executa a suíte estática, proteção de sprites e testes Node; falha com código não zero. Não inclui runtime ou SQL real. |
 | `python tools/validate_project.py` | Recursos, PNGs, catálogos, referências e regras estáticas; não compila GML. |
 | `python tools/audit_sprites.py` | Compara hashes de frames, metadados e demais arquivos, incluindo órfãos protegidos. Não grava sprites. |
+| `python tools/guard_sprites.py` | Gate de sprites. Executa a comparação de proveniência sem opções de escrita. |
 | `node --test online/*.test.cjs tools/test_*.cjs` | Tickets, domínio social, validação/migração de saves e falhas de I/O em subconjuntos adaptados, paridade estática Unicode. |
 | `node tools/test_crafting.js` | 375 combinações e regressões de crafting. |
 | `node tools/test_archipelago.js` | 500 seeds e 7.500 ilhas simuladas. |
