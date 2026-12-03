@@ -262,10 +262,11 @@ sync_camera_step=function(){
     var _self=sync_visual[$ global.online_account.id];
     if(_self!=undefined){sync_cam_x=_self.x;sync_cam_y=_self.y;}
 };
-sync_hit=function(_kind,_wx,_wy){
+sync_find_target = function(_kind, _wx, _wy) {
     var _self=sync_players[$ global.online_account.id];
     if(_self==undefined||!is_struct(sync_factory))return "";
-    var _best="",_dist=1e9;
+    var _best = "";
+    var _dist = 1000000000;
     if(_kind=="resource"){
         for(var _j=0;_j<array_length(sync_factory.resources);_j++){
             var _r=sync_factory.resources[_j],_dd=point_distance(_wx,_wy,_r.x,_r.y);
