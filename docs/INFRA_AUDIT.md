@@ -31,3 +31,20 @@ Conclusão: serialização global cresce com contas mesmo sem mundos. Taxa caiu 
 
 ## Itens pendentes antes de implementar
 Escolha de Postgres/objeto/Redis, orçamento e SMTP, retenção/exclusão e moderação, política de nomes/privacidade, detalhes de voto. Consultar o dono sobre escolhas que geram custos. Sem deploy, provisionamento, alteração de variáveis ou migração de dados nesta etapa.
+
+## Repetição executada localmente
+Node v22.16.0; script `node tools/benchmark_legacy_sqlite.cjs`; SQLite WAL temporário; 10 aquecimentos por tamanho; mesma fixture sintética e transação do diagnóstico anterior. Resultados desta execução:
+| Contas | Bytes JSON | Amostras | Transações/s | p50 ms | p95 ms | p99 ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|100|27965|200|4873|0.146|0.499|0.757|
+|1000|279965|200|444|2.097|2.743|5.469|
+|10000|2808965|60|38|25.592|31.328|37.518|
+Variação esperada de ambiente e agendamento; queda de ~99,2%. Não é req/s do servidor. Não executado HTTP/carga de salas reais, migração ou testes de restore. `git ls-remote` retornou Could not resolve host: github.com; acesso pelo conector. Nenhum e-mail real, serviço contratado ou dado de produção.
+
+## Adendo vinculante — respostas finais (2026-12-02)
+
+Substitui as decisões anteriores conflitantes. Orçamento máximo de infraestrutura: R$ 0 de custo adicional; desenvolvimento/testes locais; não contratar, ativar planos, criar serviços reais nem publicar. Qualquer limite de plano gratuito impede lançamento/escala, não autoriza cobrança. PostgreSQL no Supabase existente, staging isolado sem acessar dados reais; Supabase Storage privado. Interface de presença/rate limit em memória somente dev, Redis distribuído obrigatório antes de produção. Beta privado com OTP atual do Supabase; SMTP próprio com domínio verificado só antes de lançamento e mediante autorização, sem contornar quotas. Últimas 5 versões anteriores de save, backups diários por 30 dias. Perda de host: 30 segundos de tolerância. Exclusão: remover dados pessoais e anonimizar histórico estritamente necessário em mundos alheios; retenção de backup e exclusão precisam ser validadas.
+
+Compra de ilhas: **individual, sem votação**, tecla M abre a UI; somente um jogador conectado possui o lease exclusivo da loja; demais recebem indicação de indisponibilidade e não abrem UI. Moedas continuam compartilhadas; host valida saldo, posse, adjacência, pré-requisitos e lease e debita de forma atômica. Produção não pausa durante UI. Release ao fechar, desconectar, expirar, entrar em pausa ou ao perder autorização; revalidação no host a cada compra. Remover a entrada anterior de compra pelo inventário quando M estiver ativo para não duplicar caminhos, sem mudar layout do mapa. N fixo multiplica preço de ilha. Voto diário permanece conforme decisões anteriores. Não iniciar alterações dependentes das duas questões pendentes.
+
+**Pendências reais:** (1) política de moderação/proteção de menores para abertura pública (privado sem chat até decisão e testes; não criar novos recursos sociais); (2) pesquisa: versão mais recente da ux contém cartas tecnológicas, não os programas industriais antigos da main. Confirmar se mantém apenas tecnologias diárias ou restaura programas de pesquisa antigos; caso restaurados, confirmar se entregas de materiais e gastos exigem voto, limiar e prazo. Não introduzir pesquisa paga nova nem modificar sua semântica antes da resposta.
