@@ -8,6 +8,7 @@ Execute na raiz do projeto; nenhuma ferramenta de teste exige serviço externo.
 | `python tools/validate_project.py` | Recursos, PNGs, catálogos, referências e regras estáticas; não compila GML. |
 | `python tools/audit_sprites.py` | Compara hashes de frames, metadados e demais arquivos, incluindo órfãos protegidos. Não grava sprites. |
 | `python tools/guard_sprites.py` | Gate de sprites. Executa a comparação de proveniência sem opções de escrita. |
+| `python tools/check_secrets.py` | Varre formatos conhecidos de credenciais e URLs de produção em GML. Informa só o caminho e a regra acionada. |
 | `node --test online/*.test.cjs tools/test_*.cjs` | Tickets, domínio social, validação/migração de saves e falhas de I/O em subconjuntos adaptados, paridade estática Unicode. |
 | `node tools/test_crafting.js` | 375 combinações e regressões de crafting. |
 | `node tools/test_archipelago.js` | 500 seeds e 7.500 ilhas simuladas. |

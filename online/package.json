@@ -2,6 +2,15 @@
   "name": "automation0-local-lab",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test", "lab": "node lab_server.cjs" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "lab": "node lab_server.cjs",
+    "start": "node src/http_api.cjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
+  }
 }

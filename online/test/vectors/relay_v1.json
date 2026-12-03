@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "clientInputs": [
+    {"payload": {"x": 0, "y": 0}, "status": 200},
+    {"payload": {"x": 1, "y": -1}, "status": 200},
+    {"payload": {"x": 2, "y": 0}, "status": 403},
+    {"payload": {"x": "1", "y": 0}, "status": 403},
+    {"payload": {"x": 0, "y": 0, "from": "other"}, "status": 403},
+    {"payload": {"x": 0}, "status": 403},
+    {"payload": null, "status": 403}
+  ]
+}

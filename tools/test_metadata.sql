@@ -28,6 +28,25 @@ INSERT INTO automation0.accounts(id,display_name,friend_code) VALUES
  ('00000000-0000-4000-8000-000000000001','Ana','0000000001'),
  ('00000000-0000-4000-8000-000000000002','Beto','0000000002'),
  ('00000000-0000-4000-8000-000000000003','Caio','0000000003');
+-- Mesmo com leitura concedida para este teste, RLS impede acesso às linhas.
+GRANT USAGE ON SCHEMA automation0 TO authenticated;
+GRANT SELECT ON automation0.accounts TO authenticated;
+SET ROLE authenticated;
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM automation0.accounts) THEN
+        RAISE EXCEPTION 'RLS expôs contas ao cliente';
+    END IF;
+END $$;
+RESET ROLE;
+REVOKE ALL ON automation0.accounts FROM authenticated;
+REVOKE ALL ON SCHEMA automation0 FROM authenticated;
+SET ROLE service_role;
+DO $$ BEGIN
+    IF (SELECT count(*) FROM automation0.accounts) <> 3 THEN
+        RAISE EXCEPTION 'papel de serviço sem acesso às contas';
+    END IF;
+END $$;
+RESET ROLE;
 INSERT INTO automation0.worlds(id,owner_id,max_players,schema_version) VALUES
  ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001',2,2),
  ('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002',2,2);
@@ -62,6 +81,7 @@ UPDATE automation0.save_heads SET latest_revision=1;
 INSERT INTO automation0.moderation_reports(id,reporter,subject,category) VALUES
  ('40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','other');
 -- A decisão vigente elimina mundos próprios mesmo quando compartilhados.
+SET ROLE service_role;
 DO $$ BEGIN
     IF NOT automation0.delete_account('00000000-0000-4000-8000-000000000001') THEN RAISE EXCEPTION 'exclusão não executada'; END IF;
     IF automation0.delete_account('00000000-0000-4000-8000-000000000001') THEN RAISE EXCEPTION 'exclusão não idempotente'; END IF;
@@ -75,6 +95,7 @@ DO $$ BEGIN
         RAISE EXCEPTION 'cascata ou isolamento de mundo incorreto';
     END IF;
 END $$;
+RESET ROLE;
 SET CONSTRAINTS ALL IMMEDIATE;
 -- Encerrar sala expirada e liberar presença.
 INSERT INTO automation0.lobby_members(lobby_id,account_id,seat) VALUES

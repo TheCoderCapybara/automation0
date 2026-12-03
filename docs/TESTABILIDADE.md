@@ -9,7 +9,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 | P0 — Reconciliação | ✅ Local | Tag, bundle verificado, 19 arquivos de dados copiados e suíte local verde com 56 testes Node. Ver `INTEGRACAO_COOPERATIVA_CHECKPOINT.md`. |
 | P1 — Compilação | ✅ Provado | Output do dono e repetição na IDE. Menu abriu, partida solo nova rodou mais de cinco minutos e o runner encerrou com código 0. |
 | P2 — Base | ✅ Gate estático | Validador de projeto, análise GML e guard de sprites aprovados. Alterações implementadas, não testadas em runtime. |
-| P3 — Relay e contas | Parcial | Laboratório local e testes existentes. PostgreSQL, autenticação de produção e carga definida ainda pendentes. |
+| P3 — Relay e contas | ✅ Gate local | JWT sintético, bloqueio de auth dev fora do ambiente permitido, fuzz, 50 salas com 200 jogadores e SQL em PGlite. Serviços e tokens reais ficaram fora do teste. |
 | P4 — Transporte | ⛔ Aguardando preparação e teste do dono | Probe HTTP histórico preservado. Falta cobertura T1/T2 e decisão registrada. |
 | P5 — Coop no jogo | Parcial | Arena local e alterações de crafting preservadas. Crafting por avatar implementado, não testado em runtime. M1–M6 completos ainda pendentes. |
 | P6 — Aceitação | ⛔ Pendente | Falta execução da fábrica compartilhada pelo dono e medição com quatro jogadores. |
@@ -51,6 +51,13 @@ SUCCESS: Run Program Complete
 - A gravação usa temporário verificado, instalação por renomeação e recuperação de `.bak`. A API GML documenta renomeação, sem estabelecer uma garantia de substituição atômica do arquivo principal no Windows. Os testes simulam falhas de escrita e recuperação, e a durabilidade em queda de energia segue sem prova. [Manual do GameMaker sobre arquivos](https://manual.gamemaker.io/beta/en/Additional_Information/The_File_System.htm)
 
 Para o teste de gameplay pelo dono, abra **Jogar**, confira os slots e use um mundo de teste para abrir e fechar a loja de ilhas enquanto tenta se mover. Depois pause, volte ao menu e reabra o mundo para conferir posição, estoque e dia. Em um slot separado, uma cópia de save v1 com máquinas aposentadas permite conferir reembolso, itens excedentes, atalhos e ausência de crédito duplicado ao recarregar.
+
+### Verificação de P3
+
+- Foram mantidas 50 salas simultâneas com 200 jogadores via HTTP em loopback e relógio simulado. Os testes conferiram isolamento por sala, papéis, entrega, ACK e rejeição de tickets inválidos, reutilizados e de outra conta. O fuzz passou 256 cargas inválidas e verificou a sequência e as filas após as rejeições.
+- A API validou JWTs sintéticos no modo sem autenticação dev. O processo abortou ao tentar iniciar com dev em modo produção ou ambiente Railway. As rotas de arena e registro sintético ficaram indisponíveis no modo JWT.
+- PostgreSQL em memória executou a migração duas vezes na mesma transação, conferiu o checksum do histórico, testou RLS e os papéis `anon`, `authenticated` e `service_role`, conferiu nomes Unicode, execução de `delete_account` pelo papel de serviço, cascatas, fila de exclusão e expiração. O teste não representa Data API, Auth e Storage gerenciados nem concorrência entre processos de banco.
+- `python tools/run_checks.py`: 64 testes Node com zero falhas, varredura sem ocorrências e `npm audit` com zero vulnerabilidades reportadas. O vetor de protocolo v1 já é exercitado no Node. A reprodução no GML pertence à integração do transporte.
 
 ## Base e escopo
 

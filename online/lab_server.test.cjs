@@ -1,6 +1,46 @@
 'use strict';
 const test=require('node:test');const assert=require('node:assert/strict');
 const {createLab,assertLocal}=require('./lab_server.cjs');
+const vectors=require('./test/vectors/relay_v1.json');
+
+test('vetores v1 e fuzz de 256 cargas inválidas preservam sequência e fila', async t => {
+    const {req, make, advance} = await setup(t);
+    const {host, h, peers: [{u, c}]} = await make();
+    let next = 1;
+    for (const {payload, status} of vectors.clientInputs) {
+        await req('/relay/send', {channel: c.channel, seq: next, type: 'INPUT', payload}, u, status);
+        if (status === 200) next++;
+    }
+    let seed = 713;
+    for (let index = 0; index < 256; index++) {
+        if (index % 32 === 0) advance(500);
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const invalid = [
+            {x: seed + 2, y: 0}, {x: 0, y: [seed]}, {x: null, y: 0}, [{x: 1, y: 0}],
+            {x: 1, y: 0, extra: seed}, seed, {y: 0}, 'invalid',
+        ];
+        await req('/relay/send', {channel: c.channel, seq: next, type: 'INPUT', payload: invalid[(seed >>> 16) % invalid.length]}, u, 403);
+    }
+    await req('/relay/send', {channel: c.channel, seq: next, type: 'INPUT', payload: {x: 0, y: 1}}, u);
+    const {events} = await req('/relay/poll', {channel: h.channel, ack: 0}, host);
+    assert.deepEqual(events.map(event => event.seq), [1, 2, 3]);
+});
+
+test('convidado recusa, anfitrião cancela e terceiros não podem revogar', async t => {
+    const {req, register, friend} = await setup(t);
+    const host = await register('Host');
+    const client = await register('Cliente');
+    const other = await register('Outro');
+    await friend(host, client);
+    const {id: room} = await req('/room/create', {max: 4}, host);
+    await req('/room/invite', {room, account: client.account}, host);
+    await req('/room/invite/cancel', {room, account: client.account}, other, 400);
+    await req('/room/invite/decline', {room}, client);
+    await req('/room/join', {room}, client, 400);
+    await req('/room/invite', {room, account: client.account}, host);
+    await req('/room/invite/cancel', {room, account: client.account}, host);
+    await req('/room/join', {room}, client, 400);
+});
 const env={AUTOMATION0_ENV:'local'};
 async function setup(t){let clock=1000000;const lab=createLab({env,clock:()=>clock});const {port}=await lab.listen(0);t.after(()=>lab.close());
     const base=`http://127.0.0.1:${port}`;
@@ -14,7 +54,7 @@ async function setup(t){let clock=1000000;const lab=createLab({env,clock:()=>clo
 test('laboratório só inicia em loopback e nunca em produção',()=>{assert.doesNotThrow(()=>assertLocal(env,'127.0.0.1'));for(const [e,b] of [[{},'127.0.0.1'],[env,'0.0.0.0'],[{...env,NODE_ENV:'production'},'127.0.0.1'],[{...env,RAILWAY_PROJECT_ID:'x'},'127.0.0.1']])assert.throws(()=>assertLocal(e,b));});
 test('HTTP real: eco UTF-8, identidade sintética, sessão e origem restrita',async t=>{const {req,register,base}=await setup(t);assert.equal((await req('/lab/echo',{value:'á'.repeat(1024)})).value.length,1024);const u=await register('Teste');assert.match(u.code,/^\d{10}$/);await req('/room/create',{max:4},undefined,401);const r=await fetch(base+'/lab/echo',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://example.invalid'},body:'{"value":"x"}'});assert.equal(r.status,403);await req('/session/logout',{},u);await req('/room/create',{max:4},u,401);});
 test('quatro clientes HTTP: isolamento, papéis, ordem, deduplicação e ACK',async t=>{const {req,register,make,ticket}=await setup(t);const {host,room,h,peers}=await make(4);const stranger=await register('Visitante');await req('/room/view',{room},stranger,400);await req('/relay/ticket',{room},stranger,403);const {u,c}=peers[0];const msg={channel:c.channel,seq:1,type:'INPUT',payload:{x:1,y:0}};await req('/relay/send',msg,u);assert.equal((await req('/relay/send',msg,u)).duplicate,true);await req('/relay/send',{...msg,seq:3},u,409);await req('/relay/send',{...msg,payload:{x:-1,y:0}},u,409);await req('/relay/send',{...msg,type:'STATE',payload:{players:[]}},u,403);await req('/relay/poll',{channel:h.channel,ack:0},u,403);const poll=()=>req('/relay/poll',{channel:h.channel,ack:0},host);const events=(await poll()).events;assert.equal(events.length,1);assert.equal(events[0].from,u.account);assert.deepEqual((await poll()).events,events);await req('/relay/poll',{channel:h.channel,ack:2},host,409);assert.deepEqual((await req('/relay/poll',{channel:h.channel,ack:1},host)).events,[]);const state={players:peers.map(({u},i)=>({id:u.account,x:i,y:3}))};await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:state},host);for(const {u,c} of peers){const e=(await req('/relay/poll',{channel:c.channel,ack:0},u)).events;assert.equal(e.length,1);assert.deepEqual(e[0].payload,state);}const {ticket:tk}=await ticket(u,room);await req('/relay/connect',{room,ticket:tk},stranger,403);});
-test('host perde conexão: filas antigas invalidadas, graça de 30s e ticket único',async t=>{const {req,make,ticket,connect,advance}=await setup(t);const {host,room,h,peers:[{u,c}]}=await make();await req('/relay/disconnect',{channel:h.channel},host);await req('/relay/poll',{channel:c.channel,ack:0},u,403);advance(29000);const {ticket:tk}=await ticket(host,room);const h2=await req('/relay/connect',{room,ticket:tk},host);assert.notEqual(h.channel,h2.channel);await connect(u,room);await req('/relay/disconnect',{channel:h2.channel},host);await req('/relay/connect',{room,ticket:tk},host,400);advance(30000);await req('/relay/ticket',{room},host,400);assert.equal((await req('/room/notifications',{},u)).notices[0].reason,'host_timeout');});
+test('host perde conexão: filas antigas invalidadas, graça de 30s e ticket único',async t=>{const {req,make,ticket,connect,advance}=await setup(t);const {host,room,h,peers:[{u,c}]}=await make();await req('/relay/disconnect',{channel:h.channel},host);await req('/relay/poll',{channel:c.channel,ack:0},u,403);advance(29000);const {ticket:tk}=await ticket(host,room);const h2=await req('/relay/connect',{room,ticket:tk},host);assert.notEqual(h.channel,h2.channel);await connect(u,room);await req('/relay/disconnect',{channel:h2.channel},host);await req('/relay/connect',{room,ticket:tk},host,400);advance(30000);await req('/relay/ticket',{room},host,400);assert.equal((await req('/room/notifications',{},u)).notices.at(-1).reason,'host_timeout');});
 test('bloqueio revoga canal imediatamente; suspensão não tem rota pública',async t=>{const {req,make}=await setup(t);const {host,room,peers:[{u,c}]}=await make();await req('/moderation/block',{account:u.account},host);await req('/relay/poll',{channel:c.channel,ack:0},u,403);await req('/relay/ticket',{room},u,403);await req('/moderation/suspend',{account:host.account},u,404);});
 test('fila cheia desconecta consumidor lento sem aceitar comando novo',async t=>{const {req,make}=await setup(t);const {host,h,peers:[{u,c}]}=await make();for(let seq=1;seq<=64;seq++)await req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:1,y:0}},u);await req('/relay/send',{channel:c.channel,seq:65,type:'INPUT',payload:{x:1,y:0}},u,409);await req('/relay/poll',{channel:h.channel,ack:0},host,403);});
 test('timeout sem heartbeat encerra canais e mantém prazo de reconexão',async t=>{const {req,make,advance,connect}=await setup(t);const {host,room,h}=await make();advance(10000);await req('/relay/poll',{channel:h.channel,ack:0},host,403);advance(29000);assert.equal((await connect(host,room)).role,'host');});

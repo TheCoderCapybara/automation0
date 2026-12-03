@@ -3,11 +3,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {LocalWindow,LocalTickets,LocalTicketStore}=require('./security.cjs');
 
-test('janela deslizante, limite de chaves e expiração',()=>{
+test('balde de tokens, recarga gradual e expiração das chaves',()=>{
     let now=1000;
     const rate=new LocalWindow({maxKeys:2,clock:()=>now});
     assert.equal(rate.allow('a',2,100),true);
-    now+=50;
     assert.equal(rate.allow('a',2,100),true);
     assert.equal(rate.allow('a',2,100),false);
     assert.equal(rate.allow('b',1,100),true);
@@ -49,15 +48,16 @@ test('cache de tickets nunca descarta replay válido para abrir vaga',async()=>{
     assert.equal((await tickets.consume(tickets.issue(scope),scope)).role,'host');
 });
 
-test('mudança de política e orçamento global de eventos',()=>{
-    let now=1000; const rate=new LocalWindow({maxKeys:4,maxEvents:3,clock:()=>now});
+test('políticas independentes e limite global de chaves',()=>{
+    let now=1000; const rate=new LocalWindow({maxKeys:3,clock:()=>now});
     assert.equal(rate.allow('route',2,100),true);
     assert.equal(rate.allow('route',1,200),true);
     assert.equal(rate.allow('other',5,100),true);
+    assert.equal(rate.allow('third',1,100),false);
+    assert.equal(rate.allow('route',2,100),true);
     assert.equal(rate.allow('route',2,100),false);
-    assert.equal(rate.events,3);
     now+=100; assert.equal(rate.allow('route',2,100),true);
-    assert.ok(rate.events<=3);
+    assert.ok(rate.entries.size<=3);
 });
 test('replay compartilhado por duas instâncias e consumo concorrente',async()=>{
     const clock=()=>1000,store=new LocalTicketStore({clock});
