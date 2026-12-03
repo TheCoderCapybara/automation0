@@ -50,6 +50,7 @@ switch (_route) {
         global.online_session=online_saved_session; global.online_account=_data; global.online_session_url=online_url;
         online_code=""; online_email="";
         if (online_return=="online_create" || online_return=="online_join") online_enter(online_return);
+        else if(screen=="statistics") online_call("/stats",{});
         else online_notice="Conta reconectada.";
         break;
     case "/auth/logout":

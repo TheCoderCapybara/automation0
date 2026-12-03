@@ -18,7 +18,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "online_sync" && screen != "settings" && screen != "achievements" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "online_sync" && screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -251,7 +251,7 @@ if (screen == "save_slots" || screen == "delete_save") {
 }
 
 // Conquistas de carreira: dados persistentes, separados dos marcos de cada mundo.
-if (screen == "achievements" && achievement_stats) {
+if (screen == "statistics") {
     draw_set_halign(fa_center);draw_set_color(c_white);draw_text_transformed(cx,88,"Estatísticas de carreira",2.1,2.1,0);
     draw_text(cx,135,"Dias jogados = ciclos de 120 segundos concluídos");
     var _local=global.automation_profile.statistics;
@@ -266,7 +266,12 @@ if (screen == "achievements" && achievement_stats) {
             draw_set_color(c_white);draw_text_transformed(_x+225,_y+30,is_struct(_data)?string(_data[$ _keys[_j]]):"—",1.45,1.45,0);
         }
     }
-    draw_set_color(c_silver);draw_text(cx,585,global.online_session==""?"Entre na conta para consultar os recordes online.":"Recordes online registrados pelo servidor.");
+    draw_set_color(c_silver);
+    var _stats_status = "Entre na conta para consultar os recordes online.";
+    if(global.online_session!="") _stats_status="Recordes online registrados pelo servidor.";
+    if(online_request!=-1) _stats_status="Carregando estatísticas online...";
+    else if(!is_struct(online_statistics) && online_notice!="") _stats_status=online_notice;
+    draw_text_transformed(cx,585,_stats_status,min(1,1100/max(1,string_width(_stats_status))),min(1,1100/max(1,string_width(_stats_status))),0);
 } else if (screen == "achievements") {
     var catalog = profile_catalog();
     var unlocked = 0;
