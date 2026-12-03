@@ -1,0 +1,17 @@
+'use strict';
+const A=require('node:assert/strict'),Q=require('./craft.cjs');
+const f={levels:{},next:1,drops:{}},p={x:100,y:100,inventory:{log:1,stone:1}};
+Q.enqueue(f,p,'manual:esteira');
+p.inventory.plank=100;p.inventory.esteira=100;
+Q.advance(f,p,90);
+A.equal(p.craftOrders.length,0);
+A.equal(p.inventory.plank,100);A.equal(p.inventory.esteira,100);
+A.equal(Object.values(f.drops).find(d=>d.kind==='plank').qty,1);
+A.equal(Object.values(f.drops).find(d=>d.kind==='esteira').qty,1);
+p.inventory.log=6;p.inventory.stone=3;Q.enqueue(f,p,'manual:serraria');
+p.inventory.log=100;p.inventory.stone=100;
+Q.cancel(p,p.craftOrders[0].id,f);
+A.equal(p.craftOrders.length,0);
+A.equal(Object.values(f.drops).find(d=>d.kind==='log').qty,6);
+A.equal(Object.values(f.drops).find(d=>d.kind==='stone').qty,3);
+console.log('Craft completion and cancellation release overflow without blocking subsequent orders');
