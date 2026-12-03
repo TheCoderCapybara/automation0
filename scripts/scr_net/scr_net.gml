@@ -1,6 +1,29 @@
 #macro A0_MOVEMENT_LAB false
 #macro MovementLab:A0_MOVEMENT_LAB true
 
+// Tolera o atraso normal dos snapshots. Durante o movimento, cada ajuste é menor que um passo.
+function scr_net_reconcile_movement(_actor, _x, _y) {
+    var _dx = _x - _actor.x;
+    var _dy = _y - _actor.y;
+    var _distance = point_distance(0, 0, _dx, _dy);
+    if (_distance > 128) {
+        _actor.x = _x;
+        _actor.y = _y;
+        _actor.hspd = 0;
+        _actor.vspd = 0;
+    } else if (_actor.is_running) {
+        if (_distance <= 40) return;
+        _actor.x += _dx / _distance;
+        _actor.y += _dy / _distance;
+    } else if (_distance > 1) {
+        _actor.x = lerp(_actor.x, _x, 0.25);
+        _actor.y = lerp(_actor.y, _y, 0.25);
+    } else {
+        _actor.x = _x;
+        _actor.y = _y;
+    }
+}
+
 // Canal da arena. O ticket via HTTP é consumido na primeira mensagem do socket.
 function NetMovementChannel() constructor {
     socket_id = -1;

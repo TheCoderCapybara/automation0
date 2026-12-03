@@ -11,7 +11,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 | P2 — Base | ✅ Gate estático | Validador de projeto, análise GML e guard de sprites aprovados. Alterações implementadas, não testadas em runtime. |
 | P3 — Relay e contas | ✅ Gate local | JWT sintético, bloqueio de auth dev fora do ambiente permitido, fuzz, 50 salas com 200 jogadores e SQL em PGlite. Serviços e tokens reais ficaram fora do teste. |
 | P4 — Transporte | ✅ Provado | O dono confirmou 16 ecos e duas conexões WS no GameMaker Windows VM LTS 2026.1.1.30. WebSocket escolhido. Ver `GATE0_RESULTADO.md`. |
-| P5 — Coop no jogo | Parcial | M1 usa WebSocket e previsão local na arena. Implementado, não testado em runtime nesta versão. Crafting por avatar e M2–M6 aguardam integração e testes. |
+| P5 — Coop no jogo | Parcial | O dono confirmou o movimento do anfitrião na arena M1 e relatou engasgos no convidado. A correção da previsão passou em teste automatizado e aguarda repetição no GameMaker. Crafting por avatar e M2–M6 aguardam integração e testes. |
 | P6 — Aceitação | ⛔ Pendente | Falta execução da fábrica compartilhada pelo dono e medição com quatro jogadores. |
 | P7 — Build para o amigo | ⛔ Pendente | Falta o pacote da branch e a partida com o amigo. |
 

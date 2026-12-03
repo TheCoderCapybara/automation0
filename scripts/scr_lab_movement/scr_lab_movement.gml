@@ -111,16 +111,7 @@ function LabMovement(_join_code) constructor {
                             guest_actor.native_replica = false;
                             guest_actor.native_remote_control = false;
                         } else {
-                            var _distance = point_distance(guest_actor.x, guest_actor.y, _player.x, _player.y);
-                            if (_distance > 80) {
-                                guest_actor.x = _player.x;
-                                guest_actor.y = _player.y;
-                                guest_actor.hspd = 0;
-                                guest_actor.vspd = 0;
-                            } else if (_distance > 8 || !guest_actor.is_running) {
-                                guest_actor.x = lerp(guest_actor.x, _player.x, 0.25);
-                                guest_actor.y = lerp(guest_actor.y, _player.y, 0.25);
-                            }
+                            scr_net_reconcile_movement(guest_actor, _player.x, _player.y);
                         }
                         _actor = guest_actor;
                     }
