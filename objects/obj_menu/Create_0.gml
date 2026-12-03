@@ -368,24 +368,9 @@ sync_nearest=function() {
 };
 online_clear_field=function() { online_field=""; keyboard_string=""; };
 online_focus=function(_field,_value) { online_field=_field; keyboard_string=_value; };
+// Transporte intencionalmente desligado até integrar a API/relay local.
 online_call=function(_route,_body) {
-    // O porte nativo ainda não implementa transporte. Não acessar o servidor legado nem emitir OTP.
     online_notice="Multiplayer nativo em desenvolvimento nesta branch.";
-    return;
-    if (online_request!=-1) return;
-    if (!online_allowed) { online_notice="Endereço de serviço inválido."; return; }
-    online_clear_field();
-    var _headers=ds_map_create();
-    _headers[? "Content-Type"]="application/json";
-    var _bearer=global.online_session;
-    if (_route=="/account" && _bearer=="") _bearer=online_saved_session;
-    if (_route!="/health" && _bearer!="") _headers[? "Authorization"]="Bearer "+_bearer;
-    online_route=_route;
-    sync_request_started=current_time;
-    online_request=http_request(online_url+_route,_route=="/health"?"GET":"POST",_headers,_route=="/health"?"":json_stringify(_body));
-    ds_map_destroy(_headers);
-    if (online_request<0) { online_request=-1; online_notice="Não foi possível iniciar a conexão."; }
-    else if (_route!="/sync/exchange") online_notice="Conectando...";
 };
 online_restore=function() {
     if (global.online_session=="" && online_saved_session!="" && online_request==-1) online_call("/account",{});
@@ -689,7 +674,7 @@ build_buttons = function() {
         array_push(list, make_button("tab_audio", "Som", tab_x + (tab_w + button_gap) * 2, 130, tab_w, true, ""));
         array_push(list, make_button("tab_data", "Dados da conta", tab_x + (tab_w + button_gap) * 3, 130, tab_w, true, ""));
         if (settings_tab == "data") {
-            array_push(list,make_button("online_account_open","Conta / amigos / backups",cx-220,350,440,!in_game,""));
+            array_push(list,make_button("online_account_open","Conta / amigos / backups",cx-220,350,440,false,"Porte nativo em desenvolvimento"));
             array_push(list, make_button("delete_all_data", "Apagar dados locais", cx-220, 430, 440, !in_game, ""));
         }
 
@@ -858,7 +843,7 @@ run_action = function(_id) {
             screen="game_type";
             break;
         case "local_worlds": open_save_slots(); break;
-        case "online_account_open": online_return=screen=="game_type"?"game_type":"settings";screen="online_account"; online_restore(); break;
+        case "online_account_open": online_notice="Porte nativo em desenvolvimento."; break;
         case "online_join_open": online_enter("online_join"); break;
         case "online_create_open": online_enter("online_create"); break;
         case "online_server_open": online_url_input=online_url; screen="online_server"; online_notice=""; break;

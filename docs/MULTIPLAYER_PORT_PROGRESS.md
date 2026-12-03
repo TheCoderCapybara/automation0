@@ -10,3 +10,8 @@ Integração: 412 blobs de recursos/código nativo e ferramentas da ux (exclui b
 - Menu online legado preservado como fonte de integração, mas ações HTTP bloqueadas e entrada/host desativados; não envia OTP, não usa produção, não apaga arquivo de sessão por mismatch. Salas e saves legados permanecem nas branches anteriores; não foram migrados.
 Limites: revisão estática de mudanças direcionadas; compilação GML, testes reais, auditoria de todos os eventos e índices ainda pendentes. Não alterar saves de produção; testar em cópias. Não afirmar paridade nem que a fase B acabou. 
 Próximo trabalho dependente: separar save de mundo/contexto; substituir referências globais; IDs de rede e leases; integração de API/relay local; replicação, inventários, votação, persistência, testes.
+
+## Segunda etapa: contexto de save e inventário
+- `save_capture_personal(player, gui)` captura os slots, mão, hotbar, crafting e avatar explicitamente. `save_capture_world` não escreve disco; `save_game` mantém a mesma escrita e formato local. `save_apply_avatar` e `save_apply_inventory` restauram somente o ator/destinatário, na mesma ordem anterior de restauração do mundo. Referências retornadas precisam de serialização imediata; não constituem protocolo de delta. IDs estáveis e estado em trânsito ainda não incluídos.
+- `scr_add_to_inventory` e `scr_refund_item` recebem GUI opcional; chamadas antigas continuam selecionando o único GUI local. Não há ainda seleção remota de destinatário nem contexto de construção por conta. Não confundir com inventário multiplayer concluído.
+- Remove acesso HTTP legado do menu experimental e desativa também a entrada de contas em configurações. Dados de produção intocados. Runtime GML não validado.

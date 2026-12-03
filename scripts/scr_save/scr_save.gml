@@ -158,20 +158,53 @@ function save_delete(_slot = -1) {
 /// @desc Salva o jogo atual. Só funciona com o jogo rodando (não pausado nem em fim de jogo).
 /// @returns {Bool} true se salvou
 function save_game() {
+    var snapshot = save_capture_world();
+    if (snapshot == undefined) return false;
+    return save_write(snapshot);
+}
+
+// Captura somente o jogador indicado. O chamador serializa antes de mutar o mundo.
+function save_capture_personal(player, gui) {
+    if (!instance_exists(player) || !instance_exists(gui)) return undefined;
+    // Inventário: só os slots ocupados
+    var inventory = [];
+    for (var i = 0; i < array_length(gui.inventory); i++) {
+        var slot = gui.inventory[i];
+        if (slot != undefined) {
+            array_push(inventory, { slot: i, type: slot.type, qty: slot.qty });
+        }
+    }
+
+
+    return {
+        player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
+        inventory: inventory,
+        hotbar: gui.hotbar,
+        craft_queue: gui.craft_queue,
+        craft_orders: gui.craft_orders,
+        craft_next_order: gui.craft_next_order,
+        held: gui.held
+    };
+}
+
+// Captura sem escrita em disco. Formato local permanece idêntico ao v1.
+function save_capture_world(_player = noone, _gui = noone) {
     var game = instance_find(obj_game, 0);
-    var player = instance_find(obj_player, 0);
-    var gui = instance_find(obj_draw_GUI, 0);
+    var player = _player;
+    var gui = _gui;
+    if (player == noone) player = instance_find(obj_player, 0);
+    if (gui == noone) gui = instance_find(obj_draw_GUI, 0);
     var spawner = noone;
     if (game!=noone) { var _starter=game.land_get(game.land_start_col,game.land_start_row); if (_starter!=undefined && _starter.spawner!=undefined) spawner=_starter.spawner; }
 
     // Precisa de todas as partes do jogo presentes
-    if (game == noone || player == noone || gui == noone || spawner == noone) {
-        return false;
+    if (!instance_exists(game) || !instance_exists(player) || !instance_exists(gui) || !instance_exists(spawner)) {
+        return undefined;
     }
 
     // Não salva depois do fim de jogo nem com o mundo congelado (pausa)
     if (!game.world_ready || game.state != "playing") {
-        return false;
+        return undefined;
     }
 
     // A pilha na mão é registrada separadamente: autosave não altera a interface.
@@ -192,14 +225,8 @@ function save_game() {
         array_push(bridges,y);
     }
 
-    // Inventário: só os slots ocupados
-    var inventory = [];
-    for (var i = 0; i < array_length(gui.inventory); i++) {
-        var slot = gui.inventory[i];
-        if (slot != undefined) {
-            array_push(inventory, { slot: i, type: slot.type, qty: slot.qty });
-        }
-    }
+    var personal = save_capture_personal(player, gui);
+    if (personal == undefined) return undefined;
 
     // Recursos (árvores, pedras...): tipo, posição, vida e frame sorteado
     var resources = [];
@@ -299,27 +326,83 @@ function save_game() {
         tiles: tiles,
         tile_frames: tile_frames,
         bridges: bridges,
-        player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
+        player: personal.player,
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, sales_by_family:game.sales_by_family, trade_credit:game.trade_credit, expedition_won:game.expedition_won, expedition_finish_day:game.expedition_finish_day, progress_events:game.progress_events, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida, wild_spawn_turn:spawner.wild_spawn_turn, wild_spawn_cursor:spawner.wild_spawn_cursor },
-        inventory: inventory,
-        hotbar: gui.hotbar,
-        craft_queue: gui.craft_queue,
-        craft_orders: gui.craft_orders,
-        craft_next_order: gui.craft_next_order,
-        held: gui.held,
+        inventory: personal.inventory,
+        hotbar: personal.hotbar,
+        craft_queue: personal.craft_queue,
+        craft_orders: personal.craft_orders,
+        craft_next_order: personal.craft_next_order,
+        held: personal.held,
         sell_boxes_in_buildings: true,
         resources: resources,
         buildings: buildings,
         drops: drops
     };
 
-    return save_write(data);
+    return data;
 }
 
 /// @desc Recria o mundo salvo: ilha, jogador, inventário, dia, dinheiro, recursos e itens.
 /// Deve ser chamado com a sala já criada (o obj_island chama 1 frame depois do início).
 /// @param {Struct} _data Dados lidos por save_read()
+// Funções de restauração pessoal não criam recursos, máquinas nem terreno.
+function save_apply_avatar(_data, player, _follow_camera = false) {
+    if (instance_exists(player)) {
+        player.x = _data.player.x;
+        player.y = _data.player.y;
+        player.image_xscale = _data.player.facing;
+        if (variable_struct_exists(_data.player, "frame")) {
+            player.facing_frame = _data.player.frame;
+            player.image_index = _data.player.frame;
+        }
+    }
+
+    if (_follow_camera) {
+        // A câmera já começa no jogador, sem deslizar desde o ponto inicial
+        var camera_object = instance_find(obj_camera, 0);
+        if (instance_exists(camera_object) && instance_exists(player)) {
+            camera_object.x = player.x;
+            camera_object.y = player.y;
+        }
+    }
+}
+
+function save_apply_inventory(_data, gui) {
+    if (instance_exists(gui)) {
+        for (var i = 0; i < array_length(gui.inventory); i++) {
+            gui.inventory[i] = undefined;
+        }
+        gui.held = undefined;
+        gui.held_from = -1;
+        gui.hotbar = array_create(10, "");
+        if (variable_struct_exists(_data,"hotbar") && is_array(_data.hotbar)) {
+            for (var h = 0; h < min(10,array_length(_data.hotbar)); h++) {
+                var kind = _data.hotbar[h];
+                if (is_string(kind) && (variable_struct_exists(gui.building_objects,kind) || kind=="upgrade_wrench")) gui.hotbar[h] = kind;
+            }
+        }
+        gui.craft_queue = [];
+        gui.craft_queue_qty = 0;
+        gui.craft_orders = is_struct(_data[$ "craft_orders"]) ? _data.craft_orders : {};
+        gui.craft_next_order = is_real(_data[$ "craft_next_order"]) ? max(1,floor(_data.craft_next_order)) : 1;
+        if (variable_struct_exists(_data,"craft_queue") && is_array(_data.craft_queue)) {
+            gui.craft_queue = _data.craft_queue;
+            for (var j = 0; j < array_length(gui.craft_queue); j++) gui.craft_queue_qty += gui.craft_queue[j].qty;
+        }
+        if (variable_struct_exists(_data,"held") && is_struct(_data.held)) gui.held = _data.held;
+        for (var i = 0; i < array_length(_data.inventory); i++) {
+            var saved_slot = _data.inventory[i];
+            if (saved_slot.slot >= 0 && saved_slot.slot < array_length(gui.inventory)) {
+                gui.inventory[saved_slot.slot] = { type: saved_slot.type, qty: saved_slot.qty };
+            }
+        }
+    }
+
+
+}
+
 function save_apply(_data) {
     // Seed do mundo (mostrada na tela de fim de jogo)
     global.world_seed = _data.seed;
@@ -341,24 +424,9 @@ function save_apply(_data) {
         }
     }
 
-    // Jogador
+    // Jogador e câmera local, sem reconstrução adicional do mundo.
     var player = instance_find(obj_player, 0);
-    if (player != noone) {
-        player.x = _data.player.x;
-        player.y = _data.player.y;
-        player.image_xscale = _data.player.facing;
-        if (variable_struct_exists(_data.player, "frame")) {
-            player.facing_frame = _data.player.frame;
-            player.image_index = _data.player.frame;
-        }
-    }
-
-    // A câmera já começa no jogador, sem deslizar desde o ponto inicial
-    var camera_object = instance_find(obj_camera, 0);
-    if (camera_object != noone && player != noone) {
-        camera_object.x = player.x;
-        camera_object.y = player.y;
-    }
+    save_apply_avatar(_data, player, true);
 
     // Dia, tempo restante do dia e dinheiro
     var game = instance_find(obj_game, 0);
@@ -414,37 +482,8 @@ function save_apply(_data) {
         if (!array_contains(["standard","forest","stone","fertile","highlands"],game.starting_scenario)) game.starting_scenario="standard";
     }
 
-    // Inventário: esvazia todos os slots e preenche os salvos
     var gui = instance_find(obj_draw_GUI, 0);
-    if (gui != noone) {
-        for (var i = 0; i < array_length(gui.inventory); i++) {
-            gui.inventory[i] = undefined;
-        }
-        gui.held = undefined;
-        gui.held_from = -1;
-        gui.hotbar = array_create(10, "");
-        if (variable_struct_exists(_data,"hotbar") && is_array(_data.hotbar)) {
-            for (var h = 0; h < min(10,array_length(_data.hotbar)); h++) {
-                var kind = _data.hotbar[h];
-                if (is_string(kind) && (variable_struct_exists(gui.building_objects,kind) || kind=="upgrade_wrench")) gui.hotbar[h] = kind;
-            }
-        }
-        gui.craft_queue = [];
-        gui.craft_queue_qty = 0;
-        gui.craft_orders = is_struct(_data[$ "craft_orders"]) ? _data.craft_orders : {};
-        gui.craft_next_order = is_real(_data[$ "craft_next_order"]) ? max(1,floor(_data.craft_next_order)) : 1;
-        if (variable_struct_exists(_data,"craft_queue") && is_array(_data.craft_queue)) {
-            gui.craft_queue = _data.craft_queue;
-            for (var j = 0; j < array_length(gui.craft_queue); j++) gui.craft_queue_qty += gui.craft_queue[j].qty;
-        }
-        if (variable_struct_exists(_data,"held") && is_struct(_data.held)) gui.held = _data.held;
-        for (var i = 0; i < array_length(_data.inventory); i++) {
-            var saved_slot = _data.inventory[i];
-            if (saved_slot.slot >= 0 && saved_slot.slot < array_length(gui.inventory)) {
-                gui.inventory[saved_slot.slot] = { type: saved_slot.type, qty: saved_slot.qty };
-            }
-        }
-    }
+    save_apply_inventory(_data, gui);
 
     // Recursos: recria cada um com a vida que tinha
     for (var i = 0; i < array_length(_data.resources); i++) {

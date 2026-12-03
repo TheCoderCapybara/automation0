@@ -11,9 +11,11 @@ function scr_retired_structure(_type) {
 /// @desc Adiciona 1 item ao inventário: empilha num slot do mesmo tipo ou usa o primeiro slot vazio.
 /// @param {String} _item_type Tipo do item (ex.: "log", "stone")
 /// @returns {Bool} true se o item foi adicionado; false se o inventário está cheio
-function scr_add_to_inventory(_item_type) {
-    var gui = instance_find(obj_draw_GUI, 0);
-    if (gui == noone) return false;
+function scr_add_to_inventory(_item_type, _target_gui = noone) {
+    // Compatibilidade local: apenas chamadas antigas resolvem o GUI único.
+    var gui = _target_gui;
+    if (gui == noone) gui = instance_find(obj_draw_GUI, 0);
+    if (!instance_exists(gui)) return false;
 
     var slot_count = array_length(gui.inventory);
 
@@ -57,9 +59,10 @@ function scr_drop_item(_type, _x, _y, _stationary = false) {
 }
 
 // Devolve uma quantidade ao jogador; excesso permanece no mundo.
-function scr_refund_item(_type, _qty, _x, _y) {
+function scr_refund_item(_type, _qty, _x, _y, _target_gui = noone) {
+    // A mesma regra de pilhas vale para qualquer destinatário explícito.
     repeat (_qty) {
-        if (!scr_add_to_inventory(_type)) scr_drop_item(_type,_x,_y,true);
+        if (!scr_add_to_inventory(_type, _target_gui)) scr_drop_item(_type,_x,_y,true);
     }
 }
 
