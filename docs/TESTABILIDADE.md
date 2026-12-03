@@ -10,7 +10,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 | P1 — Compilação | ✅ Provado | Output do dono e repetição na IDE. Menu abriu, partida solo nova rodou mais de cinco minutos e o runner encerrou com código 0. |
 | P2 — Base | ✅ Gate estático | Validador de projeto, análise GML e guard de sprites aprovados. Alterações implementadas, não testadas em runtime. |
 | P3 — Relay e contas | ✅ Gate local | JWT sintético, bloqueio de auth dev fora do ambiente permitido, fuzz, 50 salas com 200 jogadores e SQL em PGlite. Serviços e tokens reais ficaram fora do teste. |
-| P4 — Transporte | ⛔ Aguardando preparação e teste do dono | Probe HTTP histórico preservado. Falta cobertura T1/T2 e decisão registrada. |
+| P4 — Transporte | ⛔ Aguardando o dono | Eco WS/HTTP verificado no Node e projeto isolado verificado estaticamente. Faltam o Output do Windows e a escolha do transporte. Ver `GATE0_RESULTADO.md`. |
 | P5 — Coop no jogo | Parcial | Arena local e alterações de crafting preservadas. Crafting por avatar implementado, não testado em runtime. M1–M6 completos ainda pendentes. |
 | P6 — Aceitação | ⛔ Pendente | Falta execução da fábrica compartilhada pelo dono e medição com quatro jogadores. |
 | P7 — Build para o amigo | ⛔ Pendente | Falta o pacote da branch e a partida com o amigo. |

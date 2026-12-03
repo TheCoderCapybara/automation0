@@ -12,7 +12,7 @@ for f in gml:
         if c.count(a)!=c.count(b): err.append(f'delimitador {a}{b} desbalanceado: {f.relative_to(R)} ({c.count(a)} vs {c.count(b)})')
     defs|=set(re.findall(r'function\s+([A-Za-z_]\w*)\s*\(',c))
     assigned|=set(re.findall(r'\b((?:spr|obj|fnt|snd|scr|rm)_[a-z0-9_]+)\s*=[^=]',c))
-names={p.name for p in (R/'sprites').iterdir()}|{p.name for p in (R/'objects').iterdir()}|{p.name for p in (R/'scripts').iterdir()}|{p.name for p in (R/'fonts').iterdir()}|{p.name for p in (R/'rooms').iterdir()}
+names={p.name for kind in ('sprites','objects','scripts','fonts','rooms') for p in (R/kind).glob('*')}
 used=set()
 for f in gml:
     c=strip(f.read_text(encoding='utf-8-sig'))

@@ -1,5 +1,3 @@
-// Limita a espera do diagnóstico sem bloquear o menu.
-if (net_probe_stage > 0 && current_time - net_probe_started >= 10000) net_probe_finish(false);
 // Garante GUI e superfície corretas mesmo após a primeira criação ou troca de sala.
 if (!instance_exists(obj_camera)) settings_sync_render();
 if (is_struct(lab_movement)) {

@@ -587,41 +587,11 @@ run_action = function(_id) {
     }
 };
 
-// Diagnóstico HTTP opcional, sem habilitar o gameplay online.
-net_probe_request = -1;
-net_probe_stage = 0;
-net_probe_started = 0;
-net_probe_expected = "";
-net_probe_finish = function(_ok) {
-    net_probe_stage = 0;
-    net_probe_request = -1;
-    var _message = _ok ? "GATE0 HTTP: PASSOU" : "GATE0 HTTP: FALHOU";
-    show_debug_message(_message);
-    var _file = file_text_open_write(json_file_profile_path("automation0_net_probe.txt"));
-    if (_file >= 0) {
-        file_text_write_string(_file, _message);
-        file_text_close(_file);
-    }
-};
-net_probe_send = function(_stage) {
-    net_probe_stage = _stage;
-    net_probe_started = current_time;
-    net_probe_expected = string_repeat("a", _stage == 1 ? 1024 : 16000);
-    var _headers = ds_map_create();
-    ds_map_add(_headers, "Content-Type", "application/json");
-    net_probe_request = http_request("http://127.0.0.1:8788/lab/echo", "POST", _headers, json_stringify({value: net_probe_expected}));
-    ds_map_destroy(_headers);
-    if (net_probe_request == -1) net_probe_finish(false);
-};
-// Ativação explícita somente no menu principal de um build de teste Windows.
+// Arena local de movimento para o desenvolvimento do cooperativo.
 lab_movement = undefined;
 if (!in_game && !game_over && os_type == os_windows) {
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
-        if (_option == "--a0-net-probe") {
-            net_probe_send(1);
-            break;
-        }
         if (_option == "--a0-movement-host") {
             lab_movement = new LabMovement("");
             break;
