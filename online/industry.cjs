@@ -7,7 +7,9 @@ const own=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k);
 const near=(a,b,r=180)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const name=k=>C.names[k]||k;
-const unlocked=(f,k)=>{const m=k.match(/^(capacity|speed|efficiency)_module(?:_([234]))?$/);if(m)return P.unlocked(f,0,Number(m[2]||1));return !C.unlock[k]||!!f.levels[C.unlock[k]];};
+const retired=k=>k==='colhedora'||k==='pedreira';
+const REPLANT_TICKS=400;
+const unlocked=(f,k)=>{if(retired(k))return false;const m=k.match(/^(capacity|speed|efficiency)_module(?:_([234]))?$/);if(m)return P.unlocked(f,0,Number(m[2]||1));return !C.unlock[k]||!!f.levels[C.unlock[k]];};
 const costLabel=o=>Object.entries(o).map(([k,v])=>v+' '+name(k)).join(' + ');
 const labels=o=>Object.entries(o).filter(([,v])=>v>0).map(([k,v])=>name(k)+': '+v).join(' | ');
 function options(f){return Object.keys(C.tech).filter(k=>!f.levels[k]&&C.tech[k].requires.every(t=>f.levels[t])&&relevantTech.has(k));}
@@ -16,7 +18,7 @@ function list(f){return Object.entries(f.simulationVersion===2?{...basic,...C.ma
 function available(f,m){const rs=f.simulationVersion===2?(C.modernRecipes[m.type]||C.machines[m.type].recipes):C.machines[m.type].recipes;return rs.map((r,index)=>({r,index})).filter(o=>unlocked(f,o.r.product)&&(!o.r.alt||!!f.levels[o.r.alt])&&(!o.r.requiredTech||!!f.levels[o.r.requiredTech]));}
 function selected(f,m){const rs=available(f,m);return (rs.find(o=>o.index===m.recipe)||rs[0])?.r||null;}
 function pay(p,cost){for(const [k,v] of Object.entries(cost))if((p.inventory[k]||0)<v)D.fail(409,'Materiais insuficientes: '+costLabel(cost));for(const [k,v] of Object.entries(cost))p.inventory[k]-=v;}
-function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:C.machines[m.type].name,recipe:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Criação de animais':'Coleta com ajudantes'):r?.name||'Sem receita desbloqueada',ingredients:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Animal domesticado + alimento':'Macacos + alimento (ferramenta opcional)'):r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,recipeCount:available(w.factory,m).length,dir:m.dir??0,...P.status(m),...(Bio.isBio(m)&&L.current(w)?{canFuel:true,recipeCount:0,powerStatus:'Alimento: '+Math.ceil((m.fuelCredit||0)/10)+'s'}:{})};}
+function publicMachine(w,m){if(!m.type)return {};const r=selected(w.factory,m);return {type:m.type,name:retired(m.type)?C.machines[m.type].name+' (retirada)':C.machines[m.type].name,recipe:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Criação de animais':'Coleta com ajudantes'):r?.name||'Sem receita desbloqueada',ingredients:Bio.isBio(m)&&L.current(w)?(m.type==='curral'?'Animal domesticado + alimento':'Macacos + alimento (ferramenta opcional)'):r?costLabel(r.ingredients):'',inputs:labels(m.inputs),outputs:labels(m.outputs),input:sum(m.inputs),output:sum(m.outputs),progress:m.progress,...(m.type==='replantadora'?{progressRatio:Object.values(w.factory.resources).some(r=>r.plantedBy===m.id)?1:Math.min(1,m.progress/REPLANT_TICKS),durationSeconds:REPLANT_TICKS/10}:{}),recipeCount:available(w.factory,m).length,dir:m.dir??0,...P.status(m),...(Bio.isBio(m)&&L.current(w)?{canFuel:true,recipeCount:0,powerStatus:'Alimento: '+Math.ceil((m.fuelCredit||0)/10)+'s'}:{})};}
 function publicState(f,p){return {catalog:list(f),moduleChoices:P.choices(f,p),technologyLabels:Object.fromEntries(Object.entries(C.tech).map(([k,t])=>[k,t.name])),inventoryLabels:Object.entries(p.inventory).filter(([,v])=>v>0).map(([k,v])=>({id:k,name:name(k),qty:v,price:unitPrice(f,k)}))};}
 function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlocked(f,k))D.fail(409,'Construção não desbloqueada.');
  if(!Number.isFinite(c.dx)||!Number.isFinite(c.dy))D.fail(400,'Posição inválida.');
@@ -33,7 +35,7 @@ function build(w,p,c){const f=w.factory,k=c.machine;if(!own(C.machines,k)||!unlo
 function craft(w,p,k){if((!own(C.crafts,k)&&!own(basic,k))||!unlocked(w.factory,k))D.fail(409,'Fabricação não desbloqueada.');if((p.inventory[k]||0)>=100)D.fail(409,'Inventário cheio.');pay(p,own(basic,k)?basic[k].cost:C.crafts[k]);p.inventory[k]=(p.inventory[k]||0)+1;}
 function transfer(src,dst,keys,limit=100){for(const k of keys){const q=Math.min(src[k]||0,limit-(dst[k]||0));if(q>0){src[k]-=q;dst[k]=(dst[k]||0)+q;}}}
 function action(w,p,m,kind,qty){
- P.state(m);const r=selected(w.factory,m);
+ P.state(m);if(retired(m.type)&&kind!=='take_all'&&kind!=='unload')D.fail(409,'Construção retirada. Recolha os itens armazenados.');const r=selected(w.factory,m);
  if(L.current(w)&&Bio.isBio(m)){if(kind==='fuel'){Bio.feed(m,p);return;}if(kind==='insert_all'){Bio.insertAll(w.factory,m,p);return;}}
  if(kind==='fuel'){P.addFuel(m,p);return;}
  if(kind==='module_install'||kind==='module_remove'){if(L.current(w)&&!(p.inventory.upgrade_wrench>0))D.fail(409,'Equipe a chave de melhoria.');P.moduleAction(w.factory,m,p,kind,qty);return;}
@@ -51,20 +53,20 @@ function step(w,ticks){
  for(let t=0;t<ticks;t++){
   const grid=P.beginTick(network,Math.max(0,f.dayTicks-ticks+t));
   for(const m of ms){
-   if(P.isNode(m)||m.type==='deposito')continue;
+   if(P.isNode(m)||m.type==='deposito'||retired(m.type))continue;
    if(L.current(w)&&Bio.isBio(m)){Bio.step(w,m);dirty.add(m.id);continue;}
    if(m.type==='replantadora'){
     if(!L.current(w))continue;
     const tree=Object.values(f.resources).find(r=>r.kind==='log'&&r.plantedBy===m.id);
     if(tree){m.progress=0;continue;}
     m.progress+=P.speed(m)*G.factor(f,'spec_speed_wood',.25)*G.factor(f,'nature',.1);dirty.add(m.id);
-    if(m.progress>=400){const id='resource-'+f.next++;f.resources[id]={id,x:m.x,y:m.y,kind:'log',hp:100,hpMax:100,plantedBy:m.id};m.progress=0;}continue;
+    if(m.progress>=REPLANT_TICKS){const id='resource-'+f.next++;f.resources[id]={id,x:m.x,y:m.y,kind:'log',hp:100,hpMax:100,plantedBy:m.id};m.progress=0;}continue;
    }
    let r=selected(f,m);const cap=P.cap(m);let source=null;
-   if(L.current(w)&&['extrator_mineral','colhedora','pedreira'].includes(m.type)){
-    source=m.type==='extrator_mineral'?f.resources[m.depositId]:Object.values(f.resources).filter(v=>v.kind===(m.type==='colhedora'?'log':'stone')&&near(m,v,112)).sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];
+   if(L.current(w)&&m.type==='extrator_mineral'){
+    source=f.resources[m.depositId];
     if(!source||(source.kind==='jazida'&&source.reserve<=0)){m.progress=0;dirty.add(m.id);continue;}
-    if(m.sourceId!==source.id){m.sourceId=source.id;m.progress=0;}r={ingredients:{},product:source.kind==='jazida'?source.blockType:source.kind,qty:m.type==='colhedora'?4:m.type==='pedreira'?2:1,ticks:source.kind==='jazida'?30:40};
+    if(m.sourceId!==source.id){m.sourceId=source.id;m.progress=0;}r={ingredients:{},product:source.kind==='jazida'?source.blockType:source.kind,qty:1,ticks:source.kind==='jazida'?30:40};
    }
    const can=()=>r&&(!source||Object.hasOwn(f.resources,source.id))&&Object.entries(r.ingredients).every(([k,v])=>(m.inputs[k]||0)>=v)&&(m.outputs[r.product]||0)+r.qty<=cap;
    if(!can()){if(m.progress!==0||m.powered){m.progress=0;m.powered=false;dirty.add(m.id);}continue;}

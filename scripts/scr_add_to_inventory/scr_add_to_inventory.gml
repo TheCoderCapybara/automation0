@@ -1,6 +1,12 @@
 #macro BRIDGE_PLANK_COST 5
 
 #macro ITEM_STACK_LIMIT 50
+#macro REPLANT_SECONDS 40
+
+// IDs legados preservados somente para ler mundos antigos e devolver materiais.
+function scr_retired_structure(_type) {
+    return _type == "colhedora" || _type == "pedreira";
+}
 
 /// @desc Adiciona 1 item ao inventário: empilha num slot do mesmo tipo ou usa o primeiro slot vazio.
 /// @param {String} _item_type Tipo do item (ex.: "log", "stone")
@@ -321,6 +327,7 @@ function scr_tech_catalog() {
     ];
 }
 function scr_craft_available(_type) {
+    if (scr_retired_structure(_type)) return false;
     if (!instance_exists(obj_game)) return true;
     var _tier=scr_module_tier(_type);
     if (_tier>1) return obj_game.tech_has("modules") && obj_game.tech_has(scr_module_research(_tier));
@@ -337,6 +344,7 @@ function scr_tech_name(_type) {
     return obj_game.tech_by_key[$ _tech].name;
 }
 function scr_recipe_available(_owner,_product) {
+    if (scr_retired_structure(_product)) return false;
     if (scr_craft_available(_product)) return true;
     // Apenas saves anteriores à progressão original mantêm receitas antigas nas máquinas.
     return instance_exists(obj_game) && obj_game.legacy_technology && scr_legacy_unlock_day(_product)<999999 && !scr_new_structure(_owner);

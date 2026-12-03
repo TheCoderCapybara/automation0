@@ -1,8 +1,16 @@
 // Não altera o mundo durante a transição de dia ou ao restaurar uma escolha pendente.
 if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades) > 0)) exit;
 
+// Construções retiradas do jogo são desmontadas pelo caminho normal, com restituição.
+var _retired_structure = scr_retired_structure(item_type);
+if (_retired_structure) hp = 0;
 // Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
+    if (_retired_structure) {
+        scr_refund_item("plank",6,x,y);
+        if (item_type == "colhedora") scr_refund_item("stone",4,x,y);
+        else scr_refund_item("stone",6,x,y);
+    }
     var gui = instance_find(obj_draw_GUI,0);
     if (gui != noone) {
         if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
@@ -63,7 +71,7 @@ if (item_type == "replantadora") {
     } else {
         mark_work();
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
-        if (machine_timer >= 40 * game_get_speed(gamespeed_fps)) {
+        if (machine_timer >= REPLANT_SECONDS * game_get_speed(gamespeed_fps)) {
             var planted = instance_create_layer(x,y,"Instances",obj_tree);
             planted.natural_resource = false;
             if (instance_exists(obj_game)) obj_game.feature_add("planted");
