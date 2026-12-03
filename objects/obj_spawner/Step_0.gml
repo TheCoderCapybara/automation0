@@ -1,27 +1,12 @@
-// A expansão e as melhorias sustentam mais recursos naturais.
-resource_max = 8;
-if (instance_exists(obj_game)) resource_max += obj_game.land_purchases*2 + obj_game.upgrade_level("capacity")*2;
-
-// Quantos recursos existem agora (todos os tipos juntos)
-var resource_count = get_resource_count();
-
-if (resource_count < resource_max) {
-    // Conta o tempo desde o último recurso gerado
-    spawn_timer += 1;
-
-    // O intervalo é recalculado todo frame, então acompanha o número de recursos
-    var needed_frames = get_spawn_interval(resource_count) * frames_per_second;
-
-    // Quando o tempo passa do necessário, sorteia o tipo e tenta gerar
-    if (spawn_timer >= needed_frames) {
-        if (spawn_resource(pick_resource_object())) {
-            spawn_timer = 0;
-        } else {
-            // Sem tile livre: tenta de novo em instantes
-            spawn_timer = needed_frames - retry_delay * frames_per_second;
-        }
-    }
-} else {
-    // Ilha cheia: o contador recomeça quando faltar um recurso
-    spawn_timer = 0;
+if (!instance_exists(obj_game) || !obj_game.world_ready || obj_game.state!="playing" || array_length(obj_game.pending_upgrades)>0) exit;
+var _sector=get_sector();
+if (_sector==undefined || !_sector.owned) exit;
+resource_max=obj_game.land_spawn_limit();
+var _count=get_resource_count();
+if (_count>=resource_max) { spawn_timer=0; exit; }
+spawn_timer+=1;
+var _needed=get_spawn_interval(_count)*frames_per_second;
+if (spawn_timer>=_needed) {
+    if (spawn_resource(pick_resource_object())) spawn_timer=0;
+    else spawn_timer=max(0,_needed-retry_delay*frames_per_second);
 }

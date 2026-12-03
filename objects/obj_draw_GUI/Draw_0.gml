@@ -1,17 +1,4 @@
-// Prévia da compra de território.
-if (land_mode && instance_exists(obj_game)) {
-    var plan = obj_game.get_land_plan(mouse_x,mouse_y);
-    draw_set_alpha(0.4);
-    draw_set_color(obj_game.money >= obj_game.land_price() ? c_lime : c_red);
-    for (var i = 0; i < array_length(plan); i++) {
-        var tile = plan[i];
-        draw_rectangle(tile.x,tile.y,tile.x+63,tile.y+63,false);
-    }
-    draw_set_alpha(1);
-    draw_set_color(c_white);
-    exit;
-}
-
+if (land_mode) exit;
 // Posicionando uma construção: o tile escolhido e o sprite da construção, no mapa
 if (placing_type == "") exit;
 
@@ -31,36 +18,60 @@ for (var gy = placing_y - half_h; gy < placing_y + half_h; gy += placing_tile) {
     }
 }
 
+// Cobertura prevista do nó elétrico antes de confirmar a construção.
+if (instance_exists(obj_game) && array_contains(["gerador","poste","painel_solar","acumulador"],placing_type)) {
+    draw_set_color(c_aqua);
+    draw_set_alpha(0.2);
+    draw_circle(placing_x,placing_y,obj_game.power_supply_range,false);
+    draw_set_alpha(0.7);
+    obj_game.rebuild_power_network();
+    var nodes = obj_game.power_nodes;
+    for (var ni=0;ni<array_length(nodes);ni++) {
+        var node = nodes[ni];
+        if (instance_exists(node) && point_distance(placing_x,placing_y,node.x,node.y)<=obj_game.power_link_range) draw_line_width(placing_x,placing_y,node.x,node.y,2);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+}
+
 // Sprite da construção, meio transparente
 var building_sprite = object_get_sprite(building_objects[$ placing_type]);
 if (building_sprite != -1) {
-    draw_set_alpha(0.6);
+    draw_set_alpha(1);
     draw_set_color(c_white);
-    var visual = scr_structure_view(placing_type,placing_angle);
-    if (visual == undefined) draw_sprite(building_sprite,0,placing_x,placing_y);
+    var visual = scr_structure_view(placing_type,placing_display_angle);
+    if (scr_new_structure(placing_type)) draw_sprite_ext(building_sprite,0,placing_x,placing_y,1,1,placing_display_angle,c_white,0.6);
+    else if (visual == undefined) draw_sprite_ext(building_sprite,0,placing_x,placing_y,1,1,0,c_white,0.6);
     else draw_sprite_ext(building_sprite,visual.frame,placing_x,placing_y,visual.flip,1,0,c_white,0.6);
 }
 
 draw_set_alpha(1);
 draw_set_color(c_white);
 
+if (placing_valid && instance_exists(placing_replace)) {
+    draw_set_color(c_white);
+    draw_set_halign(fa_center); draw_set_valign(fa_bottom);
+    draw_text_transformed(placing_x,placing_y-half_h-8,"Substituir mantendo a linha",0.8,0.8,0);
+    draw_set_halign(fa_left); draw_set_valign(fa_top);
+}
+
 // Direção das portas durante o posicionamento (R)
-if (placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste" || placing_type == "painel_solar" || placing_type == "acumulador") exit;
+if (placing_type == "bridge" || placing_type == "serraria" || placing_type == "replantadora" || placing_type == "poste" || placing_type == "painel_solar" || placing_type == "acumulador") exit;
 var px = 0;
 var py = 0;
 if (placing_w == 2 && placing_h == 2) {
     px = 16;
     py = -16;
 }
-var ix = placing_x - px*dcos(placing_angle) + py*dsin(placing_angle);
-var iy = placing_y + px*dsin(placing_angle) + py*dcos(placing_angle);
-var ox = placing_x + px*dcos(placing_angle) + py*dsin(placing_angle);
-var oy = placing_y - px*dsin(placing_angle) + py*dcos(placing_angle);
+var ix = placing_x - px*dcos(placing_display_angle) + py*dsin(placing_display_angle);
+var iy = placing_y + px*dsin(placing_display_angle) + py*dcos(placing_display_angle);
+var ox = placing_x + px*dcos(placing_display_angle) + py*dsin(placing_display_angle);
+var oy = placing_y - px*dsin(placing_display_angle) + py*dcos(placing_display_angle);
 if (placing_type != "extrator_mineral" && placing_type != "colhedora" && placing_type != "pedreira") {
     draw_set_color(c_lime);
-    draw_arrow(ix-lengthdir_x(14,placing_angle),iy-lengthdir_y(14,placing_angle),ix,iy,5);
+    draw_arrow(ix-lengthdir_x(14,placing_display_angle),iy-lengthdir_y(14,placing_display_angle),ix,iy,5);
 }
-var out_angle = placing_angle;
+var out_angle = placing_display_angle;
 if (placing_type == "esteira_direita") out_angle -= 90;
 if (placing_type == "esteira_esquerda") out_angle += 90;
 if (placing_type != "sell_box" && placing_type != "gerador") {
@@ -71,10 +82,10 @@ draw_set_color(c_white);
 
 if (placing_type == "divisor") {
     draw_set_color(c_yellow);
-    draw_arrow(ox,oy,ox+lengthdir_x(14,placing_angle-90),oy+lengthdir_y(14,placing_angle-90),5);
+    draw_arrow(ox,oy,ox+lengthdir_x(14,placing_display_angle-90),oy+lengthdir_y(14,placing_display_angle-90),5);
 }
 if (placing_type == "unificador") {
     draw_set_color(c_lime);
-    draw_arrow(ix-lengthdir_x(14,placing_angle+90),iy-lengthdir_y(14,placing_angle+90),ix,iy,5);
+    draw_arrow(ix-lengthdir_x(14,placing_display_angle+90),iy-lengthdir_y(14,placing_display_angle+90),ix,iy,5);
 }
 draw_set_color(c_white);

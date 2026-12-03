@@ -1,15 +1,14 @@
-// Zoom só no mundo: a roda continua reservada ao crafting quando o inventário está aberto.
-if (instance_exists(obj_draw_GUI) && !obj_draw_GUI.show_inventory) {
-    zoom = clamp(zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
-}
+// Câmera fixa: a roda do mouse pertence exclusivamente à hotbar.
 // A resolução mudou (nas configurações): ajusta a visão à nova proporção
 if (view_w != round(global.view_w / zoom) || view_h != round(global.view_h / zoom)) {
     view_w = round(global.view_w / zoom);
     view_h = round(global.view_h / zoom);
     camera_set_view_size(camera, view_w, view_h);
-    view_wport[0] = global.screen_w;
-    view_hport[0] = global.screen_h;
 }
+// A resolução física pode mudar sem alterar a proporção da câmera.
+if (view_wport[0]!=global.screen_w) view_wport[0]=global.screen_w;
+if (view_hport[0]!=global.screen_h) view_hport[0]=global.screen_h;
+settings_sync_render();
 
 if (!instance_exists(obj_target)) exit;
 

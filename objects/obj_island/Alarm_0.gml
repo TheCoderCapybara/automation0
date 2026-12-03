@@ -1,4 +1,4 @@
-// Continuar o último jogo: recria o mundo salvo em vez de gerar uma ilha nova
+// Continuar o mundo do slot ativo: nunca gerar uma ilha sobre um save inválido.
 var continued = false;
 if (variable_global_exists("continue_game") && global.continue_game) {
     var save_data = save_read();
@@ -9,10 +9,28 @@ if (variable_global_exists("continue_game") && global.continue_game) {
             unregister_footprint();
             instance_destroy();
         }
-        save_apply(save_data);
-        continued = true;
+        try {
+            save_apply(save_data);
+            if (instance_exists(obj_game)) {
+                var saved_owned = undefined;
+                if (save_data[$ "land_layout_version"] == 2) saved_owned = save_data[$ "land_owned_ids"];
+                obj_game.land_rebuild(saved_owned);
+                obj_game.land_restore_spawners(save_data);
+                obj_game.world_ready = true;
+                continued = true;
+            }
+        } catch (_load_error) {
+            // Nunca permitir que uma reconstrução parcial substitua o arquivo.
+            show_debug_message("Falha ao restaurar save: " + string(_load_error));
+            continued = false;
+        }
     }
     global.continue_game = false;
+    if (!continued) {
+        global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
+        room_goto(rm_menu);
+        exit;
+    }
 }
 
 // Mundo novo: define a seed e gera a ilha
@@ -23,17 +41,38 @@ if (!continued) {
         global.world_seed = irandom_range(1, 999999999);
     }
 
-    // Gera a ilha com a seed do mundo
-    generate_island(global.world_seed);
-
-    // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
-    if (instance_exists(obj_spawner)) {
-        var scenario = instance_exists(obj_game) ? obj_game.starting_scenario : "standard";
-        var trees = scenario == "forest" ? 3 : (scenario == "stone" ? 1 : 2);
-        repeat (trees) obj_spawner.spawn_resource(obj_tree);
-        repeat (4-trees) obj_spawner.spawn_resource(obj_rock);
+    // Gera o arquipélago inteiro como dados; instancia apenas a ilha inicial.
+    if (!instance_exists(obj_game) || !instance_exists(obj_player)) exit;
+    obj_game.land_generate(global.world_seed);
+    var starter = obj_game.land_get(obj_game.land_start_col,obj_game.land_start_row);
+    obj_game.land_create(starter.col,starter.row);
+    obj_player.x = starter.spawn_x;
+    obj_player.y = starter.spawn_y;
+    start_tile_x = floor(obj_player.x/64);
+    start_tile_y = floor(obj_player.y/64);
+    place_sell_box();
+    if (instance_exists(obj_camera)) {
+        obj_camera.x = obj_player.x;
+        obj_camera.y = obj_player.y;
     }
 
-    // Primeiro save do mundo, para o botão Continuar já funcionar
-    save_game();
+    // Distribuição inicial reprodutível; eventos futuros usam RNG normal.
+    random_set_seed(1+(abs(floor(global.world_seed)) mod 2147483646));
+    // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
+    if (starter.spawner!=undefined && instance_exists(starter.spawner)) {
+        var _starter_spawner=starter.spawner;
+        var scenario = instance_exists(obj_game) ? obj_game.starting_scenario : "standard";
+        var trees = scenario == "forest" ? 3 : (scenario == "stone" ? 1 : 2);
+        repeat (trees) _starter_spawner.spawn_resource(obj_tree);
+        repeat (4-trees) _starter_spawner.spawn_resource(obj_rock);
+    }
+
+    // Kit inicial material (não dinheiro): acelera a primeira linha sem alterar a escolha da ilha.
+    repeat (6) scr_add_to_inventory("log");
+    repeat (4) scr_add_to_inventory("stone");
+    randomize();
+
+    // O mundo só aceita save depois que todos os elementos foram criados.
+    if (instance_exists(obj_game)) obj_game.world_ready = true;
+    if (!save_game() && instance_exists(obj_game)) obj_game.show_notice("Não foi possível salvar o mundo");
 }

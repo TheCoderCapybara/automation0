@@ -1,80 +1,104 @@
-// Gerador de recursos: faz nascer árvores, pedras e o que mais existir,
-// sempre em tiles de grama livres (nunca sobre o mar).
-// O ritmo depende de quantos recursos já existem (todos os tipos juntos) e
-// o tipo de cada novo recurso é sorteado por porcentagem, conforme a qualidade.
-
-// Configurações gerais
-frames_per_second = game_get_speed(gamespeed_fps); // Frames por segundo do jogo
-tile_size = 64;       // Tamanho de cada tile da ilha (pixels)
-spawn_attempts = 20;  // Tiles sorteados em cada tentativa antes de desistir
-retry_delay = 1;      // Segundos para tentar de novo quando não há tile livre
-
-// Quantidade e ritmo (somando todos os tipos de recurso)
-resource_max = 8;     // Máximo de recursos na ilha ao mesmo tempo
-min_interval = 8;     // Segundos até o próximo recurso com a ilha vazia
-max_interval = 24;    // Segundos até o próximo recurso com a ilha cheia (a curva é linear)
-jazidas_enabled = true; // Controle adicional para futuras evoluções diárias
-
-// Jazidas só entram na geração a partir do segundo dia.
-can_spawn_jazida = function() {
-    return jazidas_enabled && instance_exists(obj_game) && obj_game.day >= 2;
+// Um controlador independente por setor adquirido, inclusive sem ponte.
+frames_per_second=game_get_speed(gamespeed_fps);
+tile_size=64;
+sector_index=-1;
+resource_max=4;
+min_interval=8;
+max_interval=24;
+retry_delay=1;
+jazidas_enabled=true;
+spawn_timer=0;
+spawns_without_jazida=0;
+wild_spawn_cursor=0;
+wild_spawn_turn=true; // campo legado preservado para compatibilidade
+get_sector=function() {
+    if (!instance_exists(obj_game) || sector_index<0 || sector_index>=array_length(obj_game.land_sectors)) return undefined;
+    return obj_game.land_sectors[sector_index];
 };
-spawn_timer = 0;      // Frames desde o último recurso gerado
-spawns_without_jazida = 0;
-
-// Tipos de recurso
-// Quanto maior a qualidade, melhor é o recurso e menor a chance de ele nascer
-resource_types = [
-    { resource_object: obj_tree, quality: 1 },
-    { resource_object: obj_rock, quality: 2 },
-    { resource_object: obj_jazida, quality: 15 }
-];
-
-// Jazidas herdam obj_parent_breakable: a segunda contagem representa a vaga extra.
-get_resource_count = function() {
-    var count = instance_number(obj_parent_breakable) + instance_number(obj_jazida);
-    with (obj_jazida) { if (prospected) count -= 2; }
-    if (instance_exists(obj_draw_GUI)) {
-        with (obj_tree) {
-            var building = obj_draw_GUI.get_building_at(x,y);
-            if (building != noone && building.item_type == "replantadora" && building.x == x && (building.y == y || building.y + 12 == y)) count -= 1;
+owns_position=function(_x,_y) {
+    var _sector=get_sector();
+    if (_sector==undefined) return false;
+    return _x>=_sector.left*64 && _x<_sector.right*64 && _y>=_sector.top*64 && _y<_sector.bottom*64;
+};
+island_rules=function() {
+    var _sector=get_sector();
+    return scr_island_rules(_sector==undefined || _sector.biome=="mixed"?obj_game.starting_scenario:_sector.biome);
+};
+can_spawn_jazida=function() {
+    var _sector=get_sector();
+    return _sector!=undefined && (_sector.biome=="mixed" || _sector.biome=="mineral") && jazidas_enabled && scr_craft_available("extrator_mineral");
+};
+get_resource_count=function() {
+    var _count=0;
+    with (obj_parent_breakable) {
+        if (natural_resource && other.owns_position(x,y)) _count+=object_index==obj_jazida?2:1;
+    }
+    return _count;
+};
+get_spawn_interval=function(_count) {
+    var _fill=clamp(_count/max(1,resource_max),0,1);
+    return lerp(min_interval,max_interval,_fill)/(island_rules().spawn_speed*obj_game.upgrade_factor("spec_renewal",0.2));
+};
+island_grass=function() {
+    var _sector=get_sector();
+    var _result=[];
+    if (_sector==undefined || !_sector.owned) return _result;
+    for (var _i=0;_i<array_length(_sector.owned_tiles);_i++) {
+        var _tile=_sector.owned_tiles[_i];
+        array_push(_result,{px:_tile.tx*64+32,py:_tile.ty*64+32});
+    }
+    return _result;
+};
+pick_resource_object=function() {
+    var _sector=get_sector();
+    if (_sector==undefined) return noone;
+    var _biome=_sector.biome;
+    var _remaining=resource_max-get_resource_count();
+    if (_remaining<=0) return noone;
+    var _pool=[];
+    if (_biome=="mixed" || _biome=="forest") {
+        array_push(_pool,obj_tree);
+        if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_branch);
+    }
+    if (_biome=="mixed" || _biome=="mineral") {
+        array_push(_pool,obj_rock);
+        if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_pebble);
+        if (obj_game.tech_has("small_ores")) {
+            array_push(_pool,obj_wild_iron); array_push(_pool,obj_wild_copper); array_push(_pool,obj_wild_coal);
+        }
+        // A jazida ocupa duas vagas e deve deixar pelo menos duas livres.
+        // Se não houver espaço, os recursos comuns continuam sendo sorteados.
+        if (_remaining>=4 && can_spawn_jazida()) {
+            var _deposit_count=0;
+            with (obj_jazida) { if (natural_resource && other.owns_position(x,y)) _deposit_count+=1; }
+            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) return obj_jazida;
+            if (_deposit_count==0 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
         }
     }
-    return count;
-};
-
-/// Segundos até o próximo recurso, de acordo com quantos já existem
-/// Quanto mais cheia a ilha, mais devagar nasce o próximo
-get_spawn_interval = function(_resource_count) {
-    // Proporção da ilha já ocupada (0 = vazia, 1 = cheia)
-    var fill = clamp(_resource_count / max(1,resource_max),0,1);
-
-    // Vai do menor ao maior intervalo conforme a ilha enche
-    return lerp(min_interval, max_interval, fill);
-};
-
-/// Sorteia o tipo do próximo recurso de acordo com a chance (%) de cada um
-pick_resource_object = function() {
-    var remaining = resource_max - get_resource_count();
-    // Evita longos períodos sem acesso aos minérios necessários à indústria.
-    var natural_deposits = 0;
-    with (obj_jazida) { if (!prospected) natural_deposits += 1; }
-    if (can_spawn_jazida() && remaining >= 2 && spawns_without_jazida >= 3 && natural_deposits < 3) return obj_jazida;
-    var total_weight = 0;
-    for (var i = 0; i < array_length(resource_types); i++) {
-        var resource = resource_types[i];
-        if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
-        total_weight += 1 / resource.quality;
+    if (_biome=="mixed" || _biome=="plants") {
+        if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_banana);
+        if (obj_game.tech_has("plants")) {
+            array_push(_pool,obj_wild_carrot); array_push(_pool,obj_wild_wheat); array_push(_pool,obj_wild_cotton);
+        }
     }
-    var roll = random(total_weight);
-    var accumulated = 0;
-    for (var i = 0; i < array_length(resource_types); i++) {
-        var resource = resource_types[i];
-        if (resource.resource_object == obj_jazida && (!can_spawn_jazida() || remaining < 2)) continue;
-        accumulated += 1 / resource.quality;
-        if (roll < accumulated) return resource.resource_object;
+    if ((_biome=="mixed" || _biome=="fauna") && obj_game.tech_has("animals")) {
+        array_push(_pool,obj_wild_monkey); array_push(_pool,obj_wild_cow);
+        array_push(_pool,obj_wild_chicken); array_push(_pool,obj_wild_pig);
     }
-    return obj_tree;
+    if (array_length(_pool)==0) return noone;
+    // Prefere espécies menos presentes. O cursor alterna empates por ilha.
+    var _counts=array_create(array_length(_pool),0);
+    with (obj_parent_breakable) {
+        if (!natural_resource || !other.owns_position(x,y)) continue;
+        for (var _i=0;_i<array_length(_pool);_i++) if (object_index==_pool[_i]) _counts[_i]+=1;
+    }
+    var _best=-1;
+    for (var _i=0;_i<array_length(_pool);_i++) {
+        var _idx=(wild_spawn_cursor+_i) mod array_length(_pool);
+        if (_best<0 || _counts[_idx]<_counts[_best]) _best=_idx;
+    }
+    wild_spawn_cursor=(_best+1) mod array_length(_pool);
+    return _pool[_best];
 };
 
 /// Verifica se o tile centrado em (_x, _y) ainda não tem recurso nem caixa de venda, nem está colado nela
@@ -136,12 +160,12 @@ is_on_grass = function(_instance) {
     return true;
 };
 
-// Sorteia somente entre os minerais menos presentes no mapa.
+
 pick_jazida_type = function(_exclude) {
     var types = ["block_iron","block_copper","block_coal"];
     var counts = [0,0,0];
     with (obj_jazida) {
-        if (id == _exclude || reserve <= 0) continue;
+        if (id == _exclude || reserve <= 0 || !natural_resource) continue;
         for (var j = 0; j < array_length(types); j++) {
             if (block_type == types[j]) counts[j] += 1;
         }
@@ -154,44 +178,45 @@ pick_jazida_type = function(_exclude) {
     return candidates[irandom(array_length(candidates)-1)];
 };
 
-/// Cria um recurso (_object) em um tile de grama livre. Retorna true se conseguiu
+
 spawn_resource = function(_object) {
-    // A regra de duas vagas também vale para chamadas diretas ao gerador.
+    if (_object==noone) return false;
     var weight = 1;
     if (_object == obj_jazida) {
-        if (!can_spawn_jazida()) return false;
+        // Proteção também para chamadas diretas, não apenas para o sorteio.
+        if (!can_spawn_jazida() || resource_max-get_resource_count()<4) return false;
         weight = 2;
     }
-    if (get_resource_count() + weight > resource_max) return false;
-    var grass_count = instance_number(obj_chao_grama);
-    if (grass_count == 0) {
-        return false;
-    }
-
-    for (var i = 0; i < spawn_attempts; i++) {
-        // Sorteia um tile de grama e calcula o centro dele
-        var grass = instance_find(obj_chao_grama, irandom(grass_count - 1));
-        var tile_x = grass.x - grass.sprite_xoffset + grass.sprite_width / 2;
-        var tile_y = grass.y - grass.sprite_yoffset + grass.sprite_height / 2;
-
-        // Ignora o tile se já estiver ocupado
-        if (!is_tile_free(tile_x, tile_y)) {
-            continue;
-        }
-
-        // Cria o recurso e confere se ele cabe inteiro sobre a grama
-        var resource = instance_create_layer(tile_x, tile_y, "Instances", _object);
+    if (get_resource_count()+weight>resource_max) return false;
+    var candidates = island_grass();
+    var total = array_length(candidates);
+    if (total==0) return false;
+    // Percurso aleatório sem repetir candidatos: evita falhas artificiais em ilhas pequenas.
+    // Fisher-Yates parcial: cada posição é sorteada apenas uma vez.
+    for (var n=0;n<total;n++) {
+        var picked = irandom_range(n,total-1);
+        var cell = candidates[picked];
+        candidates[picked] = candidates[n];
+        candidates[n] = cell;
+        var tile_x = cell.px;
+        var tile_y = cell.py;
+        if (!is_tile_free(tile_x,tile_y)) continue;
+        var resource = instance_create_layer(tile_x,tile_y,"Instances",_object);
         if (is_on_grass(resource)) {
-            if (_object == obj_jazida) {
+            resource.natural_resource = true;
+            var _sector=get_sector();
+            if (_sector.biome!="mixed") obj_game.feature_add("spawn_"+_sector.biome);
+            // A origem natural é contada exclusivamente pelo setor de criação.
+            if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
+                resource.reserve_max=round(150*island_rules().reserve_factor);
+                resource.reserve=resource.reserve_max;
                 spawns_without_jazida = 0;
             } else if (can_spawn_jazida()) spawns_without_jazida += 1;
             return true;
         }
-
-        // Não coube: remove sem executar o evento Destroy (para não soltar itens)
-        instance_destroy(resource, false);
+        instance_destroy(resource,false);
     }
-
     return false;
 };
+

@@ -22,6 +22,9 @@ view_visible[0] = true;
 view_camera[0] = camera;
 view_wport[0] = global.screen_w;
 view_hport[0] = global.screen_h;
+view_xport[0]=0;
+view_yport[0]=0;
+settings_sync_render();
 
 // Começa centralizada no alvo
 if (instance_exists(obj_target)) {

@@ -1,5 +1,5 @@
 // Fim do frame: energia, metas, imposto e save veem o mesmo estado industrial.
-if (state != "playing" || array_length(pending_upgrades) > 0) exit;
+if (!world_ready || state != "playing" || array_length(pending_upgrades) > 0) exit;
 charge_batteries();
 progress_check_timer += 1;
 if (progress_check_timer >= game_get_speed(gamespeed_fps) || day_timer <= 1) {
