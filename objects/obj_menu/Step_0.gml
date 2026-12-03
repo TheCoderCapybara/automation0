@@ -77,6 +77,8 @@ if (screen=="online_sync") {
         var _keys=global.settings.controls;
         var _left=mouse_check_button_pressed(mb_left),_right=mouse_check_button_pressed(mb_right);
         var _hi=(mouse_gui_y>=sync_hot_y&&mouse_gui_y<sync_hot_y+36&&mouse_gui_x>=sync_hot_x&&mouse_gui_x<sync_hot_x+360)?floor((mouse_gui_x-sync_hot_x)/36):-1;
+        var _wheel = mouse_wheel_down()-mouse_wheel_up();
+        if(_wheel!=0){var _next=(sync_selected+_wheel+10) mod 10;if(sync_panel==""&&sync_target=="")sync_select_slot(_next);else{sync_selected=_next;sync_clear_build();}}
         if(keyboard_check_pressed(_keys.inventory)){
             if(sync_target!="")sync_queue("close",sync_target);
             else{sync_panel=sync_panel=="inventory"?"":"inventory";sync_clear_build();}
@@ -86,7 +88,8 @@ if (screen=="online_sync") {
             if(_left){var _sector=sync_land_at(mouse_gui_x,mouse_gui_y);if(_sector!=undefined&&_sector.canBuy)sync_queue("buy_land","",_sector.id);_sync_consumed=true;}
         }else if(sync_panel=="inventory"){
             if(sync_modern()&&_left&&point_in_rectangle(mouse_gui_x,mouse_gui_y,24,140,172,170)){sync_panel="land";_sync_consumed=true;}
-            sync_craft_scroll=clamp(sync_craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,ceil(array_length(sync_craft_list())/10)-8));
+            var _max_row=max(0,ceil(array_length(sync_craft_list())/10)-8);
+            if(_left&&point_in_rectangle(mouse_gui_x,mouse_gui_y,714,220,727,475)&&_max_row>0){sync_craft_scroll=clamp(round((mouse_gui_y-220)/255*_max_row),0,_max_row);_sync_consumed=true;}
             var _inv=sync_inventory_hit(mouse_gui_x,mouse_gui_y);
             var _cat=sync_craft_hit(mouse_gui_x,mouse_gui_y);
             var _pin=_inv!=undefined&&sync_cat(_inv.id)!=undefined?_inv.id:(_cat!=undefined&&sync_cat(_cat.id)!=undefined?_cat.id:"");
@@ -104,7 +107,6 @@ if (screen=="online_sync") {
             if(_right&&_hi<0){sync_panel="";_sync_consumed=true;}
             if((_left||_right)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80))_sync_consumed=true;
         }else if(sync_panel==""&&sync_target==""){
-            sync_zoom=clamp(sync_zoom+(mouse_wheel_up()-mouse_wheel_down())*0.15,0.65,2.5);
             for(var _h=0;_h<10;_h++)if(keyboard_check_pressed(ord(string((_h+1) mod 10))))sync_select_slot(_h);
             if(sync_build!=""&&keyboard_check_pressed(ord("R")))sync_dir=(sync_dir+1) mod 4;
             if(_hi<0&&mouse_gui_x>=0&&mouse_gui_x<gui_w&&mouse_gui_y>=0&&mouse_gui_y<sync_hot_y-12&&!(mouse_gui_x<292&&mouse_gui_y<140)&&!(mouse_gui_x>gui_w-130&&mouse_gui_y<80)){
@@ -115,9 +117,12 @@ if (screen=="online_sync") {
                     if(sync_qty(_kind)>0)sync_queue(sync_build,(sync_build=="build_industry"||sync_build=="build_logistics")?_kind:"",sync_dir,_wx,_wy);
                     else sync_clear_build();
                     _sync_consumed=true;
-                }else if(_left||(sync_modern()&&mouse_check_button(mb_left)&&current_time-sync_attack_at>=667)){
+                }else if(_left||(mouse_check_button(mb_left)&&current_time-sync_attack_at>=667)){
                     var _rid=sync_find_target("resource",_wx,_wy);
-                    if(_rid!=""&&(!sync_modern()||current_time-sync_attack_at>=667)){if(sync_queue("gather",_rid))sync_attack_at=current_time;}
+                    if(current_time-sync_attack_at>=667){
+                        if(_rid!=""){if(sync_queue("gather",_rid))sync_attack_at=current_time;}
+                        else{var _target=sync_find_target("demolish",_wx,_wy);if(_target!=""&&sync_queue("demolish",_target))sync_attack_at=current_time;}
+                    }
                     _sync_consumed=true;
                 }else if(_right||keyboard_check_pressed(_keys.interact)){
                     var _self=sync_players[$ global.online_account.id];

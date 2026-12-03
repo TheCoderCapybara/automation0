@@ -13,6 +13,13 @@ update_craft_queue();
 var hx = device_mouse_x_to_gui(0);
 var hy = device_mouse_y_to_gui(0);
 var hi = hotbar_hit(hx,hy);
+// Um único índice de seleção, mesmo quando o slot está vazio.
+var _wheel = mouse_wheel_down()-mouse_wheel_up();
+if (_wheel != 0) {
+    var _next = (hotbar_selected+_wheel+10) mod 10;
+    if (!show_inventory && !land_mode && module_target==noone) hotbar_select(_next);
+    else { hotbar_selected = _next; stop_placing(); if(module_target==noone)module_tool_equipped=false; }
+}
 // Painel exclusivo: nenhum clique alcança crafting ou inventário industrial.
 if (module_target!=noone) {
     if (!show_inventory || !instance_exists(module_target) || !instance_exists(obj_player)
@@ -40,6 +47,7 @@ if (!land_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
         hotbar[hi] = "";
+        if(hi==hotbar_selected){stop_placing();module_tool_equipped=false;}
         exit;
     }
     if (mouse_check_button_pressed(mb_left)) {
@@ -319,8 +327,15 @@ if (show_inventory && !instance_exists(industrial_target) && mouse_check_button_
 }
 // Crafting: rolagem por famílias; atualiza hitboxes antes de processar o clique.
 if (show_inventory && !instance_exists(industrial_target)) {
-    if (point_in_rectangle(mx,my,craft_x,craft_grid_y,craft_x+craft_w,craft_detail_y)) {
-        craft_scroll = clamp(craft_scroll+mouse_wheel_down()-mouse_wheel_up(),0,max(0,array_length(get_craft_rows())-craft_rows));
+    var _total = array_length(get_craft_rows());
+    var _limit = max(0,_total-craft_rows);
+    // Clique ou arraste a barra do catálogo, sem usar a roda.
+    if (_limit>0 && mouse_check_button(mb_left) && point_in_rectangle(mx,my,craft_x+craft_w-10,craft_grid_y,craft_x+craft_w,craft_grid_y+craft_rows*craft_step-3)) {
+        var _track = craft_rows*craft_step-3;
+        var _thumb = max(8,_track*craft_rows/_total);
+        craft_scroll=clamp(round((my-craft_grid_y-_thumb/2)/max(1,_track-_thumb)*_limit),0,_limit);
+        craft_buttons=build_craft_buttons();
+        exit;
     }
     craft_buttons = build_craft_buttons();
     craft_hover = -1;

@@ -1,7 +1,7 @@
 'use strict';
 // Independent cooperative factory rules. No client-supplied inventory or money.
 const D=require('./domain.cjs');
-const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs'),Bio=require('./biology.cjs');
+const I=require('./industry.cjs'),E=require('./economy.cjs'),L=require('./land.cjs'),N=require('./nature.cjs'),Q=require('./craft.cjs'),B=require('./logistics.cjs'),G=require('./progression.cjs'),Bio=require('./biology.cjs'),Demol=require('./demolition.cjs');
 const near=(a,b,r=112)=>(a.x-b.x)**2+(a.y-b.y)**2<=r*r;
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 const cards=['production','market','renewal'];
@@ -34,7 +34,7 @@ const tax=E.tax;
 function sale(f,q){return I.sell(f,'plank',q);}
 function publicState(w,id,now,knownLandRevision=-1){
  const f=w.factory;if(!f)return null;
- return {simulationVersion:w.simulationVersion||1,landRevision:w.land?.revision||0,land:(!L.current(w)||knownLandRevision!==w.land.revision)?L.publicLand(w):null,rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?{...Q.publicState(f,w.players[id]),upgradeLabels:G.labels}:{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed,canVote:f.vote.eligible.includes(id)}:null};
+ return {simulationVersion:w.simulationVersion||1,landRevision:w.land?.revision||0,land:(!L.current(w)||knownLandRevision!==w.land.revision)?L.publicLand(w):null,rulesVersion:f.rulesVersion||1,day:f.day,seconds:Math.max(0,Math.ceil((1200-f.dayTicks)/10)),money:f.money,tax:tax(f),sales:f.sales,ended:f.ended,goalReached:!!f.goalReached,levels:f.levels,resources:Object.values(f.resources),belts:Object.values(f.belts),drops:Object.values(f.drops||{}),sell:f.sell,...I.publicState(f,w.players[id]),...(L.current(w)?{...Q.publicState(f,w.players[id]),upgradeLabels:G.labels}:{}),vote:f.vote?{...D.publicVote(f.vote,now),selected:f.vote.ballots[id]?.index??-1,ownConfirmed:!!f.vote.ballots[id]?.confirmed,canVote:f.vote.eligible.includes(id)}:null};
 }
 function finishVote(f,now){
  if(!f.vote)return false;
@@ -47,6 +47,7 @@ function advance(w,ticks,active,now){
  if(f.ended)return 0;
  if(f.vote){finishVote(f,now);return 0;}
  if(!active.length||ticks<=0)return 0;
+ for(const [,p] of active)Demol.collect(f,p);
  const usable=Math.min(ticks,1200-f.dayTicks);
  const Stats=require('./stats.cjs');Stats.record(w,active,false);
  if(L.current(w)){
@@ -87,6 +88,7 @@ function apply(w,id,p,c,now){
  if(c.kind==='tame'){if(!L.current(w))D.fail(409,'Mundo legado.');Bio.tame(w,p,c.machine);return [];}
  if(c.kind==='buy_land'){L.buy(w,c.qty);return [];}
  if(c.kind==='build_bridge'){L.bridge(w,p,c.dx,c.dy);return [];}
+ if(c.kind==='demolish')return Demol.hit(w,p,c,now);
  if(c.kind==='gather'){
   if(L.current(w)){N.gather(w,p,c.machine,now);return [];}
   if(typeof c.machine!=='string')D.fail(400,'Alvo inválido.');
@@ -125,5 +127,5 @@ function apply(w,id,p,c,now){
  }
  D.fail(400,'Comando desconhecido.');
 }
-const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel','build_logistics','tame'];
+const kinds=['vote','gather','sell','build_saw','build_belt','rotate','build_industry','craft_industry','sell_all','buy_land','build_bridge','craft_enqueue','craft_cancel','build_logistics','tame','demolish'];
 module.exports={init,advance,apply,publicState,kinds,tax};

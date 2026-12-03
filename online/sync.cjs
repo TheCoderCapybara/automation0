@@ -38,7 +38,7 @@ function change(w,ids,ms,now){
  w.history.push(entry);if(w.history.length>HISTORY)w.history.shift();
 }
 function publicPlayer(id,p,now){return {id,x:p.x,y:p.y,online:online(p,now)};}
-function publicMachine(m,now,w){return {id:m.id,x:m.x,y:m.y,input:m.input,output:m.output,progress:m.progress,lockedBy:m.lock&&m.lock.expires>now?m.lock.owner:null,...I.publicMachine(w,m)};}
+function publicMachine(m,now,w){return {id:m.id,x:m.x,y:m.y,input:m.input,output:m.output,progress:m.progress,hp:m.hp??100,hpMax:100,lockedBy:m.lock&&m.lock.expires>now?m.lock.owner:null,...I.publicMachine(w,m)};}
 function release(w,id){const changed=[];for(const m of Object.values(w.machines))if(m.lock?.owner===id){m.lock=null;changed.push(m.id);}return changed;}
 function advance(w,now){
  // No simulation catch-up after downtime. Time is derived exclusively from server clock.
@@ -147,7 +147,7 @@ function exchange(l,id,b,now){
  }
  let state;
  // Full snapshot on reconnect, invalid base, or history gap.
- if(!D.int(b.since,0,w.revision)||b.since<(w.history[0]?.revision??w.revision)-1)state=snapshot(w,id,now);
+ if(!D.int(b.since,0,w.revision)||b.since<(w.lastRemovalRevision||0)||b.since<(w.history[0]?.revision??w.revision)-1)state=snapshot(w,id,now);
  else{
   const entries=w.history.filter(e=>e.revision>b.since);
   const ps={},ms={};

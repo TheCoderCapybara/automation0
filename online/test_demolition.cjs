@@ -1,0 +1,12 @@
+'use strict';
+const A=require('node:assert/strict'),D=require('./domain.cjs'),S=require('./sync.cjs'),X=require('./demolition.cjs');
+const l=D.createLobby({id:'refund',host:'a',maxPlayers:1,listed:false,seed:15,scenario:'standard',economy:'classic'},1000),w=S.start(l,'a',1000),p=w.players.a;
+p.inventory={log:98,stone:99};w.machines={m:{id:'m',type:'serraria',x:p.x,y:p.y,inputs:{log:2},outputs:{plank:3},fuel:{log:1},modules:[1,0,0]}};
+for(let j=0;j<4;j++)X.hit(w,p,{machine:'m'},1000+j*700);
+A.equal(w.machines.m.hp,20);X.hit(w,p,{machine:'m'},3800);A.equal(w.machines.m,undefined);
+A.equal(p.inventory.log,100);A.equal(p.inventory.stone,100);A.equal(p.inventory.plank,3);A.equal(p.inventory.capacity_module,1);
+A.equal(Object.values(w.factory.drops).find(v=>v.kind==='log').qty,7);
+A.equal(Object.values(w.factory.drops).find(v=>v.kind==='stone').qty,2);
+p.inventory.log=0;p.inventory.stone=0;X.collect(w.factory,p);A.equal(p.inventory.log,7);A.equal(p.inventory.stone,2);A.equal(Object.keys(w.factory.drops).length,0);
+A.throws(()=>X.hit(w,p,{machine:'m'},5000));A.ok(w.lastRemovalRevision>0);
+console.log('Demolition: complete recipe, inventory, modules and persistent overflow passed');

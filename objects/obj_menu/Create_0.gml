@@ -205,7 +205,7 @@ sync_zoom=1.5;
 sync_cam_x=0; sync_cam_y=0;
 sync_visual={};
 sync_hotbar=array_create(10,"");
-sync_selected=-1;
+sync_selected=0;
 sync_craft_scroll=0;
 sync_pin="";
 sync_hot_x=floor((gui_w-360)/2);
@@ -236,14 +236,13 @@ sync_cat=function(_kind) {
     return undefined;
 };
 sync_select_slot=function(_h) {
-    sync_build=""; sync_selected=-1;
     if(_h<0||_h>=10) return;
+    sync_build=""; sync_selected=_h;
     var _kind=sync_hotbar[_h];
     if(_kind=="" || sync_qty(_kind)<=0 || sync_cat(_kind)==undefined) return;
-    sync_selected=_h;
     sync_build=_kind=="bridge"?"build_bridge":(sync_modern()&&(string_pos("esteira",_kind)==1||_kind=="divisor"||_kind=="unificador")?"build_logistics":(_kind=="serraria"?"build_saw":(_kind=="esteira"?"build_belt":"build_industry")));
 };
-sync_clear_build=function(){sync_build="";sync_selected=-1;};
+sync_clear_build=function(){sync_build="";};
 sync_world_x=function(_x){return sync_cam_x+(_x-gui_w/2)/sync_zoom;};
 sync_world_y=function(_y){return sync_cam_y+(_y-gui_h/2)/sync_zoom;};
 sync_screen_x=function(_x){return gui_w/2+(_x-sync_cam_x)*sync_zoom;};
@@ -276,8 +275,12 @@ sync_find_target = function(_kind, _wx, _wy) {
         var _ids=variable_struct_get_names(sync_machines);
         for(var _j=0;_j<array_length(_ids);_j++){
             var _m=sync_machines[$ _ids[_j]],_dd=point_distance(_wx,_wy,_m.x,_m.y);
-            if(_dd<=54&&_dd<_dist&&point_distance(_self.x,_self.y,_m.x,_m.y)<=180){_best=_m.id;_dist=_dd;}
+            if(_dd<=54&&_dd<_dist&&point_distance(_self.x,_self.y,_m.x,_m.y)<=(_kind=="demolish"?224:180)){_best=_m.id;_dist=_dd;}
         }
+    }
+    if(_kind=="demolish")for(var _j=0;_j<array_length(sync_factory.belts);_j++){
+        var _b=sync_factory.belts[_j],_dd=point_distance(_wx,_wy,_b.x,_b.y);
+        if(_dd<=42&&_dd<_dist&&point_distance(_self.x,_self.y,_b.x,_b.y)<=224){_best=_b.id;_dist=_dd;}
     }
     return _best;
 };

@@ -105,10 +105,11 @@ for (var h = 0; h < 10; h++) {
     var bx = hotbar_x+h*hotbar_slot;
     var by = hotbar_y;
     var kind = hotbar[h];
-    draw_set_color(kind != "" && (kind == placing_type || (kind=="upgrade_wrench" && module_tool_equipped)) ? c_yellow : make_color_rgb(46,51,57));
+    draw_set_color(h==hotbar_selected ? make_color_rgb(103,85,31) : make_color_rgb(46,51,57));
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,false);
-    draw_set_color(c_gray);
+    draw_set_color(h==hotbar_selected?c_yellow:c_gray);
     draw_rectangle(bx,by,bx+hotbar_slot-2,by+hotbar_slot-2,true);
+    if(h==hotbar_selected) draw_rectangle(bx+1,by+1,bx+hotbar_slot-3,by+hotbar_slot-3,true);
     if (kind != "") {
         var qty = count_item(kind);
         draw_item_icon(kind,bx+(hotbar_slot-2)/2,by+(hotbar_slot-2)/2,hotbar_slot-2,qty>0?1:0.35);
@@ -515,14 +516,14 @@ for (var ci=0;ci<array_length(craft_buttons);ci++) {
     }
 }
 if (array_length(visible_rows)>craft_rows) {
-    var bar_x = craft_x+craft_w-4;
+    var bar_x = craft_x+craft_w-10;
     var bar_h = craft_rows*craft_step-3;
     var thumb_h = max(8,bar_h*craft_rows/array_length(visible_rows));
     var thumb_y = craft_grid_y+(bar_h-thumb_h)*craft_scroll/max(1,array_length(visible_rows)-craft_rows);
     draw_set_color(make_color_rgb(30,37,44));
-    draw_rectangle(bar_x,craft_grid_y,bar_x+3,craft_grid_y+bar_h,false);
+    draw_rectangle(bar_x,craft_grid_y,bar_x+9,craft_grid_y+bar_h,false);
     draw_set_color(make_color_rgb(150,169,180));
-    draw_rectangle(bar_x,thumb_y,bar_x+3,thumb_y+thumb_h,false);
+    draw_rectangle(bar_x,thumb_y,bar_x+9,thumb_y+thumb_h,false);
 }
 draw_set_halign(fa_left);
 draw_set_valign(fa_top);

@@ -15,6 +15,7 @@ inventory = array_create(inventory_cols * inventory_rows, undefined);
 
 // Barra de referências: não contém nem reserva itens.
 hotbar = array_create(10, "");
+hotbar_selected = 0;
 hotbar_x = 0;
 hotbar_y = 0;
 hotbar_slot = 36;
@@ -24,13 +25,14 @@ hotbar_hit = function(_mx,_my) {
 };
 hotbar_select = function(_index) {
     if (_index<0 || _index>=array_length(hotbar)) return;
+    hotbar_selected = _index;
     var kind = hotbar[_index];
+    stop_placing();
+    module_tool_equipped=false;
     if (kind=="upgrade_wrench" && count_item(kind)>0 && scr_craft_available(kind)) {
-        if (module_tool_equipped) module_tool_equipped=false;
-        else equip_upgrade_tool();
+        equip_upgrade_tool();
         return;
     }
-    module_tool_equipped=false;
     if (kind != "" && count_item(kind)>0 && variable_struct_exists(building_objects,kind)) start_placing(kind);
 };
 
@@ -41,8 +43,7 @@ hotbar_assign = function(_index,_kind) {
     hotbar[_index] = _kind;
     return_held();
     left_pick = false;
-    if (_kind=="upgrade_wrench") equip_upgrade_tool();
-    else hotbar_select(_index);
+    hotbar_select(_index);
     return true;
 };
 
