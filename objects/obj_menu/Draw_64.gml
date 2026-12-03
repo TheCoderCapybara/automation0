@@ -76,7 +76,12 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     var _b=sync_factory.belts[_j],_x=sync_screen_x(_b.x),_y=sync_screen_y(_b.y);
                     if(!sync_visible(_x,_y))continue;
                     var _kind=_b[$ "type"]==undefined?"esteira":_b.type;var _spr=asset_get_index("spr_"+_kind);if(_spr<0)_spr=spr_esteira;var _visual=scr_structure_view(_kind,-90*_b.dir);if(_visual==undefined)draw_sprite_ext(_spr,0,_x,_y,_z,_z,-90*_b.dir,c_white,1);else draw_sprite_ext(_spr,_visual.frame,_x,_y,_z*_visual.flip,_z,0,c_white,1);
+                    if(is_real(_b[$ "hp"])&&_b.hp<100){draw_set_color(c_lime);draw_rectangle(_x-16,_y-24,_x-16+32*_b.hp/100,_y-21,false);draw_set_color(c_white);}
                     if(_b.buffer>0){var _item=is_array(_b[$ "items"])&&array_length(_b.items)>0?_b.items[0]:"plank";sync_icon(_item,_x,_y,18,1);}
+                }
+                if(is_array(sync_factory[$ "drops"]))for(var _j=0;_j<array_length(sync_factory.drops);_j++){
+                    var _drop=sync_factory.drops[_j],_dx=sync_screen_x(_drop.x),_dy=sync_screen_y(_drop.y);
+                    if(sync_visible(_dx,_dy)){sync_icon(_drop.kind,_dx,_dy,24);draw_set_color(c_white);draw_text_transformed(_dx+8,_dy+6,string(_drop.qty),0.65,0.65,0);}
                 }
                 // Ordenação por Y como no mundo local, sem recriar instâncias de produção.
                 var _entities=[];
@@ -94,7 +99,7 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                     if(_spr>=0){
                         var _dir=is_real(_m[$ "dir"])?_m.dir:0;
                         var _visual=is_string(_m[$ "type"])?scr_structure_view(_m.type,-90*_dir):undefined;
-                        array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:_visual==undefined?0:_visual.frame,flip:_visual==undefined?1:_visual.flip,angle:_visual==undefined?-90*_dir:0,who:"",own:false});
+                        array_push(_entities,{x:_m.x,y:_m.y,spr:_spr,frame:_visual==undefined?0:_visual.frame,flip:_visual==undefined?1:_visual.flip,angle:_visual==undefined?-90*_dir:0,who:"",own:false,hp:_m[$ "hp"],maxhp:_m[$ "hpMax"]});
                     }
                 }
                 var _ps=variable_struct_get_names(sync_players);
@@ -141,8 +146,9 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                 if(sync_panel==""&&sync_target==""&&!sync_paused&&!is_struct(sync_factory.vote)&&!sync_factory.ended){draw_set_halign(fa_center);draw_text_transformed(gui_w/2,sync_hot_y-23,sync_build!=""?"Clique para construir | botão direito cancela":"Colete com o botão esquerdo · interaja com o direito · venda na caixa",0.8,0.8,0);draw_set_halign(fa_left);}
                 for(var _h=0;_h<10;_h++){
                     var _bx=sync_hot_x+_h*36,_by=sync_hot_y,_kind=sync_hotbar[_h];
-                    draw_set_color(_h==sync_selected?c_yellow:make_color_rgb(46,51,57));draw_rectangle(_bx,_by,_bx+34,_by+34,false);
-                    draw_set_color(c_gray);draw_rectangle(_bx,_by,_bx+34,_by+34,true);
+                    draw_set_color(_h==sync_selected?make_color_rgb(103,85,31):make_color_rgb(46,51,57));draw_rectangle(_bx,_by,_bx+34,_by+34,false);
+                    draw_set_color(_h==sync_selected?c_yellow:c_gray);draw_rectangle(_bx,_by,_bx+34,_by+34,true);
+                    if(_h==sync_selected)draw_rectangle(_bx+1,_by+1,_bx+33,_by+33,true);
                     if(_kind!=""){var _qty=sync_qty(_kind);sync_icon(_kind,_bx+17,_by+17,34,_qty>0?1:0.35);draw_set_color(c_white);draw_text_transformed(_bx+17,_by+20,string(_qty),0.65,0.65,0);}
                     draw_set_color(c_white);draw_text_transformed(_bx+2,_by+1,string((_h+1) mod 10),0.65,0.65,0);
                 }
@@ -193,6 +199,8 @@ if (screen=="game_type" || string_pos("online_",screen)==1) {
                         var _idx=sync_craft_scroll*10+_j;
                         if(_idx<array_length(_craft_list)){var _cat=_craft_list[_idx];sync_icon(_cat.id,_cx+16,_iy+16,32);}
                     }
+                    var _max_row=max(0,ceil(array_length(_craft_list)/10)-8);
+                    if(_max_row>0){draw_set_color(make_color_rgb(30,37,44));draw_rectangle(714,220,727,475,false);draw_set_color(c_gray);var _thumb_y=220+235*sync_craft_scroll/_max_row;draw_rectangle(714,_thumb_y,727,_thumb_y+20,false);draw_set_color(c_white);}
                     var _hover=sync_craft_hit(device_mouse_x_to_gui(0)-ui_x,device_mouse_y_to_gui(0)-ui_y);
                     if(_hover!=undefined){var _line=_hover.name+" — "+_hover.cost+(sync_modern()?" | "+string(_hover.seconds)+"s | x"+string(_hover.qty):"");draw_set_color(c_white);var _fit=min(0.85,676/max(1,string_width(_line)));draw_text_transformed(36,481,_line,_fit,_fit,0);}
                     draw_set_color(c_white);draw_text_transformed(36,504,sync_modern()?"Clique: fabricar | Shift: 5 lotes | 1–0: fixar construção":"Clique para fabricar | Passe o mouse e pressione 1–0 para fixar na barra",0.75,0.75,0);

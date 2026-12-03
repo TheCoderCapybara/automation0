@@ -6,6 +6,7 @@ var _retired_structure = scr_retired_structure(item_type);
 if (_retired_structure) hp = 0;
 // Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
+    // Receita integral: devolve ingredientes diretos, sem aplicar desconto por desgaste.
     if (_retired_structure) {
         scr_refund_item("plank",6,x,y);
         if (item_type == "colhedora") scr_refund_item("stone",4,x,y);
@@ -16,7 +17,7 @@ if (hp <= 0) {
         if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
         for (var i = 0; i < array_length(gui.recipes); i++) {
             var recipe = gui.recipes[i];
-            if (recipe.result != item_type) continue;
+            if (_retired_structure || recipe.result != item_type) continue;
             for (var j = 0; j < array_length(recipe.cost); j++) {
                 var cost = recipe.cost[j];
                 scr_refund_item(cost.type,cost.qty,x,y);

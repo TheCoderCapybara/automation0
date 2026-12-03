@@ -77,7 +77,7 @@ switch (_route) {
         if (!is_string(_data[$ "connection"])) { online_notice="Resposta de reconexão inválida."; break; }
         sync_deferred=undefined;sync_exit_requested=false;sync_connection=_data.connection; sync_seq=0; sync_revision=-1; sync_target=""; sync_pending=undefined; sync_build="";
         sync_need_resume=false; sync_auto_reconnect=false; sync_last_renew=current_time;
-        sync_visual={}; sync_paused=false; sync_panel=""; sync_selected=-1; sync_pin=""; sync_land_rev=-1;
+        sync_visual={}; sync_paused=false; sync_panel=""; sync_selected=0; sync_pin=""; sync_land_rev=-1;
         if (sync_apply(_data)) { screen="online_sync"; sync_last_poll=current_time; }
         else { sync_need_resume=true; online_notice="Snapshot inválido."; }
         break;
