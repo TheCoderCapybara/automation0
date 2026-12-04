@@ -1,5 +1,9 @@
 # Multiplayer testável — checkpoint 2026-12-03
 
+## Retomada em 2026-12-04
+
+O dono aprovou os testes do anfitrião, incluindo as interações compartilhadas que conseguiu testar, inventário, fabricação, fila e interface. O convidado apresentou desconexões recorrentes durante o playtest. A causa segue em aberto. A próxima rodada deve começar coletando o motivo da desconexão e reproduzindo-a antes de validar a estabilidade da sessão do convidado.
+
 ## Gates da integração atual
 
 Os relatos anteriores de execução abaixo ficam como histórico. A confirmação dos gates usa evidência da branch `cooperativo-integracao`.
@@ -11,7 +15,7 @@ Os relatos anteriores de execução abaixo ficam como histórico. A confirmaçã
 | P2 — Base | ✅ Gate estático | Validador de projeto, análise GML e guard de sprites aprovados. Alterações implementadas, não testadas em runtime. |
 | P3 — Relay e contas | ✅ Gate local | JWT sintético, bloqueio de auth dev fora do ambiente permitido, fuzz, 50 salas com 200 jogadores e SQL em PGlite. Serviços e tokens reais ficaram fora do teste. |
 | P4 — Transporte | ✅ Provado | O dono confirmou 16 ecos e duas conexões WS no GameMaker Windows VM LTS 2026.1.1.30. WebSocket escolhido. Ver `GATE0_RESULTADO.md`. |
-| P5 — Coop no jogo | Parcial | M1: o dono aprovou a movimentação na arena em duas instâncias Windows após a correção do convidado (`84ee71d`). M2–M6 aguardam integração e testes. |
+| P5 — Coop no jogo | Parcial | M1 e os cenários do M2 na arena e na Room1 aprovados pelo dono. Na Room1, o dono também aprovou coleta, crédito no inventário, fabricação, posicionamento e demolição do depósito com devolução única ao jogador do golpe final. M4–M6 pendentes. |
 | P6 — Aceitação | ⛔ Pendente | Falta execução da fábrica compartilhada pelo dono e medição com quatro jogadores. |
 | P7 — Build para o amigo | ⛔ Pendente | Falta o pacote da branch e a partida com o amigo. |
 
@@ -80,8 +84,8 @@ Brevo: o proprietário informa que o SMTP já está configurado e solucionou o l
 | Limpeza anterior | Parcial aprovado | Validador, migração e recuperação simuladas; falta GameMaker |
 | M0 HTTP | Validado para o caminho HTTP local | Servidor testado com Node e probe aprovado no GameMaker pelo proprietário |
 | M1 movimento | Integração local experimental | Dois runners Windows trocaram INPUT/STATE e detectaram perda do host. Um teste adicional enviou entrada direcional ao host GML e confirmou movimento e parada nas posições publicadas. |
-| M2 inventário por jogador | Pendente | Contexto de jogador no host não integrado |
-| M3 construção/coleta/crafting | Pendente | Autoridade e comandos de gameplay ainda não implementados |
+| M2 inventário por jogador | Aprovado no laboratório | O dono aprovou fabricação, cancelamento e excedente na arena e na Room1. O host aplica a mesma lógica de crafting aos estoques por conta. A mochila de dois slots foi usada para reproduzir o excedente. |
+| M3 construção/coleta/crafting | Parcial | O dono aprovou coleta, fabricação, colocação e demolição do depósito na Room1. A interface nativa com 80 slots, mão, barra rápida, fila e depósito compartilhado passou no teste técnico. A serraria usa a produção nativa no host, com entrada, combustível, progresso e saída replicados. O teste Windows VM confirmou que a receita aguarda combustível, produz duas tábuas e permite retirar a saída. O playtest do inventário, depósito compartilhado e serraria está pendente. |
 | M4 replicação | Pendente | Sem snapshot de mundo, deltas, IDs estáveis ou tombstones |
 | M5 voto, pausa, loja | Pendente | Exclusividade e fluxo GML não integrados |
 | M6 saves e escala | Pendente | Sem persistência online ou paridade comprovada |
