@@ -1,10 +1,47 @@
-function LabMovement(_join_code) constructor {
+function scr_lab_world_active() {
+    return A0_MOVEMENT_LAB && room == Room1 && variable_global_exists("lab_world_seed") && global.lab_world_seed >= 0;
+}
+
+function scr_lab_layout_window(_host) {
+    var _half = floor(display_get_width() / 2);
+    var _width = min(840, max(1, _half - 64));
+    var _height = max(1, round(_width * 9 / 16));
+    var _left = floor((_half - _width) / 2) + (_host ? 0 : _half);
+    global.screen_w = _width;
+    global.screen_h = _height;
+    if (window_get_fullscreen()) window_set_fullscreen(false);
+    window_set_size(_width, _height);
+    window_set_position(_left, 72);
+}
+
+function LabMovement(_join_code, _world = false) constructor {
     is_host = _join_code == "";
+    use_world = _world;
+    world_avatar = noone;
+    layout_due = 0;
     room_code = _join_code;
     token = "";
     account = "";
     host_account = "";
     peer_account = "";
+    player_inventory = {};
+    local_craft = undefined;
+    craft_input = "";
+    craft_drops = [];
+    broken_nodes = [];
+    placed_depots = [];
+    next_depot_id = 1;
+    world_gui = noone;
+    bag_commands = [];
+    bag_drag_slot = -1;
+    bag_right_slots = [];
+    bag_right_drag = false;
+    bag_build_slot = -1;
+    bag_build_time = 0;
+    world_input = undefined;
+    placing_building = "";
+    depot_recipe = undefined;
+    plank_recipe = scr_manual_industrial_recipe(scr_industrial_recipes("serraria")[0], "serraria", 0, "Tábua");
     channel = new NetMovementChannel();
     ticket = "";
     waiting = false;
@@ -31,6 +68,12 @@ function LabMovement(_join_code) constructor {
         host_actor = noone;
         guest_actor = noone;
         connected = false;
+        player_inventory = {};
+        local_craft = undefined;
+        craft_drops = [];
+        broken_nodes = [];
+        placed_depots = [];
+        bag_commands = [];
         channel.close();
         if (token != "") post("/session/logout", {});
         token = "";
@@ -60,11 +103,556 @@ function LabMovement(_join_code) constructor {
         _actor.native_remote_control = true;
         _actor.lab_target_x = _x;
         _actor.lab_target_y = _y;
-        _actor.is_on_land = method(_actor, function(_px, _py) {
-            return _px >= 100 && _px <= room_width - 100
-                && _py >= 175 && _py <= room_height - 100;
-        });
+        if (!use_world) {
+            _actor.is_on_land = method(_actor, function(_px, _py) {
+                return _px >= 100 && _px <= room_width - 100
+                    && _py >= 175 && _py <= room_height - 100;
+            });
+        }
         return _actor;
+    };
+
+    spawn_guest = function() {
+        if (!use_world) return create_actor(760, 400);
+        var _actor = create_actor(host_actor.x, host_actor.y);
+        for (var _angle = 0; _angle < 360; _angle += 45) {
+            var _x = host_actor.x + lengthdir_x(48, _angle);
+            var _y = host_actor.y + lengthdir_y(48, _angle);
+            if (_actor.is_on_land(_x, _y) && !_actor.is_blocked(_x, _y)) {
+                _actor.x = _x;
+                _actor.y = _y;
+                break;
+            }
+        }
+        return _actor;
+    };
+
+    bind_world_avatar = function() {
+        world_avatar = instance_find(obj_player, 0);
+        world_gui = instance_find(obj_draw_GUI, 0);
+        world_avatar.native_remote_control = true;
+        obj_camera.obj_target = world_avatar;
+        scr_lab_layout_window(is_host);
+        layout_due = current_time + 1400;
+        show_debug_message("A0 LAB WINDOW " + string(window_get_x()) + " " + string(window_get_y())
+            + " " + string(window_get_width()) + " " + string(window_get_height()));
+        var _recipes = world_gui.craft_recipe_index[$ "deposito"];
+        depot_recipe = _recipes[0];
+        if (is_host) {
+            host_actor = world_avatar;
+            bind_inventory(host_actor, account);
+            show_debug_message("A0 MOVEMENT JOIN " + room_code);
+        }
+    };
+
+    spill_craft = function(_type, _x, _y) {
+        array_push(craft_drops, {x: _x, y: _y, type: _type});
+    };
+
+    bind_inventory = function(_actor, _account) {
+        var _stock = player_inventory[$ _account];
+        if (_stock == undefined) {
+            if (use_world) {
+                _stock = _actor == world_avatar ? world_gui
+                    : instance_create_layer(0, 0, "Instances", obj_draw_GUI, {lab_headless:true});
+                _stock.craft_spill = spill_craft;
+            } else {
+                var _slots = use_world || _account == account ? 80 : 2;
+                _stock = {
+                    inventory: array_create(_slots, undefined), pack_size: ITEM_STACK_LIMIT,
+                    recipes: [plank_recipe], building_objects: {}, craft_recipe_index: {plank: [plank_recipe]}
+                };
+                scr_bind_crafting(_stock, spill_craft);
+            }
+            scr_inventory_starting_kit(_stock);
+            player_inventory[$ _account] = _stock;
+        }
+        _actor.lab_inventory = _stock;
+        _actor.lab_next_hit = 0;
+        _actor.lab_bag_open = false;
+    };
+
+    depot_by_id = function(_id) {
+        var _target = noone;
+        if (_id <= 0) return _target;
+        with (obj_parent_construcao) {
+            if (variable_instance_exists(id,"lab_depot_id") && lab_depot_id == _id && hp > 0) _target = id;
+        }
+        return _target;
+    };
+
+    depot_accessible = function(_actor, _target) {
+        return instance_exists(_target) &&
+            point_distance(_actor.x, _actor.y, _target.x, _target.y) <= _target.access_range;
+    };
+
+    close_bag = function(_actor) {
+        _actor.lab_inventory.close_inventory(_actor, spill_craft);
+        _actor.lab_bag_open = false;
+    };
+
+    apply_bag = function(_actor, _cmd) {
+        if (!use_world || !is_struct(_cmd)) return;
+        var _stock = _actor.lab_inventory;
+        if (_cmd.op == "close") {
+            close_bag(_actor);
+            return;
+        }
+        if (_cmd.op == "open") {
+            var _target = depot_by_id(_cmd.depot);
+            if (_cmd.depot != 0 && !depot_accessible(_actor, _target)) return;
+            if (_stock.industrial_target != _target) close_bag(_actor);
+            _stock.industrial_target = _target;
+            _actor.lab_bag_open = true;
+            if (_stock == world_gui) _stock.show_inventory = true;
+            return;
+        }
+        switch (_cmd.op) {
+            case "select":
+                _stock.hotbar_selected = _cmd.slot;
+                return;
+            case "clear":
+                _stock.hotbar[_cmd.slot] = "";
+                return;
+            case "bind":
+                var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
+                if (_item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+                    _stock.hotbar[_cmd.slot] = _item.type;
+                    _stock.hotbar_selected = _cmd.slot;
+                    _stock.return_held();
+                }
+                return;
+        }
+        var _depot = _stock.industrial_target;
+        if (_depot != noone && !depot_accessible(_actor, _depot)) {
+            close_bag(_actor);
+            return;
+        }
+        if (!_actor.lab_bag_open) return;
+        if (_cmd.op == "cancel") {
+            _stock.cancel_craft_job(0, _actor);
+            return;
+        }
+        if (_cmd.op == "craft") {
+            if (_depot == noone && _stock.craft_queue_qty == 0) {
+                var _recipes = _stock.craft_recipe_index[$ _cmd.recipe];
+                if (is_array(_recipes)) _stock.craft(_recipes[0], _cmd.amount);
+            }
+            return;
+        }
+        if (instance_exists(_depot) && _depot.item_type == "deposito" && _cmd[$ "depot"] == _depot.lab_depot_id) {
+            switch (_cmd.op) {
+                case "export":
+                    _depot.export_enabled = !_depot.export_enabled;
+                    return;
+                case "filter":
+                    _depot.export_filter = _stock.held == undefined ? "" : _stock.held.type;
+                    _stock.return_held();
+                    return;
+                case "reserve":
+                    var _reserve = _depot.export_reserve;
+                    _depot.export_reserve = _reserve == 0 ? 10 : (_reserve == 10 ? 25 : (_reserve == 25 ? 50 : 0));
+                    return;
+            }
+        }
+        if (_cmd.op == "return") {
+            _stock.return_held();
+            return;
+        }
+        if (!variable_struct_exists(_cmd,"slot")) return;
+        var _slot = _cmd.slot;
+        if (_cmd[$ "shift"] == true && instance_exists(_depot) && _depot.lab_depot_id != _cmd.depot) return;
+        if (_slot >= 1000 && (!instance_exists(_depot) || _depot.lab_depot_id != _cmd.depot)) return;
+        if (_cmd.op == "place") {
+            _stock.place_held_at(_slot);
+            return;
+        }
+        if (_cmd.op == "one") {
+            _stock.place_one_at(_slot);
+            return;
+        }
+        var _item = _stock.read_slot(_slot);
+        if (_stock.held != undefined) {
+            if (_cmd.op == "gather" && _stock.held_from == _slot) _stock.gather_into_held();
+            else if (_cmd.op == "right") _stock.place_one_at(_slot);
+            else _stock.place_held_at(_slot);
+        } else if (_item != undefined) {
+            var _amount = _cmd.op == "right" ? ceil(_item.qty / 2) : _item.qty;
+            if (_cmd.shift && instance_exists(_depot)) _stock.quick_transfer(_slot, _amount);
+            else _stock.take_slot(_slot, _amount);
+        }
+    };
+
+    apply_craft = function(_actor, _action) {
+        var _stock = _actor.lab_inventory;
+        switch (_action) {
+            case "craft":
+                if (_stock.craft_queue_qty == 0) _stock.craft(plank_recipe, 1);
+                break;
+            case "depot":
+                if (use_world && _stock.craft_queue_qty == 0) _stock.craft(depot_recipe, 1);
+                break;
+            case "cancel":
+                _stock.cancel_craft_job(0, _actor);
+                break;
+        }
+    };
+
+    apply_world = function(_actor, _command) {
+        if (!use_world || !is_struct(_command)) return;
+        var _stock = _actor.lab_inventory;
+        if (_command.kind == "place") {
+            var _type = _command[$ "type"];
+            if (_type == undefined) _type = "deposito";
+            var _size = world_gui.building_sizes[$ _type];
+            var _cx = floor(_command.x / 32) * 32 + _size.w * 16;
+            var _cy = floor(_command.y / 32) * 32 + _size.h * 16;
+            if (_stock.count_item(_type) < 1 ||
+                !scr_world_build_valid(_actor, _type, _cx, _cy, _size.w, _size.h, noone)) return;
+            var _building = scr_world_create_building(_type, world_gui.building_objects[$ _type], _cx, _cy, _size, 0);
+            if (!instance_exists(_building)) return;
+            _building.lab_depot_id = next_depot_id++;
+            _building.lab_machine_host = true;
+            _stock.remove_item(_type, 1);
+            return;
+        }
+        if (_command.kind != "harvest" || current_time < _actor.lab_next_hit) return;
+        var _depot = scr_world_get_building_at(_command.x, _command.y);
+        if (instance_exists(_depot) && variable_instance_exists(_depot,"lab_depot_id")) {
+            if (point_distance(_actor.x, _actor.y, _depot.x, _depot.y) > _actor.range) return;
+            if (host_actor.lab_inventory.industrial_target == _depot ||
+                (instance_exists(guest_actor) && guest_actor.lab_inventory.industrial_target == _depot)) return;
+            _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
+            _depot.hp -= _actor.dmg;
+            _depot.alarm[0] = _depot.health_bar_duration;
+            scr_world_demolish(_depot, _stock, spill_craft);
+            return;
+        }
+        var _target = instance_position(_command.x, _command.y, obj_parent_breakable);
+        if (!instance_exists(_target) || (_target.object_index != obj_tree && _target.object_index != obj_rock) ||
+            _target.hp <= 0 || point_distance(_actor.x, _actor.y, _target.x, _target.y) > _actor.range) return;
+        _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
+        _target.hp -= _actor.dmg * obj_game.upgrade_factor("harvest", 0.1);
+        _target.alarm[0] = _target.health_bar_duration;
+        if (_target.hp <= 0) {
+            array_push(broken_nodes, {x: _target.x, y: _target.y});
+            instance_destroy(_target);
+        }
+    };
+
+    collect_world = function() {
+        // Os drops emitidos pelas árvores e rochas usam o mesmo estoque compartilhado do excedente.
+        for (var _i = instance_number(obj_parent_drop_item) - 1; _i >= 0; _i--) {
+            var _item = instance_find(obj_parent_drop_item, _i);
+            spill_craft(_item.item_type, _item.x, _item.y);
+            instance_destroy(_item, false);
+        }
+        for (var _i = array_length(craft_drops) - 1; _i >= 0; _i--) {
+            var _drop = craft_drops[_i];
+            var _target = noone;
+            var _host_dist = point_distance(host_actor.x, host_actor.y, _drop.x, _drop.y);
+            var _guest_dist = instance_exists(guest_actor) ? point_distance(guest_actor.x, guest_actor.y, _drop.x, _drop.y) : infinity;
+            if (_host_dist <= 22 && _host_dist <= _guest_dist) _target = host_actor;
+            else if (_guest_dist <= 22) _target = guest_actor;
+            if (instance_exists(_target) && scr_add_to_inventory(_drop.type, _target.lab_inventory)) {
+                array_delete(craft_drops, _i, 1);
+            }
+        }
+    };
+
+    apply_world_snapshot = function(_state) {
+        if (!use_world || !is_struct(_state)) return;
+        for (var _i = array_length(broken_nodes); _i < array_length(_state.broken); _i++) {
+            var _node = _state.broken[_i];
+            with (obj_parent_breakable) {
+                if (x == _node.x && y == _node.y && (object_index == obj_tree || object_index == obj_rock)) {
+                    instance_destroy(id, false);
+                }
+            }
+        }
+        for (var _i = 0; _i < array_length(placed_depots); _i++) {
+            var _old = placed_depots[_i];
+            var _survives = false;
+            for (var _j = 0; _j < array_length(_state.depots); _j++) {
+                if (_state.depots[_j].key == _old.key) {
+                    _survives = true;
+                    break;
+                }
+            }
+            if (_survives) continue;
+            var _removed = scr_world_get_building_at(_old.x, _old.y);
+            if (!instance_exists(_removed) || !variable_instance_exists(_removed,"lab_depot_id")) continue;
+            _removed.unregister_ports();
+            _removed.unregister_footprint();
+            instance_destroy(_removed, false);
+        }
+        for (var _i = 0; _i < array_length(_state.depots); _i++) {
+            var _depot = _state.depots[_i];
+            var _replica = scr_world_get_building_at(_depot.x, _depot.y);
+            if (!instance_exists(_replica)) {
+                var _type = _depot[$ "type"];
+                if (_type == undefined) _type = "deposito";
+                _replica = scr_world_create_building(_type, world_gui.building_objects[$ _type],
+                    _depot.x, _depot.y, world_gui.building_sizes[$ _type], 0);
+                _replica.lab_depot_id = _depot.key;
+            }
+            _replica.input_slots = decode_slots(_depot.slots, array_length(_replica.input_slots));
+            if (_replica.item_type == "serraria") {
+                _replica.output_slots = decode_slots(_depot.output, 2);
+                _replica.fuel_slot = array_length(_depot.fuel) == 0 ? undefined : _depot.fuel[0];
+                _replica.fuel_timer = _depot.fuel_timer;
+                _replica.fuel_duration = _depot.fuel_duration;
+                _replica.active_recipe = _depot.recipe;
+                _replica.machine_timer = _depot.timer;
+                _replica.production_time = _depot.duration;
+            }
+            _replica.export_enabled = _depot.enabled;
+            _replica.export_filter = _depot.filter;
+            _replica.export_reserve = _depot.reserve;
+            if (instance_exists(_replica) && _replica.hp != _depot.hp) {
+                _replica.hp = _depot.hp;
+                _replica.alarm[0] = _replica.health_bar_duration;
+            }
+        }
+        broken_nodes = _state.broken;
+        placed_depots = _state.depots;
+        for (var _i = 0; _i < array_length(_state.nodes); _i++) {
+            var _node = _state.nodes[_i];
+            with (obj_parent_breakable) {
+                if (x == _node.x && y == _node.y && hp != _node.hp) {
+                    hp = _node.hp;
+                    alarm[0] = health_bar_duration;
+                }
+            }
+        }
+    };
+
+    decode_slots = function(_entries, _count) {
+        var _slots = array_create(_count, undefined);
+        for (var _i = 0; _i < array_length(_entries); _i++) {
+            var _item = _entries[_i];
+            _slots[_item.slot] = {type:_item.type,qty:_item.qty};
+        }
+        return _slots;
+    };
+
+    apply_bag_snapshot = function(_bag) {
+        if (!is_struct(_bag)) return;
+        world_gui.inventory = decode_slots(_bag.slots, 80);
+        world_gui.held = array_length(_bag.hand) == 0 ? undefined : _bag.hand[0];
+        world_gui.hotbar = _bag.bar;
+        world_gui.hotbar_selected = _bag.selected;
+        world_gui.craft_queue = _bag.jobs;
+        world_gui.craft_queue_qty = array_length(_bag.jobs) == 0 ? 0 : _bag.jobs[0].qty;
+        if (!instance_exists(world_gui.industrial_target) && _bag.target != 0 && world_gui.show_inventory) {
+            world_gui.industrial_target = depot_by_id(_bag.target);
+        }
+    };
+
+    bag_snapshot = function(_actor) {
+        var _stock = _actor.lab_inventory;
+        var _jobs = [];
+        if (array_length(_stock.craft_queue) > 0) {
+            var _job = _stock.craft_queue[0];
+            array_push(_jobs, {type:_job.type,qty:_job.qty,duration:_job.duration,remaining:_job.remaining});
+        }
+        return {
+            slots:scr_inventory_occupied_slots(_stock.inventory), hand:_stock.held == undefined ? [] : [_stock.held],
+            bar:_stock.hotbar, selected:_stock.hotbar_selected, jobs:_jobs,
+            target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0
+        };
+    };
+
+    queue_bag = function(_command) {
+        if (array_length(bag_commands) < 64) array_push(bag_commands, _command);
+    };
+
+    set_bag_view = function(_open, _target) {
+        world_gui.show_inventory = _open;
+        if (!is_host) world_gui.industrial_target = _target;
+        world_gui.stop_placing();
+        placing_building = "";
+        bag_drag_slot = -1;
+        bag_right_drag = false;
+        bag_build_slot = -1;
+        world_gui.last_click_slot = -1;
+        if (_open) queue_bag({op:"open",depot:instance_exists(_target) ? _target.lab_depot_id : 0});
+        else queue_bag({op:"close"});
+    };
+
+    hotbar_input = function(_index, _clear, _source) {
+        var _gui = world_gui;
+        if (_clear) {
+            queue_bag({op:"clear",slot:_index});
+            if (_gui.hotbar_selected == _index) placing_building = "";
+            return;
+        }
+        var _item = _source < 0 ? _gui.held : _gui.read_slot(_source);
+        if (_gui.show_inventory && _item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+            queue_bag({op:"bind",slot:_index,source:_source});
+            set_bag_view(false, noone);
+            placing_building = _item.type;
+        } else if (!_gui.show_inventory) {
+            queue_bag({op:"select",slot:_index});
+            var _type = _gui.hotbar[_index];
+            placing_building = _gui.count_item(_type) > 0 ? _type : "";
+        }
+    };
+
+    bag_ui_step = function(_actor) {
+        var _gui = world_gui;
+        _gui.update_layout();
+        var _mx = device_mouse_x_to_gui(0);
+        var _my = device_mouse_y_to_gui(0);
+        var _left = mouse_check_button_pressed(mb_left);
+        var _right = mouse_check_button_pressed(mb_right);
+        var _target = _gui.industrial_target;
+        if ((_target != noone && !depot_accessible(_actor, _target)) ||
+            keyboard_check_pressed(global.settings.controls.inventory)) {
+            set_bag_view(!_gui.show_inventory, noone);
+            return true;
+        }
+        if (_right && !_gui.show_inventory) {
+            if (placing_building != "") {
+                placing_building = "";
+                return true;
+            }
+            var _clicked = scr_world_get_building_at(mouse_x, mouse_y);
+            if (depot_accessible(_actor, _clicked) && variable_instance_exists(_clicked,"lab_depot_id")) {
+                set_bag_view(true, _clicked);
+                return true;
+            }
+        }
+        var _slot = _gui.get_slot_at(_mx, _my);
+        var _hot = _gui.hotbar_hit(_mx, _my);
+        var _wheel = mouse_wheel_down() - mouse_wheel_up();
+        if (_wheel != 0) {
+            var _selection = (_gui.hotbar_selected + _wheel + 10) mod 10;
+            if (_gui.show_inventory) queue_bag({op:"select",slot:_selection});
+            else hotbar_input(_selection, false, -1);
+        }
+        for (var _h = 0; _h < 10; _h++) {
+            if (keyboard_check_pressed(ord(string((_h + 1) mod 10)))) {
+                hotbar_input(_h, false, _slot >= 0 && _slot < 80 ? _slot : -1);
+                break;
+            }
+        }
+        var _release = bag_drag_slot >= 0 && !mouse_check_button(mb_left);
+        if (_hot >= 0 && (_left || _right || _release)) {
+            hotbar_input(_hot, _right, _release ? bag_drag_slot : bag_build_slot);
+            bag_drag_slot = -1;
+            return true;
+        }
+        if (!_gui.show_inventory) return _hot >= 0;
+        var _depot_id = instance_exists(_target) ? _target.lab_depot_id : 0;
+        var _shift = keyboard_check(vk_shift);
+        if (_left && _depot_id > 0 && _target.item_type == "deposito" && _mx >= _gui.craft_x && _mx < _gui.craft_x + 160) {
+            var _dy = _my - _gui.craft_y;
+            if (_dy >= 104 && _dy <= 184) {
+                if (_dy <= 128) queue_bag({op:"export",depot:_depot_id});
+                else if (_dy >= 132 && _dy <= 156) queue_bag({op:"filter",depot:_depot_id});
+                else if (_dy >= 160) queue_bag({op:"reserve",depot:_depot_id});
+                return true;
+            }
+        }
+        if (_release) {
+            if (_slot < 0) queue_bag({op:"return"});
+            else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
+            bag_drag_slot = -1;
+        }
+        if (_slot >= 0 && (_left || _right)) {
+            var _item = _gui.read_slot(_slot);
+            var _double = _gui.last_click_slot == _slot && current_time - _gui.last_click_time < _gui.double_click_ms;
+            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+                if (bag_build_slot == _slot && current_time - bag_build_time < _gui.double_click_ms) {
+                    set_bag_view(false, noone);
+                    placing_building = _item.type;
+                } else {
+                    bag_build_slot = _slot;
+                    bag_build_time = current_time;
+                }
+                return true;
+            }
+            _gui.last_click_slot = _slot;
+            _gui.last_click_time = current_time;
+            if (_left && !_shift && _gui.held == undefined) bag_drag_slot = _slot;
+            if (_right && _gui.held != undefined) {
+                bag_right_drag = true;
+                bag_right_slots = [_slot];
+            }
+            queue_bag({op:_right ? "right" : (_double ? "gather" : "left"),
+                slot:_slot,depot:_depot_id,shift:_shift});
+            return true;
+        }
+        if (!mouse_check_button(mb_right)) bag_right_drag = false;
+        else if (bag_right_drag && _slot >= 0 && !array_contains(bag_right_slots, _slot)) {
+            array_push(bag_right_slots, _slot);
+            queue_bag({op:"one",slot:_slot,depot:_depot_id});
+        }
+        if (_right && array_length(_gui.craft_queue) > 0) {
+            var _qy = min(_gui.panel_y + _gui.panel_h + 8, _gui.hotbar_y - 76) + 20;
+            if (point_in_rectangle(_mx,_my,_gui.panel_x,_qy,_gui.panel_x+31,_qy+31)) {
+                queue_bag({op:"cancel"});
+                return true;
+            }
+        }
+        if (!instance_exists(_target)) {
+            _gui.craft_buttons = _gui.build_craft_buttons();
+            _gui.craft_hover = -1;
+            for (var _i = 0; _i < array_length(_gui.craft_buttons); _i++) {
+                var _button = _gui.craft_buttons[_i];
+                if (!point_in_rectangle(_mx,_my,_button.x,_button.y,_button.x+_button.w-1,_button.y+_button.h-1)) continue;
+                _gui.craft_hover = _i;
+                if (_button.recipe == undefined && _left) {
+                    _gui.craft_tab = string_delete(_button.id, 1, 4);
+                    _gui.craft_scroll = 0;
+                    _gui.craft_hover = -1;
+                } else if (_button.recipe != undefined && (_left || _right)) {
+                    queue_bag({op:"craft",recipe:_button.recipe.result,amount:_right ? 5 : (_shift ? 999 : 1)});
+                }
+                break;
+            }
+        }
+        return true;
+    };
+
+    world_snapshot = function() {
+        var _nodes = [];
+        with (obj_parent_breakable) {
+            if (object_index == obj_tree || object_index == obj_rock) {
+                array_push(_nodes, {x: x, y: y, hp: hp});
+            }
+        }
+        var _depots = [];
+        with (obj_parent_construcao) {
+            if (!variable_instance_exists(id,"lab_depot_id")) continue;
+            var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
+                enabled:export_enabled,filter:export_filter,reserve:export_reserve};
+            if (item_type == "serraria") {
+                _entry.type = item_type;
+                _entry.output = scr_inventory_occupied_slots(output_slots);
+                _entry.fuel = fuel_slot == undefined ? [] : [fuel_slot];
+                _entry.fuel_timer = fuel_timer;
+                _entry.fuel_duration = fuel_duration;
+                _entry.recipe = active_recipe;
+                _entry.timer = machine_timer;
+                _entry.duration = production_time;
+            }
+            array_push(_depots, _entry);
+        }
+        var _state = {broken: broken_nodes, depots: _depots, nodes: _nodes};
+        if (instance_exists(guest_actor)) _state.bag = bag_snapshot(guest_actor);
+        return _state;
+    };
+
+    player_state = function(_account, _actor) {
+        var _stock = _actor.lab_inventory;
+        var _state = {id: _account, x: _actor.x, y: _actor.y, craft: {
+            log: _stock.count_item("log"), stone: _stock.count_item("stone"),
+            plank: _stock.count_item("plank"), queued: _stock.craft_queue_qty
+        }};
+        if (use_world) _state.craft.depots = _stock.count_item("deposito");
+        return _state;
     };
 
     apply_poll = function(_reply) {
@@ -74,12 +662,32 @@ function LabMovement(_join_code) constructor {
                 if (_reply.connected[_i] != account) _peer = _reply.connected[_i];
             }
             if (_peer != peer_account) {
+                if (use_world && instance_exists(guest_actor)) close_bag(guest_actor);
+                var _members = _reply.room.members;
+                var _owners = variable_struct_get_names(player_inventory);
+                for (var _j = 0; _j < array_length(_owners); _j++) {
+                    var _owner = _owners[_j];
+                    var _present = false;
+                    for (var _k = 0; _k < array_length(_members); _k++) {
+                        if (_members[_k].id == _owner) {
+                            _present = true;
+                            break;
+                        }
+                    }
+                    if (!_present) {
+                        if (use_world) instance_destroy(player_inventory[$ _owner], false);
+                        variable_struct_remove(player_inventory, _owner);
+                    }
+                }
                 if (instance_exists(guest_actor)) instance_destroy(guest_actor);
                 guest_actor = noone;
                 peer_account = _peer;
                 last_input = 0;
                 hello_pending = _peer != "";
-                if (hello_pending) guest_actor = create_actor(760, 400);
+                if (hello_pending) {
+                    guest_actor = spawn_guest();
+                    bind_inventory(guest_actor, peer_account);
+                }
             }
         }
         for (var _i = 0; _i < array_length(_reply.events); _i++) {
@@ -89,15 +697,25 @@ function LabMovement(_join_code) constructor {
             }
             if (is_host && _event.type == "INPUT" && _event.from == peer_account && instance_exists(guest_actor)) {
                 guest_actor.native_set_input(_event.payload.x, _event.payload.y);
+                apply_craft(guest_actor, _event.payload[$ "craft"]);
+                apply_bag(guest_actor, _event.payload[$ "bag"]);
+                apply_world(guest_actor, _event.payload[$ "world"]);
                 last_input = current_time;
             }
             if (!is_host && _event.type == "HELLO" && _event.from == host_account) {
                 if (_event.payload.player_id != account || _event.payload.n != players_count) throw "HELLO inválido";
+                var _world = _event.payload[$ "world"];
+                if ((_world == true) != use_world || (use_world && _event.payload.seed != seed)) throw "Cenário incompatível";
                 seed = _event.payload.seed;
                 hello_received = true;
             }
             if (!is_host && _event.type == "STATE" && _event.from == host_account) {
                 var _players = _event.payload.players;
+                var _drops = _event.payload[$ "drops"];
+                if (is_array(_drops)) craft_drops = _drops;
+                var _world = _event.payload[$ "world"];
+                apply_world_snapshot(_world);
+                if (use_world && is_struct(_world)) apply_bag_snapshot(_world[$ "bag"]);
                 for (var _j = 0; _j < array_length(_players); _j++) {
                     var _player = _players[_j];
                     var _actor = noone;
@@ -106,8 +724,11 @@ function LabMovement(_join_code) constructor {
                         _actor = host_actor;
                     }
                     if (_player.id == account && hello_received) {
+                        local_craft = _player[$ "craft"];
                         if (!instance_exists(guest_actor)) {
-                            guest_actor = create_actor(_player.x, _player.y);
+                            guest_actor = use_world ? world_avatar : create_actor(_player.x, _player.y);
+                            guest_actor.x = _player.x;
+                            guest_actor.y = _player.y;
                             guest_actor.native_replica = false;
                             guest_actor.native_remote_control = false;
                         } else {
@@ -181,8 +802,12 @@ function LabMovement(_join_code) constructor {
                         }
                         connected = true;
                         next_poll = current_time;
-                        if (is_host) {
+                        if (use_world) {
+                            global.lab_world_seed = seed;
+                            room_goto(Room1);
+                        } else if (is_host) {
                             host_actor = create_actor(520, 400);
+                            bind_inventory(host_actor, account);
                             show_debug_message("A0 MOVEMENT JOIN " + room_code);
                         }
                     } else if (_message.op == "tick" && connected && waiting) {
@@ -215,13 +840,79 @@ function LabMovement(_join_code) constructor {
             return;
         }
         if (!connected) return;
+        if (layout_due > 0 && current_time >= layout_due && window_get_width() > 0 && window_get_height() > 0) {
+            layout_due = 0;
+            scr_lab_layout_window(is_host);
+        }
+        if (use_world && !instance_exists(world_avatar)) {
+            if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
+            bind_world_avatar();
+        }
+
+        var _local_actor = is_host ? host_actor : guest_actor;
+        var _gui_consumed = use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor);
+        if (use_world && instance_exists(_local_actor)) {
+            if (placing_building != "" && world_gui.count_item(placing_building) <= 0) placing_building = "";
+            if (placing_building != "") {
+                world_gui.placing_type = placing_building;
+                var _size = world_gui.building_sizes[$ placing_building];
+                world_gui.placing_x = floor(mouse_x / 32) * 32 + _size.w * 16;
+                world_gui.placing_y = floor(mouse_y / 32) * 32 + _size.h * 16;
+                world_gui.placing_w = _size.w;
+                world_gui.placing_h = _size.h;
+                world_gui.placing_tile = 32;
+                world_gui.placing_angle = 0;
+                world_gui.placing_display_angle = 0;
+                world_gui.placing_valid = scr_world_build_valid(_local_actor, placing_building,
+                    world_gui.placing_x, world_gui.placing_y, _size.w, _size.h, noone);
+                if (mouse_check_button_pressed(mb_left) && point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
+                    world_gui.cancel_x,world_gui.cancel_y,world_gui.cancel_x+world_gui.cancel_w,world_gui.cancel_y+world_gui.cancel_h)) {
+                    placing_building = "";
+                    _gui_consumed = true;
+                }
+            }
+            if (placing_building == "") world_gui.stop_placing();
+        }
+        if (instance_exists(_local_actor) && !_gui_consumed && mouse_check_button(mb_left)) {
+            var _mx = device_mouse_x_to_gui(0) - display_get_gui_width() / 2;
+            var _my = device_mouse_y_to_gui(0);
+            var _pressed = mouse_check_button_pressed(mb_left);
+            if (use_world) {
+                if ((placing_building == "" || _pressed) && mouse_x >= 0 && mouse_x < room_width && mouse_y >= 0 && mouse_y < room_height) {
+                    if (!is_struct(world_input)) world_input = {
+                        kind: placing_building != "" ? "place" : "harvest", x: floor(mouse_x), y: floor(mouse_y)
+                    };
+                    if (placing_building != "") world_input.type = placing_building;
+                }
+            } else if (_pressed) {
+                if (point_in_rectangle(_mx, _my, -196, 138, 35, 167)) craft_input = "craft";
+                if (point_in_rectangle(_mx, _my, 44, 138, 196, 167)) craft_input = "cancel";
+            }
+        }
 
         var _controls = global.settings.controls;
         var _dx = keyboard_check(_controls.right) - keyboard_check(_controls.left);
         var _dy = keyboard_check(_controls.down) - keyboard_check(_controls.up);
         if (is_host) {
             host_actor.native_set_input(_dx, _dy);
+            if (use_world) {
+                if (array_length(bag_commands) > 0) {
+                    apply_bag(host_actor, bag_commands[0]);
+                    array_delete(bag_commands, 0, 1);
+                }
+                if (instance_exists(guest_actor)) {
+                    var _depot = guest_actor.lab_inventory.industrial_target;
+                    if (_depot != noone && !depot_accessible(guest_actor,_depot)) close_bag(guest_actor);
+                }
+            }
+            apply_craft(host_actor, craft_input);
+            craft_input = "";
+            apply_world(host_actor, world_input);
+            world_input = undefined;
+            host_actor.lab_inventory.update_craft_queue(host_actor);
+            if (instance_exists(guest_actor)) guest_actor.lab_inventory.update_craft_queue(guest_actor);
             if (instance_exists(guest_actor) && current_time - last_input >= 350) guest_actor.native_set_input(0, 0);
+            if (use_world) collect_world();
         } else {
             interpolate_actor(host_actor);
         }
@@ -229,16 +920,33 @@ function LabMovement(_join_code) constructor {
         if (waiting || current_time < next_poll) return;
         next_poll = max(current_time, next_poll + 50);
         var _action = {seq: seq + 1, type: "INPUT", payload: {x: _dx, y: _dy}};
+        if (!is_host && craft_input != "") {
+            _action.payload.craft = craft_input;
+            craft_input = "";
+        }
+        if (!is_host && is_struct(world_input)) {
+            _action.payload.world = world_input;
+            world_input = undefined;
+        }
+        if (!is_host && array_length(bag_commands) > 0) {
+            _action.payload.bag = bag_commands[0];
+            array_delete(bag_commands, 0, 1);
+        }
         if (is_host) {
             if (hello_pending) {
-                _action = {seq: seq + 1, type: "HELLO", payload: {seed: seed, n: players_count, player_id: peer_account}};
+                _action = {seq: seq + 1, type: "HELLO", payload: {
+                    seed: seed, n: players_count, player_id: peer_account,
+                    inventory: scr_inventory_occupied_slots(guest_actor.lab_inventory.inventory)
+                }};
+                if (use_world) _action.payload.world = true;
                 hello_pending = false;
             } else {
-                var _players = [{id: account, x: host_actor.x, y: host_actor.y}];
+                var _players = [player_state(account, host_actor)];
                 if (instance_exists(guest_actor)) {
-                    array_push(_players, {id: peer_account, x: guest_actor.x, y: guest_actor.y});
+                    array_push(_players, player_state(peer_account, guest_actor));
                 }
-                _action = {seq: seq + 1, type: "STATE", payload: {players: _players}};
+                _action = {seq: seq + 1, type: "STATE", payload: {players: _players, drops: craft_drops}};
+                if (use_world) _action.payload.world = world_snapshot();
             }
         }
         waiting = true;
@@ -248,7 +956,7 @@ function LabMovement(_join_code) constructor {
 
     draw_status = function() {
         var _message = status_text;
-        if (connected) {
+        if (connected && (!use_world || instance_exists(world_avatar))) {
             if (is_host) {
                 _message = instance_exists(guest_actor) ? "Anfitrião (esquerda)   |   Convidado (direita)"
                     : "Aguardando convidado   |   Código: " + room_code;
@@ -259,8 +967,44 @@ function LabMovement(_join_code) constructor {
         draw_set_color(c_white);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        draw_text(display_get_gui_width() / 2, 52, _message);
-        draw_text(display_get_gui_width() / 2, 85, "Esc para voltar ao menu");
+        var _cx = display_get_gui_width() / 2;
+        if (!use_world) {
+            draw_text(_cx, 52, _message);
+            draw_text(_cx, 85, "Esc para voltar ao menu");
+            var _craft = local_craft;
+            if (is_host && instance_exists(host_actor)) _craft = player_state(account, host_actor).craft;
+            if (is_struct(_craft)) {
+                draw_text(_cx, 118, "Madeira " + string(_craft.log) + "   Pedra " + string(_craft.stone)
+                    + "   Tábuas " + string(_craft.plank) + "   Na fila " + string(_craft.queued));
+                draw_set_color(make_color_rgb(44, 67, 78));
+                draw_rectangle(_cx - 196, 138, _cx + 35, 167, false);
+                draw_rectangle(_cx + 44, 138, _cx + 196, 167, false);
+                draw_set_color(c_white);
+                draw_text(_cx - 80, 152, "Fabricar 2 tábuas");
+                draw_text(_cx + 120, 152, "Cancelar");
+            }
+        } else if (!instance_exists(world_gui) || (!world_gui.show_inventory && placing_building == "")) {
+            draw_set_color(make_color_rgb(18, 34, 43));
+            draw_rectangle(_cx - 241, 24, _cx + 241, 76, false);
+            draw_set_color(c_white);
+            draw_text(_cx, 40, _message);
+            draw_text(_cx, 62, "Inventário   |   Clique direito no depósito");
+        }
+        var _left = 0, _top = 0, _width = room_width, _height = room_height;
+        if (use_world && instance_exists(obj_camera)) {
+            _left = camera_get_view_x(obj_camera.camera);
+            _top = camera_get_view_y(obj_camera.camera);
+            _width = obj_camera.view_w;
+            _height = obj_camera.view_h;
+        }
+        for (var _i = 0; _i < array_length(craft_drops); _i++) {
+            var _drop = craft_drops[_i];
+            var _sprite = spr_plank;
+            if (use_world && instance_exists(obj_draw_GUI)) _sprite = obj_draw_GUI.item_sprites[$ _drop.type];
+            var _scale = use_world ? display_get_gui_width() / _width : 1;
+            draw_sprite_ext(_sprite, 0, (_drop.x - _left) * display_get_gui_width() / _width + (!use_world ? (_i mod 2) * 12 : 0),
+                (_drop.y - _top) * display_get_gui_height() / _height, _scale, _scale, 0, c_white, 1);
+        }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
     };

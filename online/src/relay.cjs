@@ -5,7 +5,91 @@ const {LocalTickets,fail,id,integer,shape}=require('./security.cjs');
 const MAX_QUEUE=64, IDLE=10000;
 const digest=value=>createHash('sha256').update(value).digest('hex');
 
-function createRelay({beta,auth,now,limiter}){
+function validInventory(slots){
+    if(!Array.isArray(slots)||slots.length>80)return false;
+    const seen=new Set();
+    for(const slot of slots){
+        if(!shape(slot,['slot','type','qty'])||!integer(slot.slot,0,79)||seen.has(slot.slot)||
+            typeof slot.type!=='string'||!/^[a-z][a-z0-9_]{0,63}$/.test(slot.type)||!integer(slot.qty,1,50))return false;
+        seen.add(slot.slot);
+    }
+    return true;
+}
+
+function validCraftSummary(craft,world){
+    const keys=world?['log','stone','plank','queued','depots']:['log','stone','plank','queued'];
+    return shape(craft,keys)&&integer(craft.log,0,world?80:6)&&integer(craft.stone,0,world?80:4)&&
+        integer(craft.plank,0,world?160:12)&&integer(craft.queued,0,world?999:1)&&(!world||integer(craft.depots,0,20));
+}
+
+function validPosition(value){
+    return Number.isFinite(value.x)&&Number.isFinite(value.y)&&Math.abs(value.x)<=1e7&&Math.abs(value.y)<=1e7;
+}
+
+function validWorldInput(value){
+    return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
+        shape(value,['kind','x','y','type'])&&value.kind==='place'&&['deposito','serraria'].includes(value.type))&&
+        integer(value.x,0,3839)&&integer(value.y,0,2159);
+}
+
+const testItemTypes=['log','stone','plank','deposito','serraria'];
+const validDepotKey=key=>integer(key,1,Number.MAX_SAFE_INTEGER);
+
+function validBagInput(value){
+    const op=value?.op;
+    if(['close','return','cancel'].includes(op))return shape(value,['op']);
+    if(['open','export','filter','reserve'].includes(op))return shape(value,['op','depot'])&&
+        (validDepotKey(value.depot)||(op==='open'&&value.depot===0));
+    if(['select','clear'].includes(op))return shape(value,['op','slot'])&&integer(value.slot,0,9);
+    if(op==='bind')return shape(value,['op','slot','source'])&&integer(value.slot,0,9)&&integer(value.source,-1,79);
+    if(op==='craft')return shape(value,['op','recipe','amount'])&&
+        ['plank','deposito','serraria'].includes(value.recipe)&&[1,5,999].includes(value.amount);
+    const click=['left','right','gather'].includes(op);
+    if(!click&&!['place','one'].includes(op))return false;
+    const keys=click?['op','slot','depot','shift']:['op','slot','depot'];
+    return shape(value,keys)&&(!click||typeof value.shift==='boolean')&&
+        (value.depot===0||validDepotKey(value.depot))&&
+        (integer(value.slot,0,79)||(validDepotKey(value.depot)&&
+            (integer(value.slot,1000,1009)||integer(value.slot,2000,2001)||value.slot===3000)));
+}
+
+function validSlotList(slots,count){
+    return validInventory(slots)&&slots.length<=count&&slots.every(s=>s.slot<count&&testItemTypes.includes(s.type));
+}
+
+function validBagState(bag){
+    return shape(bag,['slots','hand','bar','selected','jobs','target'])&&validSlotList(bag.slots,80)&&
+        Array.isArray(bag.hand)&&bag.hand.length<=1&&bag.hand.every(s=>
+            shape(s,['type','qty'])&&testItemTypes.includes(s.type)&&integer(s.qty,1,50))&&
+        Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>['','deposito','serraria'].includes(s))&&
+        integer(bag.selected,0,9)&&(bag.target===0||validDepotKey(bag.target))&&
+        Array.isArray(bag.jobs)&&bag.jobs.length<=1&&bag.jobs.every(j=>
+            shape(j,['type','qty','duration','remaining'])&&['deposito','plank','serraria'].includes(j.type)&&
+            integer(j.qty,1,999)&&integer(j.duration,1,10000)&&Number.isFinite(j.remaining)&&j.remaining>=0&&j.remaining<=j.duration);
+}
+
+function validWorldState(value){
+    const validHealth=item=>shape(item,['x','y','hp'])&&validPosition(item)&&
+        Number.isFinite(item.hp)&&item.hp>0&&item.hp<=1000;
+    const hasBag=shape(value,['broken','depots','nodes','bag']);
+    return (shape(value,['broken','depots','nodes'])||hasBag)&&(!hasBag||validBagState(value.bag))&&
+        Array.isArray(value.broken)&&value.broken.length<=4&&
+        value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&
+        Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
+            const keys=['x','y','hp','key','slots','enabled','filter','reserve'];
+            const mill=shape(d,[...keys,'type','output','fuel','fuel_timer','fuel_duration','recipe','timer','duration'])&&
+                d.type==='serraria'&&validSlotList(d.output,2)&&Array.isArray(d.fuel)&&d.fuel.length<=1&&
+                d.fuel.every(s=>shape(s,['type','qty'])&&['log','plank'].includes(s.type)&&integer(s.qty,1,50))&&
+                integer(d.recipe,-1,0)&&[d.fuel_timer,d.fuel_duration,d.timer,d.duration].every(n=>Number.isFinite(n)&&n>=0&&n<=100000);
+            return (shape(d,keys)||mill)&&validPosition(d)&&
+            Number.isFinite(d.hp)&&d.hp>0&&d.hp<=1000&&validDepotKey(d.key)&&validSlotList(d.slots,10)&&
+            typeof d.enabled==='boolean'&&(d.filter===''||testItemTypes.includes(d.filter))&&[0,10,25,50].includes(d.reserve);
+        })&&
+        new Set(value.depots.map(d=>d.key)).size===value.depots.length&&
+        Array.isArray(value.nodes)&&value.nodes.length<=4&&value.nodes.every(validHealth);
+}
+
+function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
     const tickets=new LocalTickets({key:randomBytes(32),clock:now});
     const channels=new Map(),byAccount=new Map(),ticketContexts=new Map();
     let nextTicketEpoch=0;
@@ -39,15 +123,31 @@ function createRelay({beta,auth,now,limiter}){
         if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['HELLO','INPUT','STATE'].includes(b.type))fail();
         const p=b.payload;
         if(b.type==='INPUT'){
-            if(c.role!=='client'||!shape(p,['x','y'])||!integer(p.x,-1,1)||!integer(p.y,-1,1))fail(403);
+            const keys=['x','y'];
+            if(allowLabCraft&&p?.craft!==undefined&&['craft','cancel','depot'].includes(p.craft))keys.push('craft');
+            if(allowLabCraft&&validWorldInput(p?.world))keys.push('world');
+            if(allowLabCraft&&validBagInput(p?.bag))keys.push('bag');
+            if(c.role!=='client'||!shape(p,keys)||!integer(p.x,-1,1)||!integer(p.y,-1,1))fail(403);
         }else if(b.type==='HELLO'){
             const room=beta.room(c.room);
-            if(c.role!=='host'||!shape(p,['seed','n','player_id'])||!integer(p.seed,0,2147483647)||
+            const hasWorld=shape(p,['seed','n','player_id','inventory','world'])&&p.world===true;
+            const hasInventory=allowLabCraft&&(shape(p,['seed','n','player_id','inventory'])||hasWorld);
+            if(c.role!=='host'||(!shape(p,['seed','n','player_id'])&&!hasInventory)||
+                (hasInventory&&!validInventory(p.inventory))||!integer(p.seed,0,2147483647)||
                 p.n!==room.max||p.player_id===c.account||!room.members.has(p.player_id))fail(403);
         }else{
-            if(c.role!=='host'||!shape(p,['players'])||!Array.isArray(p.players)||p.players.length>4)fail(403);
+            const world=allowLabCraft&&shape(p,['players','drops','world'])&&validWorldState(p.world);
+            const drops=world||allowLabCraft&&shape(p,['players','drops']);
+            if(c.role!=='host'||(!shape(p,['players'])&&!drops)||!Array.isArray(p.players)||p.players.length>4)fail(403);
+            if(drops&&(!Array.isArray(p.drops)||p.drops.length>64||
+                !p.drops.every(drop=>shape(drop,['x','y','type'])&&
+                    (world?testItemTypes.includes(drop.type):drop.type==='plank')&&validPosition(drop))))fail();
             const r=beta.room(c.room),seen=new Set();
-            for(const v of p.players){if(!shape(v,['id','x','y'])||!r.members.has(v.id)||seen.has(v.id)||!Number.isFinite(v.x)||!Number.isFinite(v.y)||Math.abs(v.x)>1e7||Math.abs(v.y)>1e7)fail();seen.add(v.id);}
+            for(const v of p.players){
+                const craft=drops&&shape(v,['id','x','y','craft'])&&validCraftSummary(v.craft,world);
+                if((!shape(v,['id','x','y'])&&!craft)||!r.members.has(v.id)||seen.has(v.id)||!validPosition(v))fail();
+                seen.add(v.id);
+            }
         }
         const fingerprint=digest(JSON.stringify([b.type,p]));
         if(b.seq===c.seq&&c.fingerprint===fingerprint)return {seq:c.seq,duplicate:true};

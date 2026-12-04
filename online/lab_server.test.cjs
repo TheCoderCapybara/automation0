@@ -28,7 +28,8 @@ test('WebSocket consome os ingressos, entrega HELLO, movimento e encerra com o h
     const tick=(ws,ack,action=null)=>rpc(ws,{op:'tick',ack,action});
     const {ticket: hostTicket}=await ticket(host,room);
     const h=await socket();
-    assert.equal((await open(h,host,hostTicket)).data.role,'host');
+    const hostConnection=(await open(h,host,hostTicket)).data;
+    assert.equal(hostConnection.role,'host');
     const reuse=await socket();
     assert.equal((await open(reuse,host,hostTicket)).op,'error');
     await req('/lab/movement/join',{room},guest);
@@ -36,19 +37,37 @@ test('WebSocket consome os ingressos, entrega HELLO, movimento e encerra com o h
     const g=await socket();
     assert.equal((await open(g,guest,guestTicket)).data.role,'client');
     assert.deepEqual((await tick(h,0)).data.connected,[host.account,guest.account]);
-    const hello={seed:1,n:2,player_id:guest.account};
-    const input={x:1,y:-1};
-    const players=[{id:host.account,x:520,y:400},{id:guest.account,x:761,y:399}];
+    const hello={seed:1,n:2,player_id:guest.account,world:true,inventory:[
+        {slot:0,type:'log',qty:6},{slot:1,type:'stone',qty:4},
+    ]};
+    const input={x:1,y:-1,bag:{op:'right',slot:1000,depot:1,shift:true}};
+    const players=[
+        {id:host.account,x:520,y:400,craft:{log:6,stone:4,plank:0,queued:0,depots:0}},
+        {id:guest.account,x:761,y:399,craft:{log:5,stone:4,plank:0,queued:0,depots:0}},
+    ];
+    const payload={players,drops:[{x:761,y:399,type:'log'}],world:{
+        broken:[{x:752,y:400}],depots:[{x:528,y:432,hp:50,key:1,slots:[{slot:0,type:'log',qty:1}],
+            enabled:false,filter:'',reserve:0}],nodes:[],
+        bag:{slots:[{slot:0,type:'log',qty:5}],hand:[],bar:Array(10).fill(''),selected:0,jobs:[],target:1},
+    }};
+    for(const inventory of [
+        [{slot:80,type:'log',qty:1}],
+        [{slot:0,type:'log',qty:51}],
+        [{slot:0,type:'log',qty:1},{slot:0,type:'stone',qty:1}],
+    ]){
+        await req('/relay/send',{channel:hostConnection.channel,seq:1,type:'HELLO',
+            payload:{...hello,inventory}},host,403);
+    }
     await tick(h,0,{seq:1,type:'HELLO',payload:hello});
     const guestReply=await tick(g,0,{seq:1,type:'INPUT',payload:input});
     assert.equal(guestReply.data.events[0].type,'HELLO');
     assert.deepEqual(guestReply.data.events[0].payload,hello);
-    const hostReply=await tick(h,0,{seq:2,type:'STATE',payload:{players}});
+    const hostReply=await tick(h,0,{seq:2,type:'STATE',payload});
     assert.equal(hostReply.data.events[0].from,guest.account);
     assert.deepEqual(hostReply.data.events[0].payload,input);
     const state=await tick(g,1);
     assert.equal(state.data.events[0].type,'STATE');
-    assert.deepEqual(state.data.events[0].payload,{players});
+    assert.deepEqual(state.data.events[0].payload,payload);
     assert.deepEqual((await tick(g,2)).data.events,[]);
     const hClosed=once(h,'close');
     h.close();

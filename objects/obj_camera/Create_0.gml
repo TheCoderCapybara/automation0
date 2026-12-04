@@ -3,7 +3,7 @@ obj_target = obj_player;
 // Carrega as configurações (só na primeira vez) e aplica o vídeo escolhido:
 // tela cheia ou janela, resolução, visão e superfície da aplicação
 settings_init();
-settings_apply_video();
+if (!scr_lab_world_active()) settings_apply_video();
 
 // Zoom da câmera: 1.5 deixa tudo 1,5 vez maior (a visão mostra 1/1,5 da área)
 zoom = 1.5;

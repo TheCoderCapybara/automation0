@@ -1,4 +1,5 @@
 // Os índices espaciais pertencem ao obj_game.world_index.
+if (!variable_instance_exists(id,"lab_headless")) lab_headless = false;
 // Inventário
 depth = -10000;          // O ghost da construção (Draw) aparece na frente de tudo no mundo (que usa depth = -y)
 show_inventory = false;  // Visibilidade do inventário
@@ -541,7 +542,7 @@ for (var mi = 0; mi < array_length(manual_types); mi++) {
     for (var ri = 0; ri < array_length(industrial); ri++) {
         var source = industrial[ri];
         var label = item_names[$ source.product];
-        array_push(recipes,{result:source.product,name:label,description:"Fabricação manual",seconds:source.seconds*2,category:"tools",result_qty:source.qty,cost:source.ingredients,recipe_key:manual_types[mi]+":"+string(ri),alt:source[$ "alt"],required_tech:source[$ "required_tech"],unlock_type:manual_types[mi]=="montadora_rapida" ? "montadora_rapida" : source.product});
+        array_push(recipes,scr_manual_industrial_recipe(source,manual_types[mi],ri,label));
     }
 }
 // Índice de receitas: alternativas são ordenadas pela receita manual original.
@@ -623,12 +624,7 @@ craft_step = 35;
 craft_label_w = 82;
 craft_buttons = [];      // Botões do painel (refeitos todo frame)
 craft_hover = -1;        // Botão sob o mouse (-1 = nenhum)
-craft_queue = [];          // Pedidos em ordem de fabricação
-craft_queue_qty = 0;
-craft_orders={};
-craft_next_order=1;
-craft_max_cache={};
-craft_max_signature="";
+scr_bind_crafting(id);
 
 // Espaço de venda (da caixa de venda): 1 slot ao lado do inventário. O que é solto nele é vendido
 sell_open = false;
@@ -764,7 +760,7 @@ return_held = function() {
 
     // O resto vai para qualquer slot do jogador com espaço
     while (held != undefined && held.qty > 0) {
-        if (!scr_add_to_inventory(held.type)) break;
+        if (!scr_add_to_inventory(held.type,id)) break;
         held.qty -= 1;
     }
     if (held != undefined && held.qty <= 0) {
@@ -811,7 +807,7 @@ quick_transfer = function(_slot, _amount) {
 
     if (_slot >= 1000) {
         repeat (amount) {
-            if (!scr_add_to_inventory(item.type)) break;
+            if (!scr_add_to_inventory(item.type,id)) break;
             item.qty -= 1;
         }
         if (item.qty <= 0) write_slot(_slot, undefined);
@@ -841,6 +837,16 @@ quick_transfer = function(_slot, _amount) {
         return;
     }
 
+};
+
+take_slot = function(_slot, _amount) {
+    var _source = read_slot(_slot);
+    if (held != undefined || _source == undefined || _amount <= 0) return;
+    var _taken = min(pack_size, _source.qty, _amount);
+    held = {type:_source.type,qty:_taken};
+    held_from = _slot;
+    _source.qty -= _taken;
+    if (_source.qty <= 0) write_slot(_slot, undefined);
 };
 
 /// Passa 1 item da mão para o slot: vazio começa uma pilha, do mesmo item (não cheio) soma 1
@@ -906,197 +912,6 @@ draw_ui_button = function(_button, _hovered) {
 make_button = function(_id, _label, _x, _y, _w, _h, _enabled, _recipe) {
     return { id: _id, label: _label, x: _x, y: _y, w: _w, h: _h, enabled: _enabled, recipe: _recipe };
 };
-
-/// Quantidade total de um tipo de item no inventário
-count_item = function(_type) {
-    var total = 0;
-    for (var i = 0; i < array_length(inventory); i++) {
-        var slot = inventory[i];
-        if (slot != undefined && slot.type == _type) {
-            total += slot.qty;
-        }
-    }
-    return total;
-};
-
-/// Totais de estoque para atualizar a grade inteira sem varrer todos os slots por receita.
-inventory_totals = function() {
-    var _totals = {};
-    for (var _i=0;_i<array_length(inventory);_i++) {
-        var _stack = inventory[_i];
-        if (_stack == undefined) continue;
-        var _previous = _totals[$ _stack.type];
-        if (_previous == undefined) _previous = 0;
-        _totals[$ _stack.type] = _previous+_stack.qty;
-    }
-    return _totals;
-};
-
-/// Quantos lotes podem ser fabricados; soma custos repetidos antes de dividir.
-get_max_craft = function(_recipe,_stock = undefined) {
-    if (!scr_manual_recipe_available(_recipe)) return 0;
-    if (_stock==undefined) _stock=inventory_totals();
-    // Cache invalidado por mudanças de estoque ou pesquisas, não a cada frame.
-    var _signature=json_stringify(_stock)+(instance_exists(obj_game) ? ":"+string(obj_game.tech_count())+":"+string(obj_game.technology_legacy_day) : "");
-    if (_signature!=craft_max_signature) {
-        craft_max_signature=_signature;
-        craft_max_cache={};
-    }
-    var _key=_recipe[$ "recipe_key"];
-    if (_key==undefined) _key=_recipe.result;
-    var _cached=craft_max_cache[$ _key];
-    if (_cached!=undefined) return _cached;
-    // Limite de segurança para manter a interface responsiva; busca exponencial/binária.
-    if (scr_craft_plan(_recipe,1,_stock,craft_recipe_index)==undefined) {
-        craft_max_cache[$ _key]=0;
-        return 0;
-    }
-    var _lo=1;
-    var _hi=2;
-    while (_hi<999 && scr_craft_plan(_recipe,_hi,_stock,craft_recipe_index)!=undefined) { _lo=_hi; _hi=min(999,_hi*2); }
-    while (_lo<_hi) {
-        var _mid=ceil((_lo+_hi)/2);
-        if (scr_craft_plan(_recipe,_mid,_stock,craft_recipe_index)!=undefined) _lo=_mid;
-        else _hi=_mid-1;
-    }
-    craft_max_cache[$ _key]=_lo;
-    return _lo;
-};
-
-/// Quantos itens de um tipo ainda cabem no inventário
-get_free_space = function(_type) {
-    var space = 0;
-    for (var i = 0; i < array_length(inventory); i++) {
-        var slot = inventory[i];
-        if (slot == undefined) {
-            space += pack_size;
-        } else if (slot.type == _type) {
-            space += pack_size - slot.qty;
-        }
-    }
-    return space;
-};
-
-/// Tira uma quantidade de um tipo de item do inventário
-remove_item = function(_type, _qty) {
-    var left = _qty;
-    for (var i = 0; i < array_length(inventory) && left > 0; i++) {
-        var slot = inventory[i];
-        if (slot != undefined && slot.type == _type) {
-            var removed = min(slot.qty, left);
-            slot.qty -= removed;
-            left -= removed;
-            if (slot.qty <= 0) {
-                inventory[i] = undefined;
-            }
-        }
-    }
-};
-
-/// Adiciona pedidos à fila e reserva os materiais imediatamente
-craft = function(_recipe,_times) {
-    var _amount=min(max(0,floor(_times)),get_max_craft(_recipe));
-    if (_amount<=0) { if (instance_exists(obj_game)) obj_game.show_notice("Faltam recursos ou pesquisas"); return; }
-    var _plan=scr_craft_plan(_recipe,_amount,inventory_totals(),craft_recipe_index);
-    if (_plan==undefined) return;
-    // Commit único: nada é retirado até todas as dependências terem sido resolvidas.
-    var _keys=variable_struct_get_names(_plan.reserved);
-    for (var _i=0;_i<array_length(_keys);_i++) {
-        var _kind=_keys[_i];
-        if (count_item(_kind)<_plan.reserved[$ _kind]) return;
-    }
-    for (var _i=0;_i<array_length(_keys);_i++) remove_item(_keys[_i],_plan.reserved[$ _keys[_i]]);
-    var _id=string(craft_next_order);
-    while (variable_struct_exists(craft_orders,_id)) { craft_next_order+=1; _id=string(craft_next_order); }
-    craft_next_order+=1;
-    craft_orders[$ _id]={pool:_plan.reserved,product:_recipe.result};
-    for (var _i=0;_i<array_length(_plan.jobs);_i++) {
-        var _job=_plan.jobs[_i];
-        var _frames=max(1,round(_job.recipe.seconds*game_get_speed(gamespeed_fps)));
-        array_push(craft_queue,{type:_job.recipe.result,qty:_job.lots,result_qty:_job.recipe.result_qty,duration:_frames,remaining:_frames,reserved_cost:_job.recipe.cost,order_id:_id});
-        craft_queue_qty+=_job.lots;
-    }
-};
-craft_return_order = function(_id,_player) {
-    var _order=craft_orders[$ _id];
-    if (!is_struct(_order) || !instance_exists(_player)) return;
-    var _keys=variable_struct_get_names(_order.pool);
-    for (var _i=0;_i<array_length(_keys);_i++) {
-        var _kind=_keys[_i];
-        var _qty=_order.pool[$ _kind];
-        if (_qty>0) scr_refund_item(_kind,_qty,_player.x,_player.y,id);
-    }
-    variable_struct_remove(craft_orders,_id);
-};
-update_craft_queue = function(_player) {
-    if (!instance_exists(_player) || array_length(craft_queue)==0) return;
-    var _job=craft_queue[0];
-    if (_job.remaining>0) _job.remaining=max(0,_job.remaining-(instance_exists(obj_game)?obj_game.upgrade_factor("craft",0.2):1));
-    if (_job.remaining>0) return;
-    var _id=_job[$ "order_id"];
-    if (is_string(_id)) {
-        var _order=craft_orders[$ _id];
-        if (!is_struct(_order)) { array_delete(craft_queue,0,1); craft_queue_qty-= _job.qty; return; }
-        // Custos de cada lote são descontados exclusivamente do estoque reservado.
-        var _required={};
-        for (var _i=0;_i<array_length(_job.reserved_cost);_i++) {
-            var _cost=_job.reserved_cost[_i];
-            _required[$ _cost.type]=scr_craft_amount(_required,_cost.type)+_cost.qty;
-        }
-        var _keys=variable_struct_get_names(_required);
-        for (var _i=0;_i<array_length(_keys);_i++) {
-            var _kind=_keys[_i];
-            if (scr_craft_amount(_order.pool,_kind)<_required[$ _kind]) {
-                cancel_craft_job(0,_player);
-                return;
-            }
-        }
-        for (var _i=0;_i<array_length(_keys);_i++) {
-            var _kind=_keys[_i];
-            _order.pool[$ _kind]-=_required[$ _kind];
-        }
-        _order.pool[$ _job.type]=scr_craft_amount(_order.pool,_job.type)+_job.result_qty;
-    } else {
-        // Filas antigas já reservaram o custo por lote; não cobrar novamente.
-        if (get_free_space(_job.type)<_job.result_qty) return;
-        repeat (_job.result_qty) scr_add_to_inventory(_job.type,id);
-    }
-    if (instance_exists(obj_game) && !variable_struct_exists(building_objects,_job.type)) obj_game.record_production(_job.type,_job.result_qty);
-    _job.qty-=1;
-    craft_queue_qty-=1;
-    if (_job.qty<=0) {
-        array_delete(craft_queue,0,1);
-        if (is_string(_id) && (array_length(craft_queue)==0 || craft_queue[0][$ "order_id"]!=_id)) craft_return_order(_id,_player);
-    } else _job.remaining=_job.duration;
-};
-cancel_craft_job = function(_index,_player) {
-    if (_index<0 || _index>=array_length(craft_queue) || !instance_exists(_player)) return false;
-    var _job=craft_queue[_index];
-    var _id=_job[$ "order_id"];
-    if (is_string(_id)) {
-        // Cancelar qualquer dependência cancela o pedido inteiro, preservando produtos já feitos.
-        for (var _i=array_length(craft_queue)-1;_i>=0;_i--) {
-            if (craft_queue[_i][$ "order_id"]!=_id) continue;
-            craft_queue_qty-=craft_queue[_i].qty;
-            array_delete(craft_queue,_i,1);
-        }
-        craft_return_order(_id,_player);
-    } else {
-        var _costs=_job[$ "reserved_cost"];
-        if (!is_array(_costs)) {
-            for (var _i=0;_i<array_length(recipes);_i++) {
-                if (recipes[_i].result==_job.type) { _costs=recipes[_i].cost; break; }
-            }
-        }
-        if (!is_array(_costs)) return false;
-        array_delete(craft_queue,_index,1);
-        craft_queue_qty-=_job.qty;
-        for (var _i=0;_i<array_length(_costs);_i++) scr_refund_item(_costs[_i].type,_costs[_i].qty*_job.qty,_player.x,_player.y,id);
-    }
-    if (instance_exists(obj_game)) obj_game.show_notice("Pedido cancelado; estoque reservado devolvido");
-    return true;
-};
-
 /// Linhas fixas da categoria, não reorganizadas quando faltam materiais.
 get_craft_rows = function() {
     var _all_rows = craft_group_rows[$ craft_tab];
@@ -1114,6 +929,7 @@ get_craft_rows = function() {
         }
         for (var _ci=0;_ci<array_length(_row.items);_ci++) {
             var _recipe=_row.items[_ci];
+            if (scr_lab_world_active() && !array_contains(["plank","deposito","serraria"],_recipe.result)) continue;
             if (!scr_manual_recipe_available(_recipe)) continue;
             array_push(_items,_recipe);
             if (array_length(_items)>=craft_cols) {
@@ -1269,13 +1085,7 @@ try_place_building = function(_player,_type,_x,_y,_angle,_replace=noone) {
     if (!scr_world_build_valid(_player,_type,_x,_y,_size.w,_size.h,_replace)) return false;
     if (_replace != noone) return replace_building(_replace,_type,_size.w,_size.h);
     // A ponte é piso; as demais construções registram portas e ocupação.
-    var _built = noone;
-    if (_type == "bridge") {
-        _built = instance_create_layer(_x,_y,"Instances",obj_chao_jangada);
-        if (instance_exists(_built) && instance_exists(obj_game)) obj_game.land_topology_revision += 1;
-    } else {
-        _built = instance_create_layer(_x,_y,"Instances",building_objects[$ _type],{grid_w:_size.w,grid_h:_size.h,initial_angle:_angle});
-    }
+    var _built = scr_world_create_building(_type,building_objects[$ _type],_x,_y,_size,_angle);
     if (!instance_exists(_built)) return false;
     remove_item(_type,1);
     scr_fx_sound("wood",0.5);
@@ -1415,10 +1225,15 @@ draw_item_icon = function(_type, _x, _y, _size, _alpha) {
 
 // Consulta a esteira pela célula de 32x32, sem depender da máscara do sprite
 // Fecha uma interface sem deixar a pilha associada a outra máquina.
-close_inventory = function() {
+close_inventory = function(_actor = noone, _spill = undefined) {
     return_held();
-    if (held != undefined && instance_exists(obj_player)) {
-        repeat (held.qty) scr_drop_item(held.type,obj_player.x,obj_player.y,true);
+    var _owner = _actor == noone ? instance_find(obj_player,0) : _actor;
+    if (held != undefined && instance_exists(_owner)) {
+        if (is_undefined(_spill)) {
+            repeat (held.qty) scr_drop_item(held.type,_owner.x,_owner.y,true);
+        } else {
+            repeat (held.qty) _spill(held.type,_owner.x,_owner.y);
+        }
         held = undefined;
     }
     held_from = -1;

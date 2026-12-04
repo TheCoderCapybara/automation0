@@ -1,44 +1,15 @@
+if (scr_lab_world_active()) {
+    if (item_type == "serraria" && variable_instance_exists(id,"lab_machine_host") && lab_machine_host) {
+        scr_world_step_production(id);
+    }
+    exit;
+}
 // Não altera o mundo durante a transição de dia ou ao restaurar uma escolha pendente.
 if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades) > 0)) exit;
 
-// Destruição: devolve materiais e conteúdo sem perder tipos ou excedentes.
 if (hp <= 0) {
-    // Receita integral: devolve ingredientes diretos, sem aplicar desconto por desgaste.
-    var gui = instance_find(obj_draw_GUI,0);
-    var recipient = demolition_gui == noone ? gui : demolition_gui;
-    if (gui != noone) {
-        if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
-        for (var i = 0; i < array_length(gui.recipes); i++) {
-            var recipe = gui.recipes[i];
-            if (recipe.result != item_type) continue;
-            for (var j = 0; j < array_length(recipe.cost); j++) {
-                var cost = recipe.cost[j];
-                scr_refund_item(cost.type,cost.qty,x,y,recipient);
-            }
-            break;
-        }
-    }
-    // Desmontagem devolve os materiais investidos nos módulos, sem devolver energia já consumida.
-    for (var i=0; i<module_speed; i++) {
-        var cost = module_cost("speed",i);
-        scr_refund_item(cost.type,cost.qty,x,y,recipient);
-    }
-    for (var i=0; i<module_efficiency; i++) {
-        var cost = module_cost("efficiency",i);
-        scr_refund_item(cost.type,cost.qty,x,y,recipient);
-    }
-    for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi,installed_modules[_mi]),1,x,y,recipient);
-    var contents = array_concat(input_slots,output_slots);
-    if (fuel_slot != undefined) array_push(contents,fuel_slot);
-    if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
-    for (var i = 0; i < array_length(contents); i++) {
-        var entry = contents[i];
-        if (entry != undefined) scr_refund_item(entry.type,entry.qty,x,y,recipient);
-    }
-    unregister_ports();
-    unregister_footprint();
-    if (is_power_node && instance_exists(obj_game)) obj_game.power_dirty = true;
-    instance_destroy();
+    var _recipient = demolition_gui == noone ? instance_find(obj_draw_GUI, 0) : demolition_gui;
+    scr_world_demolish(id, _recipient);
     exit;
 }
 visual_age=min(600,visual_age+1);
@@ -246,46 +217,7 @@ if (is_extractor) {
     output_interval = max(1,extraction_time/2);
 }
 
-// Receita mais complexa executável; ingredientes consumidos somente na conclusão
-if (array_length(industrial_recipes) > 0) {
-    industrial_frames += 1;
-    if (active_recipe >= array_length(industrial_recipes)) {
-        active_recipe = -1;
-        machine_timer = 0;
-    }
-    if (active_recipe < 0) {
-        var best = -1;
-        for (var i = 0; i < array_length(industrial_recipes); i++) {
-            var recipe = industrial_recipes[i];
-            if (!recipe_allowed(recipe) || !has_ingredients(recipe) || output_space(recipe.product) < recipe_batch_qty(recipe)) continue;
-            if (best < 0) best = i;
-            else if (rotation_mode() && industrial_recipes[best].product==last_crop && recipe.product!=last_crop) best=i;
-            else if (!rotation_mode() && recipe.complexity > industrial_recipes[best].complexity) best = i;
-        }
-        if (best >= 0) {
-            active_recipe = best;
-            var recipe = industrial_recipes[best];
-            production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
-            production_qty = recipe_batch_qty(recipe);
-            output_interval = max(1,production_time/(production_qty*2));
-            machine_timer = production_time;
-        } else machine_timer = 0;
-    }
-    if (active_recipe >= 0) {
-        var recipe = industrial_recipes[active_recipe];
-        if (!recipe_allowed(recipe) || !has_ingredients(recipe)) {
-            active_recipe = -1;
-            machine_timer = 0;
-        } else if (output_space(recipe.product) >= recipe_batch_qty(recipe) && use_fuel()) {
-        mark_work();
-            machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
-            if (machine_timer == 0) {
-                consume_recipe(recipe);
-                active_recipe = -1;
-            }
-        }
-    }
-}
+scr_world_step_production(id);
 
 // Som somente ao concluir um lote real, limitado globalmente e por distância.
 if (production_flash==24 && instance_exists(obj_player) && point_distance(x,y,obj_player.x,obj_player.y)<=256) {

@@ -34,7 +34,7 @@ function settings_get_defaults() {
 }
 
 /// @desc Carrega e aplica as configurações. Só faz algo na primeira chamada.
-function settings_init() {
+function settings_init(_apply_video = true) {
     if (variable_global_exists("settings")) {
         return;
     }
@@ -44,7 +44,8 @@ function settings_init() {
 
     global.settings = settings_get_defaults();
     settings_load();
-    settings_apply();
+    if (_apply_video) settings_apply_video();
+    settings_apply_audio();
 
     // Fonte padrão de todos os textos do jogo (Pixelify Sans). O recurso fnt_pixelify é criado no editor do GameMaker
     // a partir de fonts/fnt_pixelify/PixelifySans-Regular.ttf, com os caracteres de 32 a 255 (inclui os acentos)

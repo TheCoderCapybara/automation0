@@ -1,3 +1,4 @@
+if (scr_lab_world_active()) exit;
 x = mouse_x;
 y = mouse_y;
 

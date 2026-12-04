@@ -696,7 +696,7 @@ consume_recipe = function(_recipe) {
         }
     }
     var _qty=recipe_batch_qty(_recipe);
-    if (instance_exists(obj_game)) {
+    if (instance_exists(obj_game) && !scr_lab_world_active()) {
         var _alt=_recipe[$ "alt"];
         if (_alt!=undefined) { obj_game.feature_add("alternate"); obj_game.feature_add(_alt); }
         if (electric_only) obj_game.feature_add("electric_factory");

@@ -1,6 +1,7 @@
 // Continuar o mundo do slot ativo: nunca gerar uma ilha sobre um save inválido.
 var continued = false;
-if (variable_global_exists("continue_game") && global.continue_game) {
+var _lab_world = scr_lab_world_active();
+if (!_lab_world && variable_global_exists("continue_game") && global.continue_game) {
     var save_data = save_read();
     if (save_data != undefined) {
         // Remove a caixa inicial da sala; o save é a fonte de verdade.
@@ -36,14 +37,15 @@ if (variable_global_exists("continue_game") && global.continue_game) {
 // Mundo novo: define a seed e gera a ilha
 if (!continued) {
     // Na primeira vez do jogo (sem passar pelo menu), sorteia uma seed
-    if (!variable_global_exists("world_seed")) {
+    if (!_lab_world && !variable_global_exists("world_seed")) {
         randomize();
         global.world_seed = irandom_range(1, 999999999);
     }
 
     // Gera o arquipélago inteiro como dados; instancia apenas a ilha inicial.
     if (!instance_exists(obj_game) || !instance_exists(obj_player)) exit;
-    obj_game.land_generate(global.world_seed);
+    var _seed = _lab_world ? global.lab_world_seed : global.world_seed;
+    obj_game.land_generate(_seed);
     var starter = obj_game.land_get(obj_game.land_start_col,obj_game.land_start_row);
     obj_game.land_create(starter.col,starter.row);
     obj_player.x = starter.spawn_x;
@@ -57,7 +59,7 @@ if (!continued) {
     }
 
     // Distribuição inicial reprodutível; eventos futuros usam RNG normal.
-    random_set_seed(1+(abs(floor(global.world_seed)) mod 2147483646));
+    random_set_seed(1+(abs(floor(_seed)) mod 2147483646));
     // Recursos iniciais: o primeiro dia começa com madeira e pedra acessíveis.
     if (starter.spawner!=undefined && instance_exists(starter.spawner)) {
         var _starter_spawner=starter.spawner;
@@ -67,9 +69,14 @@ if (!continued) {
         repeat (4-trees) _starter_spawner.spawn_resource(obj_rock);
     }
 
+    // A sessão de teste usa o terreno e a colisão normais, com o relógio e os saves desativados.
+    if (_lab_world) {
+        randomize();
+        exit;
+    }
+
     // Kit inicial material (não dinheiro): acelera a primeira linha sem alterar a escolha da ilha.
-    repeat (6) scr_add_to_inventory("log");
-    repeat (4) scr_add_to_inventory("stone");
+    scr_inventory_starting_kit();
     randomize();
 
     // O mundo só aceita save depois que todos os elementos foram criados.

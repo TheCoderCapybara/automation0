@@ -144,8 +144,8 @@ check(manual_types_match is not None, "Lista de máquinas para crafting manual a
 if manual_types_match:
     manual_types = set(json.loads("[" + manual_types_match[1] + "]"))
     check(manual_types == {owner for owner, _, _ in industrial} - {"montadora_logistica", "forno_eletrico", "prensa_industrial", "plantacao"}, "Cobertura incompleta das receitas manuais")
-check("seconds:source.seconds*2" in gui, "Tempo manual deve ser o dobro da receita industrial base")
-check("result_qty:source.qty,cost:source.ingredients" in gui, "Rendimento ou insumos manuais divergentes")
+check("scr_manual_industrial_recipe(source," in gui and "seconds:source.seconds*2" in machine, "Tempo manual deve ser o dobro da receita industrial base")
+check("result_qty:source.qty,cost:source.ingredients" in machine, "Rendimento ou insumos manuais divergentes")
 
 # Regressões de sistemas removidos e chamadas gráficas anteriormente inválidas.
 for path in list((ROOT / "objects").rglob("*.gml")) + list((ROOT / "scripts").rglob("*.gml")):
@@ -198,7 +198,8 @@ check('building.module_upgrade(' not in bridge_step, "Atalhos antigos de melhori
 check("craft_orders: gui.craft_orders" in save_code, "Estoque reservado não persistido")
 check("electric_only" in read("objects/obj_parent_construcao/Create_0.gml"), "Indústria elétrica não implementada")
 check("!is_belt && !electric_only" in read("objects/obj_parent_construcao/Create_0.gml"), "Esteiras passivas divergentes")
-check("scr_craft_plan(" in gui and "function scr_craft_require(" in machine, "Planejamento recursivo ausente")
+check("scr_bind_crafting(id)" in gui and "scr_craft_plan(_recipe,_amount," in machine
+      and "function scr_craft_require(" in machine, "Planejamento recursivo ausente")
 for base in ("capacity_module", "speed_module", "efficiency_module"):
     for tier in range(2, 5):
         product = f"{base}_{tier}"

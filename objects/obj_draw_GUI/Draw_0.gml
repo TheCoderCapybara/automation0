@@ -1,4 +1,4 @@
-if (land_mode) exit;
+if (lab_headless || land_mode) exit;
 // Posicionando uma construção: o tile escolhido e o sprite da construção, no mapa
 if (placing_type == "") exit;
 

@@ -436,12 +436,7 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
                          }
                     } else {
                         // Pega a pilha inteira (segurar e arrastar também funciona: ver abaixo)
-                        var _source=read_slot(clicked_slot);
-                        var _taken=min(pack_size,_source.qty);
-                        held={type:_source.type,qty:_taken};
-                        _source.qty-=_taken;
-                        if (_source.qty<=0) write_slot(clicked_slot, undefined);
-                        held_from = clicked_slot;
+                        take_slot(clicked_slot,pack_size);
                         left_pick = true;
                     }
                 }
@@ -506,12 +501,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right)) {
                     quick_transfer(right_slot, taken);
                 } else {
                     // Pega metade dos itens do slot (arredondando para cima)
-                    held = { type: right_item.type, qty: taken };
-                    held_from = right_slot;
-                    right_item.qty -= taken;
-                    if (right_item.qty <= 0) {
-                        write_slot(right_slot, undefined);
-                    }
+                    take_slot(right_slot,taken);
                 }
             }
         } else {

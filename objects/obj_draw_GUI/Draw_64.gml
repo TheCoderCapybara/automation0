@@ -1,3 +1,4 @@
+if (lab_headless) exit;
 // A tela de compra representa o arquipélago real, com setores proporcionais.
 if (land_mode && instance_exists(obj_game)) {
     var layout = land_screen_layout();

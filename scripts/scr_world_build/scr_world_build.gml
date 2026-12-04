@@ -1,3 +1,12 @@
+function scr_world_create_building(_type,_object,_x,_y,_size,_angle) {
+    if (_type == "bridge") {
+        var _bridge = instance_create_layer(_x,_y,"Instances",obj_chao_jangada);
+        if (instance_exists(_bridge) && instance_exists(obj_game)) obj_game.land_topology_revision += 1;
+        return _bridge;
+    }
+    return instance_create_layer(_x,_y,"Instances",_object,{grid_w:_size.w,grid_h:_size.h,initial_angle:_angle});
+}
+
 function scr_world_get_building_at(_x,_y) {
     if (!instance_exists(obj_game)) return noone;
     var target = obj_game.world_index.build_index[$ scr_build_cell_key(_x,_y)];
@@ -66,4 +75,91 @@ function scr_world_build_valid(_player,_kind,_x,_y,_width,_height,_replace) {
         }
     }
     return true;
+}
+
+// Restitui materiais, módulos e estoques da construção ao destinatário do golpe final.
+function scr_world_demolish(_building, _recipient, _spill = undefined) {
+    if (!instance_exists(_building) || _building.hp > 0) return false;
+    with (_building) {
+        // Receita integral: devolve ingredientes diretos, sem aplicar desconto por desgaste.
+        var gui = instance_find(obj_draw_GUI,0);
+        if (gui != noone) {
+            if (gui.industrial_target == id || gui.module_target==id) gui.close_inventory();
+            for (var i = 0; i < array_length(gui.recipes); i++) {
+                var recipe = gui.recipes[i];
+                if (recipe.result != item_type) continue;
+                for (var j = 0; j < array_length(recipe.cost); j++) {
+                    var cost = recipe.cost[j];
+                    scr_refund_item(cost.type,cost.qty,x,y,_recipient,_spill);
+                }
+                break;
+            }
+        }
+        // Desmontagem devolve os materiais investidos nos módulos, sem devolver energia já consumida.
+        for (var i=0; i<module_speed; i++) {
+            var cost = module_cost("speed",i);
+            scr_refund_item(cost.type,cost.qty,x,y,_recipient,_spill);
+        }
+        for (var i=0; i<module_efficiency; i++) {
+            var cost = module_cost("efficiency",i);
+            scr_refund_item(cost.type,cost.qty,x,y,_recipient,_spill);
+        }
+        for (var _mi=0;_mi<3;_mi++) if (installed_modules[_mi]>0) scr_refund_item(scr_module_item(_mi,installed_modules[_mi]),1,x,y,_recipient,_spill);
+        var contents = array_concat(input_slots,output_slots);
+        if (fuel_slot != undefined) array_push(contents,fuel_slot);
+        if (belt_item != "") array_push(contents,{type:belt_item,qty:1});
+        for (var i = 0; i < array_length(contents); i++) {
+            var entry = contents[i];
+            if (entry != undefined) scr_refund_item(entry.type,entry.qty,x,y,_recipient,_spill);
+        }
+        unregister_ports();
+        unregister_footprint();
+        if (is_power_node && instance_exists(obj_game)) obj_game.power_dirty = true;
+        instance_destroy();
+    }
+    return true;
+}
+
+function scr_world_step_production(_machine) {
+    with (_machine) {
+        if (array_length(industrial_recipes) > 0) {
+            industrial_frames += 1;
+            if (active_recipe >= array_length(industrial_recipes)) {
+                active_recipe = -1;
+                machine_timer = 0;
+            }
+            if (active_recipe < 0) {
+                var best = -1;
+                for (var i = 0; i < array_length(industrial_recipes); i++) {
+                    var recipe = industrial_recipes[i];
+                    if (!recipe_allowed(recipe) || !has_ingredients(recipe) || output_space(recipe.product) < recipe_batch_qty(recipe)) continue;
+                    if (best < 0) best = i;
+                    else if (rotation_mode() && industrial_recipes[best].product==last_crop && recipe.product!=last_crop) best=i;
+                    else if (!rotation_mode() && recipe.complexity > industrial_recipes[best].complexity) best = i;
+                }
+                if (best >= 0) {
+                    active_recipe = best;
+                    var recipe = industrial_recipes[best];
+                    production_time = max(1,round(recipe.seconds*game_get_speed(gamespeed_fps)));
+                    production_qty = recipe_batch_qty(recipe);
+                    output_interval = max(1,production_time/(production_qty*2));
+                    machine_timer = production_time;
+                } else machine_timer = 0;
+            }
+            if (active_recipe >= 0) {
+                var recipe = industrial_recipes[active_recipe];
+                if (!recipe_allowed(recipe) || !has_ingredients(recipe)) {
+                    active_recipe = -1;
+                    machine_timer = 0;
+                } else if (output_space(recipe.product) >= recipe_batch_qty(recipe) && use_fuel()) {
+                mark_work();
+                    machine_timer = max(0,machine_timer-local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("production",0.1) : 1));
+                    if (machine_timer == 0) {
+                        consume_recipe(recipe);
+                        active_recipe = -1;
+                    }
+                }
+            }
+        }
+    }
 }

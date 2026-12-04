@@ -12,7 +12,18 @@ if (!variable_instance_exists(id, "game_over")) {
 }
 
 // Carrega as configurações (só na primeira vez) e aplica o vídeo e o som escolhidos
-settings_init();
+var _lab_launch = false;
+if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !variable_global_exists("lab_launch_consumed")) {
+    for (var _i = 1; _i <= parameter_count(); _i++) {
+        var _arg_text = parameter_string(_i);
+        if (_arg_text == "--a0-world-host" || _arg_text == "--a0-movement-host" ||
+            string_pos("--a0-world-join=", _arg_text) == 1 || string_pos("--a0-movement-join=", _arg_text) == 1) {
+            _lab_launch = true;
+            break;
+        }
+    }
+}
+settings_init(!_lab_launch);
 profile_init();
 achievement_page=0;
 selected_scenario = "standard";
@@ -589,30 +600,28 @@ run_action = function(_id) {
 
 // Arena local de movimento para o desenvolvimento do cooperativo.
 lab_movement = undefined;
-if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows) {
+if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !variable_global_exists("lab_launch_consumed")) {
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
-        if (_option == "--a0-movement-host") {
-            lab_movement = new LabMovement("");
+        if (_option == "--a0-movement-host" || _option == "--a0-world-host") {
+            lab_movement = new LabMovement("", _option == "--a0-world-host");
             break;
         }
-        var _join_prefix = "--a0-movement-join=";
+        var _world = string_pos("--a0-world-join=", _option) == 1;
+        var _join_prefix = _world ? "--a0-world-join=" : "--a0-movement-join=";
         if (string_pos(_join_prefix, _option) == 1 && string_length(_option) > string_length(_join_prefix)) {
             var _code = string_delete(_option, 1, string_length(_join_prefix));
-            lab_movement = new LabMovement(_code);
+            lab_movement = new LabMovement(_code, _world);
             break;
         }
     }
 }
 
 if (is_struct(lab_movement)) {
+    global.lab_launch_consumed = true;
+    persistent = lab_movement.use_world;
     // O laboratório abre os dois clientes em janelas, sem gravar preferências.
-    window_set_fullscreen(false);
-    var _width = min(960, floor(display_get_width() * 0.45));
-    window_set_size(_width, round(_width * 9 / 16));
-    window_set_position(lab_movement.is_host ? 24 : display_get_width() - _width - 24, 60);
-    global.screen_w = BASE_WIDTH;
-    global.screen_h = BASE_HEIGHT;
+    scr_lab_layout_window(lab_movement.is_host);
     global.view_w = BASE_WIDTH;
     global.view_h = BASE_HEIGHT;
     settings_sync_render();

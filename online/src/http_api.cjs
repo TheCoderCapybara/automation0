@@ -17,7 +17,7 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
     const beta=createPrivateBeta({clock:now,maxAccounts:256});
     const auth=dev?createDevAuth({now,env,bind}):createJwtAuth({...config,now});
     const limiter=new LocalWindow({clock:now,maxKeys:2048});
-    const relay=createRelay({beta,auth,now,limiter});
+    const relay=createRelay({beta,auth,now,limiter,allowLabCraft:dev});
     const {active,byAccount,closeChannel}=relay;
     const movementRooms=new Set();
     const allowed=req=>req.socket.remoteAddress==='127.0.0.1'&&req.headers.host===`127.0.0.1:${server.address().port}`

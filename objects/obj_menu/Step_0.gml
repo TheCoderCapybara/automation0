@@ -2,8 +2,27 @@
 if (!instance_exists(obj_camera)) settings_sync_render();
 if (is_struct(lab_movement)) {
     if (keyboard_check_pressed(vk_escape)) {
+        if (room == Room1 && instance_exists(lab_movement.world_gui)) {
+            if (lab_movement.world_gui.show_inventory) {
+                lab_movement.set_bag_view(false,noone);
+                lab_movement.step();
+                exit;
+            }
+            if (lab_movement.placing_building != "") {
+                lab_movement.placing_building = "";
+                exit;
+            }
+        }
         lab_movement.stop();
+        if (room == Room1 && lab_movement.use_world) {
+            global.lab_world_seed = -1;
+            persistent = false;
+            instance_destroy();
+            room_goto(rm_menu);
+            exit;
+        }
         lab_movement = undefined;
+        persistent = false;
         settings_apply_video();
     } else {
         lab_movement.step();

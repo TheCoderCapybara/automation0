@@ -521,6 +521,7 @@ function save_delete(_slot = -1) {
 /// @desc Salva o jogo atual. Só funciona com o jogo rodando (não pausado nem em fim de jogo).
 /// @returns {Bool} true se salvou
 function save_game() {
+    if (scr_lab_world_active()) return false;
     var snapshot = save_capture_world();
     if (snapshot == undefined) return false;
     return save_write(snapshot);
@@ -529,19 +530,9 @@ function save_game() {
 // Captura somente o jogador indicado e copia as estruturas mutáveis do inventário.
 function save_capture_personal(player, gui) {
     if (!instance_exists(player) || !instance_exists(gui)) return undefined;
-    // Inventário: só os slots ocupados
-    var inventory = [];
-    for (var i = 0; i < array_length(gui.inventory); i++) {
-        var slot = gui.inventory[i];
-        if (slot != undefined) {
-            array_push(inventory, { slot: i, type: slot.type, qty: slot.qty });
-        }
-    }
-
-
     return variable_clone({
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
-        inventory: inventory,
+        inventory: scr_inventory_occupied_slots(gui.inventory),
         hotbar: gui.hotbar,
         craft_queue: gui.craft_queue,
         craft_orders: gui.craft_orders,

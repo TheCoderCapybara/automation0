@@ -1,3 +1,4 @@
+if (scr_lab_world_active()) exit;
 // Uma esteira livre recolhe o item que cair sobre sua célula
 var belt = noone;
 if (instance_exists(obj_draw_GUI)) {

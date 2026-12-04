@@ -1,3 +1,4 @@
+if (scr_lab_world_active()) exit;
 var gui_w = display_get_gui_width();
 var gui_h = display_get_gui_height();
 draw_set_halign(fa_left);
