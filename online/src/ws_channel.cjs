@@ -39,7 +39,7 @@ function attachChannel(server,{allowed,authenticate,connect,tick,disconnect}){
                         reply('tick',tick(session,key,{ack:body.ack,action:body.action}));
                     }
                 }catch(error){
-                    reply('error',{status:error.status??400});
+                    reply('error',{status:error.status??400,...(typeof error.reason==='string'?{reason:error.reason}:{})});
                     client.close(1008);
                 }finally{busy=false;}
             });

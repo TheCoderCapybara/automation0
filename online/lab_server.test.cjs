@@ -134,8 +134,19 @@ test('HTTP real: eco UTF-8, identidade sintética, sessão e origem restrita',as
 test('quatro clientes HTTP: isolamento, papéis, ordem, deduplicação e ACK',async t=>{const {req,register,make,ticket}=await setup(t);const {host,room,h,peers}=await make(4);const stranger=await register('Visitante');await req('/room/view',{room},stranger,400);await req('/relay/ticket',{room},stranger,403);const {u,c}=peers[0];const msg={channel:c.channel,seq:1,type:'INPUT',payload:{x:1,y:0}};await req('/relay/send',msg,u);assert.equal((await req('/relay/send',msg,u)).duplicate,true);await req('/relay/send',{...msg,seq:3},u,409);await req('/relay/send',{...msg,payload:{x:-1,y:0}},u,409);await req('/relay/send',{...msg,type:'STATE',payload:{players:[]}},u,403);await req('/relay/poll',{channel:h.channel,ack:0},u,403);const poll=()=>req('/relay/poll',{channel:h.channel,ack:0},host);const events=(await poll()).events;assert.equal(events.length,1);assert.equal(events[0].from,u.account);assert.deepEqual((await poll()).events,events);await req('/relay/poll',{channel:h.channel,ack:2},host,409);assert.deepEqual((await req('/relay/poll',{channel:h.channel,ack:1},host)).events,[]);const state={players:peers.map(({u},i)=>({id:u.account,x:i,y:3}))};await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:state},host);for(const {u,c} of peers){const e=(await req('/relay/poll',{channel:c.channel,ack:0},u)).events;assert.equal(e.length,1);assert.deepEqual(e[0].payload,state);}const {ticket:tk}=await ticket(u,room);await req('/relay/connect',{room,ticket:tk},stranger,403);});
 test('host perde conexão: filas antigas invalidadas, graça de 30s e ticket único',async t=>{const {req,make,ticket,connect,advance}=await setup(t);const {host,room,h,peers:[{u,c}]}=await make();await req('/relay/disconnect',{channel:h.channel},host);await req('/relay/poll',{channel:c.channel,ack:0},u,403);advance(29000);const {ticket:tk}=await ticket(host,room);const h2=await req('/relay/connect',{room,ticket:tk},host);assert.notEqual(h.channel,h2.channel);await connect(u,room);await req('/relay/disconnect',{channel:h2.channel},host);await req('/relay/connect',{room,ticket:tk},host,400);advance(30000);await req('/relay/ticket',{room},host,400);assert.equal((await req('/room/notifications',{},u)).notices.at(-1).reason,'host_timeout');});
 test('bloqueio revoga canal imediatamente; suspensão não tem rota pública',async t=>{const {req,make}=await setup(t);const {host,room,peers:[{u,c}]}=await make();await req('/moderation/block',{account:u.account},host);await req('/relay/poll',{channel:c.channel,ack:0},u,403);await req('/relay/ticket',{room},u,403);await req('/moderation/suspend',{account:host.account},u,404);});
-test('fila cheia desconecta consumidor lento sem aceitar comando novo',async t=>{const {req,make}=await setup(t);const {host,h,peers:[{u,c}]}=await make();for(let seq=1;seq<=64;seq++)await req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:1,y:0}},u);await req('/relay/send',{channel:c.channel,seq:65,type:'INPUT',payload:{x:1,y:0}},u,409);await req('/relay/poll',{channel:h.channel,ack:0},host,403);});
-test('timeout sem heartbeat encerra canais e mantém prazo de reconexão',async t=>{const {req,make,advance,connect}=await setup(t);const {host,room,h}=await make();advance(10000);await req('/relay/poll',{channel:h.channel,ack:0},host,403);advance(29000);assert.equal((await connect(host,room)).role,'host');});
+test('fila cheia de comandos desconecta consumidor lento e informa o motivo',async t=>{
+    const {req,make,base}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    // Comandos não são coalescidos: cada um ocupa um lugar na fila do anfitrião.
+    const command={x:1,y:0,bag:{op:'close'}};
+    for(let seq=1;seq<=64;seq++)await req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:command},u);
+    await req('/relay/send',{channel:c.channel,seq:65,type:'INPUT',payload:command},u,409);
+    const reply=await fetch(base+'/relay/poll',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${host.token}`},
+        body:JSON.stringify({channel:h.channel,ack:0})});
+    assert.equal(reply.status,403);
+    assert.equal((await reply.json()).reason,'fila_cheia');
+});
+test('timeout sem heartbeat encerra canais e mantém prazo de reconexão',async t=>{const {req,make,advance,connect}=await setup(t);const {host,room,h}=await make();advance(20000);await req('/relay/poll',{channel:h.channel,ack:0},host,403);advance(29000);assert.equal((await connect(host,room)).role,'host');});
 test('ticket anterior revogado ao emitir outro ou sair e voltar à sala',async t=>{const {req,make,ticket}=await setup(t);const {host,room,peers:[{u,c}]}=await make();await req('/relay/disconnect',{channel:c.channel},u);const old=(await ticket(u,room)).ticket;const newer=(await ticket(u,room)).ticket;await req('/relay/connect',{room,ticket:old},u,400);await req('/room/leave',{room},u);await req('/room/invite',{room,account:u.account},host);await req('/room/join',{room},u);await req('/relay/connect',{room,ticket:newer},u,400);const fresh=(await ticket(u,room)).ticket;assert.equal((await req('/relay/connect',{room,ticket:fresh},u)).role,'client');});
 test('duas salas: estado não é encaminhado entre mundos',async t=>{const {req,make}=await setup(t);const a=await make(),b=await make();const {u,c}=a.peers[0];await req('/relay/send',{channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:1}},u);assert.equal((await req('/relay/poll',{channel:b.h.channel,ack:0},b.host)).events.length,0);assert.equal((await req('/relay/poll',{channel:a.h.channel,ack:0},a.host)).events.length,1);});
 test('duas conexões simultâneas não reutilizam ticket',async t=>{const {req,register,ticket,base}=await setup(t);const u=await register('Host');const room=(await req('/room/create',{max:4},u)).id;const tk=(await ticket(u,room)).ticket;const connect=()=>fetch(base+'/relay/connect',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${u.token}`},body:JSON.stringify({room,ticket:tk})});const r=await Promise.all([connect(),connect()]);assert.equal(r.filter(v=>v.status===200).length,1);assert.equal(r.filter(v=>v.status>=400).length,1);await Promise.all(r.map(v=>v.text()));});
@@ -163,3 +174,56 @@ test('arena de movimento: código de uso único, entrada, posição e saída', a
 });
 test('mensagens inválidas e tentativa de assumir identidade rejeitadas',async t=>{const {req,make,base}=await setup(t);const {host,h,peers:[{u,c}]}=await make();const msg={channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:1}};for(const bad of [{...msg,seq:-1},{...msg,payload:{x:0.5,y:0}},{...msg,payload:{x:0,y:1,from:host.account}},{...msg,from:host.account},{...msg,type:'CHAT'}]){const r=await fetch(base+'/relay/send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${u.token}`},body:JSON.stringify(bad)});assert(r.status>=400);await r.text();}await req('/relay/send',msg,u);await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:{players:[{id:'outsider',x:0,y:0}]}},host,400);await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:{players:[{id:u.account,x:1e20,y:0}]}},host,400);const r=await fetch(base+'/relay/send',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${u.token}`},body:'{'});assert.equal(r.status,400);});
 test('limite de mensagem encerra requisição acima de 64 KiB',async t=>{const {base}=await setup(t);await assert.rejects(fetch(base+'/lab/echo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:'a'.repeat(70000)})}));});
+
+// Estado de mundo grande e válido para o relay: 32 depósitos com 10 pilhas cheias (cerca de 17 KB).
+function bigWorld(){
+    const slots=Array.from({length:10},(_,slot)=>({slot,type:'plank',qty:50}));
+    const depots=Array.from({length:32},(_,i)=>({x:100+i,y:200,hp:100,key:i+1,slots,enabled:true,filter:'',reserve:0}));
+    return {broken:[],depots,nodes:[]};
+}
+
+test('atraso do anfitrião: movimento puro é coalescido e o canal sobrevive',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    // 100 entradas em 100 ticks sem o anfitrião consultar: antes, a fila enchia aos 64 e derrubava a sessão.
+    for(let seq=1;seq<=100;seq++)await req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:seq%2?1:-1,y:0}},u);
+    const {events}=await req('/relay/poll',{channel:h.channel,ack:0},host);
+    assert(events.length<=9,'fila deve ficar curta, tinha '+events.length);
+    assert.deepEqual(events.map(e=>e.delivery),events.map((_,i)=>i+1),'entrega contígua');
+    assert.equal(events.at(-1).seq,100);
+    assert.equal(events.at(-1).payload.x,-1);
+});
+
+test('STATE antigo não entregue é substituído pelo mais novo, com entrega contígua',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    for(let seq=1;seq<=5;seq++)await req('/relay/send',{channel:h.channel,seq,type:'STATE',payload:{players:[{id:host.account,x:seq*10,y:5}]}},host);
+    const first=await req('/relay/poll',{channel:c.channel,ack:0},u);
+    assert.equal(first.events.length,1);
+    assert.equal(first.events[0].payload.players[0].x,50);
+    assert.equal(first.events[0].delivery,1);
+    // Depois da confirmação, o próximo STATE entra com o número seguinte.
+    await req('/relay/send',{channel:h.channel,seq:6,type:'STATE',payload:{players:[{id:host.account,x:60,y:5}]}},host);
+    const next=await req('/relay/poll',{channel:c.channel,ack:1},u);
+    assert.deepEqual(next.events.map(e=>e.delivery),[2]);
+});
+
+test('resposta do relay nunca passa de 64 KiB mesmo com snapshots grandes acumulados',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const payload=()=>({players:[{id:host.account,x:1,y:1}],drops:[],world:bigWorld()});
+    for(let seq=1;seq<=20;seq++)await req('/relay/send',{channel:h.channel,seq,type:'STATE',payload:payload()},host);
+    const reply=await req('/relay/poll',{channel:c.channel,ack:0},u);
+    assert.equal(reply.events.length,1);
+    assert(JSON.stringify(reply).length<65536,'resposta com '+JSON.stringify(reply).length+' bytes');
+});
+
+test('canal ocioso informa o motivo na chamada seguinte',async t=>{
+    const {req,make,advance,base}=await setup(t);
+    const {host,h}=await make();
+    advance(20000);
+    const reply=await fetch(base+'/relay/poll',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${host.token}`},
+        body:JSON.stringify({channel:h.channel,ack:0})});
+    assert.equal(reply.status,403);
+    assert.equal((await reply.json()).reason,'ocioso');
+});

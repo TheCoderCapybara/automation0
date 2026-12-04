@@ -80,11 +80,13 @@ function LabMovement(_join_code, _world = false) constructor {
         request_id = -1;
     };
 
-    fail = function() {
+    // Encerra a sessão e guarda o motivo, que aparece na tela e no Output para diagnosticar desconexões.
+    fail = function(_reason = "motivo não informado") {
         var _failed_route = route;
         stop();
         failed = true;
-        status_text = "Conexão encerrada em " + _failed_route + ".";
+        status_text = "Conexão encerrada em " + _failed_route + ". Motivo: " + _reason + ".";
+        show_debug_message("A0 NET FALHA rota=" + _failed_route + " motivo=" + _reason);
     };
 
     post = function(_route, _body) {
@@ -750,7 +752,8 @@ function LabMovement(_join_code, _world = false) constructor {
         if (request_id == -1 || _data[? "id"] != request_id || _data[? "status"] == 1) return;
         request_id = -1;
         if (_data[? "status"] != 0 || !ds_map_exists(_data, "http_status") || _data[? "http_status"] != 200) {
-            fail();
+            var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
+            fail("HTTP " + _http);
             return;
         }
         try {
@@ -772,11 +775,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     ticket = _reply.ticket;
                     route = "WebSocket";
                     deadline = current_time + 3000;
-                    if (!channel.open()) fail();
+                    if (!channel.open()) fail("não abriu o WebSocket");
                     break;
             }
         } catch (_error) {
-            fail();
+            fail(is_string(_error) ? _error : "resposta HTTP inválida");
         }
     };
 
@@ -787,11 +790,11 @@ function LabMovement(_join_code, _world = false) constructor {
             switch (_data[? "type"]) {
                 case network_type_non_blocking_connect:
                     if (_data[? "succeeded"] != 1 ||
-                        !channel.send({op: "connect", token: token, room: room_code, ticket: ticket})) fail();
+                        !channel.send({op: "connect", token: token, room: room_code, ticket: ticket})) fail("falha ao conectar o socket");
                     ticket = "";
                     break;
                 case network_type_disconnect:
-                    fail();
+                    fail("socket fechado pelo servidor");
                     break;
                 case network_type_data:
                     var _message = channel.receive(_data);
@@ -815,11 +818,19 @@ function LabMovement(_join_code, _world = false) constructor {
                         seq = _reply.sent.seq;
                         waiting = false;
                         apply_poll(_reply);
-                    } else fail();
+                    } else {
+                        // O relay informa o motivo ao recusar um canal (fila cheia, ocioso, host perdido...).
+                        var _why = "resposta inesperada do relay (" + string(_message.op) + ")";
+                        if (_message.op == "error" && is_struct(_reply)) {
+                            _why = "relay recusou com " + string(_reply.status);
+                            if (variable_struct_exists(_reply, "reason")) _why += ", " + string(_reply.reason);
+                        }
+                        fail(_why);
+                    }
                     break;
             }
         } catch (_error) {
-            fail();
+            fail(is_string(_error) ? _error : "mensagem inválida do relay");
         }
     };
 
@@ -836,7 +847,7 @@ function LabMovement(_join_code, _world = false) constructor {
     step = function() {
         if (failed) return;
         if ((request_id != -1 || waiting || !connected) && current_time >= deadline) {
-            fail();
+            fail(waiting ? "sem resposta do relay em 3 s" : "tempo esgotado para conectar");
             return;
         }
         if (!connected) return;
@@ -951,7 +962,7 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         waiting = true;
         deadline = current_time + 3000;
-        if (!channel.send({op: "tick", ack: ack, action: _action})) fail();
+        if (!channel.send({op: "tick", ack: ack, action: _action})) fail("falha ao enviar o tick");
     };
 
     draw_status = function() {

@@ -2,7 +2,13 @@
 const {randomBytes,randomUUID,createHash}=require('node:crypto');
 const {LocalTickets,fail,id,integer,shape}=require('./security.cjs');
 
-const MAX_QUEUE=64, IDLE=10000;
+// Limites do canal. A fila só cresce com comandos; movimento e estado são coalescidos sob atraso.
+const MAX_QUEUE=64;
+const IDLE=20000;            // tolera carga de sala, salvamento e arrasto de janela do anfitrião
+const COALESCE_FROM=8;       // com este atraso, entradas de movimento puras passam a substituir a anterior
+const BATCH_EVENTS=16;
+const BATCH_BYTES=48*1024;   // o cliente GML recusa respostas acima de 64 KiB
+const MAX_CLOSED=64;         // últimos motivos de fechamento guardados para diagnóstico
 const digest=value=>createHash('sha256').update(value).digest('hex');
 
 function validInventory(slots){
@@ -32,7 +38,8 @@ function validWorldInput(value){
         integer(value.x,0,3839)&&integer(value.y,0,2159);
 }
 
-const testItemTypes=['log','stone','plank','deposito','serraria'];
+// O relay não conhece o catálogo do jogo: valida só o formato do identificador do item.
+const validItemType=type=>typeof type==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(type);
 const validDepotKey=key=>integer(key,1,Number.MAX_SAFE_INTEGER);
 
 function validBagInput(value){
@@ -54,14 +61,14 @@ function validBagInput(value){
 }
 
 function validSlotList(slots,count){
-    return validInventory(slots)&&slots.length<=count&&slots.every(s=>s.slot<count&&testItemTypes.includes(s.type));
+    return validInventory(slots)&&slots.length<=count&&slots.every(s=>s.slot<count&&validItemType(s.type));
 }
 
 function validBagState(bag){
     return shape(bag,['slots','hand','bar','selected','jobs','target'])&&validSlotList(bag.slots,80)&&
         Array.isArray(bag.hand)&&bag.hand.length<=1&&bag.hand.every(s=>
-            shape(s,['type','qty'])&&testItemTypes.includes(s.type)&&integer(s.qty,1,50))&&
-        Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>['','deposito','serraria'].includes(s))&&
+            shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50))&&
+        Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>s===''||validItemType(s))&&
         integer(bag.selected,0,9)&&(bag.target===0||validDepotKey(bag.target))&&
         Array.isArray(bag.jobs)&&bag.jobs.length<=1&&bag.jobs.every(j=>
             shape(j,['type','qty','duration','remaining'])&&['deposito','plank','serraria'].includes(j.type)&&
@@ -83,7 +90,7 @@ function validWorldState(value){
                 integer(d.recipe,-1,0)&&[d.fuel_timer,d.fuel_duration,d.timer,d.duration].every(n=>Number.isFinite(n)&&n>=0&&n<=100000);
             return (shape(d,keys)||mill)&&validPosition(d)&&
             Number.isFinite(d.hp)&&d.hp>0&&d.hp<=1000&&validDepotKey(d.key)&&validSlotList(d.slots,10)&&
-            typeof d.enabled==='boolean'&&(d.filter===''||testItemTypes.includes(d.filter))&&[0,10,25,50].includes(d.reserve);
+            typeof d.enabled==='boolean'&&(d.filter===''||validItemType(d.filter))&&[0,10,25,50].includes(d.reserve);
         })&&
         new Set(value.depots.map(d=>d.key)).size===value.depots.length&&
         Array.isArray(value.nodes)&&value.nodes.length<=4&&value.nodes.every(validHealth);
@@ -94,30 +101,62 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
     const channels=new Map(),byAccount=new Map(),ticketContexts=new Map();
     let nextTicketEpoch=0;
     const relayId=randomUUID();
-    function closeChannel(c,hostLost=true){
+    // Motivo do fechamento: o cliente pode consultá-lo na próxima chamada, o que evita desconexões sem explicação.
+    const closed=new Map();
+    function closeChannel(c,hostLost=true,reason='conexao_fechada'){
         if(channels.get(c.key)!==c)return;
+        closed.set(c.key,reason);
+        if(closed.size>MAX_CLOSED)closed.delete(closed.keys().next().value);
         channels.delete(c.key);if(byAccount.get(c.account)===c)byAccount.delete(c.account);
         if(hostLost&&c.role==='host'){
             try{beta.disconnect(c.account,c.room);}catch{}
             for(const [account,ctx] of ticketContexts)if(ctx.room===c.room)ticketContexts.delete(account);
             // Não entregar comandos atrasados após perder a autoridade do host.
-            for(const other of [...channels.values()])if(other.room===c.room)closeChannel(other,false);
+            for(const other of [...channels.values()])if(other.room===c.room)closeChannel(other,false,'host_perdido');
         }
     }
     function active(c){try{beta.user(c.account);const r=beta.room(c.room);return r.members.has(c.account)&&r.hostDeadline===null;}catch{return false;}}
     function sweep(){
         const t=now();
-        for(const c of [...channels.values()])if(!active(c)||c.last+IDLE<=t||!auth.active(c.session))closeChannel(c);
+        for(const c of [...channels.values()]){
+            if(!active(c))closeChannel(c,true,'sala_inativa');
+            else if(c.last+IDLE<=t)closeChannel(c,true,'ocioso');
+            else if(!auth.active(c.session))closeChannel(c,true,'sessao_expirada');
+        }
         for(const [a,ctx] of ticketContexts){try{beta.user(a);if(ctx.until<=t||!beta.room(ctx.room).members.has(a))ticketContexts.delete(a);}catch{ticketContexts.delete(a);}}
     }
     function channel(s,b){
         if(!id(b.channel))fail();const c=channels.get(b.channel);
-        if(!c||c.session!==s.key||c.account!==s.account||!active(c))fail(403);
+        if(!c||c.session!==s.key||c.account!==s.account||!active(c))fail(403,c?undefined:closed.get(b.channel));
         c.last=now();if(c.role==='host')beta.renew(c.account,c.room);return c;
     }
+    const pureMove=event=>event.type==='INPUT'&&shape(event.payload,['x','y']);
+    // STATE é um snapshot completo e INPUT puro é só a direção atual: o mais novo substitui o anterior ainda
+    // não entregue, mantendo o número de entrega (o cliente exige sequência contígua) e a ordem dos comandos.
+    function coalesce(c,event){
+        const last=c.queue.at(-1);
+        if(event.type==='STATE'){
+            for(let i=c.queue.length-1;i>=0;i--){
+                const old=c.queue[i];
+                if(old.delivery<=c.delivered)break;
+                if(old.type==='STATE'&&old.from===event.from){old.seq=event.seq;old.payload=event.payload;return true;}
+            }
+        }else if(pureMove(event)&&c.queue.length>=COALESCE_FROM&&last&&last.delivery>c.delivered&&
+            last.from===event.from&&pureMove(last)){
+            last.seq=event.seq;last.payload=event.payload;return true;
+        }
+        return false;
+    }
     function append(c,event){
-        if(c.queue.length>=MAX_QUEUE){closeChannel(c);return false;}
+        if(coalesce(c,event))return true;
+        if(c.queue.length>=MAX_QUEUE){closeChannel(c,true,'fila_cheia');return false;}
         c.queue.push({delivery:++c.delivery,...event});return true;
+    }
+    // Uma entrada que será coalescida não ocupa lugar novo na fila.
+    function coalescible(peer,b,from){
+        const event={type:b.type,from:from.account,payload:b.payload};
+        const last=peer.queue.at(-1);
+        return b.type==='INPUT'&&pureMove(event)&&last&&last.delivery>peer.delivered&&last.from===from.account&&pureMove(last);
     }
     function send(c,b){
         if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['HELLO','INPUT','STATE'].includes(b.type))fail();
@@ -141,7 +180,7 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
             if(c.role!=='host'||(!shape(p,['players'])&&!drops)||!Array.isArray(p.players)||p.players.length>4)fail(403);
             if(drops&&(!Array.isArray(p.drops)||p.drops.length>64||
                 !p.drops.every(drop=>shape(drop,['x','y','type'])&&
-                    (world?testItemTypes.includes(drop.type):drop.type==='plank')&&validPosition(drop))))fail();
+                    (world?validItemType(drop.type):drop.type==='plank')&&validPosition(drop))))fail();
             const r=beta.room(c.room),seen=new Set();
             for(const v of p.players){
                 const craft=drops&&shape(v,['id','x','y','craft'])&&validCraftSummary(v.craft,world);
@@ -155,7 +194,7 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
         const peers=[...channels.values()].filter(v=>v.room===c.room&&v!==c&&active(v)
             &&(c.role==='host'?v.role==='client':v.role==='host')&&(b.type!=='HELLO'||v.account===p.player_id));
         if(c.role==='client'&&peers.length!==1)fail(409);
-        if(c.role==='client'&&peers[0].queue.length>=MAX_QUEUE){closeChannel(peers[0]);fail(409);}
+        if(c.role==='client'&&peers[0].queue.length>=MAX_QUEUE&&!coalescible(peers[0],b,c)){closeChannel(peers[0],true,'fila_cheia');fail(409,'fila_cheia');}
         c.seq=b.seq;c.fingerprint=fingerprint;
         for(const peer of peers)append(peer,{v:1,room:c.room,epoch:1,from:c.account,seq:b.seq,type:b.type,payload:p});
         return {seq:c.seq,duplicate:false};
@@ -164,7 +203,14 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
         if(!integer(b.ack,c.ack,c.delivered))fail(409);
         c.ack=b.ack;c.queue=c.queue.filter(e=>e.delivery>b.ack);
         // Lotes limitados, repetíveis até confirmação explícita.
-        const events=c.queue.slice(0,16);if(events.length)c.delivered=Math.max(c.delivered,events.at(-1).delivery);
+        // Limita por eventos e por bytes; ao menos um evento sai sempre, para não travar a fila.
+        const events=[];let bytes=0;
+        for(const event of c.queue){
+            const size=JSON.stringify(event).length;
+            if(events.length>=BATCH_EVENTS||events.length>0&&bytes+size>BATCH_BYTES)break;
+            events.push(event);bytes+=size;
+        }
+        if(events.length)c.delivered=Math.max(c.delivered,events.at(-1).delivery);
         const room=beta.view(c.account,c.room);
         const connected=room.members.filter(({id})=>byAccount.get(id)?.room===c.room).map(({id})=>id);
         return {events,room,connected};

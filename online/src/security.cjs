@@ -1,7 +1,7 @@
 'use strict';
 const {createHmac,randomBytes,timingSafeEqual}=require('node:crypto');
 const deny=()=>{throw Error('unavailable');};
-const fail=(status=400)=>{throw Object.assign(Error('unavailable'),{status});};
+const fail=(status=400,reason)=>{throw Object.assign(Error('unavailable'),{status,reason});};
 const id=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
 const integer=(value,min,max)=>Number.isSafeInteger(value)&&value>=min&&value<=max;
 const shape=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));

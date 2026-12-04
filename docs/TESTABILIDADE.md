@@ -4,6 +4,19 @@
 
 O dono aprovou os testes do anfitrião, incluindo as interações compartilhadas que conseguiu testar, inventário, fabricação, fila e interface. O convidado apresentou desconexões recorrentes durante o playtest. A causa segue em aberto. A próxima rodada deve começar coletando o motivo da desconexão e reproduzindo-a antes de validar a estabilidade da sessão do convidado.
 
+### Correções das desconexões do convidado (2026-12-04) — ⛔ aguardando teste no GameMaker
+
+A causa não foi reproduzida em runtime. As correções atacam as duas hipóteses que o código sustenta; **só uma sessão real do convidado confirma se resolveu**.
+
+- **Respostas acima de 64 KiB.** O GML recusa respostas maiores que 64 KiB (`scr_net.gml`, `receive`), e a resposta do relay agrupava até 16 eventos, cada um com o snapshot completo do mundo. Com 4 depósitos e 20 slots, um STATE tem cerca de 3,7 KB e um lote de 16 passa de 59 KB; um STATE no limite validado chega a 23 KB. Agora o relay substitui um STATE antigo ainda não entregue pelo mais novo (a entrega continua contígua, como o GML exige) e limita cada resposta a 16 eventos e 48 KiB.
+- **Parada do anfitrião.** Antes, 64 entradas pendentes (cerca de 3,2 s a 20 Hz) fechavam o canal do anfitrião e, por consequência, o do convidado. Agora entradas de movimento puras substituem a anterior sob atraso, e só comandos ocupam a fila. A ociosidade subiu de 10 s para 20 s.
+- **Motivo do fechamento.** O relay guarda o motivo (`fila_cheia`, `ocioso`, `sala_inativa`, `sessao_expirada`, `host_perdido`) e o devolve na chamada seguinte, por WebSocket e por HTTP. O cliente mostra o motivo na tela e escreve `A0 NET FALHA rota=... motivo=...` no Output.
+- **Itens por padrão de nome.** O relay deixou de ter lista fixa de itens (`log`, `stone`, `plank`, `deposito`, `serraria`): valida só o formato do identificador. As listas de receitas e comandos do cliente para o anfitrião, os limites de mundo (32 depósitos, 4 nós) e o formato do snapshot continuam de laboratório.
+- **Verificação.** 52 testes Node (4 novos e 2 ajustados aos novos limites) e `python tools/run_checks.py` passam. A edição do GML foi conferida só pelo verificador estático.
+
+**Para o dono, na próxima rodada:** repita a sessão com o convidado. Se desconectar, copie as linhas `A0 NET FALHA` do Output das duas instâncias e a mensagem na tela. O `motivo` diz se foi `fila_cheia`, `ocioso`, `host_perdido`, resposta inválida ou socket fechado.
+
+
 ## Gates da integração atual
 
 Os relatos anteriores de execução abaixo ficam como histórico. A confirmação dos gates usa evidência da branch `cooperativo-integracao`.

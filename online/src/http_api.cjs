@@ -104,7 +104,7 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
             for await(const chunk of req){bytes+=chunk.length;if(bytes>MAX_BODY){req.destroy();return;}parts.push(chunk);}
             const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));
             respond(200,await route(req,req.url,b));
-        }catch(e){respond(e.status||400,{error:'unavailable'});}
+        }catch(e){respond(e.status||400,{error:'unavailable',...(typeof e.reason==='string'?{reason:e.reason}:{})});}
     });
     server.maxConnections=64;server.maxHeadersCount=32;server.keepAliveTimeout=2000;
     server.setTimeout(6000,socket=>socket.destroy());
