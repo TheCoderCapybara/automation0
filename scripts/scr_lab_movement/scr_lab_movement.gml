@@ -11,7 +11,7 @@ function scr_lab_guest() {
 function scr_lab_resource_objects() {
     return {tree:obj_tree, rock:obj_rock, branch:obj_wild_branch, pebble:obj_wild_pebble, iron:obj_wild_iron,
         copper:obj_wild_copper, coal:obj_wild_coal, banana:obj_wild_banana, wheat:obj_wild_wheat,
-        carrot:obj_wild_carrot, cotton:obj_wild_cotton};
+        carrot:obj_wild_carrot, cotton:obj_wild_cotton, jazida:obj_jazida, cow:obj_wild_cow, pig:obj_wild_pig, chicken:obj_wild_chicken};
 }
 
 function scr_lab_resource_name(_object) {
@@ -448,7 +448,7 @@ function LabMovement(_join_code, _world = false) constructor {
         _target.hp -= _actor.dmg * obj_game.upgrade_factor("harvest", 0.1);
         _target.lab_breaker = account_of(_actor);
         _target.alarm[0] = _target.health_bar_duration;
-        if (_target.hp <= 0) {
+        if (_target.hp <= 0 && _target.object_index != obj_jazida) {
             // O recurso toca a animação de destruição, solta os itens no fim dela e o convidado recebe o aviso
             array_push(broken_nodes, {x: _target.x, y: _target.y});
             broken_total += 1;
@@ -537,6 +537,30 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         }
         broken_seen = max(broken_seen, _total);
+        var _deposits = _state[$ "deposits"];
+        if (is_array(_deposits)) {
+            for (var _i = 0; _i < array_length(_deposits); _i++) {
+                var _deposit = _deposits[_i];
+                with (obj_jazida) {
+                    if (x == _deposit.x && y == _deposit.y) {
+                        reserve = _deposit.reserve;
+                        if (hp != _deposit.hp) {
+                            hp = _deposit.hp;
+                            alarm[0] = health_bar_duration;
+                        }
+                    }
+                }
+            }
+            if (array_length(_deposits) < 16) {
+                with (obj_jazida) {
+                    var _listed = false;
+                    for (var _j = 0; _j < array_length(_deposits); _j++) {
+                        if (_deposits[_j].x == x && _deposits[_j].y == y) _listed = true;
+                    }
+                    if (!_listed) instance_destroy(id, false);
+                }
+            }
+        }
         var _sell = _state[$ "sell"];
         if (is_array(_sell)) {
             with (obj_sell_box) {
@@ -955,7 +979,7 @@ function LabMovement(_join_code, _world = false) constructor {
         var _nodes = [];
         with (obj_parent_breakable) {
             // Só os recursos machucados vão no estado; os demais seguem com a vida cheia nas duas pontas.
-            if (scr_lab_resource_name(object_index) != "" && hp > 0 && hp < hp_max) {
+            if (scr_lab_resource_name(object_index) != "" && object_index != obj_jazida && hp > 0 && hp < hp_max) {
                 array_push(_nodes, {x: x, y: y, hp: hp});
             }
         }
@@ -983,12 +1007,17 @@ function LabMovement(_join_code, _world = false) constructor {
                 array_push(_spawned, {x: x, y: y, type: scr_lab_resource_name(object_index)});
             }
         }
+        // Jazidas: vida e reserva restantes (a jazida esgotada some da lista e do convidado)
+        var _deposits = [];
+        with (obj_jazida) {
+            if (reserve > 0 && array_length(_deposits) < 16) array_push(_deposits, {x: x, y: y, hp: max(0, floor(hp)), reserve: reserve});
+        }
         // Caixas de venda ainda de pé: o convidado remove a réplica das que sumiram
         var _sell = [];
         with (obj_sell_box) {
             if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
         }
-        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned, sell: _sell};
+        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         if (instance_exists(guest_actor)) _state.bag = bag_snapshot(guest_actor);
         return _state;

@@ -15,6 +15,7 @@ O dono aprovou os testes do anfitrião, incluindo as interações compartilhadas
 - A caixa de venda pode ser destruída pelos dois jogadores; a réplica some no convidado.
 - Desempate da votação: vale o voto do anfitrião; só se ele não estiver entre os empatados (ou ninguém votar) há sorteio.
 - Taxa de atualização: 60 trocas por segundo com o servidor local e 30 pelo túnel; o convidado suaviza o movimento dos itens soltos; as duas janelas desligam o vsync e fixam 60 quadros por segundo.
+- Jazidas e animais (vaca, porco, galinha) podem ser destruídos pelos dois jogadores. A jazida solta um bloco a cada vida zerada, para quem deu o golpe, e some para os dois quando a reserva acaba. Extratores minerais e o macaco continuam fora do cooperativo.
 - Itens soltos por um recurso quebrado são lançados para longe e voltam só para o inventário de quem deu o último golpe. Se o inventário estiver cheio, o item fica no chão para esse jogador.
 
 Teste: quebre árvore, pedra, carvão, cobre e ferro nas duas janelas e confira que os itens vão só para quem quebrou. Venda itens na caixa nas duas janelas e veja o dinheiro igual nas duas telas. Deixe o dia virar (120 s) e vote nas cartas: com votos diferentes o anfitrião sorteia; sem voto, vale o limite de 30 s.

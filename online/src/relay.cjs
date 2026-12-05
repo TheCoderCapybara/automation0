@@ -79,7 +79,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','clock','spawned','broken_total','sell'];
+const WORLD_OPTIONAL=['bag','clock','spawned','broken_total','sell','deposits'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -111,6 +111,8 @@ function validWorldState(value){
         (value.clock===undefined||validClock(value.clock))&&
         (value.spawned===undefined||validSpawned(value.spawned))&&
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
+        (value.deposits===undefined||Array.isArray(value.deposits)&&value.deposits.length<=16&&
+            value.deposits.every(d=>shape(d,['x','y','hp','reserve'])&&validPosition(d)&&integer(d.hp,0,1000)&&integer(d.reserve,1,100000)))&&
         (value.sell===undefined||Array.isArray(value.sell)&&value.sell.length<=16&&value.sell.every(k=>validDepotKey(k)))&&
         Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&

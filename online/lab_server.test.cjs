@@ -363,3 +363,15 @@ test('estado do mundo: caixas de venda de pé e itens soltos com identificador s
     await send(4,world({sell:Array.from({length:17},(_,i)=>i+1)}),[],403);
     await send(5,world(),[{x:5,y:6,type:'log',id:0}],400);
 });
+
+test('estado do mundo: jazidas com vida e reserva são aceitas; reserva zerada é recusada',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const send=(seq,deposits,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],deposits,
+            spawned:[{x:64,y:64,type:'jazida'},{x:96,y:64,type:'cow'}]}}},host,expected);
+    await send(1,[{x:64,y:64,hp:120,reserve:149}]);
+    await send(2,[{x:64,y:64,hp:0,reserve:1}]);
+    await send(3,[{x:64,y:64,hp:120,reserve:0}],403);
+    await send(4,Array.from({length:17},(_,i)=>({x:i,y:0,hp:1,reserve:1})),403);
+});
