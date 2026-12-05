@@ -96,6 +96,34 @@ function validWorldState(value){
         Array.isArray(value.nodes)&&value.nodes.length<=64&&value.nodes.every(validHealth);
 }
 
+// Diagnóstico: diz qual parte do estado do mundo foi recusada (só rótulos, sem valores dos jogadores).
+function worldProblem(w){
+    if(!w||typeof w!=='object')return 'mundo_ausente';
+    const keys=Object.keys(w).sort().join(',');
+    if(!['broken,depots,nodes','bag,broken,depots,nodes'].includes(keys))return 'campos_do_mundo:'+keys;
+    if(!Array.isArray(w.broken)||w.broken.length>512)return 'quebrados_demais:'+w.broken?.length;
+    if(!w.broken.every(i=>shape(i,['x','y'])&&validPosition(i)))return 'quebrado_invalido';
+    if(!Array.isArray(w.nodes)||w.nodes.length>64)return 'recursos_machucados_demais:'+w.nodes?.length;
+    if(!w.nodes.every(i=>shape(i,['x','y','hp'])&&validPosition(i)&&Number.isFinite(i.hp)&&i.hp>0&&i.hp<=1000))return 'recurso_machucado_invalido';
+    if(!Array.isArray(w.depots)||w.depots.length>32)return 'construcoes_demais:'+w.depots?.length;
+    for(const d of w.depots){
+        const k=Object.keys(d??{}).sort().join(',');
+        if(!validPosition(d))return 'construcao_posicao';
+        if(!(Number.isFinite(d.hp)&&d.hp>0&&d.hp<=1000))return 'construcao_vida:'+d.hp;
+        if(!validDepotKey(d.key))return 'construcao_chave';
+        if(!validSlotList(d.slots,10))return 'construcao_slots';
+        if(typeof d.enabled!=='boolean')return 'construcao_enabled';
+        if(!(d.filter===''||validItemType(d.filter)))return 'construcao_filtro';
+        if(![0,10,25,50].includes(d.reserve))return 'construcao_reserva:'+d.reserve;
+        if(d.type!==undefined&&d.type!=='serraria')return 'construcao_tipo:'+d.type;
+        if(d.type==='serraria'&&k.split(',').length!==17)return 'serraria_campos:'+k;
+        if(d.type===undefined&&k.split(',').length!==8)return 'construcao_campos:'+k;
+    }
+    if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
+    if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
+    return 'desconhecido';
+}
+
 function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
     const tickets=new LocalTickets({key:randomBytes(32),clock:now});
     const channels=new Map(),byAccount=new Map(),ticketContexts=new Map();
@@ -177,7 +205,8 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
         }else{
             const world=allowLabCraft&&shape(p,['players','drops','world'])&&validWorldState(p.world);
             const drops=world||allowLabCraft&&shape(p,['players','drops']);
-            if(c.role!=='host'||(!shape(p,['players'])&&!drops)||!Array.isArray(p.players)||p.players.length>4)fail(403);
+            if(c.role!=='host'||(!shape(p,['players'])&&!drops)||!Array.isArray(p.players)||p.players.length>4)
+                fail(403,c.role==='host'&&allowLabCraft&&p?.world!==undefined&&!world?'mundo:'+worldProblem(p.world):undefined);
             if(drops&&(!Array.isArray(p.drops)||p.drops.length>64||
                 !p.drops.every(drop=>shape(drop,['x','y','type'])&&
                     (world?validItemType(drop.type):drop.type==='plank')&&validPosition(drop))))fail();

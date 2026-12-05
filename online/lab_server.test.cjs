@@ -266,3 +266,12 @@ test('mundo real: centenas de recursos quebrados e machucados passam; acima do l
     await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:world(500,60)},host);
     await req('/relay/send',{channel:h.channel,seq:2,type:'STATE',payload:world(513,0)},host,403);
 });
+
+test('recusa do estado do mundo informa qual parte falhou',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const depot={x:1,y:1,hp:100,key:1,slots:[],enabled:true,filter:'',reserve:33};
+    const body={channel:h.channel,seq:1,type:'STATE',payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[depot],nodes:[]}}};
+    const res=await req('/relay/send',body,host,403);
+    assert.equal(res.reason,'mundo:construcao_reserva:33');
+});
