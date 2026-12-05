@@ -65,7 +65,8 @@ function validSlotList(slots,count){
 }
 
 function validBagState(bag){
-    return shape(bag,['slots','hand','bar','selected','jobs','target'])&&validSlotList(bag.slots,80)&&
+    const base=['slots','hand','bar','selected','jobs','target'];
+    return (shape(bag,base)||shape(bag,[...base,'busy'])&&(bag.busy===0||validDepotKey(bag.busy)))&&validSlotList(bag.slots,80)&&
         Array.isArray(bag.hand)&&bag.hand.length<=1&&bag.hand.every(s=>
             shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50))&&
         Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>s===''||validItemType(s))&&

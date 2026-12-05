@@ -33,6 +33,8 @@ function LabMovement(_join_code, _world = false) constructor {
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
+    guest_busy = 0;
+    busy_notice = 0;
     bag_drag_slot = -1;
     bag_right_slots = [];
     bag_right_drag = false;
@@ -189,6 +191,12 @@ function LabMovement(_join_code, _world = false) constructor {
             point_distance(_actor.x, _actor.y, _target.x, _target.y) <= _target.access_range;
     };
 
+    // Uma interface de construção só pode ser usada por um jogador por vez.
+    depot_in_use_by_other = function(_actor, _target) {
+        var _other = _actor == host_actor ? guest_actor : host_actor;
+        return instance_exists(_other) && _other.lab_bag_open && _other.lab_inventory.industrial_target == _target;
+    };
+
     close_bag = function(_actor) {
         _actor.lab_inventory.close_inventory(_actor, spill_craft);
         _actor.lab_bag_open = false;
@@ -198,12 +206,26 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!use_world || !is_struct(_cmd)) return;
         var _stock = _actor.lab_inventory;
         if (_cmd.op == "close") {
+            if (_actor == guest_actor) guest_busy = 0;
             close_bag(_actor);
             return;
         }
         if (_cmd.op == "open") {
             var _target = depot_by_id(_cmd.depot);
             if (_cmd.depot != 0 && !depot_accessible(_actor, _target)) return;
+            // Se o outro jogador já usa esta construção, a abertura é recusada e o pedido volta no estado do convidado
+            if (_cmd.depot != 0 && depot_in_use_by_other(_actor, _target)) {
+                if (_actor == guest_actor) {
+                    guest_busy = _cmd.depot;
+                } else {
+                    close_bag(_actor);
+                    _stock.show_inventory = false;
+                    _stock.industrial_target = noone;
+                    busy_notice = current_time + 2500;
+                }
+                return;
+            }
+            if (_actor == guest_actor) guest_busy = 0;
             if (_stock.industrial_target != _target) close_bag(_actor);
             _stock.industrial_target = _target;
             _actor.lab_bag_open = true;
@@ -447,6 +469,14 @@ function LabMovement(_join_code, _world = false) constructor {
         world_gui.hotbar_selected = _bag.selected;
         world_gui.craft_queue = _bag.jobs;
         world_gui.craft_queue_qty = array_length(_bag.jobs) == 0 ? 0 : _bag.jobs[0].qty;
+        // O anfitrião recusou a abertura porque o outro jogador usa a construção: fecha a interface local
+        var _busy = _bag[$ "busy"];
+        if (_busy != undefined && _busy != 0 && world_gui.show_inventory && instance_exists(world_gui.industrial_target) &&
+            world_gui.industrial_target.lab_depot_id == _busy) {
+            set_bag_view(false, noone);
+            busy_notice = current_time + 2500;
+            return;
+        }
         if (!instance_exists(world_gui.industrial_target) && _bag.target != 0 && world_gui.show_inventory) {
             world_gui.industrial_target = depot_by_id(_bag.target);
         }
@@ -462,7 +492,8 @@ function LabMovement(_join_code, _world = false) constructor {
         return {
             slots:scr_inventory_occupied_slots(_stock.inventory), hand:_stock.held == undefined ? [] : [_stock.held],
             bar:_stock.hotbar, selected:_stock.hotbar_selected, jobs:_jobs,
-            target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0
+            target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0,
+            busy:guest_busy
         };
     };
 
@@ -584,7 +615,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 bag_right_slots = [_slot];
             }
             queue_bag({op:_right ? "right" : (_double ? "gather" : "left"),
-                slot:_slot,depot:_depot_id,shift:_shift});
+                slot:_slot,depot:_depot_id,shift:_shift != 0});
             return true;
         }
         if (!mouse_check_button(mb_right)) bag_right_drag = false;
@@ -977,6 +1008,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 _message = "Convidado   |   Seu personagem começa à direita";
             }
         }
+        if (current_time < busy_notice) _message = "Esta interface está em uso pelo outro jogador.";
         draw_set_color(c_white);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);

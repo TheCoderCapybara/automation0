@@ -296,3 +296,22 @@ test('convidado: receita de qualquer item do catálogo é aceita; comando invál
     assert.match(bad.reason,/^entrada:bag:/);
     void h;
 });
+
+test('estado da mochila aceita o aviso de construção em uso e recusa valor inválido',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const bag=busy=>({slots:[],hand:[],bar:Array(10).fill(''),selected:0,jobs:[],target:0,...(busy===undefined?{}:{busy})});
+    const state=(seq,b)=>({channel:h.channel,seq,type:'STATE',payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],bag:b}}});
+    await req('/relay/send',state(1,bag()),host);
+    await req('/relay/send',state(2,bag(0)),host);
+    await req('/relay/send',state(3,bag(7)),host);
+    await req('/relay/send',state(4,bag(-3)),host,403);
+});
+
+test('comando de clique do convidado exige shift booleano',async t=>{
+    const {req,make}=await setup(t);
+    const {peers:[{u,c}]}=await make();
+    const click=(seq,shift)=>({channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,bag:{op:'left',slot:1000,depot:1,shift}}});
+    await req('/relay/send',click(1,false),u);
+    await req('/relay/send',click(2,0),u,403);
+});
