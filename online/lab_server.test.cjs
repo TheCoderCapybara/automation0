@@ -227,3 +227,32 @@ test('canal ocioso informa o motivo na chamada seguinte',async t=>{
     assert.equal(reply.status,403);
     assert.equal((await reply.json()).reason,'ocioso');
 });
+
+test('modo túnel: pedido com cabeçalho de proxy exige a chave; acesso local direto segue sem chave', {timeout: 10000}, async t=>{
+    const key='0123456789abcdef0123456789abcdef';
+    assert.throws(()=>createLab({env,tunnelKey:'curta'}));
+    const lab=createLab({env,tunnelKey:key});
+    const {port}=await lab.listen(0);
+    t.after(()=>lab.close());
+    const base=`http://127.0.0.1:${port}`;
+    const proxy={'X-Forwarded-For':'203.0.113.9','Content-Type':'application/json'};
+    const call=headers=>fetch(base+'/lab/register',{method:'POST',headers,body:JSON.stringify({name:'Amigo'})});
+    assert.equal((await call({'Content-Type':'application/json'})).status,200);
+    assert.equal((await call(proxy)).status,403);
+    assert.equal((await call({...proxy,'X-A0-Key':'f'.repeat(32)})).status,403);
+    assert.equal((await call({...proxy,'X-A0-Key':key})).status,200);
+    const wsOk=url=>new Promise(resolve=>{
+        const ws=new WebSocket(url,{headers:{'X-Forwarded-For':'203.0.113.9'}});
+        ws.once('open',()=>{ws.terminate();resolve(true);});
+        ws.once('error',()=>resolve(false));
+    });
+    assert.equal(await wsOk(`ws://127.0.0.1:${port}/movement`),false);
+    assert.equal(await wsOk(`ws://127.0.0.1:${port}/movement?k=${'f'.repeat(32)}`),false);
+    assert.equal(await wsOk(`ws://127.0.0.1:${port}/movement?k=${key}`),true);
+});
+
+test('sem túnel configurado, qualquer cabeçalho de proxy continua recusado', async t=>{
+    const {base}=await setup(t);
+    const r=await fetch(base+'/lab/register',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':'203.0.113.9','X-A0-Key':'a'.repeat(32)},body:'{"name":"x"}'});
+    assert.equal(r.status,403);
+});

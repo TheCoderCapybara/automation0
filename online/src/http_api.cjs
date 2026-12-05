@@ -1,5 +1,6 @@
 'use strict';
 const http=require('node:http');
+const {timingSafeEqual}=require('node:crypto');
 const {LocalWindow,nondecreasingClock,fail,integer,shape}=require('./security.cjs');
 const {createPrivateBeta}=require('./rooms.cjs');
 const {createRelay}=require('./relay.cjs');
@@ -10,7 +11,8 @@ const {attachChannel}=require('./ws_channel.cjs');
 
 const MAX_BODY=65536;
 
-function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
+function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey}={}){
+    if(tunnelKey!==undefined&&!/^[a-f0-9]{32}$/.test(tunnelKey))throw Error('chave do túnel inválida');
     const config=readConfig(env,bind);
     const {dev}=config;
     const now=nondecreasingClock(clock);
@@ -20,8 +22,19 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now}={}){
     const relay=createRelay({beta,auth,now,limiter,allowLabCraft:dev});
     const {active,byAccount,closeChannel}=relay;
     const movementRooms=new Set();
-    const allowed=req=>req.socket.remoteAddress==='127.0.0.1'&&req.headers.host===`127.0.0.1:${server.address().port}`
-        &&req.headers.origin===undefined&&req.headers['x-forwarded-for']===undefined&&req.headers.forwarded===undefined;
+    // Com túnel (cloudflared), o pedido chega do próprio 127.0.0.1 mas com cabeçalhos de proxy; nesse caso a chave é obrigatória.
+    const viaTunnel=req=>req.headers['x-forwarded-for']!==undefined||req.headers['cf-connecting-ip']!==undefined||req.headers.forwarded!==undefined;
+    const keyOk=given=>{
+        if(tunnelKey===undefined||typeof given!=='string'||given.length!==tunnelKey.length)return false;
+        return timingSafeEqual(Buffer.from(given),Buffer.from(tunnelKey));
+    };
+    const allowed=req=>{
+        if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.origin!==undefined)return false;
+        if(!viaTunnel(req))return req.headers.host===`127.0.0.1:${server.address().port}`;
+        let given=req.headers['x-a0-key'];
+        if(given===undefined){try{given=new URL(req.url,'http://relay.invalid').searchParams.get('k');}catch{return false;}}
+        return keyOk(given);
+    };
 
     function sweep(){
         beta.sweep();

@@ -94,7 +94,8 @@ function LabMovement(_join_code, _world = false) constructor {
         var _headers = ds_map_create();
         _headers[? "Content-Type"] = "application/json";
         if (token != "") _headers[? "Authorization"] = "Bearer " + token;
-        request_id = http_request("http://127.0.0.1:8788" + route, "POST", _headers, json_stringify(_body));
+        if (scr_lab_remote()) _headers[? "X-A0-Key"] = global.lab_server_key;
+        request_id = http_request(scr_lab_http_base() + route, "POST", _headers, json_stringify(_body));
         ds_map_destroy(_headers);
         deadline = current_time + 3000;
     };

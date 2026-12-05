@@ -6,7 +6,7 @@ const {fail,shape} = require('./security.cjs');
 function attachChannel(server,{allowed,authenticate,connect,tick,disconnect}){
     const sockets=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false});
     server.on('upgrade',(req,socket,head)=>{
-        if(req.url!=='/movement'||!allowed(req))return socket.destroy();
+        if(req.url.split('?')[0]!=='/movement'||!allowed(req))return socket.destroy();
         sockets.handleUpgrade(req,socket,head,client=>{
             let session, key, busy=false;
             const deadline=setTimeout(()=>client.terminate(),3000);

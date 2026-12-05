@@ -601,6 +601,29 @@ run_action = function(_id) {
 // Arena local de movimento para o desenvolvimento do cooperativo.
 lab_movement = undefined;
 if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !variable_global_exists("lab_launch_consumed")) {
+    // Endereço do túnel e chave do anfitrião, usados pelo amigo que entra de outro computador
+    global.lab_server_host = "";
+    global.lab_server_key = "";
+    var _server_host = "";
+    var _server_key = "";
+    for (var _arg = 1; _arg <= parameter_count(); _arg++) {
+        var _option = parameter_string(_arg);
+        if (string_pos("--a0-server=", _option) == 1) _server_host = string_lower(string_delete(_option, 1, 12));
+        if (string_pos("--a0-key=", _option) == 1) _server_key = string_lower(string_delete(_option, 1, 9));
+    }
+    // O endereço só aceita letras, números, ponto e hífen; a chave tem 32 caracteres hexadecimais
+    var _server_valid = string_length(_server_host) >= 4 && string_length(_server_key) == 32;
+    for (var _char = 1; _char <= string_length(_server_host) && _server_valid; _char++) {
+        _server_valid = string_pos(string_char_at(_server_host, _char), "abcdefghijklmnopqrstuvwxyz0123456789.-") > 0;
+    }
+    for (var _char = 1; _char <= string_length(_server_key) && _server_valid; _char++) {
+        _server_valid = string_pos(string_char_at(_server_key, _char), "0123456789abcdef") > 0;
+    }
+    if (_server_valid) {
+        global.lab_server_host = _server_host;
+        global.lab_server_key = _server_key;
+    }
+
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
         if (_option == "--a0-movement-host" || _option == "--a0-world-host") {

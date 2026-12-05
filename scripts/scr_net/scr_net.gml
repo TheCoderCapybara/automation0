@@ -24,13 +24,29 @@ function scr_net_reconcile_movement(_actor, _x, _y) {
     }
 }
 
+// Endereço do relay. Sem --a0-server, usa o laboratório local; com ele, usa o túnel gratuito do anfitrião.
+function scr_lab_remote() {
+    return variable_global_exists("lab_server_host") && global.lab_server_host != "";
+}
+
+function scr_lab_http_base() {
+    if (scr_lab_remote()) return "https://" + global.lab_server_host;
+    return "http://127.0.0.1:8788";
+}
+
+function scr_lab_ws_url() {
+    if (scr_lab_remote()) return "wss://" + global.lab_server_host + "/movement?k=" + global.lab_server_key;
+    return "ws://127.0.0.1:8788/movement";
+}
+
 // Canal da arena. O ticket via HTTP é consumido na primeira mensagem do socket.
 function NetMovementChannel() constructor {
     socket_id = -1;
 
     open = function() {
-        socket_id = network_create_socket(network_socket_ws);
-        return socket_id >= 0 && network_connect_raw_async(socket_id, "ws://127.0.0.1:8788/movement", 8788) >= 0;
+        var _remote = scr_lab_remote();
+        socket_id = network_create_socket(_remote ? network_socket_wss : network_socket_ws);
+        return socket_id >= 0 && network_connect_raw_async(socket_id, scr_lab_ws_url(), _remote ? 443 : 8788) >= 0;
     };
 
     close = function() {

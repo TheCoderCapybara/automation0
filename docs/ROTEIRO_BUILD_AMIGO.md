@@ -6,7 +6,7 @@
 | --- | --- |
 | Amigo joga o modo solo com a build **Default** | ✅ Possível. Não usa rede nem servidor. |
 | Dois jogadores no **mesmo computador** (duas janelas) | ✅ Possível, com o servidor local e a build **MovementLab**. |
-| Amigo em **outro computador** (LAN, VPN ou internet) | ⛔ Bloqueado. O servidor só aceita `127.0.0.1` (`online/src/config.cjs`) e o GML usa `ws://127.0.0.1:8788/movement` fixo (`scr_net`). Exige uma alteração de código, que só será feita com a sua autorização. |
+| Amigo em **outro computador**, pela internet, sem VPN | ⛔ Implementado, aguardando teste real. Usa um túnel gratuito do Cloudflare. Ver a seção abaixo. |
 | Quatro jogadores | ⛔ O laboratório GML tem só `host_actor` e `guest_actor`. O relay aceita mais clientes. |
 
 ## Gerar o pacote
@@ -29,9 +29,27 @@ Envie o `.zip`, peça para extrair e abrir o `.exe`. Peça para jogar cerca de 1
 4. Siga o roteiro da fábrica compartilhada em `MATRIZ_ACEITACAO_COOPERATIVA.md`.
 5. Se cair, copie as linhas `A0 NET FALHA` do Output. Elas trazem a rota e o motivo.
 
-## Para liberar o amigo em outro computador
+## Jogar com o amigo pela internet (grátis, sem VPN) — ⛔ aguardando teste real
 
-Duas decisões do dono, antes de qualquer código:
+O servidor continua preso a `127.0.0.1`. O amigo chega por um túnel gratuito do Cloudflare (`trycloudflare.com`, sem conta), que roda no computador do anfitrião. O túnel só é aceito com uma chave aleatória de 128 bits, gerada a cada início do servidor.
 
-- Endereço configurável por argumento no GML, no lugar do `127.0.0.1` fixo.
-- Servidor aceitar o IP da VPN privada (Tailscale ou ZeroTier, custo R$0). O login dev continuaria bloqueado fora do loopback, então seria preciso uma senha de sala ou o login real.
+**Só o anfitrião, uma vez:** instale o `cloudflared` com `winget install Cloudflare.cloudflared`.
+
+**Anfitrião, cada partida:**
+
+1. Servidor em modo túnel, em uma janela que fica aberta: `$env:AUTOMATION0_ENV = 'local'; $env:AUTOMATION0_LAB_TUNNEL = '1'; node online/lab_server.cjs`. Ele imprime a **Chave dos amigos**.
+2. Túnel, em outra janela que fica aberta: `cloudflared tunnel --url http://127.0.0.1:8788`. Ele imprime um endereço como `https://nome-aleatorio.trycloudflare.com`. Use só a parte `nome-aleatorio.trycloudflare.com`.
+3. Abra o anfitrião normalmente: `& 'C:\Jogos\saida\Automation0.exe' --a0-world-host`. Ele usa o servidor local direto, sem chave.
+4. Envie ao amigo o código da sala, o endereço do túnel e a chave.
+
+**Amigo** (precisa do `.exe` da configuração MovementLab, gerado como no início deste roteiro):
+
+```powershell
+& 'C:\caminho\Automation0.exe' '--a0-world-join=CÓDIGO' '--a0-server=nome-aleatorio.trycloudflare.com' '--a0-key=CHAVE'
+```
+
+**Custo:** R$0. O tráfego passa pela internet do anfitrião. O endereço do túnel muda a cada vez, e a chave também. Feche o `cloudflared` e o servidor ao terminar.
+
+**Segurança:** pedidos vindos do túnel sem a chave certa recebem 403. A conta de desenvolvimento só existe com `AUTOMATION0_ENV=local`. Não compartilhe a chave publicamente.
+
+**Limites atuais:** o laboratório tem só anfitrião e um convidado. Quatro jogadores ficam para a etapa seguinte.
