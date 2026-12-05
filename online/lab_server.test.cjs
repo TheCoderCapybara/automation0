@@ -256,3 +256,13 @@ test('sem túnel configurado, qualquer cabeçalho de proxy continua recusado', a
     const r=await fetch(base+'/lab/register',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':'203.0.113.9','X-A0-Key':'a'.repeat(32)},body:'{"name":"x"}'});
     assert.equal(r.status,403);
 });
+
+test('mundo real: centenas de recursos quebrados e machucados passam; acima do limite é recusado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const world=(broken,nodes)=>({players:[{id:host.account,x:1,y:1}],drops:[],world:{
+        broken:Array.from({length:broken},(_,i)=>({x:i,y:7})),depots:[],
+        nodes:Array.from({length:nodes},(_,i)=>({x:i,y:9,hp:10}))}});
+    await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:world(500,60)},host);
+    await req('/relay/send',{channel:h.channel,seq:2,type:'STATE',payload:world(513,0)},host,403);
+});

@@ -80,7 +80,7 @@ function validWorldState(value){
         Number.isFinite(item.hp)&&item.hp>0&&item.hp<=1000;
     const hasBag=shape(value,['broken','depots','nodes','bag']);
     return (shape(value,['broken','depots','nodes'])||hasBag)&&(!hasBag||validBagState(value.bag))&&
-        Array.isArray(value.broken)&&value.broken.length<=4&&
+        Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&
         Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
             const keys=['x','y','hp','key','slots','enabled','filter','reserve'];
@@ -93,7 +93,7 @@ function validWorldState(value){
             typeof d.enabled==='boolean'&&(d.filter===''||validItemType(d.filter))&&[0,10,25,50].includes(d.reserve);
         })&&
         new Set(value.depots.map(d=>d.key)).size===value.depots.length&&
-        Array.isArray(value.nodes)&&value.nodes.length<=4&&value.nodes.every(validHealth);
+        Array.isArray(value.nodes)&&value.nodes.length<=64&&value.nodes.every(validHealth);
 }
 
 function createRelay({beta,auth,now,limiter,allowLabCraft=false}){

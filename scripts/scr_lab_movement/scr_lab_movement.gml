@@ -622,7 +622,8 @@ function LabMovement(_join_code, _world = false) constructor {
     world_snapshot = function() {
         var _nodes = [];
         with (obj_parent_breakable) {
-            if (object_index == obj_tree || object_index == obj_rock) {
+            // Só os recursos machucados vão no estado; os demais seguem com a vida cheia nas duas pontas.
+            if ((object_index == obj_tree || object_index == obj_rock) && hp < hp_max) {
                 array_push(_nodes, {x: x, y: y, hp: hp});
             }
         }
