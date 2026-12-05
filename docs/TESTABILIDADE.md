@@ -4,6 +4,16 @@
 
 O dono aprovou os testes do anfitrião, incluindo as interações compartilhadas que conseguiu testar, inventário, fabricação, fila e interface. O convidado apresentou desconexões recorrentes durante o playtest. A causa segue em aberto. A próxima rodada deve começar coletando o motivo da desconexão e reproduzindo-a antes de validar a estabilidade da sessão do convidado.
 
+### Recursos, animação de destruição e relógio do anfitrião (2026-12-05) — ⛔ aguardando teste no GameMaker
+
+- O convidado deixou de simular o mundo: o relógio, a energia, as metas, o imposto e a geração de recursos rodam só no anfitrião (`scr_lab_guest`).
+- O estado do mundo passou a levar `clock` (dia, tempo, caixa do grupo, imposto), `spawned` (recursos novos) e `broken_total`; o servidor aceita esses campos opcionais.
+- Os dois jogadores podem destruir árvores, pedras e recursos selvagens de plantas e minérios. Jazidas e animais ficam para a próxima etapa.
+- Animação de destruição de 16 quadros em `obj_parent_breakable` (vale também no jogo solo). A réplica do convidado toca a mesma animação e some sem soltar itens.
+- A escolha de upgrade do dia ainda é só do anfitrião, sem congelar o mundo. A votação conjunta é a próxima etapa.
+
+Teste: quebre árvore, pedra, carvão, cobre e ferro nas duas janelas, espere novos recursos nascerem, deixe o dia virar e confira o relógio e o dinheiro iguais nas duas telas.
+
 ### Correções das desconexões do convidado (2026-12-04) — ⛔ aguardando teste no GameMaker
 
 A causa não foi reproduzida em runtime. As correções atacam as duas hipóteses que o código sustenta; **só uma sessão real do convidado confirma se resolveu**.

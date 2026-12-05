@@ -16,6 +16,7 @@ if (is_struct(lab_movement)) {
         lab_movement.stop();
         if (room == Room1 && lab_movement.use_world) {
             global.lab_world_seed = -1;
+            global.lab_is_guest = false;
             persistent = false;
             instance_destroy();
             room_goto(rm_menu);

@@ -2,6 +2,27 @@ function scr_lab_world_active() {
     return A0_MOVEMENT_LAB && room == Room1 && variable_global_exists("lab_world_seed") && global.lab_world_seed >= 0;
 }
 
+// O convidado não simula o mundo: relógio, imposto e geração de recursos pertencem ao anfitrião.
+function scr_lab_guest() {
+    return scr_lab_world_active() && variable_global_exists("lab_is_guest") && global.lab_is_guest;
+}
+
+// Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
+function scr_lab_resource_objects() {
+    return {tree:obj_tree, rock:obj_rock, branch:obj_wild_branch, pebble:obj_wild_pebble, iron:obj_wild_iron,
+        copper:obj_wild_copper, coal:obj_wild_coal, banana:obj_wild_banana, wheat:obj_wild_wheat,
+        carrot:obj_wild_carrot, cotton:obj_wild_cotton};
+}
+
+function scr_lab_resource_name(_object) {
+    var _objects = scr_lab_resource_objects();
+    var _names = variable_struct_get_names(_objects);
+    for (var _i = 0; _i < array_length(_names); _i++) {
+        if (_objects[$ _names[_i]] == _object) return _names[_i];
+    }
+    return "";
+}
+
 function scr_lab_layout_window(_host) {
     var _half = floor(display_get_width() / 2);
     var _width = min(1000, max(1, _half - 24));
@@ -29,6 +50,9 @@ function LabMovement(_join_code, _world = false) constructor {
     craft_input = "";
     craft_drops = [];
     broken_nodes = [];
+    broken_total = 0;
+    broken_seen = 0;
+    clock_state = "playing";
     placed_depots = [];
     next_depot_id = 1;
     world_gui = noone;
@@ -74,6 +98,8 @@ function LabMovement(_join_code, _world = false) constructor {
         local_craft = undefined;
         craft_drops = [];
         broken_nodes = [];
+        broken_total = 0;
+        broken_seen = 0;
         placed_depots = [];
         bag_commands = [];
         channel.close();
@@ -350,14 +376,16 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         var _target = instance_position(_command.x, _command.y, obj_parent_breakable);
-        if (!instance_exists(_target) || (_target.object_index != obj_tree && _target.object_index != obj_rock) ||
+        if (!instance_exists(_target) || scr_lab_resource_name(_target.object_index) == "" ||
             _target.hp <= 0 || point_distance(_actor.x, _actor.y, _target.x, _target.y) > _actor.range) return;
         _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
         _target.hp -= _actor.dmg * obj_game.upgrade_factor("harvest", 0.1);
         _target.alarm[0] = _target.health_bar_duration;
         if (_target.hp <= 0) {
+            // O recurso toca a animação de destruição, solta os itens no fim dela e o convidado recebe o aviso
             array_push(broken_nodes, {x: _target.x, y: _target.y});
-            instance_destroy(_target);
+            broken_total += 1;
+            if (array_length(broken_nodes) > 64) array_delete(broken_nodes, 0, 1);
         }
     };
 
@@ -383,13 +411,44 @@ function LabMovement(_join_code, _world = false) constructor {
 
     apply_world_snapshot = function(_state) {
         if (!use_world || !is_struct(_state)) return;
-        for (var _i = array_length(broken_nodes); _i < array_length(_state.broken); _i++) {
+        // Recursos novos gerados pelo anfitrião
+        var _objects = scr_lab_resource_objects();
+        var _spawned = _state[$ "spawned"];
+        for (var _i = 0; is_array(_spawned) && _i < array_length(_spawned); _i++) {
+            var _entry = _spawned[_i];
+            var _object = _objects[$ _entry.type];
+            if (_object == undefined) continue;
+            var _exists = false;
+            with (obj_parent_breakable) {
+                if (x == _entry.x && y == _entry.y && object_index == _object && hp > 0) _exists = true;
+            }
+            if (_exists) continue;
+            var _replica = instance_create_layer(_entry.x, _entry.y, "Instances", _object);
+            _replica.natural_resource = true;
+            _replica.lab_replica = true;
+        }
+        // Recursos destruídos desde o último estado: a réplica toca a mesma animação e some sem soltar itens
+        var _total = _state[$ "broken_total"];
+        if (_total == undefined) _total = array_length(_state.broken);
+        var _news = min(_total - broken_seen, array_length(_state.broken));
+        for (var _i = array_length(_state.broken) - _news; _i < array_length(_state.broken); _i++) {
             var _node = _state.broken[_i];
             with (obj_parent_breakable) {
-                if (x == _node.x && y == _node.y && (object_index == obj_tree || object_index == obj_rock)) {
-                    instance_destroy(id, false);
+                if (x == _node.x && y == _node.y && scr_lab_resource_name(object_index) != "" && hp > 0) {
+                    lab_replica = true;
+                    hp = 0;
                 }
             }
+        }
+        broken_seen = max(broken_seen, _total);
+        // Relógio e caixa do grupo vêm do anfitrião
+        var _clock = _state[$ "clock"];
+        if (is_struct(_clock) && instance_exists(obj_game)) {
+            obj_game.day = _clock.day;
+            obj_game.day_timer = _clock.timer;
+            obj_game.money = _clock.money;
+            clock_state = _clock.state;
+            if (clock_state == "game_over") fail("o anfitrião terminou o jogo: imposto não pago");
         }
         for (var _i = 0; _i < array_length(placed_depots); _i++) {
             var _old = placed_depots[_i];
@@ -435,7 +494,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.alarm[0] = _replica.health_bar_duration;
             }
         }
-        broken_nodes = _state.broken;
         placed_depots = _state.depots;
         for (var _i = 0; _i < array_length(_state.nodes); _i++) {
             var _node = _state.nodes[_i];
@@ -658,7 +716,7 @@ function LabMovement(_join_code, _world = false) constructor {
         var _nodes = [];
         with (obj_parent_breakable) {
             // Só os recursos machucados vão no estado; os demais seguem com a vida cheia nas duas pontas.
-            if ((object_index == obj_tree || object_index == obj_rock) && hp < hp_max) {
+            if (scr_lab_resource_name(object_index) != "" && hp > 0 && hp < hp_max) {
                 array_push(_nodes, {x: x, y: y, hp: hp});
             }
         }
@@ -679,7 +737,18 @@ function LabMovement(_join_code, _world = false) constructor {
             }
             array_push(_depots, _entry);
         }
-        var _state = {broken: broken_nodes, depots: _depots, nodes: _nodes};
+        // Recursos gerados depois do início do mundo e ainda de pé
+        var _spawned = [];
+        with (obj_parent_breakable) {
+            if (variable_instance_exists(id, "lab_spawned") && hp > 0 && scr_lab_resource_name(object_index) != "" && array_length(_spawned) < 128) {
+                array_push(_spawned, {x: x, y: y, type: scr_lab_resource_name(object_index)});
+            }
+        }
+        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned};
+        if (instance_exists(obj_game)) {
+            _state.clock = {day: obj_game.day, timer: floor(obj_game.day_timer), money: floor(obj_game.money),
+                state: obj_game.state, tax: obj_game.get_tax(obj_game.day)};
+        }
         if (instance_exists(guest_actor)) _state.bag = bag_snapshot(guest_actor);
         return _state;
     };
@@ -844,6 +913,7 @@ function LabMovement(_join_code, _world = false) constructor {
                         next_poll = current_time;
                         if (use_world) {
                             global.lab_world_seed = seed;
+                            global.lab_is_guest = !is_host;
                             room_goto(Room1);
                         } else if (is_host) {
                             host_actor = create_actor(520, 400);
@@ -1013,6 +1083,7 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         }
         if (current_time < busy_notice) _message = "Esta interface está em uso pelo outro jogador.";
+        else if (clock_state == "upgrades") _message = "Escolha do dia em andamento";
         draw_set_color(c_white);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);

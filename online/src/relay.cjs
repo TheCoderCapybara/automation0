@@ -76,11 +76,31 @@ function validBagState(bag){
             integer(j.qty,1,999)&&integer(j.duration,1,10000)&&Number.isFinite(j.remaining)&&j.remaining>=0&&j.remaining<=j.duration);
 }
 
+// Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
+const WORLD_REQUIRED=['broken','depots','nodes'];
+const WORLD_OPTIONAL=['bag','clock','spawned','broken_total'];
+function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
+    if(!value||typeof value!=='object'||Array.isArray(value))return false;
+    const keys=Object.keys(value);
+    return required.every(k=>keys.includes(k))&&keys.every(k=>required.includes(k)||optional.includes(k));
+}
+function validClock(clock){
+    return shape(clock,['day','timer','money','state','tax'])&&integer(clock.day,1,100000)&&
+        integer(clock.timer,0,10000000)&&integer(clock.money,-1000000000,1000000000000)&&
+        ['playing','upgrades','game_over'].includes(clock.state)&&integer(clock.tax,0,1000000000000);
+}
+function validSpawned(list){
+    return Array.isArray(list)&&list.length<=128&&list.every(item=>shape(item,['x','y','type'])&&
+        validPosition(item)&&validItemType(item.type));
+}
+
 function validWorldState(value){
     const validHealth=item=>shape(item,['x','y','hp'])&&validPosition(item)&&
         Number.isFinite(item.hp)&&item.hp>0&&item.hp<=1000;
-    const hasBag=shape(value,['broken','depots','nodes','bag']);
-    return (shape(value,['broken','depots','nodes'])||hasBag)&&(!hasBag||validBagState(value.bag))&&
+    return worldKeys(value)&&(value.bag===undefined||validBagState(value.bag))&&
+        (value.clock===undefined||validClock(value.clock))&&
+        (value.spawned===undefined||validSpawned(value.spawned))&&
+        (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
         Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&
         Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
@@ -101,7 +121,10 @@ function validWorldState(value){
 function worldProblem(w){
     if(!w||typeof w!=='object')return 'mundo_ausente';
     const keys=Object.keys(w).sort().join(',');
-    if(!['broken,depots,nodes','bag,broken,depots,nodes'].includes(keys))return 'campos_do_mundo:'+keys;
+    if(!worldKeys(w))return 'campos_do_mundo:'+keys;
+    if(w.clock!==undefined&&!validClock(w.clock))return 'relogio_invalido';
+    if(w.spawned!==undefined&&!validSpawned(w.spawned))return 'recursos_novos_invalidos';
+    if(w.broken_total!==undefined&&!integer(w.broken_total,0,1000000000))return 'total_quebrados_invalido';
     if(!Array.isArray(w.broken)||w.broken.length>512)return 'quebrados_demais:'+w.broken?.length;
     if(!w.broken.every(i=>shape(i,['x','y'])&&validPosition(i)))return 'quebrado_invalido';
     if(!Array.isArray(w.nodes)||w.nodes.length>64)return 'recursos_machucados_demais:'+w.nodes?.length;

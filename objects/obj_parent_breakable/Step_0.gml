@@ -4,5 +4,8 @@ visual_hit=max(0,visual_hit-1);
 if (hp<visual_last_hp) visual_hit=12;
 visual_last_hp=hp;
 if (hp <= 0){
-	instance_destroy();
+	// Toca a animação de destruição e só depois remove o recurso (a réplica do convidado não executa o Destroy, para não duplicar itens)
+	if (dying_time < 0) dying_time = 0;
+	dying_time += 1;
+	if (dying_time >= 16) instance_destroy(id, !lab_replica);
 }

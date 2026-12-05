@@ -11,3 +11,7 @@ visual_age=0;
 visual_clock=0;
 visual_last_hp=hp;
 visual_hit=0;
+
+// Animação de destruição: contador em quadros (-1 = vivo) e marca de réplica do convidado (não solta itens)
+dying_time=-1;
+lab_replica=false;

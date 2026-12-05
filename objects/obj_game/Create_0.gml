@@ -329,7 +329,8 @@ open_upgrades = function() {
         obj_draw_GUI.land_mode = false;
     }
     state = "upgrades";
-    instance_deactivate_all(true);
+    // No cooperativo o mundo não é congelado, para o relay e o convidado continuarem sincronizados
+    if (!scr_lab_world_active()) instance_deactivate_all(true);
 };
 reroll_price = function() { return 5 + 5 * floor(day/3); };
 // Mesmas áreas usadas pelo Step e Draw; funciona em GUI de qualquer proporção.

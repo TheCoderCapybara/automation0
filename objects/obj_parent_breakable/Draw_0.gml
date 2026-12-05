@@ -5,14 +5,29 @@ if (scr_fx_near(x,y)) {
     var _bob=_animal?dsin((visual_clock+floor(x+y) mod 47)*6)*0.75:0;
     var _shake=visual_hit>0?dsin(visual_hit*95)*1.5:0;
     var _pop=0.87+0.13*clamp(visual_age/12,0,1);
+    // Destruição: o recurso treme, encolhe e some em 16 quadros
+    var _dying=dying_time>=0 ? clamp(dying_time/16,0,1) : 0;
+    if (dying_time>=0) {
+        _shake=dsin(dying_time*120)*2*(1-_dying);
+        _pop*=1-0.55*_dying;
+    }
     draw_set_color(make_color_rgb(27,39,36)); draw_set_alpha(0.18);
     draw_ellipse(x-8,y+6,x+8,y+10,false);
     draw_set_alpha(1); draw_set_color(c_white);
-    draw_sprite_ext(sprite_index,_frame,x+_shake,y+_bob,image_xscale*_pop,image_yscale*_pop,image_angle,image_blend,image_alpha);
+    draw_sprite_ext(sprite_index,_frame,x+_shake,y+_bob,image_xscale*_pop,image_yscale*_pop,image_angle,image_blend,image_alpha*(1-_dying));
     if ((object_index==obj_tree || object_index==obj_wild_banana || object_index==obj_wild_wheat || object_index==obj_wild_carrot || object_index==obj_wild_cotton) && (visual_clock+floor(x+y)) mod 180<48) {
         scr_draw_life(5,floor(visual_clock/12),x+9,y-9,0.72);
     }
-    if (visual_hit>0) {
+    if (dying_time>=0) {
+        // Fragmentos que se espalham durante a destruição
+        draw_set_color(make_color_rgb(181,167,123)); draw_set_alpha(1-_dying);
+        for(var _i=0;_i<6;_i++) {
+            var _a=_i*60+20;
+            var _px=x+lengthdir_x(6+22*_dying,_a); var _py=y-4+lengthdir_y(6+22*_dying,_a)+10*_dying*_dying;
+            draw_rectangle(_px,_py,_px+2,_py+2,false);
+        }
+        draw_set_alpha(1); draw_set_color(c_white);
+    } else if (visual_hit>0) {
         var _t=1-visual_hit/12;
         draw_set_color(make_color_rgb(181,167,123)); draw_set_alpha((1-_t)*0.55);
         for(var _i=0;_i<4;_i++) {

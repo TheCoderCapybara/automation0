@@ -9,6 +9,7 @@ retry_delay=1;
 jazidas_enabled=true;
 spawn_timer=0;
 spawns_without_jazida=0;
+last_spawned=noone;
 wild_spawn_cursor=0;
 wild_spawn_turn=true; // campo legado preservado para compatibilidade
 get_sector=function() {
@@ -213,6 +214,7 @@ spawn_resource = function(_object) {
                 resource.reserve=resource.reserve_max;
                 spawns_without_jazida = 0;
             } else if (can_spawn_jazida()) spawns_without_jazida += 1;
+            last_spawned=resource;
             return true;
         }
         instance_destroy(resource,false);

@@ -315,3 +315,19 @@ test('comando de clique do convidado exige shift booleano',async t=>{
     await req('/relay/send',click(1,false),u);
     await req('/relay/send',click(2,0),u,403);
 });
+
+test('estado do mundo: relógio, caixa do grupo e recursos novos são aceitos; valores inválidos recusados',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const clock={day:3,timer:4100,money:250,state:'playing',tax:60};
+    const world=extra=>({broken:[{x:64,y:64}],broken_total:900,depots:[],nodes:[{x:96,y:32,hp:40}],
+        spawned:[{x:32,y:32,type:'coal'},{x:96,y:96,type:'tree'}],clock,...extra});
+    const send=(seq,w,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:w}},host,expected);
+    await send(1,world());
+    await send(2,world({clock:{...clock,state:'upgrades'}}));
+    const bad=await send(3,world({clock:{...clock,state:'outro'}}),403);
+    assert.equal(bad.reason,'mundo:relogio_invalido');
+    assert.equal((await send(4,world({spawned:[{x:1,y:1,type:'Árvore'}]}),403)).reason,'mundo:recursos_novos_invalidos');
+    await send(5,world({extra:1}),403);
+});
