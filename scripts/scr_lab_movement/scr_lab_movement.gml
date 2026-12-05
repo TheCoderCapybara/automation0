@@ -33,7 +33,7 @@ function LabMovement(_join_code, _world = false) constructor {
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
-    guest_busy = 0;
+    other_busy = 0;
     busy_notice = 0;
     bag_drag_slot = -1;
     bag_right_slots = [];
@@ -206,18 +206,15 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!use_world || !is_struct(_cmd)) return;
         var _stock = _actor.lab_inventory;
         if (_cmd.op == "close") {
-            if (_actor == guest_actor) guest_busy = 0;
             close_bag(_actor);
             return;
         }
         if (_cmd.op == "open") {
             var _target = depot_by_id(_cmd.depot);
             if (_cmd.depot != 0 && !depot_accessible(_actor, _target)) return;
-            // Se o outro jogador já usa esta construção, a abertura é recusada e o pedido volta no estado do convidado
+            // Se o outro jogador já usa esta construção, a abertura é recusada (só acontece se os dois pedirem no mesmo instante)
             if (_cmd.depot != 0 && depot_in_use_by_other(_actor, _target)) {
-                if (_actor == guest_actor) {
-                    guest_busy = _cmd.depot;
-                } else {
+                if (_actor != guest_actor) {
                     close_bag(_actor);
                     _stock.show_inventory = false;
                     _stock.industrial_target = noone;
@@ -225,7 +222,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 }
                 return;
             }
-            if (_actor == guest_actor) guest_busy = 0;
             if (_stock.industrial_target != _target) close_bag(_actor);
             _stock.industrial_target = _target;
             _actor.lab_bag_open = true;
@@ -469,8 +465,9 @@ function LabMovement(_join_code, _world = false) constructor {
         world_gui.hotbar_selected = _bag.selected;
         world_gui.craft_queue = _bag.jobs;
         world_gui.craft_queue_qty = array_length(_bag.jobs) == 0 ? 0 : _bag.jobs[0].qty;
-        // O anfitrião recusou a abertura porque o outro jogador usa a construção: fecha a interface local
+        // O estado traz a construção que o anfitrião está usando: o convidado não a abre e fecha a dele se coincidir
         var _busy = _bag[$ "busy"];
+        other_busy = _busy == undefined ? 0 : _busy;
         if (_busy != undefined && _busy != 0 && world_gui.show_inventory && instance_exists(world_gui.industrial_target) &&
             world_gui.industrial_target.lab_depot_id == _busy) {
             set_bag_view(false, noone);
@@ -493,7 +490,8 @@ function LabMovement(_join_code, _world = false) constructor {
             slots:scr_inventory_occupied_slots(_stock.inventory), hand:_stock.held == undefined ? [] : [_stock.held],
             bar:_stock.hotbar, selected:_stock.hotbar_selected, jobs:_jobs,
             target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0,
-            busy:guest_busy
+            busy:(_actor != host_actor && instance_exists(host_actor) && host_actor.lab_bag_open &&
+                instance_exists(host_actor.lab_inventory.industrial_target)) ? host_actor.lab_inventory.industrial_target.lab_depot_id : 0
         };
     };
 
@@ -553,6 +551,12 @@ function LabMovement(_join_code, _world = false) constructor {
             }
             var _clicked = scr_world_get_building_at(mouse_x, mouse_y);
             if (depot_accessible(_actor, _clicked) && variable_instance_exists(_clicked,"lab_depot_id")) {
+                // Se o outro jogador já usa esta construção, nem abre a interface
+                var _taken = is_host ? depot_in_use_by_other(_actor, _clicked) : other_busy == _clicked.lab_depot_id;
+                if (_taken) {
+                    busy_notice = current_time + 2500;
+                    return true;
+                }
                 set_bag_view(true, _clicked);
                 return true;
             }
