@@ -79,7 +79,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','clock','spawned','broken_total'];
+const WORLD_OPTIONAL=['bag','clock','spawned','broken_total','sell'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -111,6 +111,7 @@ function validWorldState(value){
         (value.clock===undefined||validClock(value.clock))&&
         (value.spawned===undefined||validSpawned(value.spawned))&&
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
+        (value.sell===undefined||Array.isArray(value.sell)&&value.sell.length<=16&&value.sell.every(k=>validDepotKey(k)))&&
         Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&
         Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
@@ -252,7 +253,7 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
             if(c.role!=='host'||(!shape(p,['players'])&&!drops)||!Array.isArray(p.players)||p.players.length>4)
                 fail(403,c.role==='host'&&allowLabCraft&&p?.world!==undefined&&!world?'mundo:'+worldProblem(p.world):undefined);
             if(drops&&(!Array.isArray(p.drops)||p.drops.length>64||
-                !p.drops.every(drop=>shape(drop,['x','y','type'])&&
+                !p.drops.every(drop=>(shape(drop,['x','y','type'])||shape(drop,['x','y','type','id'])&&integer(drop.id,1,1000000000))&&
                     (world?validItemType(drop.type):drop.type==='plank')&&validPosition(drop))))fail();
             const r=beta.room(c.room),seen=new Set();
             for(const v of p.players){

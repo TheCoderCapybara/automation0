@@ -30,6 +30,13 @@ function scr_lab_layout_window(_host) {
     var _left = floor((_half - _width) / 2) + (_host ? 0 : _half);
     global.screen_w = _width;
     global.screen_h = _height;
+    // Duas janelas com vsync disputam o monitor e podem cair abaixo de 60 quadros
+    if (!variable_global_exists("lab_vsync_off")) {
+        display_reset(0, false);
+        global.applied_vsync = false;
+        global.lab_vsync_off = true;
+    }
+    game_set_speed(60, gamespeed_fps);
     if (window_get_fullscreen()) window_set_fullscreen(false);
     window_set_size(_width, _height);
     window_set_position(_left, 72);
@@ -59,6 +66,10 @@ function LabMovement(_join_code, _world = false) constructor {
     bag_commands = [];
     other_busy = 0;
     busy_notice = 0;
+    world_cache = undefined;
+    world_cache_time = 0;
+    next_drop_id = 1;
+    drop_view = {};
     // Votação dos upgrades do dia
     vote_active = false;
     vote_host = -1;
@@ -198,7 +209,7 @@ function LabMovement(_join_code, _world = false) constructor {
 
     // Item solto no chão. Com dono, ele é lançado para longe e volta só para o inventário desse jogador.
     spill_craft = function(_type, _x, _y, _owner = "") {
-        var _drop = {x: _x, y: _y, type: _type, owner: "", phase: "ground", timer: 0, dir: 0, spd: 0};
+        var _drop = {id: next_drop_id++, x: _x, y: _y, type: _type, owner: "", phase: "ground", timer: 0, dir: 0, spd: 0};
         var _actor = _owner == "" ? noone : actor_of(_owner);
         if (instance_exists(_actor)) {
             _drop.owner = _owner;
@@ -214,7 +225,7 @@ function LabMovement(_join_code, _world = false) constructor {
         var _list = [];
         for (var _i = 0; _i < min(64, array_length(craft_drops)); _i++) {
             var _drop = craft_drops[_i];
-            array_push(_list, {x: floor(_drop.x), y: floor(_drop.y), type: _drop.type});
+            array_push(_list, {x: floor(_drop.x), y: floor(_drop.y), type: _drop.type, id: _drop.id});
         }
         return _list;
     };
@@ -421,7 +432,6 @@ function LabMovement(_join_code, _world = false) constructor {
         if (_command.kind != "harvest" || current_time < _actor.lab_next_hit) return;
         var _depot = scr_world_get_building_at(_command.x, _command.y);
         if (instance_exists(_depot) && variable_instance_exists(_depot,"lab_depot_id")) {
-            if (_depot.item_type == "sell_box") return;
             if (point_distance(_actor.x, _actor.y, _depot.x, _depot.y) > _actor.range) return;
             if (host_actor.lab_inventory.industrial_target == _depot ||
                 (instance_exists(guest_actor) && guest_actor.lab_inventory.industrial_target == _depot)) return;
@@ -527,6 +537,16 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         }
         broken_seen = max(broken_seen, _total);
+        var _sell = _state[$ "sell"];
+        if (is_array(_sell)) {
+            with (obj_sell_box) {
+                if (variable_instance_exists(id, "lab_depot_id") && !array_contains(_sell, lab_depot_id)) {
+                    unregister_ports();
+                    unregister_footprint();
+                    instance_destroy(id, false);
+                }
+            }
+        }
         // Relógio e caixa do grupo vêm do anfitrião
         var _clock = _state[$ "clock"];
         if (is_struct(_clock) && instance_exists(obj_game)) {
@@ -883,7 +903,9 @@ function LabMovement(_join_code, _world = false) constructor {
         for (var _i = 0; _i < _count; _i++) {
             if (_counts[_i] == _best) array_push(_ties, _i);
         }
-        obj_game.choose_upgrade(_ties[irandom(array_length(_ties) - 1)]);
+        // Em empate, vale o voto do anfitrião; se ele não estiver entre os empatados, sorteia
+        var _winner = array_contains(_ties, vote_host) ? vote_host : _ties[irandom(array_length(_ties) - 1)];
+        obj_game.choose_upgrade(_winner);
         // Se a opção vencedora não puder ser aplicada, tenta as demais
         for (var _i = 0; _i < _count && obj_game.state == "upgrades"; _i++) obj_game.choose_upgrade(_i);
         vote_active = false;
@@ -961,7 +983,12 @@ function LabMovement(_join_code, _world = false) constructor {
                 array_push(_spawned, {x: x, y: y, type: scr_lab_resource_name(object_index)});
             }
         }
-        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned};
+        // Caixas de venda ainda de pé: o convidado remove a réplica das que sumiram
+        var _sell = [];
+        with (obj_sell_box) {
+            if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
+        }
+        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned, sell: _sell};
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         if (instance_exists(guest_actor)) _state.bag = bag_snapshot(guest_actor);
         return _state;
@@ -1172,7 +1199,7 @@ function LabMovement(_join_code, _world = false) constructor {
         // A caixa de venda abre pela mesma interface das construções, com um identificador reservado
         if (use_world) {
             with (obj_sell_box) {
-                if (!variable_instance_exists(id, "lab_depot_id")) lab_depot_id = 1000000;
+                if (!variable_instance_exists(id, "lab_depot_id")) lab_depot_id = 1000000 + floor(x / 32) * 1000 + floor(y / 32);
             }
         }
         if ((request_id != -1 || waiting || !connected) && current_time >= deadline) {
@@ -1261,7 +1288,8 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         // Agenda mensagens a 20 Hz e limita a uma resposta em voo.
         if (waiting || current_time < next_poll) return;
-        next_poll = max(current_time, next_poll + 50);
+        // Uma troca por quadro no computador local (60 por segundo) e 30 por segundo pelo túnel
+        next_poll = max(current_time, next_poll + (scr_lab_remote() ? 33 : 16));
         var _action = {seq: seq + 1, type: "INPUT", payload: {x: _dx, y: _dy}};
         if (!is_host && use_world) vote_guest_step();
         if (!is_host && vote_input >= 0) {
@@ -1294,7 +1322,14 @@ function LabMovement(_join_code, _world = false) constructor {
                     array_push(_players, player_state(peer_account, guest_actor));
                 }
                 _action = {seq: seq + 1, type: "STATE", payload: {players: _players, drops: net_drops()}};
-                if (use_world) _action.payload.world = world_snapshot();
+                if (use_world) {
+                    // O mundo é remontado no máximo a cada 66 ms; a posição dos jogadores sai em todo quadro
+                    if (current_time - world_cache_time >= 66 || !is_struct(world_cache)) {
+                        world_cache = world_snapshot();
+                        world_cache_time = current_time;
+                    }
+                    _action.payload.world = world_cache;
+                }
             }
         }
         waiting = true;
@@ -1346,14 +1381,29 @@ function LabMovement(_join_code, _world = false) constructor {
             _width = obj_camera.view_w;
             _height = obj_camera.view_h;
         }
+        var _views = {};
         for (var _i = 0; _i < array_length(craft_drops); _i++) {
             var _drop = craft_drops[_i];
             var _sprite = spr_plank;
             if (use_world && instance_exists(obj_draw_GUI)) _sprite = obj_draw_GUI.item_sprites[$ _drop.type];
             var _scale = use_world ? display_get_gui_width() / _width : 1;
-            draw_sprite_ext(_sprite, 0, (_drop.x - _left) * display_get_gui_width() / _width + (!use_world ? (_i mod 2) * 12 : 0),
-                (_drop.y - _top) * display_get_gui_height() / _height, _scale, _scale, 0, c_white, 1);
+            var _drop_x = _drop.x;
+            var _drop_y = _drop.y;
+            if (!is_host && is_real(_drop[$ "id"])) {
+                // O convidado suaviza o movimento dos itens entre um estado e o seguinte
+                var _key = string(_drop.id);
+                var _view = drop_view[$ _key];
+                if (_view == undefined) _view = {x: _drop.x, y: _drop.y};
+                _view.x = lerp(_view.x, _drop.x, 0.4);
+                _view.y = lerp(_view.y, _drop.y, 0.4);
+                _drop_x = _view.x;
+                _drop_y = _view.y;
+                _views[$ _key] = _view;
+            }
+            draw_sprite_ext(_sprite, 0, (_drop_x - _left) * display_get_gui_width() / _width + (!use_world ? (_i mod 2) * 12 : 0),
+                (_drop_y - _top) * display_get_gui_height() / _height, _scale, _scale, 0, c_white, 1);
         }
+        drop_view = _views;
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
     };

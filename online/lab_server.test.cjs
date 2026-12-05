@@ -350,3 +350,16 @@ test('votação do dia: voto do convidado, venda na caixa e relógio com opçõe
     assert.equal((await req('/relay/send',state(2,{...clock,options:['a','b','c','d']}),host,403)).reason,'mundo:relogio_invalido');
     await req('/relay/send',state(3,{...clock,votes:[9]}),host,403);
 });
+
+test('estado do mundo: caixas de venda de pé e itens soltos com identificador são aceitos',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const send=(seq,world,drops,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops,world}},host,expected);
+    const world=extra=>({broken:[],depots:[],nodes:[],...extra});
+    await send(1,world({sell:[1057012]}),[{x:5,y:6,type:'log',id:12}]);
+    await send(2,world({sell:[]}),[{x:5,y:6,type:'log'}]);
+    await send(3,world({sell:[0]}),[],403);
+    await send(4,world({sell:Array.from({length:17},(_,i)=>i+1)}),[],403);
+    await send(5,world(),[{x:5,y:6,type:'log',id:0}],400);
+});
