@@ -623,6 +623,14 @@ if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !varia
         global.lab_server_host = _server_host;
         global.lab_server_key = _server_key;
     }
+    // Quantidade de jogadores da sala (2 a 4) e posição da janela do convidado (1 a 3)
+    global.lab_players = 2;
+    global.lab_slot = 1;
+    for (var _arg = 1; _arg <= parameter_count(); _arg++) {
+        var _option = parameter_string(_arg);
+        if (string_pos("--a0-players=", _option) == 1) global.lab_players = clamp(real(string_digits(string_delete(_option, 1, 13)) + "0") div 10, 2, 4);
+        if (string_pos("--a0-slot=", _option) == 1) global.lab_slot = clamp(real(string_digits(string_delete(_option, 1, 10)) + "0") div 10, 1, 3);
+    }
 
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);

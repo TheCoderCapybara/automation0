@@ -143,6 +143,10 @@ Inicie o relay com `$env:AUTOMATION0_ENV = 'local'; node online/lab_server.cjs` 
 
 A arena usa o menu inicial como sala de teste, com limites próprios e sem mundo, inventário ou saves de partida. O relay é local, e a posição vem exclusivamente da simulação do anfitrião. A etapa ainda não inclui predição no convidado ou replicação de terreno e colisões do mundo.
 
+### Cooperativo com até 4 jogadores
+
+O anfitrião mantém uma lista de convidados (conta, avatar, HELLO pendente, último INPUT, voto). Cada convidado recebe o seu HELLO e a sua mochila em `world.bags[conta]`; `taken` lista as construções abertas pelos outros jogadores. Votos do dia somam anfitrião e todos os convidados (empate: voto do anfitrião, depois sorteio). Itens sem dono vão ao jogador mais próximo; os com dono voltam só a quem quebrou. O relay aceita `/lab/movement/create {max: 2..4}` e mantém o código válido até a sala encher; o teste `mundo cooperativo para 4` cobre vagas, HELLO por conta e mochilas. Ainda sem verificação em GameMaker: testar 3 e 4 janelas (`--a0-players`, `--a0-slot`).
+
 ### Suíte local
 
 ```powershell

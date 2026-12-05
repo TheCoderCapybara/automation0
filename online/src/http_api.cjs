@@ -70,9 +70,11 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
         const check=(keys)=>{if(!shape(b,keys))fail();};
         switch(path){
         case '/lab/movement/create':{
-            check([]);
+            // O corpo é opcional: {max} define quantos jogadores a sala aceita (2 a 4)
+            if(Object.keys(b).length)check(['max']);
             if(!dev)fail(404);
-            const room=beta.create(a,2);
+            if(b.max!==undefined&&!(Number.isInteger(b.max)&&b.max>=2&&b.max<=4))fail();
+            const room=beta.create(a,b.max??2);
             movementRooms.add(room.id);
             return room;
         }
@@ -87,7 +89,8 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
             }
             beta.invite(r.host,b.room,a);
             const room=beta.join(a,b.room);
-            movementRooms.delete(b.room);
+            // A sala só deixa de aceitar entradas quando todas as vagas foram preenchidas
+            if(r.members.size>=r.max)movementRooms.delete(b.room);
             return room;
         }
         case '/session/logout':{check([]);auth.revoke(s.key);relay.clearTicket(a);const c=byAccount.get(a);if(c?.session===s.key)closeChannel(c);return {};}

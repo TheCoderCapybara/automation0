@@ -53,3 +53,11 @@ O servidor continua preso a `127.0.0.1`. O amigo chega por um túnel gratuito do
 **Segurança:** pedidos vindos do túnel sem a chave certa recebem 403. A conta de desenvolvimento só existe com `AUTOMATION0_ENV=local`. Não compartilhe a chave publicamente.
 
 **Limites atuais:** o laboratório tem só anfitrião e um convidado. Quatro jogadores ficam para a etapa seguinte.
+
+## Sala de 3 ou 4 jogadores (no mesmo computador)
+
+1. Anfitrião com a quantidade de jogadores: `& 'C:\Jogos\saida\Automation0.exe' --a0-world-host --a0-players=4`.
+2. Cada convidado em outro PowerShell, com o código exibido e a posição da janela (1, 2 ou 3):
+   `& 'C:\Jogos\saida\Automation0.exe' '--a0-world-join=CÓDIGO' '--a0-players=4' '--a0-slot=1'` (depois `--a0-slot=2` e `--a0-slot=3`).
+3. Com 3 ou 4 jogadores as janelas formam uma grade 2x2 (anfitrião no canto superior esquerdo). Para jogar com amigos pelo túnel, cada um usa o próprio `--a0-slot` e os mesmos `--a0-server`/`--a0-key`.
+4. A sala fecha para novas entradas quando todas as vagas são ocupadas; o jogo pode começar com menos gente que o total.

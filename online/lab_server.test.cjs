@@ -375,3 +375,41 @@ test('estado do mundo: jazidas com vida e reserva são aceitas; reserva zerada �
     await send(3,[{x:64,y:64,hp:120,reserve:0}],403);
     await send(4,Array.from({length:17},(_,i)=>({x:i,y:0,hp:1,reserve:1})),403);
 });
+
+test('mundo cooperativo para 4: sala aceita 3 convidados, mochilas por conta e construções em uso',async t=>{
+    const {req,register,connect}=await setup(t);
+    const host=await register('Anfitrião');
+    await req('/lab/movement/create',{max:5},host,400);
+    await req('/lab/movement/create',{max:1},host,400);
+    const room=(await req('/lab/movement/create',{max:4},host)).id;
+    const h=await connect(host,room);
+    const guests=[];
+    for(const name of ['A','B','C']){
+        const user=await register(name);
+        await req('/lab/movement/join',{room},user);
+        guests.push({user,c:await connect(user,room)});
+    }
+    // Sala cheia: o quarto convidado não entra
+    await req('/lab/movement/join',{room},await register('D'),403);
+    const poll=await req('/relay/poll',{channel:h.channel,ack:0},host);
+    assert.equal(poll.connected.length,4);
+    const bag=taken=>({slots:[],hand:[],bar:Array(10).fill(''),selected:0,jobs:[],target:0,taken});
+    const bags=Object.fromEntries(guests.map((g,i)=>[g.user.account,bag([i+1])]));
+    const state=(seq,world,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1},...guests.map(g=>({id:g.user.account,x:2,y:2}))],drops:[],
+            world:{broken:[],depots:[],nodes:[],...world}}},host,expected);
+    await state(1,{bags});
+    await state(2,{bags:{...bags,x1:bag([]),x2:bag([])}},403);
+    await state(3,{bags:{[guests[0].user.account]:bag([1,2,3,4])}},403);
+    await state(4,{bags:{[guests[0].user.account]:bag([0])}},403);
+    // Cada convidado recebe o HELLO destinado a ele
+    for(const [i,g] of guests.entries()){
+        await req('/relay/send',{channel:h.channel,seq:2+i,type:'HELLO',
+            payload:{seed:1,n:4,player_id:g.user.account,world:true,inventory:[]}},host);
+    }
+    for(const g of guests){
+        const hellos=(await req('/relay/poll',{channel:g.c.channel,ack:0},g.user)).events.filter(e=>e.type==='HELLO');
+        assert.equal(hellos.length,1);
+        assert.equal(hellos[0].payload.player_id,g.user.account);
+    }
+});

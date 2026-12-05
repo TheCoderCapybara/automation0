@@ -67,7 +67,9 @@ function validSlotList(slots,count){
 
 function validBagState(bag){
     const base=['slots','hand','bar','selected','jobs','target'];
-    return (shape(bag,base)||shape(bag,[...base,'busy'])&&(bag.busy===0||validDepotKey(bag.busy)))&&validSlotList(bag.slots,80)&&
+    // 'busy' (um jogador) é o formato antigo; 'taken' lista as construções em uso pelos outros jogadores (até 3)
+    const taken=shape(bag,[...base,'taken'])&&Array.isArray(bag.taken)&&bag.taken.length<=3&&bag.taken.every(validDepotKey);
+    return (shape(bag,base)||shape(bag,[...base,'busy'])&&(bag.busy===0||validDepotKey(bag.busy))||taken)&&validSlotList(bag.slots,80)&&
         Array.isArray(bag.hand)&&bag.hand.length<=1&&bag.hand.every(s=>
             shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50))&&
         Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>s===''||validItemType(s))&&
@@ -79,7 +81,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','clock','spawned','broken_total','sell','deposits'];
+const WORLD_OPTIONAL=['bag','bags','clock','spawned','broken_total','sell','deposits'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -104,10 +106,18 @@ function validSpawned(list){
         validPosition(item)&&validItemType(item.type));
 }
 
+// Mochilas dos convidados, indexadas pela conta (no máximo 3 convidados)
+function validBags(bags){
+    if(!bags||typeof bags!=='object'||Array.isArray(bags))return false;
+    const keys=Object.keys(bags);
+    return keys.length<=3&&keys.every(k=>id(k)&&validBagState(bags[k]));
+}
+
 function validWorldState(value){
     const validHealth=item=>shape(item,['x','y','hp'])&&validPosition(item)&&
         Number.isFinite(item.hp)&&item.hp>0&&item.hp<=1000;
     return worldKeys(value)&&(value.bag===undefined||validBagState(value.bag))&&
+        (value.bags===undefined||validBags(value.bags))&&
         (value.clock===undefined||validClock(value.clock))&&
         (value.spawned===undefined||validSpawned(value.spawned))&&
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
@@ -158,6 +168,7 @@ function worldProblem(w){
     }
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
+    if(w.bags!==undefined&&!validBags(w.bags))return 'mochilas_invalidas';
     return 'desconhecido';
 }
 

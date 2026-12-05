@@ -24,10 +24,15 @@ function scr_lab_resource_name(_object) {
 }
 
 function scr_lab_layout_window(_host) {
+    var _players = variable_global_exists("lab_players") ? global.lab_players : 2;
+    var _slot = _host ? 0 : (variable_global_exists("lab_slot") ? global.lab_slot : 1);
     var _half = floor(display_get_width() / 2);
     var _width = min(1000, max(1, _half - 24));
+    // Com mais de dois jogadores, as janelas ocupam uma grade de duas colunas e duas linhas
+    if (_players > 2) _width = min(_width, max(1, floor((floor(display_get_height() / 2) - 100) * 16 / 9)));
     var _height = max(1, round(_width * 9 / 16));
-    var _left = floor((_half - _width) / 2) + (_host ? 0 : _half);
+    var _left = floor((_half - _width) / 2) + (_slot mod 2) * _half;
+    var _top = _players > 2 ? 40 + (_slot div 2) * floor(display_get_height() / 2) : 72;
     global.screen_w = _width;
     global.screen_h = _height;
     // Duas janelas com vsync disputam o monitor e podem cair abaixo de 60 quadros
@@ -39,7 +44,7 @@ function scr_lab_layout_window(_host) {
     game_set_speed(60, gamespeed_fps);
     if (window_get_fullscreen()) window_set_fullscreen(false);
     window_set_size(_width, _height);
-    window_set_position(_left, 72);
+    window_set_position(_left, _top);
 }
 
 function LabMovement(_join_code, _world = false) constructor {
@@ -51,7 +56,10 @@ function LabMovement(_join_code, _world = false) constructor {
     token = "";
     account = "";
     host_account = "";
-    peer_account = "";
+    // Anfitrião: um item por convidado conectado {account, actor, hello, last_input, vote}
+    peers = [];
+    // Convidado: réplicas dos outros convidados, indexadas pela conta
+    others = {};
     player_inventory = {};
     local_craft = undefined;
     craft_input = "";
@@ -64,7 +72,7 @@ function LabMovement(_join_code, _world = false) constructor {
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
-    other_busy = 0;
+    other_busy = [];
     busy_notice = 0;
     world_cache = undefined;
     world_cache_time = 0;
@@ -73,7 +81,6 @@ function LabMovement(_join_code, _world = false) constructor {
     // Votação dos upgrades do dia
     vote_active = false;
     vote_host = -1;
-    vote_guest = -1;
     vote_deadline = 0;
     vote_input = -1;
     global.lab_vote_choice = -1;
@@ -92,17 +99,15 @@ function LabMovement(_join_code, _world = false) constructor {
     channel = new NetMovementChannel();
     ticket = "";
     waiting = false;
-    hello_pending = false;
     hello_received = false;
     seed = 1;
-    players_count = 2;
+    players_count = variable_global_exists("lab_players") ? global.lab_players : 2;
     request_id = -1;
     route = "";
     deadline = 0;
     next_poll = 0;
     seq = 0;
     ack = 0;
-    last_input = 0;
     connected = false;
     failed = false;
     host_actor = noone;
@@ -112,6 +117,15 @@ function LabMovement(_join_code, _world = false) constructor {
     stop = function() {
         if (instance_exists(host_actor)) instance_destroy(host_actor);
         if (instance_exists(guest_actor)) instance_destroy(guest_actor);
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (instance_exists(peers[_i].actor)) instance_destroy(peers[_i].actor);
+        }
+        var _others = variable_struct_get_names(others);
+        for (var _i = 0; _i < array_length(_others); _i++) {
+            if (instance_exists(others[$ _others[_i]])) instance_destroy(others[$ _others[_i]]);
+        }
+        peers = [];
+        others = {};
         host_actor = noone;
         guest_actor = noone;
         connected = false;
@@ -199,12 +213,37 @@ function LabMovement(_join_code, _world = false) constructor {
 
     // Conta de um avatar e avatar de uma conta
     account_of = function(_actor) {
-        return _actor == guest_actor ? peer_account : account;
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (peers[_i].actor == _actor) return peers[_i].account;
+        }
+        return account;
     };
 
     actor_of = function(_account) {
-        var _actor = _account == account ? host_actor : (_account == peer_account ? guest_actor : noone);
+        var _actor = noone;
+        if (_account == account) _actor = host_actor;
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (peers[_i].account == _account) _actor = peers[_i].actor;
+        }
         return instance_exists(_actor) ? _actor : noone;
+    };
+
+    // Índice do convidado conectado com esta conta (-1 se não houver)
+    peer_index = function(_account) {
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (peers[_i].account == _account) return _i;
+        }
+        return -1;
+    };
+
+    // Todos os avatares que o anfitrião controla: o dele e o de cada convidado
+    all_actors = function() {
+        var _list = [];
+        if (instance_exists(host_actor)) array_push(_list, host_actor);
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (instance_exists(peers[_i].actor)) array_push(_list, peers[_i].actor);
+        }
+        return _list;
     };
 
     // Item solto no chão. Com dono, ele é lançado para longe e volta só para o inventário desse jogador.
@@ -269,8 +308,12 @@ function LabMovement(_join_code, _world = false) constructor {
 
     // Uma interface de construção só pode ser usada por um jogador por vez.
     depot_in_use_by_other = function(_actor, _target) {
-        var _other = _actor == host_actor ? guest_actor : host_actor;
-        return instance_exists(_other) && _other.lab_bag_open && _other.lab_inventory.industrial_target == _target;
+        var _list = all_actors();
+        for (var _i = 0; _i < array_length(_list); _i++) {
+            var _other = _list[_i];
+            if (_other != _actor && _other.lab_bag_open && _other.lab_inventory.industrial_target == _target) return true;
+        }
+        return false;
     };
 
     close_bag = function(_actor) {
@@ -291,7 +334,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (_cmd.depot != 0 && !depot_accessible(_actor, _target)) return;
             // Se o outro jogador já usa esta construção, a abertura é recusada (só acontece se os dois pedirem no mesmo instante)
             if (_cmd.depot != 0 && depot_in_use_by_other(_actor, _target)) {
-                if (_actor != guest_actor) {
+                if (_actor == host_actor) {
                     close_bag(_actor);
                     _stock.show_inventory = false;
                     _stock.industrial_target = noone;
@@ -433,8 +476,11 @@ function LabMovement(_join_code, _world = false) constructor {
         var _depot = scr_world_get_building_at(_command.x, _command.y);
         if (instance_exists(_depot) && variable_instance_exists(_depot,"lab_depot_id")) {
             if (point_distance(_actor.x, _actor.y, _depot.x, _depot.y) > _actor.range) return;
-            if (host_actor.lab_inventory.industrial_target == _depot ||
-                (instance_exists(guest_actor) && guest_actor.lab_inventory.industrial_target == _depot)) return;
+            // Construção com a interface aberta por alguém não pode ser quebrada
+            var _watchers = all_actors();
+            for (var _w = 0; _w < array_length(_watchers); _w++) {
+                if (_watchers[_w].lab_inventory.industrial_target == _depot) return;
+            }
             _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
             _depot.hp -= _actor.dmg;
             _depot.alarm[0] = _depot.health_bar_duration;
@@ -488,10 +534,16 @@ function LabMovement(_join_code, _world = false) constructor {
                 var _reach = _drop.phase == "ground" ? 22 : 14;
                 if (_drop.phase != "away" && point_distance(_owner_actor.x, _owner_actor.y, _drop.x, _drop.y) <= _reach) _target = _owner_actor;
             } else {
-                var _host_dist = point_distance(host_actor.x, host_actor.y, _drop.x, _drop.y);
-                var _guest_dist = instance_exists(guest_actor) ? point_distance(guest_actor.x, guest_actor.y, _drop.x, _drop.y) : infinity;
-                if (_host_dist <= 22 && _host_dist <= _guest_dist) _target = host_actor;
-                else if (_guest_dist <= 22) _target = guest_actor;
+                // Item sem dono vai para o jogador mais próximo, se estiver ao alcance
+                var _nearest = 22;
+                var _candidates = all_actors();
+                for (var _c = 0; _c < array_length(_candidates); _c++) {
+                    var _dist = point_distance(_candidates[_c].x, _candidates[_c].y, _drop.x, _drop.y);
+                    if (_dist <= _nearest) {
+                        _nearest = _dist;
+                        _target = _candidates[_c];
+                    }
+                }
             }
             if (instance_exists(_target)) {
                 if (scr_add_to_inventory(_drop.type, _target.lab_inventory)) {
@@ -686,11 +738,11 @@ function LabMovement(_join_code, _world = false) constructor {
         world_gui.hotbar_selected = _bag.selected;
         world_gui.craft_queue = _bag.jobs;
         world_gui.craft_queue_qty = array_length(_bag.jobs) == 0 ? 0 : _bag.jobs[0].qty;
-        // O estado traz a construção que o anfitrião está usando: o convidado não a abre e fecha a dele se coincidir
-        var _busy = _bag[$ "busy"];
-        other_busy = _busy == undefined ? 0 : _busy;
-        if (_busy != undefined && _busy != 0 && world_gui.show_inventory && instance_exists(world_gui.industrial_target) &&
-            world_gui.industrial_target.lab_depot_id == _busy) {
+        // O estado traz as construções em uso pelos outros jogadores: o convidado não as abre e fecha a dele se coincidir
+        var _taken = _bag[$ "taken"];
+        other_busy = _taken == undefined ? [] : _taken;
+        if (world_gui.show_inventory && instance_exists(world_gui.industrial_target) &&
+            array_contains(other_busy, world_gui.industrial_target.lab_depot_id)) {
             set_bag_view(false, noone);
             busy_notice = current_time + 2500;
             return;
@@ -698,6 +750,20 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!instance_exists(world_gui.industrial_target) && _bag.target != 0 && world_gui.show_inventory) {
             world_gui.industrial_target = depot_by_id(_bag.target);
         }
+    };
+
+    // Construções abertas pelos outros jogadores (no máximo 3), para o jogador não tentar abri-las
+    bag_taken = function(_actor) {
+        var _taken = [];
+        var _list = all_actors();
+        for (var _i = 0; _i < array_length(_list); _i++) {
+            var _other = _list[_i];
+            if (_other != _actor && _other.lab_bag_open && instance_exists(_other.lab_inventory.industrial_target) &&
+                array_length(_taken) < 3) {
+                array_push(_taken, _other.lab_inventory.industrial_target.lab_depot_id);
+            }
+        }
+        return _taken;
     };
 
     bag_snapshot = function(_actor) {
@@ -711,8 +777,7 @@ function LabMovement(_join_code, _world = false) constructor {
             slots:scr_inventory_occupied_slots(_stock.inventory), hand:_stock.held == undefined ? [] : [_stock.held],
             bar:_stock.hotbar, selected:_stock.hotbar_selected, jobs:_jobs,
             target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0,
-            busy:(_actor != host_actor && instance_exists(host_actor) && host_actor.lab_bag_open &&
-                instance_exists(host_actor.lab_inventory.industrial_target)) ? host_actor.lab_inventory.industrial_target.lab_depot_id : 0
+            taken:bag_taken(_actor)
         };
     };
 
@@ -774,7 +839,7 @@ function LabMovement(_join_code, _world = false) constructor {
             var _clicked = scr_world_get_building_at(mouse_x, mouse_y);
             if (depot_accessible(_actor, _clicked) && variable_instance_exists(_clicked,"lab_depot_id")) {
                 // Se o outro jogador já usa esta construção, nem abre a interface
-                var _taken = is_host ? depot_in_use_by_other(_actor, _clicked) : other_busy == _clicked.lab_depot_id;
+                var _taken = is_host ? depot_in_use_by_other(_actor, _clicked) : array_contains(other_busy, _clicked.lab_depot_id);
                 if (_taken) {
                     busy_notice = current_time + 2500;
                     return true;
@@ -895,7 +960,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!_voting) {
             vote_active = false;
             vote_host = -1;
-            vote_guest = -1;
+            for (var _p = 0; _p < array_length(peers); _p++) peers[_p].vote = -1;
             global.lab_vote_choice = -1;
             global.lab_my_vote = -1;
             global.lab_vote_counts = [];
@@ -904,7 +969,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!vote_active) {
             vote_active = true;
             vote_host = -1;
-            vote_guest = -1;
+            for (var _p = 0; _p < array_length(peers); _p++) peers[_p].vote = -1;
             vote_deadline = current_time + 30000;
             global.lab_vote_choice = -1;
         }
@@ -915,11 +980,15 @@ function LabMovement(_join_code, _world = false) constructor {
         var _count = array_length(obj_game.pending_upgrades);
         var _counts = array_create(_count, 0);
         if (vote_host >= 0 && vote_host < _count) _counts[vote_host] += 1;
-        if (vote_guest >= 0 && vote_guest < _count) _counts[vote_guest] += 1;
+        var _everyone = vote_host >= 0;
+        for (var _p = 0; _p < array_length(peers); _p++) {
+            var _peer_vote = peers[_p].vote;
+            if (_peer_vote >= 0 && _peer_vote < _count) _counts[_peer_vote] += 1;
+            if (_peer_vote < 0) _everyone = false;
+        }
         global.lab_my_vote = vote_host;
         global.lab_vote_counts = _counts;
         global.lab_vote_left = max(0, ceil((vote_deadline - current_time) / 1000));
-        var _everyone = vote_host >= 0 && (!instance_exists(guest_actor) || vote_guest >= 0);
         if (!_everyone && current_time < vote_deadline) return;
         var _best = 0;
         for (var _i = 0; _i < _count; _i++) _best = max(_best, _counts[_i]);
@@ -934,7 +1003,7 @@ function LabMovement(_join_code, _world = false) constructor {
         for (var _i = 0; _i < _count && obj_game.state == "upgrades"; _i++) obj_game.choose_upgrade(_i);
         vote_active = false;
         vote_host = -1;
-        vote_guest = -1;
+        for (var _p = 0; _p < array_length(peers); _p++) peers[_p].vote = -1;
     };
 
     // Convidado: o clique na carta vira o voto enviado ao anfitrião
@@ -1019,7 +1088,13 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
-        if (instance_exists(guest_actor)) _state.bag = bag_snapshot(guest_actor);
+        // Cada convidado recebe a própria mochila, indexada pela conta
+        if (array_length(peers) > 0) {
+            _state.bags = {};
+            for (var _p = 0; _p < array_length(peers); _p++) {
+                if (instance_exists(peers[_p].actor)) _state.bags[$ peers[_p].account] = bag_snapshot(peers[_p].actor);
+            }
+        }
         return _state;
     };
 
@@ -1035,37 +1110,44 @@ function LabMovement(_join_code, _world = false) constructor {
 
     apply_poll = function(_reply) {
         if (is_host) {
-            var _peer = "";
+            // Convidados conectados agora (todos menos o anfitrião, até o limite da sala)
+            var _present = [];
             for (var _i = 0; _i < array_length(_reply.connected); _i++) {
-                if (_reply.connected[_i] != account) _peer = _reply.connected[_i];
+                if (_reply.connected[_i] != account && array_length(_present) < players_count - 1) array_push(_present, _reply.connected[_i]);
             }
-            if (_peer != peer_account) {
-                if (use_world && instance_exists(guest_actor)) close_bag(guest_actor);
+            var _changed = false;
+            // Remove quem saiu: fecha a interface, apaga o avatar e libera o inventário de quem deixou a sala
+            for (var _i = array_length(peers) - 1; _i >= 0; _i--) {
+                if (array_contains(_present, peers[_i].account)) continue;
+                if (use_world && instance_exists(peers[_i].actor)) close_bag(peers[_i].actor);
+                if (instance_exists(peers[_i].actor)) instance_destroy(peers[_i].actor);
+                array_delete(peers, _i, 1);
+                _changed = true;
+            }
+            if (_changed) {
                 var _members = _reply.room.members;
                 var _owners = variable_struct_get_names(player_inventory);
                 for (var _j = 0; _j < array_length(_owners); _j++) {
                     var _owner = _owners[_j];
-                    var _present = false;
+                    var _in_room = false;
                     for (var _k = 0; _k < array_length(_members); _k++) {
                         if (_members[_k].id == _owner) {
-                            _present = true;
+                            _in_room = true;
                             break;
                         }
                     }
-                    if (!_present) {
+                    if (!_in_room) {
                         if (use_world) instance_destroy(player_inventory[$ _owner], false);
                         variable_struct_remove(player_inventory, _owner);
                     }
                 }
-                if (instance_exists(guest_actor)) instance_destroy(guest_actor);
-                guest_actor = noone;
-                peer_account = _peer;
-                last_input = 0;
-                hello_pending = _peer != "";
-                if (hello_pending) {
-                    guest_actor = spawn_guest();
-                    bind_inventory(guest_actor, peer_account);
-                }
+            }
+            // Novos convidados entram ao lado do anfitrião e recebem o HELLO
+            for (var _i = 0; _i < array_length(_present); _i++) {
+                if (peer_index(_present[_i]) >= 0) continue;
+                var _new_actor = spawn_guest();
+                bind_inventory(_new_actor, _present[_i]);
+                array_push(peers, {account: _present[_i], actor: _new_actor, hello: true, last_input: 0, vote: -1});
             }
         }
         for (var _i = 0; _i < array_length(_reply.events); _i++) {
@@ -1073,17 +1155,20 @@ function LabMovement(_join_code, _world = false) constructor {
             if (_event.delivery != ack + 1 || _event.room != room_code || _event.v != 1 || _event.epoch != 1) {
                 throw "Envelope inválido";
             }
-            if (is_host && _event.type == "INPUT" && _event.from == peer_account && instance_exists(guest_actor)) {
-                guest_actor.native_set_input(_event.payload.x, _event.payload.y);
-                apply_craft(guest_actor, _event.payload[$ "craft"]);
-                apply_bag(guest_actor, _event.payload[$ "bag"]);
+            var _from_peer = is_host && _event.type == "INPUT" ? peer_index(_event.from) : -1;
+            if (_from_peer >= 0 && instance_exists(peers[_from_peer].actor)) {
+                var _peer_actor = peers[_from_peer].actor;
+                _peer_actor.native_set_input(_event.payload.x, _event.payload.y);
+                apply_craft(_peer_actor, _event.payload[$ "craft"]);
+                apply_bag(_peer_actor, _event.payload[$ "bag"]);
                 var _guest_vote = _event.payload[$ "vote"];
-                if (_guest_vote != undefined && vote_active) vote_guest = _guest_vote;
-                apply_world(guest_actor, _event.payload[$ "world"]);
-                last_input = current_time;
+                if (_guest_vote != undefined && vote_active) peers[_from_peer].vote = _guest_vote;
+                apply_world(_peer_actor, _event.payload[$ "world"]);
+                peers[_from_peer].last_input = current_time;
             }
             if (!is_host && _event.type == "HELLO" && _event.from == host_account) {
-                if (_event.payload.player_id != account || _event.payload.n != players_count) throw "HELLO inválido";
+                if (_event.payload.player_id != account || _event.payload.n < 2 || _event.payload.n > 4) throw "HELLO inválido";
+                players_count = _event.payload.n;
                 var _world = _event.payload[$ "world"];
                 if ((_world == true) != use_world || (use_world && _event.payload.seed != seed)) throw "Cenário incompatível";
                 seed = _event.payload.seed;
@@ -1091,11 +1176,15 @@ function LabMovement(_join_code, _world = false) constructor {
             }
             if (!is_host && _event.type == "STATE" && _event.from == host_account) {
                 var _players = _event.payload.players;
+                var _seen = {};
                 var _drops = _event.payload[$ "drops"];
                 if (is_array(_drops)) craft_drops = _drops;
                 var _world = _event.payload[$ "world"];
                 apply_world_snapshot(_world);
-                if (use_world && is_struct(_world)) apply_bag_snapshot(_world[$ "bag"]);
+                if (use_world && is_struct(_world)) {
+                    var _bags = _world[$ "bags"];
+                    if (is_struct(_bags)) apply_bag_snapshot(_bags[$ account]);
+                }
                 for (var _j = 0; _j < array_length(_players); _j++) {
                     var _player = _players[_j];
                     var _actor = noone;
@@ -1116,9 +1205,25 @@ function LabMovement(_join_code, _world = false) constructor {
                         }
                         _actor = guest_actor;
                     }
+                    // Outro convidado: cria a réplica na primeira vez que aparece
+                    if (_player.id != host_account && _player.id != account) {
+                        if (!variable_struct_exists(others, _player.id) || !instance_exists(others[$ _player.id])) others[$ _player.id] = create_actor(_player.x, _player.y);
+                        _actor = others[$ _player.id];
+                        _seen[$ _player.id] = true;
+                    }
                     if (instance_exists(_actor)) {
                         _actor.lab_target_x = _player.x;
                         _actor.lab_target_y = _player.y;
+                    }
+                }
+            }
+            // Convidado: remove as réplicas de quem saiu
+            if (!is_host && _event.type == "STATE" && _event.from == host_account) {
+                var _known = variable_struct_get_names(others);
+                for (var _j = 0; _j < array_length(_known); _j++) {
+                    if (_seen[$ _known[_j]] != true) {
+                        if (instance_exists(others[$ _known[_j]])) instance_destroy(others[$ _known[_j]]);
+                        variable_struct_remove(others, _known[_j]);
                     }
                 }
             }
@@ -1140,7 +1245,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 case "/lab/register":
                     account = _reply.account;
                     token = _reply.token;
-                    if (is_host) post("/lab/movement/create", {});
+                    if (is_host) post("/lab/movement/create", {max: players_count});
                     else post("/lab/movement/join", {room: room_code});
                     break;
                 case "/lab/movement/create":
@@ -1296,9 +1401,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     apply_bag(host_actor, bag_commands[0]);
                     array_delete(bag_commands, 0, 1);
                 }
-                if (instance_exists(guest_actor)) {
-                    var _depot = guest_actor.lab_inventory.industrial_target;
-                    if (_depot != noone && !depot_accessible(guest_actor,_depot)) close_bag(guest_actor);
+                // Convidado que se afastou da construção tem a interface fechada
+                for (var _p = 0; _p < array_length(peers); _p++) {
+                    if (!instance_exists(peers[_p].actor)) continue;
+                    var _depot = peers[_p].actor.lab_inventory.industrial_target;
+                    if (_depot != noone && !depot_accessible(peers[_p].actor, _depot)) close_bag(peers[_p].actor);
                 }
             }
             apply_craft(host_actor, craft_input);
@@ -1306,14 +1413,20 @@ function LabMovement(_join_code, _world = false) constructor {
             apply_world(host_actor, world_input);
             world_input = undefined;
             host_actor.lab_inventory.update_craft_queue(host_actor);
-            if (instance_exists(guest_actor)) guest_actor.lab_inventory.update_craft_queue(guest_actor);
-            if (instance_exists(guest_actor) && current_time - last_input >= 350) guest_actor.native_set_input(0, 0);
+            for (var _p = 0; _p < array_length(peers); _p++) {
+                if (!instance_exists(peers[_p].actor)) continue;
+                peers[_p].actor.lab_inventory.update_craft_queue(peers[_p].actor);
+                // Sem entrada recente do convidado, o avatar para
+                if (current_time - peers[_p].last_input >= 350) peers[_p].actor.native_set_input(0, 0);
+            }
             if (use_world) {
                 collect_world();
                 vote_step();
             }
         } else {
             interpolate_actor(host_actor);
+            var _replicas = variable_struct_get_names(others);
+            for (var _r = 0; _r < array_length(_replicas); _r++) interpolate_actor(others[$ _replicas[_r]]);
         }
         // Agenda mensagens a 20 Hz e limita a uma resposta em voo.
         if (waiting || current_time < next_poll) return;
@@ -1338,17 +1451,22 @@ function LabMovement(_join_code, _world = false) constructor {
             array_delete(bag_commands, 0, 1);
         }
         if (is_host) {
-            if (hello_pending) {
+            // Cada convidado novo recebe o seu HELLO, um por troca, antes de o estado seguir
+            var _hello_peer = -1;
+            for (var _p = 0; _p < array_length(peers) && _hello_peer < 0; _p++) {
+                if (peers[_p].hello && instance_exists(peers[_p].actor)) _hello_peer = _p;
+            }
+            if (_hello_peer >= 0) {
                 _action = {seq: seq + 1, type: "HELLO", payload: {
-                    seed: seed, n: players_count, player_id: peer_account,
-                    inventory: scr_inventory_occupied_slots(guest_actor.lab_inventory.inventory)
+                    seed: seed, n: players_count, player_id: peers[_hello_peer].account,
+                    inventory: scr_inventory_occupied_slots(peers[_hello_peer].actor.lab_inventory.inventory)
                 }};
                 if (use_world) _action.payload.world = true;
-                hello_pending = false;
+                peers[_hello_peer].hello = false;
             } else {
                 var _players = [player_state(account, host_actor)];
-                if (instance_exists(guest_actor)) {
-                    array_push(_players, player_state(peer_account, guest_actor));
+                for (var _p = 0; _p < array_length(peers); _p++) {
+                    if (instance_exists(peers[_p].actor)) array_push(_players, player_state(peers[_p].account, peers[_p].actor));
                 }
                 _action = {seq: seq + 1, type: "STATE", payload: {players: _players, drops: net_drops()}};
                 if (use_world) {
@@ -1370,13 +1488,13 @@ function LabMovement(_join_code, _world = false) constructor {
         var _message = status_text;
         if (connected && (!use_world || instance_exists(world_avatar))) {
             if (is_host) {
-                _message = instance_exists(guest_actor) ? "Anfitrião (esquerda)   |   Convidado (direita)"
-                    : "Aguardando convidado   |   Código: " + room_code;
+                _message = array_length(peers) >= players_count - 1 ? "Anfitrião   |   " + string(players_count) + " jogadores"
+                    : "Aguardando jogadores (" + string(array_length(peers) + 1) + "/" + string(players_count) + ")   |   Código: " + room_code;
             } else {
-                _message = "Convidado   |   Seu personagem começa à direita";
+                _message = "Convidado   |   Sala de " + string(players_count) + " jogadores";
             }
         }
-        if (current_time < busy_notice) _message = "Esta interface está em uso pelo outro jogador.";
+        if (current_time < busy_notice) _message = "Esta interface está em uso por outro jogador.";
         draw_set_color(c_white);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
