@@ -10,9 +10,11 @@ O dono aprovou os testes do anfitrião, incluindo as interações compartilhadas
 - O estado do mundo passou a levar `clock` (dia, tempo, caixa do grupo, imposto), `spawned` (recursos novos) e `broken_total`; o servidor aceita esses campos opcionais.
 - Os dois jogadores podem destruir árvores, pedras e recursos selvagens de plantas e minérios. Jazidas e animais ficam para a próxima etapa.
 - Animação de destruição de 16 quadros em `obj_parent_breakable` (vale também no jogo solo). A réplica do convidado toca a mesma animação e some sem soltar itens.
-- A escolha de upgrade do dia ainda é só do anfitrião, sem congelar o mundo. A votação conjunta é a próxima etapa.
+- A escolha de upgrade do dia é uma votação do grupo: as mesmas cartas aparecem nas duas janelas, cada jogador clica em uma carta, o anfitrião soma os votos, aplica o vencedor (empate sorteia) e segue o jogo. Limite de 30 s; quem não votar abstém. O reroll fica desligado no cooperativo. Os níveis de melhoria e as tecnologias do anfitrião são copiados para o convidado.
+- Venda manual: a caixa de venda abre como as demais construções (botão direito perto dela). Soltar o item da mão no espaço de venda vende a pilha; botão direito vende uma unidade. O dinheiro entra na caixa do grupo.
+- Itens soltos por um recurso quebrado são lançados para longe e voltam só para o inventário de quem deu o último golpe. Se o inventário estiver cheio, o item fica no chão para esse jogador.
 
-Teste: quebre árvore, pedra, carvão, cobre e ferro nas duas janelas, espere novos recursos nascerem, deixe o dia virar e confira o relógio e o dinheiro iguais nas duas telas.
+Teste: quebre árvore, pedra, carvão, cobre e ferro nas duas janelas e confira que os itens vão só para quem quebrou. Venda itens na caixa nas duas janelas e veja o dinheiro igual nas duas telas. Deixe o dia virar (120 s) e vote nas cartas: com votos diferentes o anfitrião sorteia; sem voto, vale o limite de 30 s.
 
 ### Correções das desconexões do convidado (2026-12-04) — ⛔ aguardando teste no GameMaker
 

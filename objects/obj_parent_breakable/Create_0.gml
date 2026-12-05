@@ -15,3 +15,4 @@ visual_hit=0;
 // Animação de destruição: contador em quadros (-1 = vivo) e marca de réplica do convidado (não solta itens)
 dying_time=-1;
 lab_replica=false;
+lab_breaker="";  // Conta do jogador que quebrou o recurso (cooperativo): só ele recebe os itens

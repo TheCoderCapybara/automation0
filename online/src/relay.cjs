@@ -47,6 +47,7 @@ function validBagInput(value){
     if(['close','return','cancel'].includes(op))return shape(value,['op']);
     if(['open','export','filter','reserve'].includes(op))return shape(value,['op','depot'])&&
         (validDepotKey(value.depot)||(op==='open'&&value.depot===0));
+    if(op==='sell')return shape(value,['op','depot','amount'])&&validDepotKey(value.depot)&&[0,1].includes(value.amount);
     if(['select','clear'].includes(op))return shape(value,['op','slot'])&&integer(value.slot,0,9);
     if(op==='bind')return shape(value,['op','slot','source'])&&integer(value.slot,0,9)&&integer(value.source,-1,79);
     if(op==='craft')return shape(value,['op','recipe','amount'])&&
@@ -85,9 +86,18 @@ function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     return required.every(k=>keys.includes(k))&&keys.every(k=>required.includes(k)||optional.includes(k));
 }
 function validClock(clock){
-    return shape(clock,['day','timer','money','state','tax'])&&integer(clock.day,1,100000)&&
+    const required=['day','timer','money','state','tax'];
+    const optional=['options','votes','vote_left','levels','techs'];
+    if(!worldKeys(clock,required,optional))return false;
+    return integer(clock.day,1,100000)&&
         integer(clock.timer,0,10000000)&&integer(clock.money,-1000000000,1000000000000)&&
-        ['playing','upgrades','game_over'].includes(clock.state)&&integer(clock.tax,0,1000000000000);
+        ['playing','upgrades','game_over'].includes(clock.state)&&integer(clock.tax,0,1000000000000)&&
+        (clock.options===undefined||Array.isArray(clock.options)&&clock.options.length<=3&&clock.options.every(validItemType))&&
+        (clock.votes===undefined||Array.isArray(clock.votes)&&clock.votes.length<=3&&clock.votes.every(v=>integer(v,0,4)))&&
+        (clock.vote_left===undefined||integer(clock.vote_left,0,120))&&
+        (clock.levels===undefined||Array.isArray(clock.levels)&&clock.levels.length<=96&&
+            clock.levels.every(l=>shape(l,['key','level'])&&validItemType(l.key)&&integer(l.level,0,1000)))&&
+        (clock.techs===undefined||Array.isArray(clock.techs)&&clock.techs.length<=64&&clock.techs.every(validItemType));
 }
 function validSpawned(list){
     return Array.isArray(list)&&list.length<=128&&list.every(item=>shape(item,['x','y','type'])&&
@@ -226,6 +236,7 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
             if(allowLabCraft&&p?.craft!==undefined&&['craft','cancel','depot'].includes(p.craft))keys.push('craft');
             if(allowLabCraft&&validWorldInput(p?.world))keys.push('world');
             if(allowLabCraft&&validBagInput(p?.bag))keys.push('bag');
+            if(allowLabCraft&&integer(p?.vote,0,2))keys.push('vote');
             if(c.role!=='client'||!shape(p,keys)||!integer(p.x,-1,1)||!integer(p.y,-1,1))
                 fail(403,c.role==='client'&&allowLabCraft?'entrada:'+inputProblem(p,keys):undefined);
         }else if(b.type==='HELLO'){

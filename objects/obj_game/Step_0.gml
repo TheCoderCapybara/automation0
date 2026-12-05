@@ -14,12 +14,14 @@ if (state == "upgrades") {
     for (var _ui=0;_ui<array_length(pending_upgrades);_ui++) {
         var _card=upgrade_card_rect(_ui);
         if (point_in_rectangle(_upgrade_mx,_upgrade_my,_card.left,_card.top,_card.right,_card.bottom)) {
-            choose_upgrade(_ui);
+            // No cooperativo o clique vira voto; o anfitrião aplica o vencedor
+            if (scr_lab_world_active()) global.lab_vote_choice=_ui;
+            else choose_upgrade(_ui);
             exit;
         }
     }
     var _reroll=upgrade_reroll_rect();
-    if (!rerolled_today && money >= reroll_price() && point_in_rectangle(_upgrade_mx,_upgrade_my,_reroll.left,_reroll.top,_reroll.right,_reroll.bottom)) {
+    if (!rerolled_today && !scr_lab_world_active() && money >= reroll_price() && point_in_rectangle(_upgrade_mx,_upgrade_my,_reroll.left,_reroll.top,_reroll.right,_reroll.bottom)) {
         money -= reroll_price();
         rerolled_today = true;
         roll_upgrades();
@@ -37,7 +39,7 @@ if (state == "upgrades") {
 if (array_length(pending_upgrades) > 0) { open_upgrades(); exit; }
 if (save_after_activation) {
     save_after_activation = false;
-    if (!save_game()) show_notice("Falha ao salvar. Tente novamente ao pausar.");
+    if (!save_game() && !scr_lab_world_active()) show_notice("Falha ao salvar. Tente novamente ao pausar.");
 }
 
 // A rede aparece somente durante posicionamento ou inspeção de uma máquina.

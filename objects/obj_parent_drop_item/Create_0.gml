@@ -12,5 +12,8 @@ attraction = true;  // false: o item fica parado no chão (ex.: inventário chei
 
 item_type = "noone";  // Definido pelos objetos filhos
 
+// Conta do jogador que recebe o item no cooperativo (vazio: qualquer um)
+lab_owner = variable_global_exists("lab_drop_owner") ? global.lab_drop_owner : "";
+
 // Ordem de desenho pela base: quanto mais embaixo na tela, mais na frente (depth = -base da máscara)
 depth = -bbox_bottom;

@@ -1,4 +1,5 @@
-if (scr_lab_world_active()) exit;
+// No cooperativo, só a tela de votação dos upgrades é desenhada por aqui
+if (scr_lab_world_active() && state != "upgrades") exit;
 var gui_w = display_get_gui_width();
 var gui_h = display_get_gui_height();
 draw_set_halign(fa_left);
@@ -177,8 +178,24 @@ if (state == "playing") {
         }
         draw_set_color(_hover ? c_yellow : col);
         draw_text(bx,_card.bottom-20,_technology!=undefined ? "Pesquisar" : "Selecionar");
+        if (scr_lab_world_active()) {
+            // Votação em grupo: contagem de votos e destaque do voto deste jogador
+            var _vote_counts=variable_global_exists("lab_vote_counts") ? global.lab_vote_counts : [];
+            var _vote_total=i<array_length(_vote_counts) ? _vote_counts[i] : 0;
+            draw_set_color(c_white);
+            draw_text_transformed(bx,_card.bottom+16,"Votos: "+string(_vote_total),0.85,0.85,0);
+            if (variable_global_exists("lab_my_vote") && global.lab_my_vote==i) {
+                draw_set_color(c_yellow);
+                draw_rectangle(_card.left-3,_card.top-3,_card.right+3,_card.bottom+3,true);
+                draw_text_transformed(bx,_card.top-14,"Seu voto",0.85,0.85,0);
+            }
+        }
     }
-    if (!rerolled_today) {
+    if (scr_lab_world_active() && variable_global_exists("lab_vote_left")) {
+        draw_set_color(c_white);
+        draw_text_transformed(gui_w/2,gui_h*0.27,"Votação em grupo — tempo restante: "+string(global.lab_vote_left)+" s",0.85,0.85,0);
+    }
+    if (!rerolled_today && !scr_lab_world_active()) {
         var _rr=upgrade_reroll_rect();
         var _can=money>=reroll_price();
         var _over=point_in_rectangle(_mx,_my,_rr.left,_rr.top,_rr.right,_rr.bottom);

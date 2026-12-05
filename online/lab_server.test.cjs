@@ -331,3 +331,22 @@ test('estado do mundo: relógio, caixa do grupo e recursos novos são aceitos; v
     assert.equal((await send(4,world({spawned:[{x:1,y:1,type:'Árvore'}]}),403)).reason,'mundo:recursos_novos_invalidos');
     await send(5,world({extra:1}),403);
 });
+
+test('votação do dia: voto do convidado, venda na caixa e relógio com opções são aceitos',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    // Convidado vota e vende
+    await req('/relay/send',{channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:0,vote:2}},u);
+    await req('/relay/send',{channel:c.channel,seq:2,type:'INPUT',payload:{x:0,y:0,bag:{op:'sell',depot:1000000,amount:0}}},u);
+    await req('/relay/send',{channel:c.channel,seq:3,type:'INPUT',payload:{x:0,y:0,bag:{op:'sell',depot:1000000,amount:1}}},u);
+    await req('/relay/send',{channel:c.channel,seq:4,type:'INPUT',payload:{x:0,y:0,vote:3}},u,403);
+    await req('/relay/send',{channel:c.channel,seq:4,type:'INPUT',payload:{x:0,y:0,bag:{op:'sell',depot:1000000,amount:7}}},u,403);
+    // Anfitrião envia relógio com cartas, votos e níveis
+    const clock={day:2,timer:100,money:40,state:'upgrades',tax:30,options:['harvest','tech_mining','spec_speed_wood'],
+        votes:[0,1,0],vote_left:25,levels:[{key:'harvest',level:2}],techs:['mining']};
+    const state=(seq,cl)=>({channel:h.channel,seq,type:'STATE',payload:{players:[{id:host.account,x:1,y:1}],drops:[{x:5,y:6,type:'log'}],
+        world:{broken:[],depots:[],nodes:[],clock:cl}}});
+    await req('/relay/send',state(1,clock),host);
+    assert.equal((await req('/relay/send',state(2,{...clock,options:['a','b','c','d']}),host,403)).reason,'mundo:relogio_invalido');
+    await req('/relay/send',state(3,{...clock,votes:[9]}),host,403);
+});
