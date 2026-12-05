@@ -50,7 +50,7 @@ function validBagInput(value){
     if(['select','clear'].includes(op))return shape(value,['op','slot'])&&integer(value.slot,0,9);
     if(op==='bind')return shape(value,['op','slot','source'])&&integer(value.slot,0,9)&&integer(value.source,-1,79);
     if(op==='craft')return shape(value,['op','recipe','amount'])&&
-        ['plank','deposito','serraria'].includes(value.recipe)&&[1,5,999].includes(value.amount);
+        validItemType(value.recipe)&&[1,5,999].includes(value.amount);
     const click=['left','right','gather'].includes(op);
     if(!click&&!['place','one'].includes(op))return false;
     const keys=click?['op','slot','depot','shift']:['op','slot','depot'];
@@ -71,7 +71,7 @@ function validBagState(bag){
         Array.isArray(bag.bar)&&bag.bar.length===10&&bag.bar.every(s=>s===''||validItemType(s))&&
         integer(bag.selected,0,9)&&(bag.target===0||validDepotKey(bag.target))&&
         Array.isArray(bag.jobs)&&bag.jobs.length<=1&&bag.jobs.every(j=>
-            shape(j,['type','qty','duration','remaining'])&&['deposito','plank','serraria'].includes(j.type)&&
+            shape(j,['type','qty','duration','remaining'])&&validItemType(j.type)&&
             integer(j.qty,1,999)&&integer(j.duration,1,10000)&&Number.isFinite(j.remaining)&&j.remaining>=0&&j.remaining<=j.duration);
 }
 
@@ -122,6 +122,14 @@ function worldProblem(w){
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
     return 'desconhecido';
+}
+
+// Diagnóstico: mostra qual comando do convidado foi recusado (só campos de comando, nunca dados de conta).
+function inputProblem(p,keys){
+    if(!p||typeof p!=='object')return 'vazio';
+    for(const part of ['bag','world','craft'])
+        if(p[part]!==undefined&&!keys.includes(part))return part+':'+JSON.stringify(p[part]).slice(0,120);
+    return 'campos:'+Object.keys(p).sort().join(',');
 }
 
 function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
@@ -194,7 +202,8 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
             if(allowLabCraft&&p?.craft!==undefined&&['craft','cancel','depot'].includes(p.craft))keys.push('craft');
             if(allowLabCraft&&validWorldInput(p?.world))keys.push('world');
             if(allowLabCraft&&validBagInput(p?.bag))keys.push('bag');
-            if(c.role!=='client'||!shape(p,keys)||!integer(p.x,-1,1)||!integer(p.y,-1,1))fail(403);
+            if(c.role!=='client'||!shape(p,keys)||!integer(p.x,-1,1)||!integer(p.y,-1,1))
+                fail(403,c.role==='client'&&allowLabCraft?'entrada:'+inputProblem(p,keys):undefined);
         }else if(b.type==='HELLO'){
             const room=beta.room(c.room);
             const hasWorld=shape(p,['seed','n','player_id','inventory','world'])&&p.world===true;

@@ -287,3 +287,12 @@ test('laboratório gera código de sala com 5 dígitos, sem repetir salas ativas
     }
     assert.equal(ids.size,8);
 });
+
+test('convidado: receita de qualquer item do catálogo é aceita; comando inválido informa o motivo',async t=>{
+    const {req,make}=await setup(t);
+    const {h,peers:[{u,c}]}=await make();
+    await req('/relay/send',{channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:0,bag:{op:'craft',recipe:'tabua_polida',amount:5}}},u);
+    const bad=await req('/relay/send',{channel:c.channel,seq:2,type:'INPUT',payload:{x:0,y:0,bag:{op:'craft',recipe:'Receita Inválida',amount:5}}},u,403);
+    assert.match(bad.reason,/^entrada:bag:/);
+    void h;
+});
