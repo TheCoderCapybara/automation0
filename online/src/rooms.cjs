@@ -137,5 +137,5 @@ class PrivateBeta {
     // Operador de confiança; não expor por rota de cliente.
     suspend(b){const u=this.users.get(b);if(!u)this.deny();u.suspended=true;for(const a of this.seen.get(b))this.edges.delete(this.pair(a,b));for(const [id,r] of this.rooms){r.invites.delete(b);if(r.members.has(b))this.remove(id,r,b,'host_suspended');}}
 }
-function createPrivateBeta(options={}){return new PrivateBeta({...options,id:randomUUID,code:()=>String(randomInt(10000000000)).padStart(10,'0')});}
+function createPrivateBeta(options={}){return new PrivateBeta({...options,id:options.id??randomUUID,code:()=>String(randomInt(10000000000)).padStart(10,'0')});}
 module.exports={PrivateBeta,createPrivateBeta,validName};

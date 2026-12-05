@@ -275,3 +275,15 @@ test('recusa do estado do mundo informa qual parte falhou',async t=>{
     const res=await req('/relay/send',body,host,403);
     assert.equal(res.reason,'mundo:construcao_reserva:33');
 });
+
+test('laboratório gera código de sala com 5 dígitos, sem repetir salas ativas',async t=>{
+    const {req,register}=await setup(t);
+    const ids=new Set();
+    for(let i=0;i<8;i++){
+        const u=await register('Anfitrião '+i);
+        const room=await req('/lab/movement/create',{},u);
+        assert.match(room.id,/^[1-9]\d{4}$/);
+        ids.add(room.id);
+    }
+    assert.equal(ids.size,8);
+});

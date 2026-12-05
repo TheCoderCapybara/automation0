@@ -4,7 +4,7 @@ function scr_lab_world_active() {
 
 function scr_lab_layout_window(_host) {
     var _half = floor(display_get_width() / 2);
-    var _width = min(840, max(1, _half - 64));
+    var _width = min(1000, max(1, _half - 24));
     var _height = max(1, round(_width * 9 / 16));
     var _left = floor((_half - _width) / 2) + (_host ? 0 : _half);
     global.screen_w = _width;

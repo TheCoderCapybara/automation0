@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http');
-const {timingSafeEqual}=require('node:crypto');
+const {timingSafeEqual,randomInt,randomUUID}=require('node:crypto');
 const {LocalWindow,nondecreasingClock,fail,integer,shape}=require('./security.cjs');
 const {createPrivateBeta}=require('./rooms.cjs');
 const {createRelay}=require('./relay.cjs');
@@ -16,7 +16,13 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
     const config=readConfig(env,bind);
     const {dev}=config;
     const now=nondecreasingClock(clock);
-    const beta=createPrivateBeta({clock:now,maxAccounts:256});
+    // No laboratório local, o código da sala tem 5 dígitos para ser fácil de ler e digitar.
+    let beta;
+    const shortId=()=>{
+        for(let i=0;i<100;i++){const id=String(randomInt(10000,100000));if(!beta.rooms.has(id))return id;}
+        return randomUUID();
+    };
+    beta=createPrivateBeta({clock:now,maxAccounts:256,...(dev?{id:shortId}:{})});
     const auth=dev?createDevAuth({now,env,bind}):createJwtAuth({...config,now});
     const limiter=new LocalWindow({clock:now,maxKeys:2048});
     const relay=createRelay({beta,auth,now,limiter,allowLabCraft:dev});
