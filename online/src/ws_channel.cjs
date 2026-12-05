@@ -3,7 +3,7 @@
 const {WebSocketServer, WebSocket} = require('ws');
 const {fail,shape} = require('./security.cjs');
 
-function attachChannel(server,{allowed,authenticate,connect,tick,disconnect}){
+function attachChannel(server,{allowed,authenticate,connect,tick,disconnect,log=()=>{}}){
     const sockets=new WebSocketServer({noServer:true,maxPayload:8192,perMessageDeflate:false});
     server.on('upgrade',(req,socket,head)=>{
         if(req.url.split('?')[0]!=='/movement'||!allowed(req))return socket.destroy();
@@ -39,6 +39,7 @@ function attachChannel(server,{allowed,authenticate,connect,tick,disconnect}){
                         reply('tick',tick(session,key,{ack:body.ack,action:body.action}));
                     }
                 }catch(error){
+                    log(key?'tick':'connect',error);
                     reply('error',{status:error.status??400,...(typeof error.reason==='string'?{reason:error.reason}:{})});
                     client.close(1008);
                 }finally{busy=false;}

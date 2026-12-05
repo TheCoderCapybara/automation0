@@ -14,7 +14,7 @@ if(require.main===module){
         // Modo túnel: o anfitrião expõe o relay local por um túnel gratuito; só quem tem a chave entra.
         const tunnel=process.env.AUTOMATION0_LAB_TUNNEL==='1';
         const tunnelKey=tunnel?(process.env.AUTOMATION0_LAB_KEY||randomBytes(16).toString('hex')):undefined;
-        const lab=createLab({tunnelKey});
+        const lab=createLab({tunnelKey,log:line=>console.log(`[recusa] ${line}`)});
         const port=Number(process.env.AUTOMATION0_LAB_PORT||8788);
         if(!integer(port,1024,65535))fail();
         lab.listen(port).then(()=>{

@@ -11,7 +11,7 @@ const {attachChannel}=require('./ws_channel.cjs');
 
 const MAX_BODY=65536;
 
-function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey}={}){
+function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey,log=()=>{}}={}){
     if(tunnelKey!==undefined&&!/^[a-f0-9]{32}$/.test(tunnelKey))throw Error('chave do túnel inválida');
     const config=readConfig(env,bind);
     const {dev}=config;
@@ -28,6 +28,8 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
         if(tunnelKey===undefined||typeof given!=='string'||given.length!==tunnelKey.length)return false;
         return timingSafeEqual(Buffer.from(given),Buffer.from(tunnelKey));
     };
+    // Diagnóstico local: informa a rota e a linha do servidor que recusou (sem dados de jogadores).
+    const origin=e=>String(e?.stack??'').split('\n').find(l=>/src[\\\/][a-z_]+\.cjs/.test(l)&&!/security\.cjs/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*[\\\/](src[\\\/])/,'$1')??'';
     const allowed=req=>{
         if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.origin!==undefined)return false;
         if(!viaTunnel(req))return req.headers.host===`127.0.0.1:${server.address().port}`;
@@ -117,12 +119,12 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
             for await(const chunk of req){bytes+=chunk.length;if(bytes>MAX_BODY){req.destroy();return;}parts.push(chunk);}
             const b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));
             respond(200,await route(req,req.url,b));
-        }catch(e){respond(e.status||400,{error:'unavailable',...(typeof e.reason==='string'?{reason:e.reason}:{})});}
+        }catch(e){log(`HTTP ${e.status||400} ${req.method} ${String(req.url).split('?')[0]} ${e.reason??''} ${origin(e)}`);respond(e.status||400,{error:'unavailable',...(typeof e.reason==='string'?{reason:e.reason}:{})});}
     });
     server.maxConnections=64;server.maxHeadersCount=32;server.keepAliveTimeout=2000;
     server.setTimeout(6000,socket=>socket.destroy());
     const closeSockets=attachChannel(server,{
-        allowed,authenticate:auth.authenticate,
+        allowed,log:(op,e)=>log(`WS ${e.status||400} ${op} ${e.reason??''} ${origin(e)}`),authenticate:auth.authenticate,
         connect(session,body){
             sweep();
             if(!limiter.allow(session.account,120,1000))fail(429);
