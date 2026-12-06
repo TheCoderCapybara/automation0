@@ -425,8 +425,8 @@ test('estado do mundo: extrator mineral com 5 saídas e combustível mineral é 
     await send(1,machine('extrator_mineral',out(5),[{type:'ore_coal',qty:3}]));
     await send(2,machine('cabana_extracao',out(5),[{type:'banana',qty:2}]));
     await send(2,machine('extrator_mineral',out(6),[]),403);
-    await send(3,machine('serraria',out(3),[]),403);
-    await send(4,machine('forno',[],[]),403);
+    await send(3,machine('serraria',out(6),[]),403);
+    await send(4,machine('Forno!',[],[]),403);
     // Comandos do convidado nos slots de saída do extrator
 });
 
@@ -439,13 +439,13 @@ test('esteiras: estado com até 128 esteiras e comando de posicionar com direç�
     await send(1,[belt(0,{item:'ore_iron',p:55}),belt(1,{type:'esteira_direita',a:270})]);
     await send(2,[belt(0,{a:45})],403);
     await send(3,[belt(0,{p:101})],403);
-    await send(4,[belt(0,{type:'forno'})],403);
+    await send(4,[belt(0,{type:'Forno!'})],403);
     await send(5,[belt(0),belt(1,{key:10})],403);
     await send(6,Array.from({length:129},(_,i)=>belt(i)),403);
     const place=(seq,world,expected=200)=>req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,world}},u,expected);
     await place(1,{kind:'place',x:100,y:100,type:'esteira',angle:90});
     await place(2,{kind:'place',x:100,y:100,type:'esteira',angle:45},403);
-    await place(3,{kind:'place',x:100,y:100,type:'forno',angle:0},403);
+    await place(3,{kind:'place',x:100,y:100,type:'Forno!',angle:0},403);
 });
 
 test('macaco: cabana de extração pode ser posicionada e o macaco selvagem aparece no estado',async t=>{
@@ -466,4 +466,19 @@ test('energia: gerador, poste, painel solar e acumulador entram no estado e pode
     let seq=1;
     for(const type of ['gerador','poste','painel_solar','acumulador'])
         await req('/relay/send',{channel:c.channel,seq:seq++,type:'INPUT',payload:{x:0,y:0,world:{kind:'place',x:200,y:200,type}}},u);
+});
+
+test('catálogo completo: qualquer máquina com direção e modo é aceita; formato inválido é recusado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const machine=(type,extra={})=>({x:64,y:64,hp:50,key:3,slots:[{slot:0,type:'ore_iron',qty:3}],enabled:false,filter:'',reserve:0,type,
+        output:[{slot:0,type:'iron_plate',qty:1}],fuel:[{type:'charcoal',qty:2}],fuel_timer:5,fuel_duration:90,recipe:7,timer:12,duration:90,...extra});
+    const send=(seq,depot,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[depot],nodes:[]}}},host,expected);
+    await send(1,machine('fundicao',{angle:270,mode:1}));
+    await send(2,machine('fundicao',{angle:45}),403);
+    await send(3,machine('fundicao',{mode:10}),403);
+    await send(4,machine('fundicao',{recipe:100}),403);
+    await send(5,machine('deposito'),403);
+    await send(6,{...machine('fundicao'),extra:1},403);
 });

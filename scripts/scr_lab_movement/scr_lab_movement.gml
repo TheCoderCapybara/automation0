@@ -8,14 +8,11 @@ function scr_lab_guest() {
 }
 
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
-// Construções com estado próprio no mundo (saídas, combustível e andamento) enviadas ao convidado
-function scr_lab_machine_types() {
-    return ["serraria","extrator_mineral","cabana_extracao","gerador","poste","painel_solar","acumulador"];
-}
-
-// Construções que o jogador pode posicionar no mundo cooperativo
-function scr_lab_placeable_types() {
-    return ["deposito","serraria","extrator_mineral","cabana_extracao","gerador","poste","painel_solar","acumulador","esteira","esteira_direita","esteira_esquerda"];
+// Construções do catálogo que o jogador pode posicionar no mundo cooperativo (ponte, caixa de venda e replantadora ficam de fora)
+function scr_lab_placeable(_type) {
+    var _gui = instance_find(obj_draw_GUI, 0);
+    if (!instance_exists(_gui) || !is_string(_type) || !variable_struct_exists(_gui.building_objects, _type)) return false;
+    return !array_contains(["bridge","sell_box","replantadora"], _type);
 }
 
 function scr_lab_resource_objects() {
@@ -373,7 +370,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return;
             case "bind":
                 var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
-                if (_item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
+                if (_item != undefined && scr_lab_placeable(_item.type)) {
                     _stock.hotbar[_cmd.slot] = _item.type;
                     _stock.hotbar_selected = _cmd.slot;
                     _stock.return_held();
@@ -473,6 +470,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (_command.kind == "place") {
             var _type = _command[$ "type"];
             if (_type == undefined) _type = "deposito";
+            if (!scr_lab_placeable(_type)) return;
             var _size = world_gui.building_sizes[$ _type];
             // O extrator só encaixa na grade de 64 da jazida
             var _align = _type == "extrator_mineral" ? 64 : 32;
@@ -723,11 +721,11 @@ function LabMovement(_join_code, _world = false) constructor {
                 var _type = _depot[$ "type"];
                 if (_type == undefined) _type = "deposito";
                 _replica = scr_world_create_building(_type, world_gui.building_objects[$ _type],
-                    _depot.x, _depot.y, world_gui.building_sizes[$ _type], 0);
+                    _depot.x, _depot.y, world_gui.building_sizes[$ _type], _depot[$ "angle"] == undefined ? 0 : _depot.angle);
                 _replica.lab_depot_id = _depot.key;
             }
             _replica.input_slots = decode_slots(_depot.slots, array_length(_replica.input_slots));
-            if (array_contains(scr_lab_machine_types(), _replica.item_type)) {
+            if (_replica.item_type != "deposito") {
                 _replica.output_slots = decode_slots(_depot.output, array_length(_replica.output_slots));
                 _replica.fuel_slot = array_length(_depot.fuel) == 0 ? undefined : _depot.fuel[0];
                 _replica.fuel_timer = _depot.fuel_timer;
@@ -735,6 +733,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.active_recipe = _depot.recipe;
                 _replica.machine_timer = _depot.timer;
                 _replica.production_time = _depot.duration;
+                if (_depot[$ "mode"] != undefined) _replica.recipe_mode = _depot.mode;
                 // O extrator do convidado usa a duração enviada e reencontra a jazida sob ele
                 if (_replica.is_extractor) {
                     _replica.extraction_time = max(1, _depot.duration);
@@ -775,7 +774,7 @@ function LabMovement(_join_code, _world = false) constructor {
             var _belt_replica = scr_world_get_building_at(_belt.x, _belt.y);
             if (!instance_exists(_belt_replica)) {
                 _belt_replica = scr_world_create_building(_belt.type, world_gui.building_objects[$ _belt.type],
-                    _belt.x, _belt.y, {w:1,h:1}, _belt.a);
+                    _belt.x, _belt.y, world_gui.building_sizes[$ _belt.type], _belt.a);
                 _belt_replica.lab_depot_id = _belt.key;
             }
             _belt_replica.belt_item = _belt.item;
@@ -883,7 +882,7 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         var _item = _source < 0 ? _gui.held : _gui.read_slot(_source);
-        if (_gui.show_inventory && _item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
+        if (_gui.show_inventory && _item != undefined && scr_lab_placeable(_item.type)) {
             queue_bag({op:"bind",slot:_index,source:_source});
             set_bag_view(false, noone);
             placing_building = _item.type;
@@ -976,7 +975,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (_slot >= 0 && (_left || _right)) {
             var _item = _gui.read_slot(_slot);
             var _double = _gui.last_click_slot == _slot && current_time - _gui.last_click_time < _gui.double_click_ms;
-            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
+            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && scr_lab_placeable(_item.type)) {
                 if (bag_build_slot == _slot && current_time - bag_build_time < _gui.double_click_ms) {
                     set_bag_view(false, noone);
                     placing_building = _item.type;
@@ -1133,7 +1132,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box" || is_belt) continue;
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
-            if (array_contains(scr_lab_machine_types(), item_type)) {
+            if (item_type != "deposito") {
                 _entry.type = item_type;
                 _entry.output = scr_inventory_occupied_slots(output_slots);
                 _entry.fuel = fuel_slot == undefined ? [] : [fuel_slot];
@@ -1142,6 +1141,8 @@ function LabMovement(_join_code, _world = false) constructor {
                 _entry.recipe = active_recipe;
                 _entry.timer = machine_timer;
                 _entry.duration = is_extractor ? extraction_time : production_time;
+                _entry.angle = port_angle;
+                _entry.mode = clamp(recipe_mode, 0, 9);
             }
             array_push(_depots, _entry);
         }
@@ -1468,8 +1469,8 @@ function LabMovement(_join_code, _world = false) constructor {
                     };
                     if (placing_building != "") {
                         world_input.type = placing_building;
-                        // As esteiras seguem a direção escolhida com R
-                        if (array_contains(["esteira","esteira_direita","esteira_esquerda"], placing_building)) world_input.angle = world_gui.placing_angle;
+                        // Toda construção segue a direção escolhida com R
+                        world_input.angle = world_gui.placing_angle;
                     }
                 }
             } else if (_pressed) {

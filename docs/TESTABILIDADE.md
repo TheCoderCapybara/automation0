@@ -161,7 +161,11 @@ O macaco selvagem entra na lista de recursos do lab (aparece para todos) e o cli
 
 ### Gerador e energia no cooperativo
 
-Gerador, poste, painel solar e acumulador podem ser posicionados e entram no estado do mundo como construções com `type`; a rede de energia roda só no anfitrião (obj_game) e as réplicas do convidado apenas aparecem. O gerador abre a interface normal para combustível. Limitação importante: as receitas desses itens pedem componentes, vidro, cerâmica e fio de cobre, que ainda não são fabricáveis no lab (o catálogo de receitas é a pendência 4); por isso, por ora só dá para testar com itens dados por comando ou depois de liberar essas receitas. Máquinas elétricas (forno elétrico e prensa industrial) também seguem fora do lab.
+Gerador, poste, painel solar e acumulador podem ser posicionados e entram no estado do mundo como construções com `type`; a rede de energia roda só no anfitrião (obj_game) e as réplicas do convidado apenas aparecem. O gerador abre a interface normal para combustível. As receitas desses itens dependem das cadeias de fabricação, agora liberadas (ver o catálogo completo abaixo). Máquinas elétricas (forno elétrico e prensa industrial) também seguem fora do lab.
+
+### Catálogo completo no cooperativo
+
+O filtro que limitava o lab a tábua, depósito e serraria foi removido: todas as receitas aparecem (sujeitas às tecnologias do grupo) e toda construção do catálogo pode ser posicionada, com direção (R), exceto ponte, caixa de venda e replantadora (a ponte é piso e a replantadora cria árvores fora do mundo sincronizado). Qualquer máquina vai no estado com tipo, direção, modo, entradas, saídas (até 5), combustível, receita ativa e andamento; esteiras de qualquer nível, divisor e unificador usam a lista `belts`. O relay não conhece mais um catálogo fixo: confere só formato e limites (32 construções fora esteiras, 128 esteiras, 64 KiB por resposta). Limitações conhecidas, todas sem teste no GameMaker: o convidado só opera pela interface os slots de entrada, saída e combustível (botões de modo de receita, filtros, módulos e rotação por clique ficam só do anfitrião); depósito perde a direção na réplica; produção e estatísticas ("Extraídos") não aparecem para o convidado; plantação, curral, laboratórios e pesquisa não foram exercitados; fábricas grandes podem estourar o limite de 32 construções. Teste sugerido: uma cadeia completa (extrator, esteira, fundição, prensa, montadora) e abrir cada máquina pelo convidado.
 
 ### Suíte local
 
