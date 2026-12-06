@@ -815,7 +815,7 @@ land_connected_count=function() {
 };
 land_spawn_limit=function() {
     // Clássico/Industrial: 4. Leve: 6. Cada Abundância acrescenta duas vagas a cada ilha.
-    return 4+(economy_mode=="free"?2:0)+2*max(0,upgrade_level("capacity"));
+    return (4+(economy_mode=="free"?2:0)+2*max(0,upgrade_level("capacity")))*scr_lab_capacity_factor();
 };
 land_sync_spawners=function() {
     var _starter=land_get(land_start_col,land_start_row);
@@ -1097,7 +1097,8 @@ get_tax = function(_day) {
             break;
         }
     }
-    return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))));
+    // No cooperativo o imposto cresce com o número de jogadores
+    return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))*scr_lab_tax_factor()));
 };
 
 /// Mostra um aviso por 3 segundos

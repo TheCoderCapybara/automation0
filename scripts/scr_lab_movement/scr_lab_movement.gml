@@ -15,6 +15,20 @@ function scr_lab_placeable(_type) {
     return !array_contains(["bridge","sell_box","replantadora"], _type);
 }
 
+// Escala do mundo pelo número de jogadores da sala (valores iniciais, a balancear): o imposto cresce 60% por jogador extra e a capacidade de recursos por ilha multiplica pelo total
+function scr_lab_player_count() {
+    if (!scr_lab_world_active() || !variable_global_exists("lab_players")) return 1;
+    return clamp(global.lab_players, 1, 4);
+}
+
+function scr_lab_tax_factor() {
+    return 1 + 0.6 * (scr_lab_player_count() - 1);
+}
+
+function scr_lab_capacity_factor() {
+    return scr_lab_player_count();
+}
+
 // Espaço (1 a 4) do mundo cooperativo salvo; os arquivos ficam separados dos saves do jogo solo
 function scr_lab_save_slot() {
     return variable_global_exists("lab_save_slot") ? clamp(global.lab_save_slot, 1, 4) : 1;
@@ -83,6 +97,13 @@ function LabMovement(_join_code, _world = false) constructor {
     // Convidado: construções e esteiras já criadas (chave -> posição). Anfitrião: onde o rodízio do estado parou.
     // Continuação de mundo salvo (anfitrião): inventários salvos dos convidados, em ordem de chegada
     continue_world = false;
+    // Pausa local: só abre o menu do jogador, o mundo segue para os demais
+    pause_open = false;
+    leave_requested = false;
+    // Reconexão do convidado depois de uma queda de rede
+    was_connected = false;
+    reconnecting = false;
+    reconnect_tries = 0;
     loaded_players = [];
     joined_count = 0;
     adopted = false;
@@ -170,7 +191,29 @@ function LabMovement(_join_code, _world = false) constructor {
     };
 
     // Encerra a sessão e guarda o motivo, que aparece na tela e no Output para diagnosticar desconexões.
+    // Convidado em partida: tenta reabrir o canal (até 5 vezes) antes de desistir; o anfitrião devolve o inventário ao reconhecer a conta
+    try_reconnect = function(_reason) {
+        if (is_host || !use_world || !was_connected || reconnect_tries >= 5 || token == "") return false;
+        var _recoverable = ["sem resposta do relay em 3 s","socket fechado pelo servidor","falha ao enviar o tick",
+            "tempo esgotado para conectar","falha ao conectar o socket","não abriu o WebSocket"];
+        if (!array_contains(_recoverable, _reason) && string_pos("HTTP", _reason) != 1) return false;
+        reconnect_tries += 1;
+        reconnecting = true;
+        connected = false;
+        waiting = false;
+        request_id = -1;
+        channel.close();
+        channel = new NetMovementChannel();
+        ack = 0;
+        seq = 0;
+        status_text = "Reconectando (" + string(reconnect_tries) + "/5)...";
+        show_debug_message("A0 NET RECONEXAO tentativa=" + string(reconnect_tries) + " motivo=" + _reason);
+        post("/relay/ticket", {room: room_code});
+        return true;
+    };
+
     fail = function(_reason = "motivo não informado") {
+        if (try_reconnect(_reason)) return;
         var _failed_route = route;
         stop();
         failed = true;
@@ -1461,6 +1504,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (!is_host && _event.type == "HELLO" && _event.from == host_account) {
                 if (_event.payload.player_id != account || _event.payload.n < 2 || _event.payload.n > 4) throw "HELLO inválido";
                 players_count = _event.payload.n;
+                global.lab_players = players_count;
                 var _world = _event.payload[$ "world"];
                 if ((_world == true) != use_world || (use_world && _event.payload.seed != seed)) throw "Cenário incompatível";
                 seed = _event.payload.seed;
@@ -1580,6 +1624,13 @@ function LabMovement(_join_code, _world = false) constructor {
                         }
                         connected = true;
                         next_poll = current_time;
+                        // Reconexão: o mundo já está carregado, só retoma a troca de mensagens
+                        if (reconnecting) {
+                            reconnecting = false;
+                            reconnect_tries = 0;
+                            return;
+                        }
+                        was_connected = true;
                         if (use_world) {
                             global.lab_world_seed = seed;
                             global.lab_is_guest = !is_host;
@@ -1634,6 +1685,15 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         if (!connected) return;
+        // Menu de pausa local: continuar ou sair da sala
+        if (pause_open && mouse_check_button_pressed(mb_left)) {
+            var _px = device_mouse_x_to_gui(0);
+            var _py = device_mouse_y_to_gui(0);
+            var _pc = display_get_gui_width() / 2;
+            var _pm = display_get_gui_height() / 2;
+            if (point_in_rectangle(_px, _py, _pc - 120, _pm - 52, _pc + 120, _pm - 8)) pause_open = false;
+            if (point_in_rectangle(_px, _py, _pc - 120, _pm + 8, _pc + 120, _pm + 52)) leave_requested = true;
+        }
         if (layout_due > 0 && current_time >= layout_due && window_get_width() > 0 && window_get_height() > 0) {
             layout_due = 0;
             scr_lab_layout_window(is_host);
@@ -1648,7 +1708,7 @@ function LabMovement(_join_code, _world = false) constructor {
         }
 
         var _local_actor = is_host ? host_actor : guest_actor;
-        var _gui_consumed = use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor);
+        var _gui_consumed = pause_open || (use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor));
         if (use_world && instance_exists(_local_actor)) {
             if (placing_building != "" && world_gui.count_item(placing_building) <= 0) placing_building = "";
             if (placing_building != "") {
@@ -1696,8 +1756,8 @@ function LabMovement(_join_code, _world = false) constructor {
         global.lab_machine_cmds = [];
 
         var _controls = global.settings.controls;
-        var _dx = keyboard_check(_controls.right) - keyboard_check(_controls.left);
-        var _dy = keyboard_check(_controls.down) - keyboard_check(_controls.up);
+        var _dx = pause_open ? 0 : keyboard_check(_controls.right) - keyboard_check(_controls.left);
+        var _dy = pause_open ? 0 : keyboard_check(_controls.down) - keyboard_check(_controls.up);
         if (is_host) {
             host_actor.native_set_input(_dx, _dy);
             if (use_world) {
@@ -1855,6 +1915,24 @@ function LabMovement(_join_code, _world = false) constructor {
                 (_drop_y - _top) * display_get_gui_height() / _height, _scale, _scale, 0, c_white, 1);
         }
         drop_view = _views;
+        // Menu de pausa local: o mundo continua para os outros jogadores
+        if (pause_open) {
+            var _pause_x = display_get_gui_width() / 2;
+            var _pause_y = display_get_gui_height() / 2;
+            draw_set_alpha(0.55);
+            draw_set_color(c_black);
+            draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
+            draw_set_alpha(1);
+            draw_set_color(make_color_rgb(44, 67, 78));
+            draw_rectangle(_pause_x - 120, _pause_y - 52, _pause_x + 120, _pause_y - 8, false);
+            draw_rectangle(_pause_x - 120, _pause_y + 8, _pause_x + 120, _pause_y + 52, false);
+            draw_set_color(c_white);
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            draw_text(_pause_x, _pause_y - 30, "Voltar ao jogo");
+            draw_text(_pause_x, _pause_y + 30, "Sair da sala");
+            draw_text(_pause_x, _pause_y - 76, "Pausa local: o jogo continua para os outros");
+        }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
     };

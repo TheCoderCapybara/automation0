@@ -1,7 +1,8 @@
 // Garante GUI e superfície corretas mesmo após a primeira criação ou troca de sala.
 if (!instance_exists(obj_camera)) settings_sync_render();
 if (is_struct(lab_movement)) {
-    if (keyboard_check_pressed(vk_escape)) {
+    var _leave = lab_movement.leave_requested;
+    if (keyboard_check_pressed(vk_escape) && !_leave) {
         if (room == Room1 && instance_exists(lab_movement.world_gui)) {
             if (lab_movement.world_gui.show_inventory) {
                 lab_movement.set_bag_view(false,noone);
@@ -13,6 +14,16 @@ if (is_struct(lab_movement)) {
                 exit;
             }
         }
+        // No mundo cooperativo, Esc abre e fecha o menu de pausa local; sair da sala é uma escolha do menu
+        if (room == Room1 && lab_movement.use_world) {
+            lab_movement.pause_open = !lab_movement.pause_open;
+            exit;
+        }
+        _leave = true;
+    }
+    if (_leave) {
+        // O anfitrião guarda o mundo cooperativo ao sair da sala
+        if (room == Room1 && lab_movement.use_world && lab_movement.is_host && instance_exists(obj_game)) save_game();
         lab_movement.stop();
         if (room == Room1 && lab_movement.use_world) {
             global.lab_world_seed = -1;
