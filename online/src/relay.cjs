@@ -32,9 +32,12 @@ function validPosition(value){
     return Number.isFinite(value.x)&&Number.isFinite(value.y)&&Math.abs(value.x)<=1e7&&Math.abs(value.y)<=1e7;
 }
 
+const PLACEABLE=['deposito','serraria','extrator_mineral','esteira','esteira_direita','esteira_esquerda'];
+const BELTS=['esteira','esteira_direita','esteira_esquerda'];
 function validWorldInput(value){
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
-        shape(value,['kind','x','y','type'])&&value.kind==='place'&&['deposito','serraria','extrator_mineral'].includes(value.type))&&
+        shape(value,['kind','x','y','type'])&&value.kind==='place'&&PLACEABLE.includes(value.type)||
+        shape(value,['kind','x','y','type','angle'])&&value.kind==='place'&&PLACEABLE.includes(value.type)&&[0,90,180,270].includes(value.angle))&&
         integer(value.x,0,3839)&&integer(value.y,0,2159);
 }
 
@@ -84,7 +87,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','bags','clock','spawned','broken_total','sell','deposits'];
+const WORLD_OPTIONAL=['bag','bags','belts','clock','spawned','broken_total','sell','deposits'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -109,6 +112,14 @@ function validSpawned(list){
         validPosition(item)&&validItemType(item.type));
 }
 
+// Esteiras do mundo: posição, vida, chave, tipo, direção, item carregado e progresso (0 a 100)
+function validBelts(belts){
+    return Array.isArray(belts)&&belts.length<=128&&belts.every(b=>shape(b,['x','y','hp','key','type','a','item','p'])&&
+        validPosition(b)&&Number.isFinite(b.hp)&&b.hp>0&&b.hp<=1000&&validDepotKey(b.key)&&BELTS.includes(b.type)&&
+        [0,90,180,270].includes(b.a)&&(b.item===''||validItemType(b.item))&&integer(b.p,0,100))&&
+        new Set(belts.map(b=>b.key)).size===belts.length;
+}
+
 // Mochilas dos convidados, indexadas pela conta (no máximo 3 convidados)
 function validBags(bags){
     if(!bags||typeof bags!=='object'||Array.isArray(bags))return false;
@@ -121,6 +132,7 @@ function validWorldState(value){
         Number.isFinite(item.hp)&&item.hp>0&&item.hp<=1000;
     return worldKeys(value)&&(value.bag===undefined||validBagState(value.bag))&&
         (value.bags===undefined||validBags(value.bags))&&
+        (value.belts===undefined||validBelts(value.belts))&&
         (value.clock===undefined||validClock(value.clock))&&
         (value.spawned===undefined||validSpawned(value.spawned))&&
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
@@ -172,6 +184,7 @@ function worldProblem(w){
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
     if(w.bags!==undefined&&!validBags(w.bags))return 'mochilas_invalidas';
+    if(w.belts!==undefined&&!validBelts(w.belts))return 'esteiras_invalidas';
     return 'desconhecido';
 }
 

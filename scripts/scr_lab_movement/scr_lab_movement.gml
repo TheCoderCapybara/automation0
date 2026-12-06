@@ -8,6 +8,11 @@ function scr_lab_guest() {
 }
 
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
+// Construções que o jogador pode posicionar no mundo cooperativo
+function scr_lab_placeable_types() {
+    return ["deposito","serraria","extrator_mineral","esteira","esteira_direita","esteira_esquerda"];
+}
+
 function scr_lab_resource_objects() {
     return {tree:obj_tree, rock:obj_rock, branch:obj_wild_branch, pebble:obj_wild_pebble, iron:obj_wild_iron,
         copper:obj_wild_copper, coal:obj_wild_coal, banana:obj_wild_banana, wheat:obj_wild_wheat,
@@ -69,6 +74,7 @@ function LabMovement(_join_code, _world = false) constructor {
     broken_seen = 0;
     clock_state = "playing";
     placed_depots = [];
+    placed_belts = [];
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
@@ -136,6 +142,7 @@ function LabMovement(_join_code, _world = false) constructor {
         broken_total = 0;
         broken_seen = 0;
         placed_depots = [];
+        placed_belts = [];
         bag_commands = [];
         channel.close();
         if (token != "") post("/session/logout", {});
@@ -331,7 +338,7 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         if (_cmd.op == "open") {
             var _target = depot_by_id(_cmd.depot);
-            if (_cmd.depot != 0 && !depot_accessible(_actor, _target)) return;
+            if (_cmd.depot != 0 && (!depot_accessible(_actor, _target) || _target.is_belt)) return;
             // Se o outro jogador já usa esta construção, a abertura é recusada (só acontece se os dois pedirem no mesmo instante)
             if (_cmd.depot != 0 && depot_in_use_by_other(_actor, _target)) {
                 if (_actor == host_actor) {
@@ -360,7 +367,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return;
             case "bind":
                 var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
-                if (_item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
+                if (_item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
                     _stock.hotbar[_cmd.slot] = _item.type;
                     _stock.hotbar_selected = _cmd.slot;
                     _stock.return_held();
@@ -467,7 +474,9 @@ function LabMovement(_join_code, _world = false) constructor {
             var _cy = floor(_command.y / _align) * _align + _size.h * 16;
             if (_stock.count_item(_type) < 1 ||
                 !scr_world_build_valid(_actor, _type, _cx, _cy, _size.w, _size.h, noone)) return;
-            var _building = scr_world_create_building(_type, world_gui.building_objects[$ _type], _cx, _cy, _size, 0);
+            var _angle = _command[$ "angle"];
+            if (_angle == undefined || !array_contains([0,90,180,270], _angle)) _angle = 0;
+            var _building = scr_world_create_building(_type, world_gui.building_objects[$ _type], _cx, _cy, _size, _angle);
             if (!instance_exists(_building)) return;
             _building.lab_depot_id = next_depot_id++;
             _building.lab_machine_host = true;
@@ -718,6 +727,41 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         }
         placed_depots = _state.depots;
+        // Esteiras: remove as que sumiram, cria as novas e copia direção, carga e vida
+        var _belts = _state[$ "belts"];
+        if (!is_array(_belts)) _belts = [];
+        for (var _i = 0; _i < array_length(placed_belts); _i++) {
+            var _old_belt = placed_belts[_i];
+            var _kept = false;
+            for (var _j = 0; _j < array_length(_belts); _j++) {
+                if (_belts[_j].key == _old_belt.key) {
+                    _kept = true;
+                    break;
+                }
+            }
+            if (_kept) continue;
+            var _gone = scr_world_get_building_at(_old_belt.x, _old_belt.y);
+            if (!instance_exists(_gone) || !variable_instance_exists(_gone,"lab_depot_id")) continue;
+            _gone.unregister_ports();
+            _gone.unregister_footprint();
+            instance_destroy(_gone, false);
+        }
+        for (var _i = 0; _i < array_length(_belts); _i++) {
+            var _belt = _belts[_i];
+            var _belt_replica = scr_world_get_building_at(_belt.x, _belt.y);
+            if (!instance_exists(_belt_replica)) {
+                _belt_replica = scr_world_create_building(_belt.type, world_gui.building_objects[$ _belt.type],
+                    _belt.x, _belt.y, {w:1,h:1}, _belt.a);
+                _belt_replica.lab_depot_id = _belt.key;
+            }
+            _belt_replica.belt_item = _belt.item;
+            _belt_replica.belt_progress = _belt.p / 100;
+            if (_belt_replica.hp != _belt.hp) {
+                _belt_replica.hp = _belt.hp;
+                _belt_replica.alarm[0] = _belt_replica.health_bar_duration;
+            }
+        }
+        placed_belts = _belts;
         for (var _i = 0; _i < array_length(_state.nodes); _i++) {
             var _node = _state.nodes[_i];
             with (obj_parent_breakable) {
@@ -815,7 +859,7 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         var _item = _source < 0 ? _gui.held : _gui.read_slot(_source);
-        if (_gui.show_inventory && _item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
+        if (_gui.show_inventory && _item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
             queue_bag({op:"bind",slot:_index,source:_source});
             set_bag_view(false, noone);
             placing_building = _item.type;
@@ -845,7 +889,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
             var _clicked = scr_world_get_building_at(mouse_x, mouse_y);
-            if (depot_accessible(_actor, _clicked) && variable_instance_exists(_clicked,"lab_depot_id")) {
+            if (depot_accessible(_actor, _clicked) && variable_instance_exists(_clicked,"lab_depot_id") && !_clicked.is_belt) {
                 // Se o outro jogador já usa esta construção, nem abre a interface
                 var _taken = is_host ? depot_in_use_by_other(_actor, _clicked) : array_contains(other_busy, _clicked.lab_depot_id);
                 if (_taken) {
@@ -908,7 +952,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (_slot >= 0 && (_left || _right)) {
             var _item = _gui.read_slot(_slot);
             var _double = _gui.last_click_slot == _slot && current_time - _gui.last_click_time < _gui.double_click_ms;
-            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
+            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(scr_lab_placeable_types(),_item.type)) {
                 if (bag_build_slot == _slot && current_time - bag_build_time < _gui.double_click_ms) {
                     set_bag_view(false, noone);
                     placing_building = _item.type;
@@ -1062,7 +1106,7 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         var _depots = [];
         with (obj_parent_construcao) {
-            if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box") continue;
+            if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box" || is_belt) continue;
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
             if (item_type == "serraria" || is_extractor) {
@@ -1076,6 +1120,14 @@ function LabMovement(_join_code, _world = false) constructor {
                 _entry.duration = is_extractor ? extraction_time : production_time;
             }
             array_push(_depots, _entry);
+        }
+        // Esteiras: direção, carga e progresso (no máximo 128)
+        var _belts = [];
+        with (obj_parent_construcao) {
+            if (is_belt && variable_instance_exists(id,"lab_depot_id") && hp > 0 && array_length(_belts) < 128) {
+                array_push(_belts, {x:x, y:y, hp:hp, key:lab_depot_id, type:item_type, a:port_angle,
+                    item:belt_item, p:clamp(round(belt_progress * 100), 0, 100)});
+            }
         }
         // Recursos gerados depois do início do mundo e ainda de pé
         var _spawned = [];
@@ -1094,7 +1146,7 @@ function LabMovement(_join_code, _world = false) constructor {
         with (obj_sell_box) {
             if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
         }
-        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
+        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, belts: _belts, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         // Cada convidado recebe a própria mochila, indexada pela conta
         if (array_length(peers) > 0) {
@@ -1371,8 +1423,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 world_gui.placing_w = _size.w;
                 world_gui.placing_h = _size.h;
                 world_gui.placing_tile = 32;
-                world_gui.placing_angle = 0;
-                world_gui.placing_display_angle = 0;
                 world_gui.placing_valid = scr_world_build_valid(_local_actor, placing_building,
                     world_gui.placing_x, world_gui.placing_y, _size.w, _size.h, noone);
                 if (mouse_check_button_pressed(mb_left) && point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),
@@ -1392,7 +1442,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     if (!is_struct(world_input)) world_input = {
                         kind: placing_building != "" ? "place" : "harvest", x: floor(mouse_x), y: floor(mouse_y)
                     };
-                    if (placing_building != "") world_input.type = placing_building;
+                    if (placing_building != "") {
+                        world_input.type = placing_building;
+                        // As esteiras seguem a direção escolhida com R
+                        if (array_contains(["esteira","esteira_direita","esteira_esquerda"], placing_building)) world_input.angle = world_gui.placing_angle;
+                    }
                 }
             } else if (_pressed) {
                 if (point_in_rectangle(_mx, _my, -196, 138, 35, 167)) craft_input = "craft";

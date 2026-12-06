@@ -428,3 +428,21 @@ test('estado do mundo: extrator mineral com 5 saídas e combustível mineral é 
     await send(4,machine('forno',[],[]),403);
     // Comandos do convidado nos slots de saída do extrator
 });
+
+test('esteiras: estado com até 128 esteiras e comando de posicionar com direção',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const belt=(i,extra={})=>({x:16+32*i,y:16,hp:40,key:10+i,type:'esteira',a:90,item:'',p:0,...extra});
+    const send=(seq,belts,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],belts}}},host,expected);
+    await send(1,[belt(0,{item:'ore_iron',p:55}),belt(1,{type:'esteira_direita',a:270})]);
+    await send(2,[belt(0,{a:45})],403);
+    await send(3,[belt(0,{p:101})],403);
+    await send(4,[belt(0,{type:'forno'})],403);
+    await send(5,[belt(0),belt(1,{key:10})],403);
+    await send(6,Array.from({length:129},(_,i)=>belt(i)),403);
+    const place=(seq,world,expected=200)=>req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,world}},u,expected);
+    await place(1,{kind:'place',x:100,y:100,type:'esteira',angle:90});
+    await place(2,{kind:'place',x:100,y:100,type:'esteira',angle:45},403);
+    await place(3,{kind:'place',x:100,y:100,type:'forno',angle:0},403);
+});

@@ -151,6 +151,10 @@ O anfitrião mantém uma lista de convidados (conta, avatar, HELLO pendente, úl
 
 A receita do extrator entra no lab (obj_draw_GUI) e ele só encaixa na grade de 64 sobre uma jazida com reserva (`scr_world_build_valid`). A lógica de extração foi movida sem mudança de comportamento para `scr_world_step_extraction` (usada pelo Step normal e, no lab, só pelo anfitrião). O estado leva o extrator como construção com `type`, 5 saídas, combustível, `timer` e `duration`; o convidado abre a interface, coloca combustível e retira blocos pelos slots 2000 a 2004. Limites: o contador "Extraídos" aparece zerado para convidados; prospecção (tecla P) fica desligada no lab; extrator ainda não entrega para esteiras ou máquinas vizinhas. Teste no GameMaker: craftar o extrator, posicioná-lo sobre uma jazida, abastecer com madeira ou carvão e retirar os blocos pelo convidado.
 
+### Esteiras no cooperativo
+
+As construções do anfitrião (marcadas com `lab_machine_host`) agora seguem o Step normal de `obj_parent_construcao` no lab: portas, esteiras, saída direta das máquinas e depósito; as réplicas do convidado continuam paradas e só mostram o estado. Receitas liberadas: esteira, esteira à direita e à esquerda (R gira a direção; o comando de posicionar leva `angle`). O estado leva a lista `belts` (até 128: posição, vida, chave, tipo, direção, item e progresso) e o convidado cria, atualiza e remove as réplicas. Esteiras não abrem interface. Não incluídos: esteira rápida e expressa, divisor, unificador, ponte e montadora logística. Teste no GameMaker: extrator sobre jazida, esteira ligando ao depósito e conferir que os blocos andam e chegam nas duas janelas. Atenção: o Step normal passa a rodar também no depósito e na serraria do anfitrião, então vale conferir que ambos seguem iguais.
+
 ### Suíte local
 
 ```powershell

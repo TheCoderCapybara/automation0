@@ -1,9 +1,6 @@
 if (scr_lab_world_active()) {
-    if ((item_type == "serraria" || is_extractor) && variable_instance_exists(id,"lab_machine_host") && lab_machine_host) {
-        scr_world_step_production(id);
-        scr_world_step_extraction(id);
-    }
-    exit;
+    // No laboratório, só as construções do anfitrião (marcadas em lab_machine_host) seguem o Step normal; as réplicas do convidado só mostram o estado recebido
+    if (!variable_instance_exists(id,"lab_machine_host") || !lab_machine_host) exit;
 }
 // Não altera o mundo durante a transição de dia ou ao restaurar uma escolha pendente.
 if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades) > 0)) exit;
