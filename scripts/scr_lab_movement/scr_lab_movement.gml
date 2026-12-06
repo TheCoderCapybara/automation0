@@ -8,9 +8,14 @@ function scr_lab_guest() {
 }
 
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
+// Construções com estado próprio no mundo (saídas, combustível e andamento) enviadas ao convidado
+function scr_lab_machine_types() {
+    return ["serraria","extrator_mineral","cabana_extracao","gerador","poste","painel_solar","acumulador"];
+}
+
 // Construções que o jogador pode posicionar no mundo cooperativo
 function scr_lab_placeable_types() {
-    return ["deposito","serraria","extrator_mineral","cabana_extracao","esteira","esteira_direita","esteira_esquerda"];
+    return ["deposito","serraria","extrator_mineral","cabana_extracao","gerador","poste","painel_solar","acumulador","esteira","esteira_direita","esteira_esquerda"];
 }
 
 function scr_lab_resource_objects() {
@@ -722,7 +727,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.lab_depot_id = _depot.key;
             }
             _replica.input_slots = decode_slots(_depot.slots, array_length(_replica.input_slots));
-            if (array_contains(["serraria","extrator_mineral","cabana_extracao"], _replica.item_type)) {
+            if (array_contains(scr_lab_machine_types(), _replica.item_type)) {
                 _replica.output_slots = decode_slots(_depot.output, array_length(_replica.output_slots));
                 _replica.fuel_slot = array_length(_depot.fuel) == 0 ? undefined : _depot.fuel[0];
                 _replica.fuel_timer = _depot.fuel_timer;
@@ -1128,7 +1133,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box" || is_belt) continue;
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
-            if (array_contains(["serraria","extrator_mineral","cabana_extracao"], item_type)) {
+            if (array_contains(scr_lab_machine_types(), item_type)) {
                 _entry.type = item_type;
                 _entry.output = scr_inventory_occupied_slots(output_slots);
                 _entry.fuel = fuel_slot == undefined ? [] : [fuel_slot];

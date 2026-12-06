@@ -159,6 +159,10 @@ As construções do anfitrião (marcadas com `lab_machine_host`) agora seguem o 
 
 O macaco selvagem entra na lista de recursos do lab (aparece para todos) e o clique do jogador com uma banana no inventário o recruta: gasta a banana e o item macaco vai só para o recrutador. A cabana de extração é posicionável e roda no anfitrião pelo Step normal (macacos coletam, comem e entregam); o convidado abre a interface, coloca macaco e comida e retira a coleta. Recursos derrubados pelos macacos agora também avisam os convidados (`global.lab_broken_extra`). Não incluídos: ferramenta de coleta, papéis de transporte e reparo e o aviso de "falta banana" para o convidado. Teste no GameMaker: recrutar com banana, posicionar a cabana perto de plantas, colocar o macaco e comida e conferir que a coleta aparece e que os recursos somem nas duas janelas.
 
+### Gerador e energia no cooperativo
+
+Gerador, poste, painel solar e acumulador podem ser posicionados e entram no estado do mundo como construções com `type`; a rede de energia roda só no anfitrião (obj_game) e as réplicas do convidado apenas aparecem. O gerador abre a interface normal para combustível. Limitação importante: as receitas desses itens pedem componentes, vidro, cerâmica e fio de cobre, que ainda não são fabricáveis no lab (o catálogo de receitas é a pendência 4); por isso, por ora só dá para testar com itens dados por comando ou depois de liberar essas receitas. Máquinas elétricas (forno elétrico e prensa industrial) também seguem fora do lab.
+
 ### Suíte local
 
 ```powershell

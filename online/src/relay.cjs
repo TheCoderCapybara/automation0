@@ -32,7 +32,7 @@ function validPosition(value){
     return Number.isFinite(value.x)&&Number.isFinite(value.y)&&Math.abs(value.x)<=1e7&&Math.abs(value.y)<=1e7;
 }
 
-const PLACEABLE=['deposito','serraria','extrator_mineral','cabana_extracao','esteira','esteira_direita','esteira_esquerda'];
+const PLACEABLE=['deposito','serraria','extrator_mineral','cabana_extracao','gerador','poste','painel_solar','acumulador','esteira','esteira_direita','esteira_esquerda'];
 const BELTS=['esteira','esteira_direita','esteira_esquerda'];
 function validWorldInput(value){
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
@@ -42,7 +42,7 @@ function validWorldInput(value){
 }
 
 // Máquinas que o anfitrião roda no mundo cooperativo e a quantidade de slots de saída de cada uma
-const MACHINES={serraria:2,extrator_mineral:5,cabana_extracao:5};
+const MACHINES={serraria:2,extrator_mineral:5,cabana_extracao:5,gerador:0,poste:0,painel_solar:0,acumulador:0};
 
 // O relay não conhece o catálogo do jogo: valida só o formato do identificador do item.
 const validItemType=type=>typeof type==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(type);

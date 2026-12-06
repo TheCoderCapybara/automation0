@@ -455,3 +455,15 @@ test('macaco: cabana de extração pode ser posicionada e o macaco selvagem apar
         world:{broken:[],depots:[],nodes:[],spawned:[{x:96,y:96,type:'monkey'}]}}},host);
     await req('/relay/send',{channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:0,world:{kind:'place',x:200,y:200,type:'cabana_extracao'}}},u);
 });
+
+test('energia: gerador, poste, painel solar e acumulador entram no estado e podem ser posicionados',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const node=(type,key)=>({x:64*key,y:64,hp:50,key,slots:[],enabled:false,filter:'',reserve:0,type,output:[],
+        fuel:type==='gerador'?[{type:'log',qty:4}]:[],fuel_timer:0,fuel_duration:0,recipe:-1,timer:0,duration:0});
+    await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:{players:[{id:host.account,x:1,y:1}],drops:[],
+        world:{broken:[],depots:['gerador','poste','painel_solar','acumulador'].map((t2,i)=>node(t2,i+1)),nodes:[]}}},host);
+    let seq=1;
+    for(const type of ['gerador','poste','painel_solar','acumulador'])
+        await req('/relay/send',{channel:c.channel,seq:seq++,type:'INPUT',payload:{x:0,y:0,world:{kind:'place',x:200,y:200,type}}},u);
+});
