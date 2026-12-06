@@ -426,6 +426,7 @@ test('estado do mundo: extrator mineral com 5 saídas e combustível mineral é 
     await send(2,machine('extrator_mineral',out(6),[]),403);
     await send(3,machine('serraria',out(3),[]),403);
     await send(4,machine('forno',[],[]),403);
+    await send(5,machine('cabana_extracao',out(5),[{type:'banana',qty:2}]));
     // Comandos do convidado nos slots de saída do extrator
 });
 
@@ -445,4 +446,12 @@ test('esteiras: estado com até 128 esteiras e comando de posicionar com direç�
     await place(1,{kind:'place',x:100,y:100,type:'esteira',angle:90});
     await place(2,{kind:'place',x:100,y:100,type:'esteira',angle:45},403);
     await place(3,{kind:'place',x:100,y:100,type:'forno',angle:0},403);
+});
+
+test('macaco: cabana de extração pode ser posicionada e o macaco selvagem aparece no estado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    await req('/relay/send',{channel:h.channel,seq:1,type:'STATE',payload:{players:[{id:host.account,x:1,y:1}],drops:[],
+        world:{broken:[],depots:[],nodes:[],spawned:[{x:96,y:96,type:'monkey'}]}}},host);
+    await req('/relay/send',{channel:c.channel,seq:1,type:'INPUT',payload:{x:0,y:0,world:{kind:'place',x:200,y:200,type:'cabana_extracao'}}},u);
 });

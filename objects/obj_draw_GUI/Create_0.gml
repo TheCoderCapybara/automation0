@@ -929,7 +929,7 @@ get_craft_rows = function() {
         }
         for (var _ci=0;_ci<array_length(_row.items);_ci++) {
             var _recipe=_row.items[_ci];
-            if (scr_lab_world_active() && !array_contains(["plank","deposito","serraria","extrator_mineral","esteira","esteira_direita","esteira_esquerda"],_recipe.result)) continue;
+            if (scr_lab_world_active() && !array_contains(["plank","deposito","serraria","extrator_mineral","cabana_extracao","esteira","esteira_direita","esteira_esquerda"],_recipe.result)) continue;
             if (!scr_manual_recipe_available(_recipe)) continue;
             array_push(_items,_recipe);
             if (array_length(_items)>=craft_cols) {

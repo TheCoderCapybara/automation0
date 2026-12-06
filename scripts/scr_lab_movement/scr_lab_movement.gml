@@ -10,13 +10,13 @@ function scr_lab_guest() {
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
 // Construções que o jogador pode posicionar no mundo cooperativo
 function scr_lab_placeable_types() {
-    return ["deposito","serraria","extrator_mineral","esteira","esteira_direita","esteira_esquerda"];
+    return ["deposito","serraria","extrator_mineral","cabana_extracao","esteira","esteira_direita","esteira_esquerda"];
 }
 
 function scr_lab_resource_objects() {
     return {tree:obj_tree, rock:obj_rock, branch:obj_wild_branch, pebble:obj_wild_pebble, iron:obj_wild_iron,
         copper:obj_wild_copper, coal:obj_wild_coal, banana:obj_wild_banana, wheat:obj_wild_wheat,
-        carrot:obj_wild_carrot, cotton:obj_wild_cotton, jazida:obj_jazida, cow:obj_wild_cow, pig:obj_wild_pig, chicken:obj_wild_chicken};
+        carrot:obj_wild_carrot, cotton:obj_wild_cotton, jazida:obj_jazida, cow:obj_wild_cow, pig:obj_wild_pig, chicken:obj_wild_chicken, monkey:obj_wild_monkey};
 }
 
 function scr_lab_resource_name(_object) {
@@ -75,6 +75,7 @@ function LabMovement(_join_code, _world = false) constructor {
     clock_state = "playing";
     placed_depots = [];
     placed_belts = [];
+    global.lab_broken_extra = [];
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
@@ -502,6 +503,17 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!instance_exists(_target) || scr_lab_resource_name(_target.object_index) == "" ||
             _target.hp <= 0 || point_distance(_actor.x, _actor.y, _target.x, _target.y) > _actor.range) return;
         _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
+        // Macaco selvagem: gasta uma banana do recrutador e o macaco vai só para o inventário dele
+        if (_target.object_index == obj_wild_monkey) {
+            if (_stock.count_item("banana") < 1) return;
+            _stock.remove_item("banana", 1);
+            spill_craft("monkey", _target.x, _target.y, account_of(_actor));
+            array_push(broken_nodes, {x: _target.x, y: _target.y});
+            broken_total += 1;
+            if (array_length(broken_nodes) > 64) array_delete(broken_nodes, 0, 1);
+            instance_destroy(_target, false);
+            return;
+        }
         _target.hp -= _actor.dmg * obj_game.upgrade_factor("harvest", 0.1);
         _target.lab_breaker = account_of(_actor);
         _target.alarm[0] = _target.health_bar_duration;
@@ -514,6 +526,13 @@ function LabMovement(_join_code, _world = false) constructor {
     };
 
     collect_world = function() {
+        // Recursos que os macacos das cabanas derrubaram também viram aviso de quebra para os convidados
+        for (var _i = 0; _i < array_length(global.lab_broken_extra); _i++) {
+            array_push(broken_nodes, global.lab_broken_extra[_i]);
+            broken_total += 1;
+            if (array_length(broken_nodes) > 64) array_delete(broken_nodes, 0, 1);
+        }
+        global.lab_broken_extra = [];
         // Os drops emitidos pelas árvores e rochas usam o mesmo estoque compartilhado do excedente.
         for (var _i = instance_number(obj_parent_drop_item) - 1; _i >= 0; _i--) {
             var _item = instance_find(obj_parent_drop_item, _i);
@@ -703,7 +722,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.lab_depot_id = _depot.key;
             }
             _replica.input_slots = decode_slots(_depot.slots, array_length(_replica.input_slots));
-            if (array_contains(["serraria","extrator_mineral"], _replica.item_type)) {
+            if (array_contains(["serraria","extrator_mineral","cabana_extracao"], _replica.item_type)) {
                 _replica.output_slots = decode_slots(_depot.output, array_length(_replica.output_slots));
                 _replica.fuel_slot = array_length(_depot.fuel) == 0 ? undefined : _depot.fuel[0];
                 _replica.fuel_timer = _depot.fuel_timer;
@@ -1109,7 +1128,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box" || is_belt) continue;
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
-            if (item_type == "serraria" || is_extractor) {
+            if (array_contains(["serraria","extrator_mineral","cabana_extracao"], item_type)) {
                 _entry.type = item_type;
                 _entry.output = scr_inventory_occupied_slots(output_slots);
                 _entry.fuel = fuel_slot == undefined ? [] : [fuel_slot];

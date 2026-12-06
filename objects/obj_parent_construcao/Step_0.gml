@@ -141,6 +141,8 @@ if (item_type=="cabana_extracao") {
             if (_r.hp<=0) {
                 if (instance_exists(obj_game)) { obj_game.feature_add("helper_gather"); if (worker_tool()) obj_game.feature_add("helper_tools"); }
                 if (_r.object_index==obj_tree && !_r.natural_resource && instance_exists(obj_game)) obj_game.feature_add("renewable_harvest");
+                // No cooperativo, o anfitrião avisa os convidados de que o recurso sumiu
+                if (variable_global_exists("lab_broken_extra")) array_push(global.lab_broken_extra,{x:_r.x,y:_r.y});
                 instance_destroy(_r,false);
                 worker_targets[_i]=noone;
                 for (var _j=0;_j<array_length(_loot);_j++) {

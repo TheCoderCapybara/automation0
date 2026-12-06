@@ -155,6 +155,10 @@ A receita do extrator entra no lab (obj_draw_GUI) e ele só encaixa na grade de 
 
 As construções do anfitrião (marcadas com `lab_machine_host`) agora seguem o Step normal de `obj_parent_construcao` no lab: portas, esteiras, saída direta das máquinas e depósito; as réplicas do convidado continuam paradas e só mostram o estado. Receitas liberadas: esteira, esteira à direita e à esquerda (R gira a direção; o comando de posicionar leva `angle`). O estado leva a lista `belts` (até 128: posição, vida, chave, tipo, direção, item e progresso) e o convidado cria, atualiza e remove as réplicas. Esteiras não abrem interface. Não incluídos: esteira rápida e expressa, divisor, unificador, ponte e montadora logística. Teste no GameMaker: extrator sobre jazida, esteira ligando ao depósito e conferir que os blocos andam e chegam nas duas janelas. Atenção: o Step normal passa a rodar também no depósito e na serraria do anfitrião, então vale conferir que ambos seguem iguais.
 
+### Macaco recrutável e cabana de extração
+
+O macaco selvagem entra na lista de recursos do lab (aparece para todos) e o clique do jogador com uma banana no inventário o recruta: gasta a banana e o item macaco vai só para o recrutador. A cabana de extração é posicionável e roda no anfitrião pelo Step normal (macacos coletam, comem e entregam); o convidado abre a interface, coloca macaco e comida e retira a coleta. Recursos derrubados pelos macacos agora também avisam os convidados (`global.lab_broken_extra`). Não incluídos: ferramenta de coleta, papéis de transporte e reparo e o aviso de "falta banana" para o convidado. Teste no GameMaker: recrutar com banana, posicionar a cabana perto de plantas, colocar o macaco e comida e conferir que a coleta aparece e que os recursos somem nas duas janelas.
+
 ### Suíte local
 
 ```powershell
