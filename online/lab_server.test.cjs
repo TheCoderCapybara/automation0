@@ -423,10 +423,10 @@ test('estado do mundo: extrator mineral com 5 saídas e combustível mineral é 
         payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[depot],nodes:[]}}},host,expected);
     const out=n=>Array.from({length:n},(_,i)=>({slot:i,type:'ore_iron',qty:2}));
     await send(1,machine('extrator_mineral',out(5),[{type:'ore_coal',qty:3}]));
+    await send(2,machine('cabana_extracao',out(5),[{type:'banana',qty:2}]));
     await send(2,machine('extrator_mineral',out(6),[]),403);
     await send(3,machine('serraria',out(3),[]),403);
     await send(4,machine('forno',[],[]),403);
-    await send(5,machine('cabana_extracao',out(5),[{type:'banana',qty:2}]));
     // Comandos do convidado nos slots de saída do extrator
 });
 
