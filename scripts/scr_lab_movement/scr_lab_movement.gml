@@ -360,7 +360,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return;
             case "bind":
                 var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
-                if (_item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+                if (_item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
                     _stock.hotbar[_cmd.slot] = _item.type;
                     _stock.hotbar_selected = _cmd.slot;
                     _stock.return_held();
@@ -461,8 +461,10 @@ function LabMovement(_join_code, _world = false) constructor {
             var _type = _command[$ "type"];
             if (_type == undefined) _type = "deposito";
             var _size = world_gui.building_sizes[$ _type];
-            var _cx = floor(_command.x / 32) * 32 + _size.w * 16;
-            var _cy = floor(_command.y / 32) * 32 + _size.h * 16;
+            // O extrator só encaixa na grade de 64 da jazida
+            var _align = _type == "extrator_mineral" ? 64 : 32;
+            var _cx = floor(_command.x / _align) * _align + _size.w * 16;
+            var _cy = floor(_command.y / _align) * _align + _size.h * 16;
             if (_stock.count_item(_type) < 1 ||
                 !scr_world_build_valid(_actor, _type, _cx, _cy, _size.w, _size.h, noone)) return;
             var _building = scr_world_create_building(_type, world_gui.building_objects[$ _type], _cx, _cy, _size, 0);
@@ -692,14 +694,20 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.lab_depot_id = _depot.key;
             }
             _replica.input_slots = decode_slots(_depot.slots, array_length(_replica.input_slots));
-            if (_replica.item_type == "serraria") {
-                _replica.output_slots = decode_slots(_depot.output, 2);
+            if (array_contains(["serraria","extrator_mineral"], _replica.item_type)) {
+                _replica.output_slots = decode_slots(_depot.output, array_length(_replica.output_slots));
                 _replica.fuel_slot = array_length(_depot.fuel) == 0 ? undefined : _depot.fuel[0];
                 _replica.fuel_timer = _depot.fuel_timer;
                 _replica.fuel_duration = _depot.fuel_duration;
                 _replica.active_recipe = _depot.recipe;
                 _replica.machine_timer = _depot.timer;
                 _replica.production_time = _depot.duration;
+                // O extrator do convidado usa a duração enviada e reencontra a jazida sob ele
+                if (_replica.is_extractor) {
+                    _replica.extraction_time = max(1, _depot.duration);
+                    _replica.deposit_checked = false;
+                    _replica.find_deposit();
+                }
             }
             _replica.export_enabled = _depot.enabled;
             _replica.export_filter = _depot.filter;
@@ -807,7 +815,7 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         var _item = _source < 0 ? _gui.held : _gui.read_slot(_source);
-        if (_gui.show_inventory && _item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+        if (_gui.show_inventory && _item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
             queue_bag({op:"bind",slot:_index,source:_source});
             set_bag_view(false, noone);
             placing_building = _item.type;
@@ -900,7 +908,7 @@ function LabMovement(_join_code, _world = false) constructor {
         if (_slot >= 0 && (_left || _right)) {
             var _item = _gui.read_slot(_slot);
             var _double = _gui.last_click_slot == _slot && current_time - _gui.last_click_time < _gui.double_click_ms;
-            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(["deposito","serraria"],_item.type)) {
+            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && array_contains(["deposito","serraria","extrator_mineral"],_item.type)) {
                 if (bag_build_slot == _slot && current_time - bag_build_time < _gui.double_click_ms) {
                     set_bag_view(false, noone);
                     placing_building = _item.type;
@@ -1057,7 +1065,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box") continue;
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
-            if (item_type == "serraria") {
+            if (item_type == "serraria" || is_extractor) {
                 _entry.type = item_type;
                 _entry.output = scr_inventory_occupied_slots(output_slots);
                 _entry.fuel = fuel_slot == undefined ? [] : [fuel_slot];
@@ -1065,7 +1073,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 _entry.fuel_duration = fuel_duration;
                 _entry.recipe = active_recipe;
                 _entry.timer = machine_timer;
-                _entry.duration = production_time;
+                _entry.duration = is_extractor ? extraction_time : production_time;
             }
             array_push(_depots, _entry);
         }
@@ -1357,8 +1365,9 @@ function LabMovement(_join_code, _world = false) constructor {
             if (placing_building != "") {
                 world_gui.placing_type = placing_building;
                 var _size = world_gui.building_sizes[$ placing_building];
-                world_gui.placing_x = floor(mouse_x / 32) * 32 + _size.w * 16;
-                world_gui.placing_y = floor(mouse_y / 32) * 32 + _size.h * 16;
+                var _align = placing_building == "extrator_mineral" ? 64 : 32;
+                world_gui.placing_x = floor(mouse_x / _align) * _align + _size.w * 16;
+                world_gui.placing_y = floor(mouse_y / _align) * _align + _size.h * 16;
                 world_gui.placing_w = _size.w;
                 world_gui.placing_h = _size.h;
                 world_gui.placing_tile = 32;

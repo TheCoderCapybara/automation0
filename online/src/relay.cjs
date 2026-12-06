@@ -34,9 +34,12 @@ function validPosition(value){
 
 function validWorldInput(value){
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
-        shape(value,['kind','x','y','type'])&&value.kind==='place'&&['deposito','serraria'].includes(value.type))&&
+        shape(value,['kind','x','y','type'])&&value.kind==='place'&&['deposito','serraria','extrator_mineral'].includes(value.type))&&
         integer(value.x,0,3839)&&integer(value.y,0,2159);
 }
+
+// Máquinas que o anfitrião roda no mundo cooperativo e a quantidade de slots de saída de cada uma
+const MACHINES={serraria:2,extrator_mineral:5};
 
 // O relay não conhece o catálogo do jogo: valida só o formato do identificador do item.
 const validItemType=type=>typeof type==='string'&&/^[a-z][a-z0-9_]{0,63}$/.test(type);
@@ -58,7 +61,7 @@ function validBagInput(value){
     return shape(value,keys)&&(!click||typeof value.shift==='boolean')&&
         (value.depot===0||validDepotKey(value.depot))&&
         (integer(value.slot,0,79)||(validDepotKey(value.depot)&&
-            (integer(value.slot,1000,1009)||integer(value.slot,2000,2001)||value.slot===3000)));
+            (integer(value.slot,1000,1009)||integer(value.slot,2000,2004)||value.slot===3000)));
 }
 
 function validSlotList(slots,count){
@@ -129,8 +132,8 @@ function validWorldState(value){
         Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
             const keys=['x','y','hp','key','slots','enabled','filter','reserve'];
             const mill=shape(d,[...keys,'type','output','fuel','fuel_timer','fuel_duration','recipe','timer','duration'])&&
-                d.type==='serraria'&&validSlotList(d.output,2)&&Array.isArray(d.fuel)&&d.fuel.length<=1&&
-                d.fuel.every(s=>shape(s,['type','qty'])&&['log','plank'].includes(s.type)&&integer(s.qty,1,50))&&
+                MACHINES[d.type]!==undefined&&validSlotList(d.output,MACHINES[d.type])&&Array.isArray(d.fuel)&&d.fuel.length<=1&&
+                d.fuel.every(s=>shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50))&&
                 integer(d.recipe,-1,0)&&[d.fuel_timer,d.fuel_duration,d.timer,d.duration].every(n=>Number.isFinite(n)&&n>=0&&n<=100000);
             return (shape(d,keys)||mill)&&validPosition(d)&&
             Number.isFinite(d.hp)&&d.hp>0&&d.hp<=1000&&validDepotKey(d.key)&&validSlotList(d.slots,10)&&
@@ -162,8 +165,8 @@ function worldProblem(w){
         if(typeof d.enabled!=='boolean')return 'construcao_enabled';
         if(!(d.filter===''||validItemType(d.filter)))return 'construcao_filtro';
         if(![0,10,25,50].includes(d.reserve))return 'construcao_reserva:'+d.reserve;
-        if(d.type!==undefined&&d.type!=='serraria')return 'construcao_tipo:'+d.type;
-        if(d.type==='serraria'&&k.split(',').length!==17)return 'serraria_campos:'+k;
+        if(d.type!==undefined&&MACHINES[d.type]===undefined)return 'construcao_tipo:'+d.type;
+        if(d.type!==undefined&&k.split(',').length!==17)return 'maquina_campos:'+k;
         if(d.type===undefined&&k.split(',').length!==8)return 'construcao_campos:'+k;
     }
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';

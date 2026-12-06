@@ -413,3 +413,18 @@ test('mundo cooperativo para 4: sala aceita 3 convidados, mochilas por conta e c
         assert.equal(hellos[0].payload.player_id,g.user.account);
     }
 });
+
+test('estado do mundo: extrator mineral com 5 saídas e combustível mineral é aceito; tipo desconhecido é recusado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const machine=(type,output,fuel)=>({x:64,y:64,hp:50,key:3,slots:[],enabled:false,filter:'',reserve:0,type,output,
+        fuel,fuel_timer:0,fuel_duration:0,recipe:-1,timer:30,duration:180});
+    const send=(seq,depot,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[depot],nodes:[]}}},host,expected);
+    const out=n=>Array.from({length:n},(_,i)=>({slot:i,type:'ore_iron',qty:2}));
+    await send(1,machine('extrator_mineral',out(5),[{type:'ore_coal',qty:3}]));
+    await send(2,machine('extrator_mineral',out(6),[]),403);
+    await send(3,machine('serraria',out(3),[]),403);
+    await send(4,machine('forno',[],[]),403);
+    // Comandos do convidado nos slots de saída do extrator
+});

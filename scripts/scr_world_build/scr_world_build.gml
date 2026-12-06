@@ -120,6 +120,34 @@ function scr_world_demolish(_building, _recipient, _spill = undefined) {
     return true;
 }
 
+// Extrator opera exclusivamente sobre uma jazida com reserva disponível
+function scr_world_step_extraction(_machine) {
+    with (_machine) {
+        if (!is_extractor) exit;
+        industrial_frames += 1;
+        var deposit = find_deposit();
+        if (deposit == noone) machine_timer = 0;
+        else if (deposit.reserve <= 0) machine_timer = 0;
+        else if (output_space(deposit.block_type) > 0 && use_fuel()) {
+            mark_work();
+            deposit_last_type = deposit.block_type;
+            if (machine_timer <= 0) machine_timer = extraction_time;
+            machine_timer -= local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("extraction",0.2) : 1);
+            if (machine_timer <= 0 && put_item(deposit.block_type,true)) {
+                deposit.extract_block();
+                if (deposit.reserve<=0 && instance_exists(obj_game)) obj_game.feature_add("deposit_exhausted");
+                produced_total += 1;
+                production_flash=24;
+                production_flash_type=deposit.block_type;
+                production_flash_qty=1;
+                if (instance_exists(obj_game)) obj_game.record_production(deposit.block_type,1);
+                machine_timer = 0;
+            }
+        }
+        output_interval = max(1,extraction_time/2);
+    }
+}
+
 function scr_world_step_production(_machine) {
     with (_machine) {
         if (array_length(industrial_recipes) > 0) {

@@ -147,6 +147,10 @@ A arena usa o menu inicial como sala de teste, com limites próprios e sem mundo
 
 O anfitrião mantém uma lista de convidados (conta, avatar, HELLO pendente, último INPUT, voto). Cada convidado recebe o seu HELLO e a sua mochila em `world.bags[conta]`; `taken` lista as construções abertas pelos outros jogadores. Votos do dia somam anfitrião e todos os convidados (empate: voto do anfitrião, depois sorteio). Itens sem dono vão ao jogador mais próximo; os com dono voltam só a quem quebrou. O relay aceita `/lab/movement/create {max: 2..4}` e mantém o código válido até a sala encher; o teste `mundo cooperativo para 4` cobre vagas, HELLO por conta e mochilas. Ainda sem verificação em GameMaker: testar 3 e 4 janelas (`--a0-players`, `--a0-slot`).
 
+### Extrator mineral no cooperativo
+
+A receita do extrator entra no lab (obj_draw_GUI) e ele só encaixa na grade de 64 sobre uma jazida com reserva (`scr_world_build_valid`). A lógica de extração foi movida sem mudança de comportamento para `scr_world_step_extraction` (usada pelo Step normal e, no lab, só pelo anfitrião). O estado leva o extrator como construção com `type`, 5 saídas, combustível, `timer` e `duration`; o convidado abre a interface, coloca combustível e retira blocos pelos slots 2000 a 2004. Limites: o contador "Extraídos" aparece zerado para convidados; prospecção (tecla P) fica desligada no lab; extrator ainda não entrega para esteiras ou máquinas vizinhas. Teste no GameMaker: craftar o extrator, posicioná-lo sobre uma jazida, abastecer com madeira ou carvão e retirar os blocos pelo convidado.
+
 ### Suíte local
 
 ```powershell
