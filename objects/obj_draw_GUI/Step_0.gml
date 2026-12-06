@@ -196,7 +196,13 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
                 reserve:building.export_reserve};
             if (instance_exists(obj_game)) obj_game.show_notice("Configuração copiada");
         }
-        if (keyboard_check_pressed(ord("V")) && settings_buffer != undefined && settings_buffer.type == building.item_type) {
+        // No cooperativo, o convidado só pede a mudança; o anfitrião aplica e devolve o estado
+        var _guest = scr_lab_guest() && variable_instance_exists(building,"lab_depot_id");
+        if (keyboard_check_pressed(ord("V")) && settings_buffer != undefined && settings_buffer.type == building.item_type && _guest) {
+            array_push(global.lab_machine_cmds, {op:"paste",depot:building.lab_depot_id,type:settings_buffer.type,angle:settings_buffer.angle,
+                mode:clamp(settings_buffer.mode,0,9),enabled:settings_buffer.export_enabled == true,filter:settings_buffer.filter,
+                export_filter:settings_buffer.export_filter,reserve:settings_buffer.reserve});
+        } else if (keyboard_check_pressed(ord("V")) && settings_buffer != undefined && settings_buffer.type == building.item_type) {
             building.unregister_ports();
             building.port_angle = settings_buffer.angle;
             building.route_input = 0;
@@ -213,14 +219,16 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
             building.register_ports();
             if (instance_exists(obj_game)) obj_game.show_notice("Configuração aplicada");
         }
-        if (keyboard_check_pressed(ord("R"))) {
+        if (keyboard_check_pressed(ord("R")) && _guest) array_push(global.lab_machine_cmds, {op:"rotate",depot:building.lab_depot_id});
+        else if (keyboard_check_pressed(ord("R"))) {
             building.unregister_ports();
             building.port_angle = (building.port_angle+270) mod 360;
             building.route_input = 0;
             building.route_output = 0;
             building.register_ports();
         }
-        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max) {
+        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max && _guest) array_push(global.lab_machine_cmds, {op:"repair",depot:building.lab_depot_id});
+        else if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max) {
             if (count_item("repair_kit") > 0) {
                 remove_item("repair_kit",1);
                 building.hp = min(building.hp_max,building.hp+25);
@@ -346,17 +354,23 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
     }
     if (machine.item_type=="cabana_extracao" && instance_exists(obj_game) && obj_game.upgrade_level("worker_roles")>0 && point_in_rectangle(mx,my,craft_x,craft_y+167,craft_x+machine.worker_count()*32,craft_y+188)) {
         var _idx=floor((mx-craft_x)/32);
-        if (_idx>=0 && _idx<machine.worker_count()) {
+        if (scr_lab_guest() && _idx>=0 && _idx<machine.worker_count()) array_push(global.lab_machine_cmds, {op:"role",depot:machine.lab_depot_id,value:_idx});
+        else if (_idx>=0 && _idx<machine.worker_count()) {
             machine.worker_roles[_idx]=(machine.worker_role(_idx)+1) mod (obj_game.upgrade_level("worker_repair")>0?3:2);
             machine.worker_targets[_idx]=noone; machine.worker_clock[_idx]=0; machine.worker_task_age[_idx]=0;
         }
         exit;
     }
     if (machine.item_type=="divisor" && instance_exists(obj_game) && obj_game.upgrade_level("demand_routes")>0 && point_in_rectangle(mx,my,craft_x,craft_y+182,craft_x+176,craft_y+206)) {
-        machine.demand_priority=!machine.demand_priority;
+        if (scr_lab_guest()) array_push(global.lab_machine_cmds, {op:"demand",depot:machine.lab_depot_id});
+        else machine.demand_priority=!machine.demand_priority;
         exit;
     }
     if (machine.item_type == "divisor" && point_in_rectangle(mx,my,craft_x,craft_y+126,craft_x+176,craft_y+152)) {
+        if (scr_lab_guest()) {
+            array_push(global.lab_machine_cmds, {op:"dfilter",depot:machine.lab_depot_id});
+            exit;
+        }
         machine.filter_type = held != undefined ? held.type : "";
         return_held();
         exit;
@@ -382,6 +396,10 @@ if (show_inventory && instance_exists(industrial_target) && industrial_target.re
     if (selected_mode >= 0) {
         if (!industrial_target.recipe_mode_available(selected_mode)) {
             if (instance_exists(obj_game)) obj_game.show_notice("Receita ainda não liberada");
+            exit;
+        }
+        if (scr_lab_guest()) {
+            array_push(global.lab_machine_cmds, {op:"mode",depot:industrial_target.lab_depot_id,value:selected_mode});
             exit;
         }
         if (industrial_target.recipe_mode != selected_mode) {

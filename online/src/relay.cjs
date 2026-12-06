@@ -48,6 +48,14 @@ function validBagInput(value){
     if(['close','return','cancel'].includes(op))return shape(value,['op']);
     if(['open','export','filter','reserve'].includes(op))return shape(value,['op','depot'])&&
         (validDepotKey(value.depot)||(op==='open'&&value.depot===0));
+    // Ajustes das máquinas feitos pelo convidado: o anfitrião confere alcance, tecnologia e inventário
+    if(['rotate','repair','demand','dfilter'].includes(op))return shape(value,['op','depot'])&&validDepotKey(value.depot);
+    if(op==='mode')return shape(value,['op','depot','value'])&&validDepotKey(value.depot)&&integer(value.value,0,9);
+    if(op==='role')return shape(value,['op','depot','value'])&&validDepotKey(value.depot)&&integer(value.value,0,4);
+    if(op==='module')return shape(value,['op','depot','slot','remove'])&&validDepotKey(value.depot)&&integer(value.slot,0,2)&&typeof value.remove==='boolean';
+    if(op==='paste')return shape(value,['op','depot','type','angle','mode','enabled','filter','export_filter','reserve'])&&
+        validDepotKey(value.depot)&&validItemType(value.type)&&[0,90,180,270].includes(value.angle)&&integer(value.mode,0,9)&&
+        typeof value.enabled==='boolean'&&[value.filter,value.export_filter].every(f=>f===''||validItemType(f))&&[0,10,25,50].includes(value.reserve);
     if(op==='sell')return shape(value,['op','depot','amount'])&&validDepotKey(value.depot)&&[0,1].includes(value.amount);
     if(['select','clear'].includes(op))return shape(value,['op','slot'])&&integer(value.slot,0,9);
     if(op==='bind')return shape(value,['op','slot','source'])&&integer(value.slot,0,9)&&integer(value.source,-1,79);
@@ -82,7 +90,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','bags','belts','clock','spawned','broken_total','sell','deposits'];
+const WORLD_OPTIONAL=['bag','bags','belts','depot_keys','belt_keys','clock','spawned','broken_total','sell','deposits'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -108,8 +116,18 @@ function validSpawned(list){
 }
 
 // Esteiras do mundo: posição, vida, chave, tipo, direção, item carregado e progresso (0 a 100)
+// Lista completa de chaves existentes: o estado leva só uma fatia das construções por vez
+function validKeyList(list,max){
+    return Array.isArray(list)&&list.length<=max&&list.every(validDepotKey)&&new Set(list).size===list.length;
+}
+
+function validSmallList(list,length,max){
+    return Array.isArray(list)&&list.length===length&&list.every(n=>integer(n,0,max));
+}
+
 function validBelts(belts){
-    return Array.isArray(belts)&&belts.length<=128&&belts.every(b=>shape(b,['x','y','hp','key','type','a','item','p'])&&
+    return Array.isArray(belts)&&belts.length<=128&&belts.every(b=>(shape(b,['x','y','hp','key','type','a','item','p'])||
+        shape(b,['x','y','hp','key','type','a','item','p','filter','demand'])&&(b.filter===''||validItemType(b.filter))&&typeof b.demand==='boolean')&&
         validPosition(b)&&Number.isFinite(b.hp)&&b.hp>0&&b.hp<=1000&&validDepotKey(b.key)&&validItemType(b.type)&&
         [0,90,180,270].includes(b.a)&&(b.item===''||validItemType(b.item))&&integer(b.p,0,100))&&
         new Set(belts.map(b=>b.key)).size===belts.length;
@@ -128,6 +146,8 @@ function validWorldState(value){
     return worldKeys(value)&&(value.bag===undefined||validBagState(value.bag))&&
         (value.bags===undefined||validBags(value.bags))&&
         (value.belts===undefined||validBelts(value.belts))&&
+        (value.depot_keys===undefined||validKeyList(value.depot_keys,1024))&&
+        (value.belt_keys===undefined||validKeyList(value.belt_keys,2048))&&
         (value.clock===undefined||validClock(value.clock))&&
         (value.spawned===undefined||validSpawned(value.spawned))&&
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
@@ -136,16 +156,20 @@ function validWorldState(value){
         (value.sell===undefined||Array.isArray(value.sell)&&value.sell.length<=16&&value.sell.every(k=>validDepotKey(k)))&&
         Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&
-        Array.isArray(value.depots)&&value.depots.length<=32&&value.depots.every(d=>{
+        Array.isArray(value.depots)&&value.depots.length<=64&&value.depots.every(d=>{
             const keys=['x','y','hp','key','slots','enabled','filter','reserve'];
             // Qualquer máquina do catálogo: o relay confere só o formato; 'angle' e 'mode' são opcionais
             const typed=[...keys,'type','output','fuel','fuel_timer','fuel_duration','recipe','timer','duration'];
-            const mill=(shape(d,typed)||shape(d,[...typed,'angle','mode']))&&
+            const mill=worldKeys(d,typed,['angle','mode','produced','modules','roles'])&&
+                (d.produced===undefined||integer(d.produced,0,1000000000))&&
+                (d.modules===undefined||validSmallList(d.modules,3,4))&&(d.roles===undefined||validSmallList(d.roles,5,2))&&
                 validItemType(d.type)&&d.type!=='deposito'&&validSlotList(d.output,5)&&Array.isArray(d.fuel)&&d.fuel.length<=1&&
                 d.fuel.every(s=>shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50))&&
                 (d.angle===undefined||[0,90,180,270].includes(d.angle))&&(d.mode===undefined||integer(d.mode,0,9))&&
                 integer(d.recipe,-1,99)&&[d.fuel_timer,d.fuel_duration,d.timer,d.duration].every(n=>Number.isFinite(n)&&n>=0&&n<=100000);
-            return (shape(d,keys)||mill)&&validPosition(d)&&
+            const plain=worldKeys(d,keys,['angle','modules'])&&(d.angle===undefined||[0,90,180,270].includes(d.angle))&&
+                (d.modules===undefined||validSmallList(d.modules,3,4));
+            return (plain||mill)&&validPosition(d)&&
             Number.isFinite(d.hp)&&d.hp>0&&d.hp<=1000&&validDepotKey(d.key)&&validSlotList(d.slots,10)&&
             typeof d.enabled==='boolean'&&(d.filter===''||validItemType(d.filter))&&[0,10,25,50].includes(d.reserve);
         })&&
@@ -165,7 +189,7 @@ function worldProblem(w){
     if(!w.broken.every(i=>shape(i,['x','y'])&&validPosition(i)))return 'quebrado_invalido';
     if(!Array.isArray(w.nodes)||w.nodes.length>64)return 'recursos_machucados_demais:'+w.nodes?.length;
     if(!w.nodes.every(i=>shape(i,['x','y','hp'])&&validPosition(i)&&Number.isFinite(i.hp)&&i.hp>0&&i.hp<=1000))return 'recurso_machucado_invalido';
-    if(!Array.isArray(w.depots)||w.depots.length>32)return 'construcoes_demais:'+w.depots?.length;
+    if(!Array.isArray(w.depots)||w.depots.length>64)return 'construcoes_demais:'+w.depots?.length;
     for(const d of w.depots){
         const k=Object.keys(d??{}).sort().join(',');
         if(!validPosition(d))return 'construcao_posicao';
@@ -176,12 +200,14 @@ function worldProblem(w){
         if(!(d.filter===''||validItemType(d.filter)))return 'construcao_filtro';
         if(![0,10,25,50].includes(d.reserve))return 'construcao_reserva:'+d.reserve;
         if(d.type!==undefined&&!(validItemType(d.type)&&d.type!=='deposito'))return 'construcao_tipo:'+d.type;
-        if(d.type!==undefined&&![17,19].includes(k.split(',').length))return 'maquina_campos:'+k;
-        if(d.type===undefined&&k.split(',').length!==8)return 'construcao_campos:'+k;
+        if(d.type!==undefined&&!worldKeys(d,['x','y','hp','key','slots','enabled','filter','reserve','type','output','fuel','fuel_timer','fuel_duration','recipe','timer','duration'],['angle','mode','produced','modules','roles']))return 'maquina_campos:'+k;
+        if(d.type===undefined&&!worldKeys(d,['x','y','hp','key','slots','enabled','filter','reserve'],['angle','modules']))return 'construcao_campos:'+k;
     }
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
     if(w.bags!==undefined&&!validBags(w.bags))return 'mochilas_invalidas';
+    if(w.depot_keys!==undefined&&!validKeyList(w.depot_keys,1024))return 'chaves_construcoes_invalidas';
+    if(w.belt_keys!==undefined&&!validKeyList(w.belt_keys,2048))return 'chaves_esteiras_invalidas';
     if(w.belts!==undefined&&!validBelts(w.belts))return 'esteiras_invalidas';
     return 'desconhecido';
 }

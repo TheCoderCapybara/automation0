@@ -75,9 +75,13 @@ function LabMovement(_join_code, _world = false) constructor {
     broken_total = 0;
     broken_seen = 0;
     clock_state = "playing";
-    placed_depots = [];
-    placed_belts = [];
+    // Convidado: construções e esteiras já criadas (chave -> posição). Anfitrião: onde o rodízio do estado parou.
+    known_depots = {};
+    known_belts = {};
+    depot_cursor = 0;
+    belt_cursor = 0;
     global.lab_broken_extra = [];
+    global.lab_machine_cmds = [];
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
@@ -144,8 +148,8 @@ function LabMovement(_join_code, _world = false) constructor {
         broken_nodes = [];
         broken_total = 0;
         broken_seen = 0;
-        placed_depots = [];
-        placed_belts = [];
+        known_depots = {};
+        known_belts = {};
         bag_commands = [];
         channel.close();
         if (token != "") post("/session/logout", {});
@@ -331,9 +335,88 @@ function LabMovement(_join_code, _world = false) constructor {
         _actor.lab_bag_open = false;
     };
 
+    // Ajustes de máquina pedidos pelo convidado (modo de receita, giro, reparo, papéis, filtros e módulos): quem decide é o anfitrião
+    apply_machine_op = function(_actor, _cmd) {
+        var _machine = depot_by_id(_cmd.depot);
+        if (!instance_exists(_machine) || !depot_accessible(_actor, _machine)) return;
+        var _stock = _actor.lab_inventory;
+        switch (_cmd.op) {
+            case "mode":
+                if (_machine.recipe_mode_count() > 0 && _cmd.value < _machine.recipe_mode_count() &&
+                    _machine.recipe_mode_available(_cmd.value) && _machine.recipe_mode != _cmd.value) {
+                    _machine.recipe_mode = _cmd.value;
+                    _machine.active_recipe = -1;
+                    _machine.machine_timer = 0;
+                }
+                break;
+            case "rotate":
+                _machine.unregister_ports();
+                _machine.port_angle = (_machine.port_angle + 270) mod 360;
+                _machine.route_input = 0;
+                _machine.route_output = 0;
+                _machine.register_ports();
+                break;
+            case "repair":
+                if (_machine.hp < _machine.hp_max && _stock.count_item("repair_kit") > 0) {
+                    _stock.remove_item("repair_kit", 1);
+                    _machine.hp = min(_machine.hp_max, _machine.hp + 25);
+                    _machine.alarm[0] = _machine.health_bar_duration;
+                }
+                break;
+            case "paste":
+                if (_machine.item_type != _cmd.type) break;
+                _machine.unregister_ports();
+                _machine.port_angle = _cmd.angle;
+                _machine.route_input = 0;
+                _machine.route_output = 0;
+                if (_cmd.mode < max(1, _machine.recipe_mode_count()) && _machine.recipe_mode != _cmd.mode) {
+                    _machine.recipe_mode = _cmd.mode;
+                    _machine.active_recipe = -1;
+                    _machine.machine_timer = 0;
+                }
+                _machine.export_enabled = _cmd.enabled;
+                _machine.filter_type = _cmd.filter;
+                _machine.export_filter = _cmd.export_filter;
+                _machine.export_reserve = _cmd.reserve;
+                _machine.register_ports();
+                break;
+            case "role":
+                if (_machine.item_type == "cabana_extracao" && instance_exists(obj_game) && obj_game.upgrade_level("worker_roles") > 0 &&
+                    _cmd.value < _machine.worker_count()) {
+                    _machine.worker_roles[_cmd.value] = (_machine.worker_role(_cmd.value) + 1) mod (obj_game.upgrade_level("worker_repair") > 0 ? 3 : 2);
+                    _machine.worker_targets[_cmd.value] = noone;
+                    _machine.worker_clock[_cmd.value] = 0;
+                    _machine.worker_task_age[_cmd.value] = 0;
+                }
+                break;
+            case "demand":
+                if (_machine.item_type == "divisor" && instance_exists(obj_game) && obj_game.upgrade_level("demand_routes") > 0) {
+                    _machine.demand_priority = !_machine.demand_priority;
+                }
+                break;
+            case "dfilter":
+                if (_machine.item_type == "divisor") {
+                    _machine.filter_type = _stock.held != undefined ? _stock.held.type : "";
+                    _stock.return_held();
+                }
+                break;
+            case "module":
+                // O painel de módulos é o do próprio inventário do jogador e exige a chave de upgrade
+                if (_stock.count_item("upgrade_wrench") <= 0 || !_machine.module_supported() || !_machine.is_built) break;
+                _stock.module_target = _machine;
+                _stock.module_panel_click(_cmd.slot, _cmd.remove);
+                _stock.module_target = noone;
+                break;
+        }
+    };
+
     apply_bag = function(_actor, _cmd) {
         if (!use_world || !is_struct(_cmd)) return;
         var _stock = _actor.lab_inventory;
+        if (array_contains(["mode","rotate","repair","paste","role","demand","dfilter","module"], _cmd.op)) {
+            apply_machine_op(_actor, _cmd);
+            return;
+        }
         if (_cmd.op == "close") {
             if (_stock == world_gui) _stock.sell_open = false;
             close_bag(_actor);
@@ -698,16 +781,19 @@ function LabMovement(_join_code, _world = false) constructor {
                 vote_input = -1;
             }
         }
-        for (var _i = 0; _i < array_length(placed_depots); _i++) {
-            var _old = placed_depots[_i];
-            var _survives = false;
-            for (var _j = 0; _j < array_length(_state.depots); _j++) {
-                if (_state.depots[_j].key == _old.key) {
-                    _survives = true;
-                    break;
-                }
-            }
-            if (_survives) continue;
+        // Remove as construções que sumiram: a lista de chaves traz todas as existentes (sem ela, o próprio estado é a lista completa)
+        var _depot_keys = _state[$ "depot_keys"];
+        if (!is_array(_depot_keys)) {
+            _depot_keys = [];
+            for (var _j = 0; _j < array_length(_state.depots); _j++) array_push(_depot_keys, _state.depots[_j].key);
+        }
+        var _depot_alive = {};
+        for (var _j = 0; _j < array_length(_depot_keys); _j++) _depot_alive[$ string(_depot_keys[_j])] = true;
+        var _known_names = variable_struct_get_names(known_depots);
+        for (var _j = 0; _j < array_length(_known_names); _j++) {
+            if (_depot_alive[$ _known_names[_j]] == true) continue;
+            var _old = known_depots[$ _known_names[_j]];
+            variable_struct_remove(known_depots, _known_names[_j]);
             var _removed = scr_world_get_building_at(_old.x, _old.y);
             if (!instance_exists(_removed) || !variable_instance_exists(_removed,"lab_depot_id")) continue;
             _removed.unregister_ports();
@@ -741,6 +827,10 @@ function LabMovement(_join_code, _world = false) constructor {
                     _replica.find_deposit();
                 }
             }
+            known_depots[$ string(_depot.key)] = {x: _depot.x, y: _depot.y};
+            if (is_array(_depot[$ "modules"])) _replica.installed_modules = _depot.modules;
+            if (_depot[$ "produced"] != undefined) _replica.produced_total = _depot.produced;
+            if (is_array(_depot[$ "roles"])) _replica.worker_roles = _depot.roles;
             _replica.export_enabled = _depot.enabled;
             _replica.export_filter = _depot.filter;
             _replica.export_reserve = _depot.reserve;
@@ -749,20 +839,21 @@ function LabMovement(_join_code, _world = false) constructor {
                 _replica.alarm[0] = _replica.health_bar_duration;
             }
         }
-        placed_depots = _state.depots;
         // Esteiras: remove as que sumiram, cria as novas e copia direção, carga e vida
         var _belts = _state[$ "belts"];
         if (!is_array(_belts)) _belts = [];
-        for (var _i = 0; _i < array_length(placed_belts); _i++) {
-            var _old_belt = placed_belts[_i];
-            var _kept = false;
-            for (var _j = 0; _j < array_length(_belts); _j++) {
-                if (_belts[_j].key == _old_belt.key) {
-                    _kept = true;
-                    break;
-                }
-            }
-            if (_kept) continue;
+        var _belt_keys = _state[$ "belt_keys"];
+        if (!is_array(_belt_keys)) {
+            _belt_keys = [];
+            for (var _j = 0; _j < array_length(_belts); _j++) array_push(_belt_keys, _belts[_j].key);
+        }
+        var _belt_alive = {};
+        for (var _j = 0; _j < array_length(_belt_keys); _j++) _belt_alive[$ string(_belt_keys[_j])] = true;
+        var _belt_names = variable_struct_get_names(known_belts);
+        for (var _j = 0; _j < array_length(_belt_names); _j++) {
+            if (_belt_alive[$ _belt_names[_j]] == true) continue;
+            var _old_belt = known_belts[$ _belt_names[_j]];
+            variable_struct_remove(known_belts, _belt_names[_j]);
             var _gone = scr_world_get_building_at(_old_belt.x, _old_belt.y);
             if (!instance_exists(_gone) || !variable_instance_exists(_gone,"lab_depot_id")) continue;
             _gone.unregister_ports();
@@ -777,6 +868,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     _belt.x, _belt.y, world_gui.building_sizes[$ _belt.type], _belt.a);
                 _belt_replica.lab_depot_id = _belt.key;
             }
+            known_belts[$ string(_belt.key)] = {x: _belt.x, y: _belt.y};
+            if (_belt[$ "filter"] != undefined) {
+                _belt_replica.filter_type = _belt.filter;
+                _belt_replica.demand_priority = _belt.demand;
+            }
             _belt_replica.belt_item = _belt.item;
             _belt_replica.belt_progress = _belt.p / 100;
             if (_belt_replica.hp != _belt.hp) {
@@ -784,7 +880,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 _belt_replica.alarm[0] = _belt_replica.health_bar_duration;
             }
         }
-        placed_belts = _belts;
         for (var _i = 0; _i < array_length(_state.nodes); _i++) {
             var _node = _state.nodes[_i];
             with (obj_parent_breakable) {
@@ -1127,11 +1222,35 @@ function LabMovement(_join_code, _world = false) constructor {
                 array_push(_nodes, {x: x, y: y, hp: hp});
             }
         }
-        var _depots = [];
+        // Construções: o estado leva 16 por vez em rodízio, mais as que algum jogador está usando; a lista de chaves diz quais existem
+        var _machine_ids = [];
         with (obj_parent_construcao) {
-            if (!variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box" || is_belt) continue;
+            if (variable_instance_exists(id,"lab_depot_id") && item_type != "sell_box" && !is_belt && hp > 0) array_push(_machine_ids, id);
+        }
+        var _depot_keys = [];
+        var _chosen = {};
+        var _machine_count = array_length(_machine_ids);
+        for (var _i = 0; _i < min(1024, _machine_count); _i++) array_push(_depot_keys, _machine_ids[_i].lab_depot_id);
+        var _users = all_actors();
+        for (var _i = 0; _i < array_length(_users); _i++) {
+            var _in_use = _users[_i].lab_inventory.industrial_target;
+            if (instance_exists(_in_use) && variable_instance_exists(_in_use,"lab_depot_id") && !_in_use.is_belt && _in_use.hp > 0) {
+                _chosen[$ string(_in_use.lab_depot_id)] = _in_use.id;
+            }
+        }
+        if (depot_cursor >= _machine_count) depot_cursor = 0;
+        for (var _i = 0; _i < min(16, _machine_count); _i++) {
+            var _pick = _machine_ids[(depot_cursor + _i) mod _machine_count];
+            _chosen[$ string(_pick.lab_depot_id)] = _pick.id;
+        }
+        depot_cursor = _machine_count == 0 ? 0 : (depot_cursor + 16) mod _machine_count;
+        var _chosen_keys = variable_struct_get_names(_chosen);
+        var _depots = [];
+        for (var _c = 0; _c < min(64, array_length(_chosen_keys)); _c++) with (_chosen[$ _chosen_keys[_c]]) {
             var _entry = {x:x,y:y,hp:hp,key:lab_depot_id,slots:scr_inventory_occupied_slots(input_slots),
                 enabled:export_enabled,filter:export_filter,reserve:export_reserve};
+            _entry.angle = port_angle;
+            _entry.modules = [clamp(installed_modules[0],0,4), clamp(installed_modules[1],0,4), clamp(installed_modules[2],0,4)];
             if (item_type != "deposito") {
                 _entry.type = item_type;
                 _entry.output = scr_inventory_occupied_slots(output_slots);
@@ -1141,19 +1260,34 @@ function LabMovement(_join_code, _world = false) constructor {
                 _entry.recipe = active_recipe;
                 _entry.timer = machine_timer;
                 _entry.duration = is_extractor ? extraction_time : production_time;
-                _entry.angle = port_angle;
                 _entry.mode = clamp(recipe_mode, 0, 9);
+                _entry.produced = clamp(produced_total, 0, 1000000000);
+                if (item_type == "cabana_extracao") {
+                    _entry.roles = [clamp(worker_roles[0],0,2), clamp(worker_roles[1],0,2), clamp(worker_roles[2],0,2), clamp(worker_roles[3],0,2), clamp(worker_roles[4],0,2)];
+                }
             }
             array_push(_depots, _entry);
         }
-        // Esteiras: direção, carga e progresso (no máximo 128)
-        var _belts = [];
+        // Esteiras: 96 por vez em rodízio (direção, carga e progresso); a lista de chaves diz quais existem
+        var _belt_ids = [];
         with (obj_parent_construcao) {
-            if (is_belt && variable_instance_exists(id,"lab_depot_id") && hp > 0 && array_length(_belts) < 128) {
-                array_push(_belts, {x:x, y:y, hp:hp, key:lab_depot_id, type:item_type, a:port_angle,
-                    item:belt_item, p:clamp(round(belt_progress * 100), 0, 100)});
-            }
+            if (is_belt && variable_instance_exists(id,"lab_depot_id") && hp > 0) array_push(_belt_ids, id);
         }
+        var _belt_keys = [];
+        var _belt_count = array_length(_belt_ids);
+        for (var _i = 0; _i < min(2048, _belt_count); _i++) array_push(_belt_keys, _belt_ids[_i].lab_depot_id);
+        if (belt_cursor >= _belt_count) belt_cursor = 0;
+        var _belts = [];
+        for (var _i = 0; _i < min(96, _belt_count); _i++) with (_belt_ids[(belt_cursor + _i) mod _belt_count]) {
+            var _belt_entry = {x:x, y:y, hp:hp, key:lab_depot_id, type:item_type, a:port_angle,
+                item:belt_item, p:clamp(round(belt_progress * 100), 0, 100)};
+            if (item_type == "divisor") {
+                _belt_entry.filter = filter_type;
+                _belt_entry.demand = demand_priority;
+            }
+            array_push(_belts, _belt_entry);
+        }
+        belt_cursor = _belt_count == 0 ? 0 : (belt_cursor + 96) mod _belt_count;
         // Recursos gerados depois do início do mundo e ainda de pé
         var _spawned = [];
         with (obj_parent_breakable) {
@@ -1171,7 +1305,7 @@ function LabMovement(_join_code, _world = false) constructor {
         with (obj_sell_box) {
             if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
         }
-        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, belts: _belts, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
+        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, depot_keys: _depot_keys, belts: _belts, belt_keys: _belt_keys, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         // Cada convidado recebe a própria mochila, indexada pela conta
         if (array_length(peers) > 0) {
@@ -1478,6 +1612,10 @@ function LabMovement(_join_code, _world = false) constructor {
                 if (point_in_rectangle(_mx, _my, 44, 138, 196, 167)) craft_input = "cancel";
             }
         }
+
+        // Pedidos de máquina feitos na interface do convidado entram na fila de comandos
+        for (var _m = 0; _m < array_length(global.lab_machine_cmds); _m++) queue_bag(global.lab_machine_cmds[_m]);
+        global.lab_machine_cmds = [];
 
         var _controls = global.settings.controls;
         var _dx = keyboard_check(_controls.right) - keyboard_check(_controls.left);

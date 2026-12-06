@@ -482,3 +482,41 @@ test('catálogo completo: qualquer máquina com direção e modo é aceita; form
     await send(5,machine('deposito'),403);
     await send(6,{...machine('fundicao'),extra:1},403);
 });
+
+test('sem limites fixos: fatias de construções e esteiras com listas de chaves, extras e ajustes do convidado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const depot=(key,extra={})=>({x:32*key,y:32,hp:50,key,slots:[],enabled:false,filter:'',reserve:0,...extra});
+    const machine=(key,extra={})=>depot(key,{type:'fundicao',output:[],fuel:[],fuel_timer:0,fuel_duration:0,recipe:-1,timer:0,duration:0,
+        angle:90,mode:1,produced:12,modules:[1,0,4],...extra});
+    const send=(seq,world,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],...world}}},host,expected);
+    const keys=n=>Array.from({length:n},(_,i)=>i+1);
+    // Fatia pequena + lista com 300 chaves
+    await send(1,{depots:[depot(1,{angle:180,modules:[0,0,2]}),machine(2)],depot_keys:keys(300),
+        belts:[{x:16,y:16,hp:40,key:900,type:'divisor',a:0,item:'',p:0,filter:'log',demand:true}],belt_keys:keys(600)});
+    await send(2,{depots:[machine(2,{modules:[5,0,0]})]},403);
+    await send(3,{depots:[machine(2,{roles:[0,1,2,3]})]},403);
+    await send(4,{depot_keys:[1,1]},403);
+    await send(5,{depot_keys:keys(1025)},403);
+    await send(6,{belts:[],belt_keys:keys(2049)},403);
+    await send(7,{depots:Array.from({length:65},(_,i)=>depot(i+1))},403);
+    await send(8,{belts:[{x:16,y:16,hp:40,key:9,type:'divisor',a:0,item:'',p:0,filter:'log'}]},403);
+    // Ajustes de máquina pedidos pelo convidado
+    let seq=1;
+    const bag=b=>req('/relay/send',{channel:c.channel,seq:seq,type:'INPUT',payload:{x:0,y:0,bag:b}},u,200).then(()=>seq++);
+    const bad=b=>req('/relay/send',{channel:c.channel,seq:seq,type:'INPUT',payload:{x:0,y:0,bag:b}},u,403);
+    await bag({op:'mode',depot:2,value:1});
+    await bag({op:'rotate',depot:2});
+    await bag({op:'repair',depot:2});
+    await bag({op:'role',depot:2,value:4});
+    await bag({op:'demand',depot:2});
+    await bag({op:'dfilter',depot:2});
+    await bag({op:'module',depot:2,slot:2,remove:false});
+    await bag({op:'paste',depot:2,type:'fundicao',angle:270,mode:0,enabled:true,filter:'',export_filter:'log',reserve:25});
+    await bad({op:'mode',depot:2,value:10});
+    await bad({op:'role',depot:2,value:5});
+    await bad({op:'module',depot:2,slot:3,remove:false});
+    await bad({op:'paste',depot:2,type:'fundicao',angle:45,mode:0,enabled:true,filter:'',export_filter:'',reserve:0});
+    await bad({op:'rotate',depot:0});
+});

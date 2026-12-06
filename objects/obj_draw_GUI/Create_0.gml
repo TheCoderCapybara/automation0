@@ -1307,13 +1307,18 @@ module_best_available = function(_slot,_minimum=0) {
 };
 module_panel_click = function(_slot,_remove) {
     if (!instance_exists(module_target) || _slot<0 || _slot>2) return;
+    // O convidado pede ao anfitrião, que aplica no inventário dele
+    if (scr_lab_guest() && variable_instance_exists(module_target,"lab_depot_id")) {
+        array_push(global.lab_machine_cmds, {op:"module",depot:module_target.lab_depot_id,slot:_slot,remove:_remove == true});
+        return;
+    }
     var _machine=module_target;
     if (_machine.module_cap(_slot)==0) return;
     var _old=_machine.installed_modules[_slot];
     if (_remove) {
         if (_old<=0) return;
         if (!_machine.module_can_remove(_slot)) { if (instance_exists(obj_game)) obj_game.show_notice("Retire o excedente do armazenamento antes de remover"); return; }
-        if (!scr_add_to_inventory(scr_module_item(_slot,_old))) { if (instance_exists(obj_game)) obj_game.show_notice("Inventário cheio"); return; }
+        if (!scr_add_to_inventory(scr_module_item(_slot,_old),id)) { if (instance_exists(obj_game)) obj_game.show_notice("Inventário cheio"); return; }
         _machine.installed_modules[_slot]=0;
     } else {
         var _tier=module_best_available(_slot,_old);
@@ -1321,7 +1326,7 @@ module_panel_click = function(_slot,_remove) {
         var _kind=scr_module_item(_slot,_tier);
         remove_item(_kind,1);
         _machine.installed_modules[_slot]=_tier;
-        if (_old>0) scr_refund_item(scr_module_item(_slot,_old),1,obj_player.x,obj_player.y);
+        if (_old>0) scr_refund_item(scr_module_item(_slot,_old),1,obj_player.x,obj_player.y,id);
     }
 };
 slot_stack_limit = function(_slot) {
