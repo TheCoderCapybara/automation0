@@ -520,3 +520,16 @@ test('sem limites fixos: fatias de construções e esteiras com listas de chaves
     await bad({op:'paste',depot:2,type:'fundicao',angle:45,mode:0,enabled:true,filter:'',export_filter:'',reserve:0});
     await bad({op:'rotate',depot:0});
 });
+
+test('mundo salvo: fatia de recursos e lista de posições são aceitas; excesso é recusado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h}=await make();
+    const send=(seq,world,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],...world}}},host,expected);
+    const slice=n=>Array.from({length:n},(_,i)=>({x:32+64*i,y:96,type:i%2?'rock':'tree'}));
+    await send(1,{res_slice:slice(64),res_keys:[1,2,3,4095*4096+4095]});
+    await send(2,{res_slice:slice(65)},403);
+    await send(3,{res_keys:[1,1]},403);
+    await send(4,{res_keys:[-1]},403);
+    await send(5,{res_keys:Array.from({length:4097},(_,i)=>i)},403);
+});

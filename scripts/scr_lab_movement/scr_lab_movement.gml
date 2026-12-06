@@ -15,6 +15,11 @@ function scr_lab_placeable(_type) {
     return !array_contains(["bridge","sell_box","replantadora"], _type);
 }
 
+// Espaço (1 a 4) do mundo cooperativo salvo; os arquivos ficam separados dos saves do jogo solo
+function scr_lab_save_slot() {
+    return variable_global_exists("lab_save_slot") ? clamp(global.lab_save_slot, 1, 4) : 1;
+}
+
 function scr_lab_resource_objects() {
     return {tree:obj_tree, rock:obj_rock, branch:obj_wild_branch, pebble:obj_wild_pebble, iron:obj_wild_iron,
         copper:obj_wild_copper, coal:obj_wild_coal, banana:obj_wild_banana, wheat:obj_wild_wheat,
@@ -76,6 +81,13 @@ function LabMovement(_join_code, _world = false) constructor {
     broken_seen = 0;
     clock_state = "playing";
     // Convidado: construções e esteiras já criadas (chave -> posição). Anfitrião: onde o rodízio do estado parou.
+    // Continuação de mundo salvo (anfitrião): inventários salvos dos convidados, em ordem de chegada
+    continue_world = false;
+    loaded_players = [];
+    joined_count = 0;
+    adopted = false;
+    res_cursor = 0;
+    res_tick = 0;
     known_depots = {};
     known_belts = {};
     depot_cursor = 0;
@@ -222,6 +234,26 @@ function LabMovement(_join_code, _world = false) constructor {
             host_actor = world_avatar;
             bind_inventory(host_actor, account);
             show_debug_message("A0 MOVEMENT JOIN " + room_code);
+        }
+    };
+
+    // Inventários dos convidados guardados junto do mundo salvo, na ordem em que entraram
+    save_players = function() {
+        var _list = [];
+        for (var _i = 0; _i < array_length(peers); _i++) {
+            if (!instance_exists(peers[_i].actor)) continue;
+            var _personal = save_capture_personal(peers[_i].actor, peers[_i].actor.lab_inventory);
+            if (_personal != undefined) array_push(_list, _personal);
+        }
+        json_file_write(json_file_profile_path("coop_players_" + string(scr_lab_save_slot()) + ".json"), {version: 1, players: _list}, false);
+    };
+
+    // Mundo restaurado: as construções do save ganham identificador e passam a rodar no anfitrião
+    adopt_loaded_world = function() {
+        with (obj_parent_construcao) {
+            if (variable_instance_exists(id,"lab_depot_id") || item_type == "sell_box") continue;
+            lab_depot_id = other.next_depot_id++;
+            lab_machine_host = true;
         }
     };
 
@@ -677,8 +709,12 @@ function LabMovement(_join_code, _world = false) constructor {
         if (!use_world || !is_struct(_state)) return;
         // Recursos novos gerados pelo anfitrião
         var _objects = scr_lab_resource_objects();
-        var _spawned = _state[$ "spawned"];
-        for (var _i = 0; is_array(_spawned) && _i < array_length(_spawned); _i++) {
+        var _spawned = [];
+        var _recent = _state[$ "spawned"];
+        for (var _i = 0; is_array(_recent) && _i < array_length(_recent); _i++) array_push(_spawned, _recent[_i]);
+        var _slice = _state[$ "res_slice"];
+        for (var _i = 0; is_array(_slice) && _i < array_length(_slice); _i++) array_push(_spawned, _slice[_i]);
+        for (var _i = 0; _i < array_length(_spawned); _i++) {
             var _entry = _spawned[_i];
             var _object = _objects[$ _entry.type];
             if (_object == undefined) continue;
@@ -690,6 +726,16 @@ function LabMovement(_join_code, _world = false) constructor {
             var _replica = instance_create_layer(_entry.x, _entry.y, "Instances", _object);
             _replica.natural_resource = true;
             _replica.lab_replica = true;
+        }
+        // Lista completa de posições: o convidado apaga, sem animação nem itens, os recursos que o anfitrião não tem mais
+        var _res_keys = _state[$ "res_keys"];
+        if (is_array(_res_keys)) {
+            var _present = {};
+            for (var _i = 0; _i < array_length(_res_keys); _i++) _present[$ string(_res_keys[_i])] = true;
+            with (obj_parent_breakable) {
+                if (scr_lab_resource_name(object_index) == "" || hp <= 0) continue;
+                if (_present[$ string(floor(x) * 4096 + floor(y))] != true) instance_destroy(id, false);
+            }
         }
         // Recursos destruídos desde o último estado: a réplica toca a mesma animação e some sem soltar itens
         var _total = _state[$ "broken_total"];
@@ -1295,6 +1341,26 @@ function LabMovement(_join_code, _world = false) constructor {
                 array_push(_spawned, {x: x, y: y, type: scr_lab_resource_name(object_index)});
             }
         }
+        // Todos os recursos: 48 por vez em rodízio (cria o que falta no convidado) e, a cada segundo, a lista de posições existentes
+        var _res_ids = [];
+        with (obj_parent_breakable) {
+            if (scr_lab_resource_name(object_index) != "" && hp > 0) array_push(_res_ids, id);
+        }
+        var _res_count = array_length(_res_ids);
+        if (res_cursor >= _res_count) res_cursor = 0;
+        var _res_slice = [];
+        for (var _i = 0; _i < min(48, _res_count); _i++) {
+            var _res = _res_ids[(res_cursor + _i) mod _res_count];
+            array_push(_res_slice, {x: _res.x, y: _res.y, type: scr_lab_resource_name(_res.object_index)});
+        }
+        res_cursor = _res_count == 0 ? 0 : (res_cursor + 48) mod _res_count;
+        res_tick += 1;
+        var _res_keys = undefined;
+        if (res_tick >= 15) {
+            res_tick = 0;
+            _res_keys = [];
+            for (var _i = 0; _i < min(4096, _res_count); _i++) array_push(_res_keys, floor(_res_ids[_i].x) * 4096 + floor(_res_ids[_i].y));
+        }
         // Jazidas: vida e reserva restantes (a jazida esgotada some da lista e do convidado)
         var _deposits = [];
         with (obj_jazida) {
@@ -1305,7 +1371,8 @@ function LabMovement(_join_code, _world = false) constructor {
         with (obj_sell_box) {
             if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
         }
-        var _state = {broken: broken_nodes, broken_total: broken_total, depots: _depots, depot_keys: _depot_keys, belts: _belts, belt_keys: _belt_keys, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
+        var _state = {res_slice: _res_slice, broken: broken_nodes, broken_total: broken_total, depots: _depots, depot_keys: _depot_keys, belts: _belts, belt_keys: _belt_keys, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
+        if (_res_keys != undefined) _state.res_keys = _res_keys;
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         // Cada convidado recebe a própria mochila, indexada pela conta
         if (array_length(peers) > 0) {
@@ -1365,7 +1432,13 @@ function LabMovement(_join_code, _world = false) constructor {
             for (var _i = 0; _i < array_length(_present); _i++) {
                 if (peer_index(_present[_i]) >= 0) continue;
                 var _new_actor = spawn_guest();
+                var _had_stock = variable_struct_exists(player_inventory, _present[_i]);
                 bind_inventory(_new_actor, _present[_i]);
+                // Em mundo salvo, quem chega recebe o inventário guardado do próximo lugar
+                if (!_had_stock) {
+                    if (use_world && joined_count < array_length(loaded_players)) save_apply_inventory(loaded_players[joined_count], _new_actor.lab_inventory);
+                    joined_count += 1;
+                }
                 array_push(peers, {account: _present[_i], actor: _new_actor, hello: true, last_input: 0, vote: -1});
             }
         }
@@ -1510,6 +1583,7 @@ function LabMovement(_join_code, _world = false) constructor {
                         if (use_world) {
                             global.lab_world_seed = seed;
                             global.lab_is_guest = !is_host;
+                            if (continue_world) global.continue_game = true;
                             room_goto(Room1);
                         } else if (is_host) {
                             host_actor = create_actor(520, 400);
@@ -1567,6 +1641,10 @@ function LabMovement(_join_code, _world = false) constructor {
         if (use_world && !instance_exists(world_avatar)) {
             if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
             bind_world_avatar();
+        }
+        if (use_world && is_host && continue_world && !adopted && instance_exists(world_avatar)) {
+            adopt_loaded_world();
+            adopted = true;
         }
 
         var _local_actor = is_host ? host_actor : guest_actor;
@@ -1781,5 +1859,20 @@ function LabMovement(_join_code, _world = false) constructor {
         draw_set_valign(fa_top);
     };
 
-    post("/lab/register", {name: is_host ? "Anfitrião local" : "Convidado local"});
+    // Continuar o mundo cooperativo salvo: a seed vem do arquivo e os convidados recebem os inventários guardados
+    if (is_host && use_world && variable_global_exists("lab_continue") && global.lab_continue) {
+        var _saved = save_read_candidate(json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json"));
+        if (_saved == undefined) _saved = save_read_candidate(json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json") + ".bak");
+        if (_saved == undefined) {
+            failed = true;
+            status_text = "Não há mundo cooperativo salvo no espaço " + string(scr_lab_save_slot()) + ".";
+        } else {
+            continue_world = true;
+            seed = clamp(floor(_saved.seed), 0, 2147483647);
+            var _players_file = json_file_read(json_file_profile_path("coop_players_" + string(scr_lab_save_slot()) + ".json"));
+            if (is_struct(_players_file) && is_array(_players_file[$ "players"])) loaded_players = _players_file.players;
+        }
+    }
+    if (use_world && is_host) global.lab_save_hook = save_players;
+    if (!failed) post("/lab/register", {name: is_host ? "Anfitrião local" : "Convidado local"});
 }

@@ -17,7 +17,8 @@ if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !varia
     for (var _i = 1; _i <= parameter_count(); _i++) {
         var _arg_text = parameter_string(_i);
         if (_arg_text == "--a0-world-host" || _arg_text == "--a0-movement-host" ||
-            string_pos("--a0-world-join=", _arg_text) == 1 || string_pos("--a0-movement-join=", _arg_text) == 1) {
+            string_pos("--a0-world-join=", _arg_text) == 1 || string_pos("--a0-movement-join=", _arg_text) == 1 ||
+            _arg_text == "--a0-world-continue") {
             _lab_launch = true;
             break;
         }
@@ -626,16 +627,21 @@ if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !varia
     // Quantidade de jogadores da sala (2 a 4) e posição da janela do convidado (1 a 3)
     global.lab_players = 2;
     global.lab_slot = 1;
+    // Mundo cooperativo salvo: espaço (1 a 4) e pedido de continuar (só o anfitrião)
+    global.lab_save_slot = 1;
+    global.lab_continue = false;
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
         if (string_pos("--a0-players=", _option) == 1) global.lab_players = clamp(real(string_digits(string_delete(_option, 1, 13)) + "0") div 10, 2, 4);
+        if (string_pos("--a0-save=", _option) == 1) global.lab_save_slot = clamp(real(string_digits(string_delete(_option, 1, 10)) + "0") div 10, 1, 4);
+        if (_option == "--a0-world-continue") global.lab_continue = true;
         if (string_pos("--a0-slot=", _option) == 1) global.lab_slot = clamp(real(string_digits(string_delete(_option, 1, 10)) + "0") div 10, 1, 3);
     }
 
     for (var _arg = 1; _arg <= parameter_count(); _arg++) {
         var _option = parameter_string(_arg);
-        if (_option == "--a0-movement-host" || _option == "--a0-world-host") {
-            lab_movement = new LabMovement("", _option == "--a0-world-host");
+        if (_option == "--a0-movement-host" || _option == "--a0-world-host" || _option == "--a0-world-continue") {
+            lab_movement = new LabMovement("", _option != "--a0-movement-host");
             break;
         }
         var _world = string_pos("--a0-world-join=", _option) == 1;

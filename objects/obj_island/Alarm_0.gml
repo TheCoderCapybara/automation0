@@ -1,7 +1,9 @@
 // Continuar o mundo do slot ativo: nunca gerar uma ilha sobre um save inválido.
 var continued = false;
 var _lab_world = scr_lab_world_active();
-if (!_lab_world && variable_global_exists("continue_game") && global.continue_game) {
+// No cooperativo, só o anfitrião continua um mundo salvo (global.lab_continue)
+var _continue_lab = _lab_world && variable_global_exists("lab_continue") && global.lab_continue;
+if ((!_lab_world || _continue_lab) && variable_global_exists("continue_game") && global.continue_game) {
     var save_data = save_read();
     if (save_data != undefined) {
         // Remove a caixa inicial da sala; o save é a fonte de verdade.
@@ -27,6 +29,11 @@ if (!_lab_world && variable_global_exists("continue_game") && global.continue_ga
         }
     }
     global.continue_game = false;
+    // O laboratório espera o ponto inicial para ligar o avatar ao jogador restaurado
+    if (continued && _lab_world && instance_exists(obj_player)) {
+        start_tile_x = floor(obj_player.x/64);
+        start_tile_y = floor(obj_player.y/64);
+    }
     if (!continued) {
         global.save_menu_error = "Não foi possível carregar o mundo selecionado. Nenhum arquivo foi sobrescrito.";
         room_goto(rm_menu);

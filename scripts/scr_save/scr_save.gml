@@ -15,6 +15,8 @@ function save_select_slot(_slot) {
 
 function save_slot_path(_slot = -1) {
     if (_slot == -1) _slot = save_active_slot();
+    // O mundo cooperativo grava em arquivos próprios, sem tocar nos saves do jogo solo
+    if (scr_lab_world_active()) return json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json");
     return json_file_profile_path(_slot == 1 ? "save.json" : "save_" + string(_slot) + ".json");
 }
 
@@ -521,10 +523,13 @@ function save_delete(_slot = -1) {
 /// @desc Salva o jogo atual. Só funciona com o jogo rodando (não pausado nem em fim de jogo).
 /// @returns {Bool} true se salvou
 function save_game() {
-    if (scr_lab_world_active()) return false;
+    // Só o anfitrião salva o mundo cooperativo; o gancho guarda também os inventários dos convidados
+    if (scr_lab_guest()) return false;
     var snapshot = save_capture_world();
     if (snapshot == undefined) return false;
-    return save_write(snapshot);
+    var _saved = save_write(snapshot);
+    if (_saved && scr_lab_world_active() && variable_global_exists("lab_save_hook") && is_method(global.lab_save_hook)) global.lab_save_hook();
+    return _saved;
 }
 
 // Captura somente o jogador indicado e copia as estruturas mutáveis do inventário.

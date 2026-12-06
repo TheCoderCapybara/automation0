@@ -90,7 +90,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','bags','belts','depot_keys','belt_keys','clock','spawned','broken_total','sell','deposits'];
+const WORLD_OPTIONAL=['bag','bags','belts','depot_keys','belt_keys','res_slice','res_keys','clock','spawned','broken_total','sell','deposits'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -110,8 +110,8 @@ function validClock(clock){
             clock.levels.every(l=>shape(l,['key','level'])&&validItemType(l.key)&&integer(l.level,0,1000)))&&
         (clock.techs===undefined||Array.isArray(clock.techs)&&clock.techs.length<=64&&clock.techs.every(validItemType));
 }
-function validSpawned(list){
-    return Array.isArray(list)&&list.length<=128&&list.every(item=>shape(item,['x','y','type'])&&
+function validSpawned(list,max=128){
+    return Array.isArray(list)&&list.length<=max&&list.every(item=>shape(item,['x','y','type'])&&
         validPosition(item)&&validItemType(item.type));
 }
 
@@ -123,6 +123,11 @@ function validKeyList(list,max){
 
 function validSmallList(list,length,max){
     return Array.isArray(list)&&list.length===length&&list.every(n=>integer(n,0,max));
+}
+
+// Posições (x*4096+y) de todos os recursos existentes, para o convidado apagar os que sumiram
+function validCellKeys(list){
+    return Array.isArray(list)&&list.length<=4096&&list.every(k=>integer(k,0,1<<26))&&new Set(list).size===list.length;
 }
 
 function validBelts(belts){
@@ -146,6 +151,8 @@ function validWorldState(value){
     return worldKeys(value)&&(value.bag===undefined||validBagState(value.bag))&&
         (value.bags===undefined||validBags(value.bags))&&
         (value.belts===undefined||validBelts(value.belts))&&
+        (value.res_slice===undefined||validSpawned(value.res_slice,64))&&
+        (value.res_keys===undefined||validCellKeys(value.res_keys))&&
         (value.depot_keys===undefined||validKeyList(value.depot_keys,1024))&&
         (value.belt_keys===undefined||validKeyList(value.belt_keys,2048))&&
         (value.clock===undefined||validClock(value.clock))&&
@@ -206,6 +213,8 @@ function worldProblem(w){
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
     if(w.bags!==undefined&&!validBags(w.bags))return 'mochilas_invalidas';
+    if(w.res_slice!==undefined&&!validSpawned(w.res_slice,64))return 'recursos_fatia_invalida';
+    if(w.res_keys!==undefined&&!validCellKeys(w.res_keys))return 'recursos_chaves_invalidas';
     if(w.depot_keys!==undefined&&!validKeyList(w.depot_keys,1024))return 'chaves_construcoes_invalidas';
     if(w.belt_keys!==undefined&&!validKeyList(w.belt_keys,2048))return 'chaves_esteiras_invalidas';
     if(w.belts!==undefined&&!validBelts(w.belts))return 'esteiras_invalidas';
