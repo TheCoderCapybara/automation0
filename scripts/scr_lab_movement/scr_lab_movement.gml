@@ -1541,12 +1541,16 @@ function LabMovement(_join_code, _world = false) constructor {
     response = function(_data) {
         if (request_id == -1 || _data[? "id"] != request_id || _data[? "status"] == 1) return;
         request_id = -1;
-        if (_data[? "status"] != 0 || !ds_map_exists(_data, "http_status") || _data[? "http_status"] != 200) {
+        // Resposta 200 com corpo é aceita mesmo que o estado da requisição venha diferente de 0
+        var _http_ok = ds_map_exists(_data, "http_status") && _data[? "http_status"] == 200;
+        var _has_body = ds_map_exists(_data, "result") && is_string(_data[? "result"]) && _data[? "result"] != "";
+        if (!_http_ok || (_data[? "status"] != 0 && !_has_body)) {
             var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
             // Inclui o estado da requisição para diferenciar erro de rede de resposta incompleta
             fail("HTTP " + _http + " (estado " + string(_data[? "status"]) + ")");
             return;
         }
+        if (_data[? "status"] != 0) show_debug_message("A0 NET HTTP estado=" + string(_data[? "status"]) + " rota=" + route);
         try {
             var _reply = json_parse(_data[? "result"]);
             switch (route) {
