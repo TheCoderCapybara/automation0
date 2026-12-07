@@ -1,5 +1,3 @@
-#macro A0_MOVEMENT_LAB true
-#macro MovementLab:A0_MOVEMENT_LAB true
 
 // Tolera o atraso normal dos snapshots. Durante o movimento, cada ajuste é menor que um passo.
 function scr_net_reconcile_movement(_actor, _x, _y) {

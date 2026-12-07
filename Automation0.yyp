@@ -5,7 +5,7 @@
     {"$GMAudioGroup":"v1","%Name":"audiogroup_default","exportDir":"","name":"audiogroup_default","resourceType":"GMAudioGroup","resourceVersion":"2.0","targets":-1,},
   ],
   "configs":{
-    "children":[{"children":[],"name":"MovementLab",},],
+    "children":[],
     "name":"Default",
   },
   "defaultScriptType":1,

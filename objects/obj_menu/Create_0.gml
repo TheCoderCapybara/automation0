@@ -12,19 +12,7 @@ if (!variable_instance_exists(id, "game_over")) {
 }
 
 // Carrega as configurações (só na primeira vez) e aplica o vídeo e o som escolhidos
-var _lab_launch = false;
-if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !variable_global_exists("lab_launch_consumed")) {
-    for (var _i = 1; _i <= parameter_count(); _i++) {
-        var _arg_text = parameter_string(_i);
-        if (_arg_text == "--a0-world-host" || _arg_text == "--a0-movement-host" ||
-            string_pos("--a0-world-join=", _arg_text) == 1 || string_pos("--a0-movement-join=", _arg_text) == 1 ||
-            _arg_text == "--a0-world-continue") {
-            _lab_launch = true;
-            break;
-        }
-    }
-}
-settings_init(!_lab_launch);
+settings_init(true);
 profile_init();
 achievement_page=0;
 selected_scenario = "standard";
@@ -704,75 +692,11 @@ run_action = function(_id) {
 // Abre a sala cooperativa escolhida nas telas de jogo online (anfitrião cria; convidado entra pelo código)
 start_online = function(_code, _host) {
     lab_movement = new LabMovement(_code, true);
-    global.lab_launch_consumed = true;
     persistent = lab_movement.use_world;
-    scr_lab_layout_window(lab_movement.is_host);
     global.view_w = BASE_WIDTH;
     global.view_h = BASE_HEIGHT;
     settings_sync_render();
 };
 
-// Arena local de movimento para o desenvolvimento do cooperativo.
+// Sala online em andamento (indefinida enquanto o menu está no modo normal)
 lab_movement = undefined;
-if (A0_MOVEMENT_LAB && !in_game && !game_over && os_type == os_windows && !variable_global_exists("lab_launch_consumed")) {
-    // Endereço do túnel e chave do anfitrião, usados pelo amigo que entra de outro computador
-    global.lab_server_host = "";
-    global.lab_server_key = "";
-    var _server_host = "";
-    var _server_key = "";
-    for (var _arg = 1; _arg <= parameter_count(); _arg++) {
-        var _option = parameter_string(_arg);
-        if (string_pos("--a0-server=", _option) == 1) _server_host = string_lower(string_delete(_option, 1, 12));
-        if (string_pos("--a0-key=", _option) == 1) _server_key = string_lower(string_delete(_option, 1, 9));
-    }
-    // O endereço só aceita letras, números, ponto e hífen; a chave tem 32 caracteres hexadecimais
-    var _server_valid = string_length(_server_host) >= 4 && string_length(_server_key) == 32;
-    for (var _char = 1; _char <= string_length(_server_host) && _server_valid; _char++) {
-        _server_valid = string_pos(string_char_at(_server_host, _char), "abcdefghijklmnopqrstuvwxyz0123456789.-") > 0;
-    }
-    for (var _char = 1; _char <= string_length(_server_key) && _server_valid; _char++) {
-        _server_valid = string_pos(string_char_at(_server_key, _char), "0123456789abcdef") > 0;
-    }
-    if (_server_valid) {
-        global.lab_server_host = _server_host;
-        global.lab_server_key = _server_key;
-    }
-    // Quantidade de jogadores da sala (2 a 4) e posição da janela do convidado (1 a 3)
-    global.lab_players = 2;
-    global.lab_slot = 1;
-    // Mundo cooperativo salvo: espaço (1 a 4) e pedido de continuar (só o anfitrião)
-    global.lab_save_slot = 1;
-    global.lab_continue = false;
-    for (var _arg = 1; _arg <= parameter_count(); _arg++) {
-        var _option = parameter_string(_arg);
-        if (string_pos("--a0-players=", _option) == 1) global.lab_players = clamp(real(string_digits(string_delete(_option, 1, 13)) + "0") div 10, 2, 4);
-        if (string_pos("--a0-save=", _option) == 1) global.lab_save_slot = clamp(real(string_digits(string_delete(_option, 1, 10)) + "0") div 10, 1, 4);
-        if (_option == "--a0-world-continue") global.lab_continue = true;
-        if (string_pos("--a0-slot=", _option) == 1) global.lab_slot = clamp(real(string_digits(string_delete(_option, 1, 10)) + "0") div 10, 1, 3);
-    }
-
-    for (var _arg = 1; _arg <= parameter_count(); _arg++) {
-        var _option = parameter_string(_arg);
-        if (_option == "--a0-movement-host" || _option == "--a0-world-host" || _option == "--a0-world-continue") {
-            lab_movement = new LabMovement("", _option != "--a0-movement-host");
-            break;
-        }
-        var _world = string_pos("--a0-world-join=", _option) == 1;
-        var _join_prefix = _world ? "--a0-world-join=" : "--a0-movement-join=";
-        if (string_pos(_join_prefix, _option) == 1 && string_length(_option) > string_length(_join_prefix)) {
-            var _code = string_delete(_option, 1, string_length(_join_prefix));
-            lab_movement = new LabMovement(_code, _world);
-            break;
-        }
-    }
-}
-
-if (is_struct(lab_movement)) {
-    global.lab_launch_consumed = true;
-    persistent = lab_movement.use_world;
-    // O laboratório abre os dois clientes em janelas, sem gravar preferências.
-    scr_lab_layout_window(lab_movement.is_host);
-    global.view_w = BASE_WIDTH;
-    global.view_h = BASE_HEIGHT;
-    settings_sync_render();
-}

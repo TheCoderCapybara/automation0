@@ -1,5 +1,5 @@
 function scr_lab_world_active() {
-    return A0_MOVEMENT_LAB && room == Room1 && variable_global_exists("lab_world_seed") && global.lab_world_seed >= 0;
+    return room == Room1 && variable_global_exists("lab_world_seed") && global.lab_world_seed >= 0;
 }
 
 // O convidado não simula o mundo: relógio, imposto e geração de recursos pertencem ao anfitrião.
@@ -49,35 +49,10 @@ function scr_lab_resource_name(_object) {
     return "";
 }
 
-function scr_lab_layout_window(_host) {
-    var _players = variable_global_exists("lab_players") ? global.lab_players : 2;
-    var _slot = _host ? 0 : (variable_global_exists("lab_slot") ? global.lab_slot : 1);
-    var _half = floor(display_get_width() / 2);
-    var _width = min(1000, max(1, _half - 24));
-    // Com mais de dois jogadores, as janelas ocupam uma grade de duas colunas e duas linhas
-    if (_players > 2) _width = min(_width, max(1, floor((floor(display_get_height() / 2) - 100) * 16 / 9)));
-    var _height = max(1, round(_width * 9 / 16));
-    var _left = floor((_half - _width) / 2) + (_slot mod 2) * _half;
-    var _top = _players > 2 ? 40 + (_slot div 2) * floor(display_get_height() / 2) : 72;
-    global.screen_w = _width;
-    global.screen_h = _height;
-    // Duas janelas com vsync disputam o monitor e podem cair abaixo de 60 quadros
-    if (!variable_global_exists("lab_vsync_off")) {
-        display_reset(0, false);
-        global.applied_vsync = false;
-        global.lab_vsync_off = true;
-    }
-    game_set_speed(60, gamespeed_fps);
-    if (window_get_fullscreen()) window_set_fullscreen(false);
-    window_set_size(_width, _height);
-    window_set_position(_left, _top);
-}
-
 function LabMovement(_join_code, _world = false) constructor {
     is_host = _join_code == "";
     use_world = _world;
     world_avatar = noone;
-    layout_due = 0;
     room_code = _join_code;
     token = "";
     account = "";
@@ -267,10 +242,6 @@ function LabMovement(_join_code, _world = false) constructor {
         world_gui = instance_find(obj_draw_GUI, 0);
         world_avatar.native_remote_control = true;
         obj_camera.obj_target = world_avatar;
-        scr_lab_layout_window(is_host);
-        layout_due = current_time + 1400;
-        show_debug_message("A0 LAB WINDOW " + string(window_get_x()) + " " + string(window_get_y())
-            + " " + string(window_get_width()) + " " + string(window_get_height()));
         var _recipes = world_gui.craft_recipe_index[$ "deposito"];
         depot_recipe = _recipes[0];
         if (is_host) {
@@ -1693,10 +1664,6 @@ function LabMovement(_join_code, _world = false) constructor {
             var _pm = display_get_gui_height() / 2;
             if (point_in_rectangle(_px, _py, _pc - 120, _pm - 52, _pc + 120, _pm - 8)) pause_open = false;
             if (point_in_rectangle(_px, _py, _pc - 120, _pm + 8, _pc + 120, _pm + 52)) leave_requested = true;
-        }
-        if (layout_due > 0 && current_time >= layout_due && window_get_width() > 0 && window_get_height() > 0) {
-            layout_due = 0;
-            scr_lab_layout_window(is_host);
         }
         if (use_world && !instance_exists(world_avatar)) {
             if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
