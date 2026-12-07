@@ -1543,7 +1543,8 @@ function LabMovement(_join_code, _world = false) constructor {
         request_id = -1;
         if (_data[? "status"] != 0 || !ds_map_exists(_data, "http_status") || _data[? "http_status"] != 200) {
             var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
-            fail("HTTP " + _http);
+            // Inclui o estado da requisição para diferenciar erro de rede de resposta incompleta
+            fail("HTTP " + _http + " (estado " + string(_data[? "status"]) + ")");
             return;
         }
         try {
