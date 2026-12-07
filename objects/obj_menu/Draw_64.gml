@@ -23,7 +23,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "online_join" && screen != "online_create" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -178,6 +178,18 @@ if (screen == "quit") {
     } else {
         draw_text_transformed(cx, 320, "Tem certeza que deseja sair do jogo?", 2, 2, 0);
     }
+}
+
+// Tela de entrar em jogo online: nome de cada campo (o texto digitado fica dentro do botão) e aviso
+if (screen == "online_join") {
+    var _names = ["Código da sala", "Endereço do túnel (vazio = local)", "Chave do túnel"];
+    for (var _f = 0; _f < 3; _f++) {
+        draw_set_color(make_color_rgb(165, 190, 203));
+        draw_text_transformed(cx, 215 + _f * (button_h + button_gap) - 12, _names[_f], 1, 1, 0);
+    }
+    draw_set_color(c_red);
+    draw_text_transformed(cx, 190, online_notice, 1, 1, 0);
+    draw_set_color(c_white);
 }
 
 // Tela de novo jogo: campo da seed

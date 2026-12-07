@@ -118,6 +118,17 @@ if (slot_notice != "" && !in_game) open_save_slots();
 seed_input = "";
 seed_max_digits = 9;
 
+// --- Jogo online (telas "online_create" e "online_join") ---
+online_players = 2;        // Jogadores da sala que será criada (2 a 4)
+online_save = 1;           // Espaço do mundo cooperativo (1 a 4)
+online_continue = false;   // true = continuar o mundo cooperativo salvo no espaço
+online_slot = 1;           // Posição da janela de quem entra (1 a 3)
+online_code = "";          // Código da sala (5 dígitos)
+online_host = "";          // Endereço do túnel do anfitrião (vazio = servidor local)
+online_key = "";           // Chave do túnel (32 caracteres hexadecimais)
+online_field = "code";     // Campo que recebe o teclado: "code", "host" ou "key"
+online_notice = "";        // Aviso de erro na tela de entrar
+
 // Nomes das ações de controle, na ordem em que aparecem
 control_actions = ["up", "down", "left", "right", "inventory", "interact"];
 control_labels = {
@@ -168,6 +179,34 @@ build_buttons = function() {
         array_push(list, make_button("achievements", "Conquistas", left, first_button_y + step * 2, _split_w, true, ""));
         array_push(list, make_button("statistics", "Estatísticas", left + _split_w + _split_gap, first_button_y + step * 2, button_w - _split_w - _split_gap, true, ""));
         array_push(list, make_button("quit", "Sair do jogo", left, first_button_y + step * 3, button_w, true, ""));
+    }
+
+    // Tela do botão Jogar: entrar e criar jogo online ficam acima dos mundos
+    if (screen == "play_menu") {
+        array_push(list, make_button("online_join_open", "Entrar em jogo online", left, first_button_y, button_w, true, ""));
+        array_push(list, make_button("online_create_open", "Criar jogo online", left, first_button_y + step, button_w, true, ""));
+        array_push(list, make_button("worlds_open", "Mundos", left, first_button_y + step * 2, button_w, true, ""));
+        array_push(list, make_button("back", "Voltar", left, first_button_y + step * 3, button_w, true, ""));
+    }
+
+    // Criar jogo online: jogadores, mundo novo ou salvo, espaço e confirmação
+    if (screen == "online_create") {
+        array_push(list, make_button("online_players", "Jogadores: " + string(online_players), left, 250, button_w, true, ""));
+        array_push(list, make_button("online_continue", online_continue ? "Mundo: continuar salvo" : "Mundo: novo", left, 250 + step, button_w, true, ""));
+        array_push(list, make_button("online_save", "Espaço do mundo: " + string(online_save), left, 250 + step * 2, button_w, true, ""));
+        array_push(list, make_button("online_create_start", "Criar sala", left, 250 + step * 3, button_w, true, ""));
+        array_push(list, make_button("back", "Voltar", left, 250 + step * 4, button_w, true, ""));
+    }
+
+    // Entrar em jogo online: três campos de texto, janela e confirmação
+    if (screen == "online_join") {
+        var _cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
+        array_push(list, make_button("field_code", online_code + (online_field == "code" ? _cursor : ""), cx-220, 215, 440, true, ""));
+        array_push(list, make_button("field_host", online_host + (online_field == "host" ? _cursor : ""), cx-220, 215 + step, 440, true, ""));
+        array_push(list, make_button("field_key", online_key + (online_field == "key" ? _cursor : ""), cx-220, 215 + step * 2, 440, true, ""));
+        array_push(list, make_button("online_slot", "Posição da janela: " + string(online_slot), cx-220, 215 + step * 3, 440, true, ""));
+        array_push(list, make_button("online_join_start", "Entrar", cx-220, 215 + step * 4, 440, string_length(online_code) == 5, ""));
+        array_push(list, make_button("back", "Voltar", cx-220, 215 + step * 5, 440, true, ""));
     }
 
     if (screen == "save_slots") {
@@ -393,7 +432,68 @@ run_action = function(_id) {
 
         case "play":
             slot_notice="";
+            screen = "play_menu";
+            break;
+        case "worlds_open":
+            slot_notice="";
             open_save_slots();
+            break;
+        case "online_create_open":
+            screen = "online_create";
+            break;
+        case "online_join_open":
+            online_notice = "";
+            online_field = "code";
+            keyboard_string = online_code;
+            screen = "online_join";
+            break;
+        case "online_players":
+            online_players = online_players >= 4 ? 2 : online_players + 1;
+            break;
+        case "online_continue":
+            online_continue = !online_continue;
+            break;
+        case "online_save":
+            online_save = online_save >= 4 ? 1 : online_save + 1;
+            break;
+        case "online_slot":
+            online_slot = online_slot >= 3 ? 1 : online_slot + 1;
+            break;
+        case "field_code":
+        case "field_host":
+        case "field_key":
+            online_field = string_delete(_id, 1, 6);
+            keyboard_string = variable_instance_get(id, "online_" + online_field);
+            break;
+        case "online_create_start":
+            global.lab_server_host = "";
+            global.lab_server_key = "";
+            global.lab_players = online_players;
+            global.lab_save_slot = online_save;
+            global.lab_continue = online_continue;
+            global.lab_slot = 1;
+            start_online("", true);
+            break;
+        case "online_join_start":
+            // Sem endereço, entra no servidor local; com endereço, a chave de 32 hexadecimais é obrigatória
+            var _host_ok = online_host == "" && online_key == "";
+            if (online_host != "" && string_length(online_key) == 32) {
+                _host_ok = string_length(online_host) >= 4;
+                for (var _char = 1; _char <= string_length(online_host) && _host_ok; _char++) {
+                    _host_ok = string_pos(string_char_at(online_host, _char), "abcdefghijklmnopqrstuvwxyz0123456789.-") > 0;
+                }
+            }
+            if (!_host_ok) {
+                online_notice = "Endereço ou chave inválidos (a chave tem 32 caracteres 0-9 e a-f).";
+                break;
+            }
+            global.lab_server_host = online_host;
+            global.lab_server_key = online_key;
+            global.lab_players = 2;
+            global.lab_save_slot = 1;
+            global.lab_continue = false;
+            global.lab_slot = online_slot;
+            start_online(online_code, false);
             break;
         case "delete_confirm":
             if (delete_save_slot >= 1 && delete_save_slot <= SAVE_SLOT_COUNT) {
@@ -485,7 +585,9 @@ run_action = function(_id) {
             waiting_key = "";
             dropdown_open = false;
             revert_timer = 0;
-            if (screen == "new_game" && !game_over) open_save_slots();
+            if (screen == "online_create" || screen == "online_join") screen = "play_menu";
+            else if (screen == "save_slots" && !in_game) screen = "play_menu";
+            else if (screen == "new_game" && !game_over) open_save_slots();
             else if (screen == "delete_save") {
                 delete_save_slot = -1;
                 open_save_slots();
@@ -597,6 +699,17 @@ run_action = function(_id) {
             settings_save();
             break;
     }
+};
+
+// Abre a sala cooperativa escolhida nas telas de jogo online (anfitrião cria; convidado entra pelo código)
+start_online = function(_code, _host) {
+    lab_movement = new LabMovement(_code, true);
+    global.lab_launch_consumed = true;
+    persistent = lab_movement.use_world;
+    scr_lab_layout_window(lab_movement.is_host);
+    global.view_w = BASE_WIDTH;
+    global.view_h = BASE_HEIGHT;
+    settings_sync_render();
 };
 
 // Arena local de movimento para o desenvolvimento do cooperativo.

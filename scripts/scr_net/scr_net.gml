@@ -1,4 +1,4 @@
-#macro A0_MOVEMENT_LAB false
+#macro A0_MOVEMENT_LAB true
 #macro MovementLab:A0_MOVEMENT_LAB true
 
 // Tolera o atraso normal dos snapshots. Durante o movimento, cada ajuste é menor que um passo.

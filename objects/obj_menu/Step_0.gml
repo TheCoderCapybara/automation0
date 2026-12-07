@@ -102,6 +102,17 @@ if (screen == "new_game") {
     keyboard_string = seed_input;
 }
 
+// Tela de entrar em jogo online: o teclado preenche o campo escolhido (Ctrl+V cola)
+if (screen == "online_join") {
+    if (keyboard_check(vk_control) && keyboard_check_pressed(ord("V"))) keyboard_string = clipboard_get_text();
+    if (online_field == "code") online_code = string_copy(string_digits(keyboard_string), 1, 5);
+    if (online_field == "host") online_host = string_copy(string_lower(string_replace_all(string_replace_all(keyboard_string, "https://", ""), " ", "")), 1, 100);
+    if (online_field == "key") online_key = string_copy(string_lower(string_replace_all(keyboard_string, " ", "")), 1, 32);
+    if (online_field == "code") keyboard_string = online_code;
+    if (online_field == "host") keyboard_string = online_host;
+    if (online_field == "key") keyboard_string = online_key;
+}
+
 // Atalhos de teclado (Esc fecha a lista, volta uma tela ou, na pausa, volta ao jogo)
 if (input_delay > 0) {
     input_delay -= 1;
