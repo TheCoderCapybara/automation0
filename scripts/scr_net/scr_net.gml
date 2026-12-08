@@ -101,14 +101,30 @@ function scr_online_find_node() {
 }
 
 // Abre o lançador escondido, com o Node que acompanha o jogo. Devolve o motivo da falha, ou "" se abriu.
+// O GML não abre programas sozinho: o jogo grava um script curto (VBS) na pasta de dados e o abre com url_open;
+// o script roda o Node com a janela escondida e descobre sozinho a pasta de dados (sem acentos no arquivo).
 function scr_online_start_launcher() {
     var _script = scr_online_find_launcher();
     if (os_type != os_windows || _script == "") return "Não achei a pasta online ao lado do jogo.";
+    _script = string_replace_all(_script, "/", "\\");
+    var _node = string_replace_all(scr_online_find_node(), "/", "\\");
     if (file_exists("online_host.json")) file_delete("online_host.json");
+    var _file = file_text_open_write("online_start.vbs");
+    if (_file < 0) return "Não consegui preparar a abertura do servidor.";
+    var _q = chr(34);
+    file_text_write_string(_file, "Set fso = CreateObject(" + _q + "Scripting.FileSystemObject" + _q + ")");
+    file_text_writeln(_file);
+    file_text_write_string(_file, "folder = fso.GetParentFolderName(WScript.ScriptFullName)");
+    file_text_writeln(_file);
+    file_text_write_string(_file, "command = " + _q+_q+_q + _node + _q+_q + " " + _q+_q + _script + _q+_q + " " + _q+_q+_q
+        + " & folder & " + _q + "\\online_host.json" + _q+_q + " " + _q+_q+_q + " & folder & " + _q + "\\online_alive.txt" + _q+_q+_q);
+    file_text_writeln(_file);
+    file_text_write_string(_file, "CreateObject(" + _q + "WScript.Shell" + _q + ").Run command, 0, False");
+    file_text_writeln(_file);
+    file_text_close(_file);
     global.online_launcher_on = true;
     scr_online_heartbeat(true);
-    var _arguments = "\"" + _script + "\" \"" + game_save_id + "online_host.json\" \"" + game_save_id + "online_alive.txt\"";
-    execute_shell_simple(scr_online_find_node(), _arguments, working_directory, 0);
+    url_open(game_save_id + "online_start.vbs");
     return "";
 }
 
