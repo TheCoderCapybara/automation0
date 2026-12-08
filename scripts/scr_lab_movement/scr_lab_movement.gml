@@ -74,6 +74,7 @@ function LabMovement(_join_code, _world = false) constructor {
     continue_world = false;
     // Pausa local: só abre o menu do jogador, o mundo segue para os demais
     pause_open = false;
+    invite_notice_until = 0;  // Até quando mostrar o aviso de convite copiado
     leave_requested = false;
     // Reconexão do convidado depois de uma queda de rede
     was_connected = false;
@@ -133,7 +134,7 @@ function LabMovement(_join_code, _world = false) constructor {
     failed = false;
     host_actor = noone;
     guest_actor = noone;
-    status_text = "Conectando ao laboratório local...";
+    status_text = "Conectando à sala...";
 
     stop = function() {
         if (instance_exists(host_actor)) instance_destroy(host_actor);
@@ -192,7 +193,10 @@ function LabMovement(_join_code, _world = false) constructor {
         var _failed_route = route;
         stop();
         failed = true;
-        status_text = "Conexão encerrada em " + _failed_route + ". Motivo: " + _reason + ".";
+        var _friendly = "A conexão com a sala foi encerrada.";
+        if (_failed_route == "/lab/register") _friendly = "Não encontrei o servidor do anfitrião. Confira o convite e se a sala está aberta.";
+        if (_failed_route == "/lab/movement/join") _friendly = "Sala não encontrada ou já cheia. Confira o convite.";
+        status_text = _friendly + "   (" + _failed_route + ": " + _reason + ")   Esc para voltar ao menu.";
         show_debug_message("A0 NET FALHA rota=" + _failed_route + " motivo=" + _reason);
     };
 
@@ -1564,6 +1568,11 @@ function LabMovement(_join_code, _world = false) constructor {
                 case "/lab/movement/join":
                     room_code = _reply.id;
                     host_account = _reply.host;
+                    // O anfitrião recebe o convite já copiado: é só colar para o amigo
+                    if (is_host) {
+                        clipboard_set_text(scr_online_invite(room_code));
+                        invite_notice_until = current_time + 8000;
+                    }
                     post("/relay/ticket", {room: room_code});
                     break;
                 case "/relay/ticket":
@@ -1669,6 +1678,10 @@ function LabMovement(_join_code, _world = false) constructor {
             var _pm = display_get_gui_height() / 2;
             if (point_in_rectangle(_px, _py, _pc - 120, _pm - 52, _pc + 120, _pm - 8)) pause_open = false;
             if (point_in_rectangle(_px, _py, _pc - 120, _pm + 8, _pc + 120, _pm + 52)) leave_requested = true;
+            if (is_host && point_in_rectangle(_px, _py, _pc - 120, _pm + 68, _pc + 120, _pm + 112)) {
+                clipboard_set_text(scr_online_invite(room_code));
+                invite_notice_until = current_time + 3000;
+            }
         }
         if (use_world && !instance_exists(world_avatar)) {
             if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
@@ -1826,6 +1839,7 @@ function LabMovement(_join_code, _world = false) constructor {
             if (is_host) {
                 _message = array_length(peers) >= players_count - 1 ? "Anfitrião   |   " + string(players_count) + " jogadores"
                     : "Aguardando jogadores (" + string(array_length(peers) + 1) + "/" + string(players_count) + ")   |   Código: " + room_code;
+                if (array_length(peers) < players_count - 1 && current_time < invite_notice_until) _message = "Convite copiado! Cole (Ctrl+V) para o amigo   |   Código: " + room_code;
             } else {
                 _message = "Convidado   |   Sala de " + string(players_count) + " jogadores";
             }
@@ -1898,11 +1912,13 @@ function LabMovement(_join_code, _world = false) constructor {
             draw_set_color(make_color_rgb(44, 67, 78));
             draw_rectangle(_pause_x - 120, _pause_y - 52, _pause_x + 120, _pause_y - 8, false);
             draw_rectangle(_pause_x - 120, _pause_y + 8, _pause_x + 120, _pause_y + 52, false);
+            if (is_host) draw_rectangle(_pause_x - 120, _pause_y + 68, _pause_x + 120, _pause_y + 112, false);
             draw_set_color(c_white);
             draw_set_halign(fa_center);
             draw_set_valign(fa_middle);
             draw_text(_pause_x, _pause_y - 30, "Voltar ao jogo");
             draw_text(_pause_x, _pause_y + 30, "Sair da sala");
+            if (is_host) draw_text(_pause_x, _pause_y + 90, current_time < invite_notice_until ? "Convite copiado!" : "Copiar convite");
             draw_text(_pause_x, _pause_y - 76, "Pausa local: o jogo continua para os outros");
         }
         draw_set_halign(fa_left);

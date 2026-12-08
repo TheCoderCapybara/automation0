@@ -23,7 +23,7 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "online_join" && screen != "online_create" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -180,15 +180,67 @@ if (screen == "quit") {
     }
 }
 
-// Tela de entrar em jogo online: nome de cada campo (o texto digitado fica dentro do botão) e aviso
-if (screen == "online_join") {
-    var _names = ["Código da sala", "Endereço do túnel (vazio = local)", "Chave do túnel"];
-    for (var _f = 0; _f < 3; _f++) {
-        draw_set_color(make_color_rgb(165, 190, 203));
-        draw_text_transformed(cx, 215 + _f * (button_h + button_gap) - 12, _names[_f], 1, 1, 0);
+// Telas de jogo online: cabeçalho no mesmo estilo do seletor de mundos, com uma linha de ajuda
+if (screen == "play_menu" || screen == "online_create" || screen == "online_join" || screen == "online_wait") {
+    draw_set_color(make_color_rgb(13, 21, 31));
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    var _head = "Jogar";
+    var _help = "Escolha como você quer jogar";
+    if (screen == "online_create") { _head = "Criar jogo online"; _help = "O servidor abre sozinho. Amigos de outras redes entram com o convite."; }
+    if (screen == "online_join") { _head = "Entrar em jogo online"; _help = "Cole o convite que o anfitrião enviou (Ctrl+V)."; }
+    if (screen == "online_wait") { _head = "Preparando a sala"; _help = "Abrindo o servidor e o túnel para os amigos..."; }
+    draw_set_color(make_color_rgb(207, 215, 222));
+    draw_text_transformed(cx, 76, _head, 2.6, 2.6, 0);
+    draw_set_color(make_color_rgb(119, 142, 156));
+    draw_line(cx-260,110,cx-25,110);
+    draw_line(cx+25,110,cx+260,110);
+    draw_line(cx,103,cx+7,110);
+    draw_line(cx,103,cx-7,110);
+    draw_line(cx,117,cx+7,110);
+    draw_line(cx,117,cx-7,110);
+    draw_set_color(make_color_rgb(165, 190, 203));
+    draw_text_transformed(cx, 150, _help, 1.1, 1.1, 0);
+    // Aviso de erro, em vermelho claro, logo abaixo da ajuda
+    if (online_notice != "") {
+        draw_set_color(make_color_rgb(255, 128, 128));
+        draw_text_transformed(cx, 185, online_notice, 1, 1, 0);
     }
-    draw_set_color(c_red);
-    draw_text_transformed(cx, 190, online_notice, 1, 1, 0);
+    draw_set_color(c_white);
+}
+
+// Tela de criar: resumo do que será aberto
+if (screen == "online_create") {
+    draw_set_color(make_color_rgb(119, 142, 156));
+    draw_text_transformed(cx, 590, "Precisa do Node.js. Para amigos em outras redes, instale também o cloudflared.", 0.9, 0.9, 0);
+    draw_set_color(c_white);
+}
+
+// Tela de entrar: o texto do convite dentro do campo (mostra só o código quando o convite é longo)
+if (screen == "online_join") {
+    var _cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
+    var _shown = online_invite;
+    var _at = string_pos("@", online_invite);
+    if (_at > 0) _shown = "Convite colado (código " + string_copy(online_invite, 1, _at - 1) + ")";
+    if (online_invite == "") _shown = "";
+    draw_set_color(c_white);
+    draw_text_transformed(cx, 250 + button_h / 2, _shown + (_at > 0 ? "" : _cursor), 1.25, 1.25, 0);
+    if (online_invite == "") {
+        draw_set_color(make_color_rgb(119, 142, 156));
+        draw_text_transformed(cx, 250 + button_h / 2 + 22, "ex.: 48213", 0.9, 0.9, 0);
+        draw_set_color(c_white);
+    }
+}
+
+// Tela de espera: pontinhos animados e o passo atual
+if (screen == "online_wait") {
+    var _dots = string_copy("...", 1, (current_time div 400) mod 4);
+    var _wait = scr_online_launcher_state();
+    var _step_text = "Iniciando o servidor" + _dots;
+    if (is_struct(_wait) && variable_struct_exists(_wait, "key") && _wait.key != "") _step_text = "Servidor pronto. Abrindo o túnel" + _dots;
+    draw_set_color(c_white);
+    draw_text_transformed(cx, 300, _step_text, 1.5, 1.5, 0);
+    draw_set_color(make_color_rgb(119, 142, 156));
+    draw_text_transformed(cx, 340, "Sem túnel, só quem está neste computador consegue entrar.", 0.9, 0.9, 0);
     draw_set_color(c_white);
 }
 
@@ -308,6 +360,52 @@ for (var i = 0; i < array_length(buttons); i++) {
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
         draw_set_alpha(1);
+        draw_set_color(c_white);
+        continue;
+    }
+
+    // Cartões da tela Jogar: ícone, título e uma linha de explicação
+    if (variable_struct_exists(button, "sub")) {
+        var _hot = i == hover_index;
+        var _edge = _hot ? make_color_rgb(220, 229, 232) : make_color_rgb(102, 125, 141);
+        draw_set_color(_hot ? make_color_rgb(44, 70, 90) : make_color_rgb(30, 48, 62));
+        draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, false);
+        draw_set_color(_edge);
+        draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, true);
+        // Ícone desenhado com formas simples, dentro de um quadro à esquerda
+        var _ix = button.x + 52;
+        var _iy = button.y + button.h / 2;
+        draw_rectangle(_ix - 28, _iy - 28, _ix + 28, _iy + 28, true);
+        draw_set_color(c_white);
+        if (button.icon == "join") {
+            draw_triangle(_ix - 6, _iy - 14, _ix - 6, _iy + 14, _ix + 14, _iy, false);
+            draw_rectangle(_ix - 18, _iy - 4, _ix - 6, _iy + 4, false);
+        } else if (button.icon == "create") {
+            draw_rectangle(_ix - 4, _iy - 16, _ix + 4, _iy + 16, false);
+            draw_rectangle(_ix - 16, _iy - 4, _ix + 16, _iy + 4, false);
+        } else {
+            draw_rectangle(_ix - 16, _iy - 16, _ix - 2, _iy - 2, false);
+            draw_rectangle(_ix + 2, _iy - 16, _ix + 16, _iy - 2, false);
+            draw_rectangle(_ix - 16, _iy + 2, _ix - 2, _iy + 16, false);
+            draw_rectangle(_ix + 2, _iy + 2, _ix + 16, _iy + 16, false);
+        }
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+        draw_set_color(c_white);
+        draw_text_transformed(button.x + 104, button.y + 34, button.label, 1.5, 1.5, 0);
+        draw_set_color(make_color_rgb(165, 190, 203));
+        draw_text_transformed(button.x + 104, button.y + 70, button.sub, 1, 1, 0);
+        draw_set_halign(fa_center);
+        draw_set_color(c_white);
+        continue;
+    }
+
+    // Campo de texto do convite: caixa escura com borda
+    if (variable_struct_exists(button, "field")) {
+        draw_set_color(make_color_rgb(8, 13, 20));
+        draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, false);
+        draw_set_color(make_color_rgb(220, 229, 232));
+        draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, true);
         draw_set_color(c_white);
         continue;
     }

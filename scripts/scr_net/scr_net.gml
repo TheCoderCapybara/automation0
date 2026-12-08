@@ -73,3 +73,99 @@ function NetMovementChannel() constructor {
         return json_parse(_text);
     };
 }
+
+// --- Servidor e túnel automáticos do anfitrião ---
+
+// Procura o lançador (online/host_launcher.cjs) ao lado do jogo ou na pasta do projeto
+function scr_online_find_launcher() {
+    var _candidates = [
+        working_directory + "online/host_launcher.cjs",
+        working_directory + "../online/host_launcher.cjs",
+        working_directory + "../automation0/online/host_launcher.cjs",
+        "C:/Jogos/automation0/online/host_launcher.cjs"
+    ];
+    for (var _i = 0; _i < array_length(_candidates); _i++) {
+        if (file_exists(_candidates[_i])) return _candidates[_i];
+    }
+    return "";
+}
+
+function scr_online_has_launcher() {
+    return os_type == os_windows && scr_online_find_launcher() != "";
+}
+
+// Abre o lançador escondido (precisa do Node.js instalado). Devolve o motivo da falha, ou "" se abriu.
+function scr_online_start_launcher() {
+    var _script = scr_online_find_launcher();
+    if (os_type != os_windows || _script == "") return "Não achei a pasta online ao lado do jogo.";
+    if (file_exists("online_host.json")) file_delete("online_host.json");
+    global.online_launcher_on = true;
+    scr_online_heartbeat(true);
+    var _arguments = "\"" + _script + "\" \"" + game_save_id + "online_host.json\" \"" + game_save_id + "online_alive.txt\"";
+    execute_shell_simple("node", _arguments, working_directory, 0);
+    return "";
+}
+
+// Estado escrito pelo lançador: {state: "starting"|"ready"|"error", key, tunnel, tunnel_note, reason}
+function scr_online_launcher_state() {
+    return json_file_read("online_host.json");
+}
+
+// O lançador se encerra sozinho quando este arquivo para de ser atualizado
+function scr_online_heartbeat(_force) {
+    if (!variable_global_exists("online_launcher_on") || !global.online_launcher_on) return;
+    if (!variable_global_exists("online_beat")) global.online_beat = -100000;
+    if (!_force && current_time - global.online_beat < 5000) return;
+    global.online_beat = current_time;
+    var _file = file_text_open_write("online_alive.txt");
+    if (_file < 0) return;
+    file_text_write_string(_file, string(current_time));
+    file_text_close(_file);
+}
+
+// Convite que o anfitrião envia: só o código na mesma máquina; código@endereço@chave com o túnel aberto
+function scr_online_invite(_room) {
+    var _host = variable_global_exists("lab_invite_host") ? global.lab_invite_host : "";
+    var _key = variable_global_exists("lab_invite_key") ? global.lab_invite_key : "";
+    if (_host == "" || _key == "") return string(_room);
+    return string(_room) + "@" + _host + "@" + _key;
+}
+
+// Lê o convite digitado. Devolve {ok, code, host, key, error}
+function scr_online_parse_invite(_text) {
+    var _result = {ok: false, code: "", host: "", key: "", error: ""};
+    var _first = string_pos("@", _text);
+    if (_first == 0) {
+        _result.code = _text;
+    } else {
+        _result.code = string_copy(_text, 1, _first - 1);
+        var _rest = string_delete(_text, 1, _first);
+        var _second = string_pos("@", _rest);
+        if (_second == 0) {
+            _result.error = "Convite incompleto. Copie o convite inteiro de novo.";
+            return _result;
+        }
+        _result.host = string_copy(_rest, 1, _second - 1);
+        _result.key = string_delete(_rest, 1, _second);
+    }
+    // O código tem 5 dígitos; o endereço só aceita letras, números, ponto e hífen; a chave tem 32 caracteres hexadecimais
+    if (string_length(_result.code) != 5 || string_digits(_result.code) != _result.code) {
+        _result.error = "Código inválido. Ele tem 5 números.";
+        return _result;
+    }
+    if (_first != 0) {
+        var _valid = string_length(_result.host) >= 4 && string_length(_result.key) == 32;
+        for (var _char = 1; _char <= string_length(_result.host) && _valid; _char++) {
+            _valid = string_pos(string_char_at(_result.host, _char), "abcdefghijklmnopqrstuvwxyz0123456789.-") > 0;
+        }
+        for (var _char = 1; _char <= string_length(_result.key) && _valid; _char++) {
+            _valid = string_pos(string_char_at(_result.key, _char), "0123456789abcdef") > 0;
+        }
+        if (!_valid) {
+            _result.error = "Convite inválido. Copie o convite inteiro de novo.";
+            return _result;
+        }
+    }
+    _result.ok = true;
+    return _result;
+}

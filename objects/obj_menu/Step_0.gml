@@ -1,3 +1,6 @@
+// Enquanto uma sala é hospedada, avisa o servidor automático de que o jogo continua aberto
+if (screen == "online_wait" || (is_struct(lab_movement) && lab_movement.is_host)) scr_online_heartbeat(false);
+
 // Garante GUI e superfície corretas mesmo após a primeira criação ou troca de sala.
 if (!instance_exists(obj_camera)) settings_sync_render();
 if (is_struct(lab_movement)) {
@@ -102,15 +105,36 @@ if (screen == "new_game") {
     keyboard_string = seed_input;
 }
 
-// Tela de entrar em jogo online: o teclado preenche o campo escolhido (Ctrl+V cola)
+// Tela de entrar em jogo online: o teclado preenche o convite (Ctrl+V cola)
 if (screen == "online_join") {
     if (keyboard_check(vk_control) && keyboard_check_pressed(ord("V"))) keyboard_string = clipboard_get_text();
-    if (online_field == "code") online_code = string_copy(string_digits(keyboard_string), 1, 5);
-    if (online_field == "host") online_host = string_copy(string_lower(string_replace_all(string_replace_all(keyboard_string, "https://", ""), " ", "")), 1, 100);
-    if (online_field == "key") online_key = string_copy(string_lower(string_replace_all(keyboard_string, " ", "")), 1, 32);
-    if (online_field == "code") keyboard_string = online_code;
-    if (online_field == "host") keyboard_string = online_host;
-    if (online_field == "key") keyboard_string = online_key;
+    var _typed = string_lower(keyboard_string);
+    _typed = string_replace_all(_typed, " ", "");
+    _typed = string_replace_all(_typed, chr(13), "");
+    _typed = string_replace_all(_typed, chr(10), "");
+    _typed = string_replace_all(_typed, chr(9), "");
+    online_invite = string_copy(_typed, 1, online_invite_max);
+    keyboard_string = online_invite;
+    if (keyboard_check_pressed(vk_enter) && string_length(online_invite) >= 5) run_action("online_join_start");
+}
+
+// Esperando o servidor automático: o lançador escreve o estado num arquivo e o jogo só lê
+if (screen == "online_wait") {
+    var _launcher = scr_online_launcher_state();
+    if (is_struct(_launcher) && variable_struct_exists(_launcher, "state")) {
+        if (_launcher.state == "ready") {
+            online_finish_wait(false);
+        } else if (_launcher.state == "error") {
+            global.online_launcher_on = false;
+            online_notice = "Não consegui abrir o servidor automático. Feche outros jogos abertos e tente de novo.";
+            screen = "online_create";
+        }
+    }
+    if (screen == "online_wait" && current_time - online_wait_since > online_wait_limit) {
+        global.online_launcher_on = false;
+        online_notice = "O servidor não abriu. Instale o Node.js (nodejs.org) no seu computador e tente de novo.";
+        screen = "online_create";
+    }
 }
 
 // Atalhos de teclado (Esc fecha a lista, volta uma tela ou, na pausa, volta ao jogo)

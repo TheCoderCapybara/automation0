@@ -21,31 +21,25 @@ O modo online faz parte do jogo normal: **Jogar → Entrar em jogo online / Cria
 
 Envie o `.zip`, peça para extrair e abrir o `.exe`. Peça para jogar cerca de 10 minutos e anotar travamentos, textos sem acento e itens sem ícone. Isso também vale como teste de regressão do solo.
 
-## Teste online no seu computador
+## Jogar online (servidor e túnel automáticos)
 
-1. Servidor, em uma janela do PowerShell que fica aberta: `$env:AUTOMATION0_ENV = 'local'; node online/lab_server.cjs`.
-2. Anfitrião: abra o jogo, **Jogar → Criar jogo online**, escolha jogadores (2 a 4), mundo novo ou salvo e o espaço, e clique em **Criar sala**. O código aparece na tela.
-3. Convidado, em outra instância do jogo: **Jogar → Entrar em jogo online**, digite o código, deixe endereço e chave vazios e escolha a posição da janela (1 a 3, uma por convidado). Clique em **Entrar**.
-4. Siga o roteiro da fábrica compartilhada em `MATRIZ_ACEITACAO_COOPERATIVA.md`.
-5. Se cair, copie as linhas `A0 NET FALHA` do Output. Elas trazem a rota e o motivo.
+O jogo abre sozinho o servidor e, se houver, o túnel gratuito. Quem cria a sala precisa só de:
 
-## Jogar com o amigo pela internet (grátis, sem VPN) — ⛔ aguardando teste real
+- **Node.js** instalado (nodejs.org, versão 22 ou maior), e a pasta `online` do projeto (com `node_modules`) em um destes lugares: ao lado do `.exe`, na pasta acima dele, ou em `C:\Jogos\automation0\online`.
+- **cloudflared**, só para amigos em outras redes: `winget install Cloudflare.cloudflared` (feche e abra o jogo depois). Sem ele, a sala funciona só neste computador.
 
-O servidor continua preso a `127.0.0.1`. O amigo chega por um túnel gratuito do Cloudflare (`trycloudflare.com`, sem conta), que roda no computador do anfitrião. O túnel só é aceito com uma chave aleatória de 128 bits, gerada a cada início do servidor.
+**Anfitrião:** Jogar → **Criar jogo online** → escolha jogadores, mundo novo ou salvo e o espaço → **Criar sala**. O jogo espera o servidor (e o túnel) abrirem; se o túnel demorar, o botão "Jogar sem túnel" libera a sala só para este computador. Quando a sala abre, o **convite já fica copiado**: cole (Ctrl+V) no WhatsApp ou onde quiser. Esc → **Copiar convite** copia de novo.
 
-**Só o anfitrião, uma vez:** instale o `cloudflared` com `winget install Cloudflare.cloudflared`.
+**Amigo (qualquer rede):** Jogar → **Entrar em jogo online** → cole o convite → **Entrar**. O convite tem o código, o endereço do túnel e a chave num só texto (`12345@nome.trycloudflare.com@chave`). Na mesma máquina vale só o código de 5 números.
 
-**Anfitrião, cada partida:**
+O servidor e o túnel fecham sozinhos cerca de 30 segundos depois que o anfitrião sai da sala ou fecha o jogo. Se já houver um servidor aberto à mão, o jogo usa esse (sem túnel automático).
 
-1. Servidor em modo túnel, em uma janela que fica aberta: `$env:AUTOMATION0_ENV = 'local'; $env:AUTOMATION0_LAB_TUNNEL = '1'; node online/lab_server.cjs`. Ele imprime a **Chave dos amigos**.
-2. Túnel, em outra janela que fica aberta: `cloudflared tunnel --url http://127.0.0.1:8788`. Ele imprime um endereço como `https://nome-aleatorio.trycloudflare.com`. Use só a parte `nome-aleatorio.trycloudflare.com`.
-3. No jogo: **Jogar → Criar jogo online**. O anfitrião usa o servidor local direto, sem chave.
-4. Envie ao amigo o código da sala, o endereço do túnel e a chave.
+**Custo:** R$0. O tráfego passa pela internet do anfitrião e o endereço do túnel muda a cada partida.
 
-**Amigo:** **Jogar → Entrar em jogo online**, preenchendo código, endereço do túnel e chave (Ctrl+V cola). Cada amigo usa uma posição de janela diferente.
+**Segurança:** pedidos vindos do túnel sem a chave certa recebem 403. A chave é gerada a cada partida. Não compartilhe o convite em público.
 
-**Custo:** R$0. O tráfego passa pela internet do anfitrião. O endereço do túnel muda a cada vez, e a chave também. Feche o `cloudflared` e o servidor ao terminar.
+**Se falhar:** copie as linhas `A0 NET FALHA` do Output. Elas trazem a rota e o motivo. "O servidor não abriu" quase sempre é Node.js ausente.
 
-**Segurança:** pedidos vindos do túnel sem a chave certa recebem 403. A conta de desenvolvimento só existe com `AUTOMATION0_ENV=local`. Não compartilhe a chave publicamente.
+**Pacote do amigo anfitrião:** copie para ao lado do `.exe` a pasta `online` com `host_launcher.cjs`, `lab_server.cjs`, `src` e `node_modules\ws`.
 
 A sala fecha para novas entradas quando todas as vagas são ocupadas; o jogo pode começar com menos gente que o total.
