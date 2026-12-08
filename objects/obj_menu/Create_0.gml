@@ -775,8 +775,6 @@ start_online = function(_code, _host) {
     lab_movement = new LabMovement(_code, true);
     global.lab_ref = lab_movement;
     persistent = lab_movement.use_world;
-    global.view_w = BASE_WIDTH;
-    global.view_h = BASE_HEIGHT;
     settings_sync_render();
 };
 

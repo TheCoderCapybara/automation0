@@ -229,22 +229,6 @@ if (screen == "online_create") {
     draw_set_color(c_white);
 }
 
-// Tela de entrar: o texto do convite dentro do campo (mostra só o código quando o convite é longo)
-if (screen == "online_join") {
-    var _cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
-    var _shown = online_invite;
-    var _at = string_pos("@", online_invite);
-    if (_at > 0) _shown = "Convite colado (código " + string_copy(online_invite, 1, _at - 1) + ")";
-    if (online_invite == "") _shown = "";
-    draw_set_color(c_white);
-    draw_text_transformed(cx, 250 + button_h / 2, _shown + (_at > 0 ? "" : _cursor), 1.25, 1.25, 0);
-    if (online_invite == "") {
-        draw_set_color(make_color_rgb(119, 142, 156));
-        draw_text_transformed(cx, 250 + button_h / 2 + 22, "ex.: 48213", 0.9, 0.9, 0);
-        draw_set_color(c_white);
-    }
-}
-
 // Tela de espera: pontinhos animados e o passo atual
 if (screen == "online_wait") {
     var _dots = string_copy("...", 1, (current_time div 400) mod 4);
@@ -416,6 +400,17 @@ for (var i = 0; i < array_length(buttons); i++) {
         draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, false);
         draw_set_color(make_color_rgb(220, 229, 232));
         draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, true);
+        // O texto do convite vem depois do fundo do campo (mostra só o código quando o convite é longo)
+        var _cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
+        var _shown = online_invite;
+        var _at = string_pos("@", online_invite);
+        if (_at > 0) _shown = "Convite colado (código " + string_copy(online_invite, 1, _at - 1) + ")";
+        draw_set_color(c_white);
+        draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, _shown + (_at > 0 ? "" : _cursor), 1.25, 1.25, 0);
+        if (online_invite == "") {
+            draw_set_color(make_color_rgb(119, 142, 156));
+            draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2 + 22, "ex.: 48213", 0.9, 0.9, 0);
+        }
         draw_set_color(c_white);
         continue;
     }
