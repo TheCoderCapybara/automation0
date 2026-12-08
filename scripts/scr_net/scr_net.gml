@@ -100,9 +100,19 @@ function scr_online_find_node() {
     return "node";
 }
 
+// Roda um comando do Windows pela função system() do msvcrt.dll (o GML não abre programas sozinho)
+function scr_online_run(_command) {
+    if (!variable_global_exists("online_system")) {
+        global.online_system = external_define("msvcrt.dll", "system", dll_cdecl, ty_real, 1, ty_string);
+    }
+    if (global.online_system < 0) return false;
+    external_call(global.online_system, _command);
+    return true;
+}
+
 // Abre o lançador escondido, com o Node que acompanha o jogo. Devolve o motivo da falha, ou "" se abriu.
-// O GML não abre programas sozinho: o jogo grava um script curto (VBS) na pasta de dados e o abre com url_open;
-// o script roda o Node com a janela escondida e descobre sozinho a pasta de dados (sem acentos no arquivo).
+// O jogo grava um script curto (VBS) na pasta de dados e o executa com o wscript; o script roda o Node com a janela
+// escondida e descobre sozinho a pasta de dados (assim o nome do usuário, com acentos, não entra no comando).
 function scr_online_start_launcher() {
     var _script = scr_online_find_launcher();
     if (os_type != os_windows || _script == "") return "Não achei a pasta online ao lado do jogo.";
@@ -124,7 +134,14 @@ function scr_online_start_launcher() {
     file_text_close(_file);
     global.online_launcher_on = true;
     scr_online_heartbeat(true);
-    url_open(game_save_id + "online_start.vbs");
+    // O caminho do script usa %LOCALAPPDATA% para não carregar o nome do usuário no comando
+    var _marker = "\\AppData\\Local\\";
+    var _at = string_pos(_marker, game_save_id);
+    var _vbs = _at > 0 ? "%LOCALAPPDATA%\\" + string_delete(game_save_id, 1, _at - 1 + string_length(_marker)) + "online_start.vbs" : game_save_id + "online_start.vbs";
+    if (!scr_online_run("start " + chr(34) + chr(34) + " /b wscript.exe //nologo " + chr(34) + _vbs + chr(34))) {
+        global.online_launcher_on = false;
+        return "Não consegui abrir o servidor automático neste computador.";
+    }
     return "";
 }
 
