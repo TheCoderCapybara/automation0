@@ -132,7 +132,7 @@ if (screen == "online_wait") {
     }
     if (screen == "online_wait" && current_time - online_wait_since > online_wait_limit) {
         global.online_launcher_on = false;
-        online_notice = "O servidor não abriu. Instale o Node.js (nodejs.org) no seu computador e tente de novo.";
+        online_notice = "O servidor não abriu. Feche o jogo, abra de novo e tente outra vez. Se persistir, reinstale o jogo.";
         screen = "online_create";
     }
 }

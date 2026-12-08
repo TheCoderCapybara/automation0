@@ -1840,6 +1840,8 @@ function LabMovement(_join_code, _world = false) constructor {
                 _message = array_length(peers) >= players_count - 1 ? "Anfitrião   |   " + string(players_count) + " jogadores"
                     : "Aguardando jogadores (" + string(array_length(peers) + 1) + "/" + string(players_count) + ")   |   Código: " + room_code;
                 if (array_length(peers) < players_count - 1 && current_time < invite_notice_until) _message = "Convite copiado! Cole (Ctrl+V) para o amigo   |   Código: " + room_code;
+                // Sem túnel, só quem está neste computador consegue entrar
+                if (array_length(peers) < players_count - 1 && variable_global_exists("lab_invite_host") && global.lab_invite_host == "") _message += "   (sem túnel: só neste computador)";
             } else {
                 _message = "Convidado   |   Sala de " + string(players_count) + " jogadores";
             }

@@ -211,7 +211,7 @@ if (screen == "play_menu" || screen == "online_create" || screen == "online_join
 // Tela de criar: resumo do que será aberto
 if (screen == "online_create") {
     draw_set_color(make_color_rgb(119, 142, 156));
-    draw_text_transformed(cx, 590, "Precisa do Node.js. Para amigos em outras redes, instale também o cloudflared.", 0.9, 0.9, 0);
+    draw_text_transformed(cx, 590, "Tudo já vem com o jogo. Amigos de outras redes entram com o convite.", 0.9, 0.9, 0);
     draw_set_color(c_white);
 }
 

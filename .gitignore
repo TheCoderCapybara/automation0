@@ -64,3 +64,6 @@ Temporary Items
 /automation-online.sqlite-wal
 /automation0-auditoria.zip
 /online/node_modules/
+
+# Included Files gerados por tools/prepare_included_files.cjs (Node, cloudflared e servidor online).
+/datafiles/

@@ -23,10 +23,15 @@ Envie o `.zip`, peça para extrair e abrir o `.exe`. Peça para jogar cerca de 1
 
 ## Jogar online (servidor e túnel automáticos)
 
-O jogo abre sozinho o servidor e, se houver, o túnel gratuito. Quem cria a sala precisa só de:
+O instalador já leva tudo (servidor, Node.js e cloudflared como Included Files): o jogador não instala nada. O jogo abre sozinho o servidor e o túnel gratuito.
 
-- **Node.js** instalado (nodejs.org, versão 22 ou maior), e a pasta `online` do projeto (com `node_modules`) em um destes lugares: ao lado do `.exe`, na pasta acima dele, ou em `C:\Jogos\automation0\online`.
-- **cloudflared**, só para amigos em outras redes: `winget install Cloudflare.cloudflared` (feche e abra o jogo depois). Sem ele, a sala funciona só neste computador.
+**Uma vez, antes de gerar o instalador** (na pasta do projeto, com `npm --prefix online install` já feito):
+
+1. `node tools/prepare_included_files.cjs`. Ele copia o servidor para `datafiles/online`, baixa o `node.exe` (oficial, hash conferido) e o `cloudflared.exe` (versão 2026.12.0, hash fixo) para `datafiles/` e registra tudo em `IncludedFiles` do `Automation0.yyp`.
+2. Abra o projeto na IDE e confira a lista em **Included Files**. Se algum arquivo faltar, adicione-o ali pela própria IDE.
+3. Gere o instalador normalmente. O pacote cresce cerca de 100 MB por causa do Node e do cloudflared.
+
+Em desenvolvimento (sem `node.exe` ao lado do jogo), o jogo usa o Node instalado e procura a pasta `online` em `C:\Jogos\automation0\online`.
 
 **Anfitrião:** Jogar → **Criar jogo online** → escolha jogadores, mundo novo ou salvo e o espaço → **Criar sala**. O jogo espera o servidor (e o túnel) abrirem; se o túnel demorar, o botão "Jogar sem túnel" libera a sala só para este computador. Quando a sala abre, o **convite já fica copiado**: cole (Ctrl+V) no WhatsApp ou onde quiser. Esc → **Copiar convite** copia de novo.
 
@@ -38,8 +43,6 @@ O servidor e o túnel fecham sozinhos cerca de 30 segundos depois que o anfitri�
 
 **Segurança:** pedidos vindos do túnel sem a chave certa recebem 403. A chave é gerada a cada partida. Não compartilhe o convite em público.
 
-**Se falhar:** copie as linhas `A0 NET FALHA` do Output. Elas trazem a rota e o motivo. "O servidor não abriu" quase sempre é Node.js ausente.
-
-**Pacote do amigo anfitrião:** copie para ao lado do `.exe` a pasta `online` com `host_launcher.cjs`, `lab_server.cjs`, `src` e `node_modules\ws`.
+**Se falhar:** copie as linhas `A0 NET FALHA` do Output. Elas trazem a rota e o motivo. "O servidor não abriu" quase sempre é antivírus bloqueando o `node.exe` ou Included Files fora do pacote.
 
 A sala fecha para novas entradas quando todas as vagas são ocupadas; o jogo pode começar com menos gente que o total.

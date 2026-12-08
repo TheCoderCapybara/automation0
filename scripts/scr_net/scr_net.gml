@@ -94,7 +94,13 @@ function scr_online_has_launcher() {
     return os_type == os_windows && scr_online_find_launcher() != "";
 }
 
-// Abre o lançador escondido (precisa do Node.js instalado). Devolve o motivo da falha, ou "" se abriu.
+// Node.js que acompanha o jogo (Included Files); sem ele, usa o Node instalado no computador (desenvolvimento)
+function scr_online_find_node() {
+    if (file_exists(working_directory + "node.exe")) return working_directory + "node.exe";
+    return "node";
+}
+
+// Abre o lançador escondido, com o Node que acompanha o jogo. Devolve o motivo da falha, ou "" se abriu.
 function scr_online_start_launcher() {
     var _script = scr_online_find_launcher();
     if (os_type != os_windows || _script == "") return "Não achei a pasta online ao lado do jogo.";
@@ -102,7 +108,7 @@ function scr_online_start_launcher() {
     global.online_launcher_on = true;
     scr_online_heartbeat(true);
     var _arguments = "\"" + _script + "\" \"" + game_save_id + "online_host.json\" \"" + game_save_id + "online_alive.txt\"";
-    execute_shell_simple("node", _arguments, working_directory, 0);
+    execute_shell_simple(scr_online_find_node(), _arguments, working_directory, 0);
     return "";
 }
 
