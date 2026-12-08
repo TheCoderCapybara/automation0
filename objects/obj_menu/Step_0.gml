@@ -4,6 +4,8 @@ if (screen == "online_wait" || (is_struct(lab_movement) && lab_movement.is_host)
 // Garante GUI e superfície corretas mesmo após a primeira criação ou troca de sala.
 if (!instance_exists(obj_camera)) settings_sync_render();
 if (is_struct(lab_movement)) {
+    // Com o menu de pausa aberto (outra instância deste objeto), este jogador fica parado
+    lab_movement.pause_open = instance_number(obj_menu) > 1;
     var _leave = lab_movement.leave_requested;
     if (keyboard_check_pressed(vk_escape) && !_leave) {
         if (room == Room1 && instance_exists(lab_movement.world_gui)) {
@@ -17,9 +19,11 @@ if (is_struct(lab_movement)) {
                 exit;
             }
         }
-        // No mundo cooperativo, Esc abre e fecha o menu de pausa local; sair da sala é uma escolha do menu
+        // No mundo online, Esc abre o mesmo menu de pausa do jogo solo, sem congelar o mundo dos outros
         if (room == Room1 && lab_movement.use_world) {
-            lab_movement.pause_open = !lab_movement.pause_open;
+            if (instance_number(obj_menu) == 1 && current_time - global.lab_pause_closed > 250) {
+                instance_create_depth(0, 0, -100, obj_menu, { in_game: true });
+            }
             exit;
         }
         _leave = true;
@@ -31,6 +35,7 @@ if (is_struct(lab_movement)) {
         if (room == Room1 && lab_movement.use_world) {
             global.lab_world_seed = -1;
             global.lab_is_guest = false;
+            global.lab_ref = undefined;
             persistent = false;
             instance_destroy();
             room_goto(rm_menu);
@@ -115,7 +120,7 @@ if (screen == "online_join") {
     _typed = string_replace_all(_typed, chr(9), "");
     online_invite = string_copy(_typed, 1, online_invite_max);
     keyboard_string = online_invite;
-    if (keyboard_check_pressed(vk_enter) && string_length(online_invite) >= 5) run_action("online_join_start");
+    if (keyboard_check_pressed(vk_enter) && kb_focus_id == "" && string_length(online_invite) >= 5) run_action("online_join_start");
 }
 
 // Esperando o servidor automático: o lançador escreve o estado num arquivo e o jogo só lê
@@ -150,7 +155,7 @@ if (input_delay > 0) {
         exit;
     }
 }
-if (keyboard_check_pressed(vk_enter) && screen == "new_game") {
+if (keyboard_check_pressed(vk_enter) && screen == "new_game" && kb_focus_id == "") {
     run_action("start");
 }
 
@@ -189,19 +194,78 @@ for (var i = 0; i < array_length(buttons); i++) {
     }
 }
 
-// Clique nos botões da tela atual.
+// Navegação por teclado: as setas levam o foco ao botão mais próximo naquela direção
+var mouse_hover = hover_index;
+if (screen != last_nav_screen) {
+    last_nav_screen = screen;
+    kb_focus_id = "";
+}
+if ((mouse_gui_x != last_mouse_x || mouse_gui_y != last_mouse_y) && mouse_hover != -1) kb_focus_id = "";
+last_mouse_x = mouse_gui_x;
+last_mouse_y = mouse_gui_y;
+var _dir_x = keyboard_check_pressed(vk_right) - keyboard_check_pressed(vk_left);
+var _dir_y = keyboard_check_pressed(vk_down) - keyboard_check_pressed(vk_up);
+if (_dir_x != 0 || _dir_y != 0) {
+    var _from = -1;
+    for (var i = 0; i < array_length(buttons); i++) {
+        if (buttons[i].id == kb_focus_id && buttons[i].enabled) _from = i;
+    }
+    if (_from == -1) _from = mouse_hover;
+    var _best = -1;
+    var _best_score = 1000000;
+    for (var i = 0; i < array_length(buttons); i++) {
+        var _candidate = buttons[i];
+        if (!_candidate.enabled || variable_struct_exists(_candidate, "field") || i == _from) continue;
+        if (_from == -1) {
+            // Sem foco nem mouse em cima: começa pelo primeiro botão da tela
+            _best = i;
+            break;
+        }
+        var _dx = (_candidate.x + _candidate.w / 2) - (buttons[_from].x + buttons[_from].w / 2);
+        var _dy = (_candidate.y + _candidate.h / 2) - (buttons[_from].y + buttons[_from].h / 2);
+        var _along = _dx * _dir_x + _dy * _dir_y;
+        if (_along <= 0) continue;
+        var _score = _along + 2 * (abs(_dx * _dir_y) + abs(_dy * _dir_x));
+        if (_score < _best_score) {
+            _best_score = _score;
+            _best = i;
+        }
+    }
+    if (_best != -1) kb_focus_id = buttons[_best].id;
+}
+// O foco do teclado aparece como se o mouse estivesse sobre o botão
+var _focus_index = -1;
+if (kb_focus_id != "") {
+    for (var i = 0; i < array_length(buttons); i++) {
+        if (buttons[i].id == kb_focus_id && buttons[i].enabled) _focus_index = i;
+    }
+    if (_focus_index == -1) kb_focus_id = "";
+}
+if (_focus_index != -1) hover_index = _focus_index;
+
+// Enter ou Espaço confirmam o botão com o foco do teclado
+if (_focus_index != -1 && input_delay <= 0 && (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space))) {
+    run_action(buttons[_focus_index].id);
+    if (instance_exists(id)) {
+        buttons = build_buttons();
+        hover_index = -1;
+    }
+    exit;
+}
+
+// Clique nos botões da tela atual (vale o botão sob o mouse, não o foco do teclado).
 if (mouse_check_button_pressed(mb_left)) {
     // Com a lista de resoluções aberta, só ela e a caixa respondem; um clique fora só fecha a lista
     if (dropdown_open) {
-        var clicked_id = (hover_index != -1) ? buttons[hover_index].id : "";
+        var clicked_id = (mouse_hover != -1) ? buttons[mouse_hover].id : "";
         if (clicked_id != "res_toggle" && string_pos("res_option_", clicked_id) != 1) {
             dropdown_open = false;
-            hover_index = -1;
+            mouse_hover = -1;
         }
     }
 
-    if (hover_index != -1) {
-        run_action(buttons[hover_index].id);
+    if (mouse_hover != -1) {
+        run_action(buttons[mouse_hover].id);
         if (instance_exists(id)) {
             buttons = build_buttons();
             hover_index = -1;

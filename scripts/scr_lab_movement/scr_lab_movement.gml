@@ -2,6 +2,16 @@ function scr_lab_world_active() {
     return room == Room1 && variable_global_exists("lab_world_seed") && global.lab_world_seed >= 0;
 }
 
+// Sessão online em andamento (indefinida fora dela); o menu de pausa a usa para copiar o convite e sair da sala
+function scr_lab_session() {
+    return (variable_global_exists("lab_ref") && is_struct(global.lab_ref)) ? global.lab_ref : undefined;
+}
+
+// Menu de pausa aberto no mundo online: o mundo segue para os outros, mas este jogador fica parado
+function scr_lab_paused() {
+    return scr_lab_world_active() && instance_number(obj_menu) > 1;
+}
+
 // O convidado não simula o mundo: relógio, imposto e geração de recursos pertencem ao anfitrião.
 function scr_lab_guest() {
     return scr_lab_world_active() && variable_global_exists("lab_is_guest") && global.lab_is_guest;
@@ -1670,19 +1680,6 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         if (!connected) return;
-        // Menu de pausa local: continuar ou sair da sala
-        if (pause_open && mouse_check_button_pressed(mb_left)) {
-            var _px = device_mouse_x_to_gui(0);
-            var _py = device_mouse_y_to_gui(0);
-            var _pc = display_get_gui_width() / 2;
-            var _pm = display_get_gui_height() / 2;
-            if (point_in_rectangle(_px, _py, _pc - 120, _pm - 52, _pc + 120, _pm - 8)) pause_open = false;
-            if (point_in_rectangle(_px, _py, _pc - 120, _pm + 8, _pc + 120, _pm + 52)) leave_requested = true;
-            if (is_host && point_in_rectangle(_px, _py, _pc - 120, _pm + 68, _pc + 120, _pm + 112)) {
-                clipboard_set_text(scr_online_invite(room_code));
-                invite_notice_until = current_time + 3000;
-            }
-        }
         if (use_world && !instance_exists(world_avatar)) {
             if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
             bind_world_avatar();
@@ -1867,11 +1864,15 @@ function LabMovement(_join_code, _world = false) constructor {
                 draw_text(_cx + 120, 152, "Cancelar");
             }
         } else if (!instance_exists(world_gui) || (!world_gui.show_inventory && placing_building == "")) {
-            draw_set_color(make_color_rgb(18, 34, 43));
-            draw_rectangle(_cx - 241, 24, _cx + 241, 76, false);
-            draw_set_color(c_white);
-            draw_text(_cx, 40, _message);
-            draw_text(_cx, 62, "Inventário   |   Clique direito no depósito");
+            // Como no jogo solo, a faixa de status só aparece quando há algo a avisar
+            var _waiting = is_host && array_length(peers) < players_count - 1;
+            if (!connected || failed || reconnecting || _waiting || current_time < busy_notice) {
+                var _half = max(241, string_width(_message) / 2 + 24);
+                draw_set_color(make_color_rgb(18, 34, 43));
+                draw_rectangle(_cx - _half, 24, _cx + _half, 58, false);
+                draw_set_color(c_white);
+                draw_text(_cx, 41, _message);
+            }
         }
         var _left = 0, _top = 0, _width = room_width, _height = room_height;
         if (use_world && instance_exists(obj_camera)) {
@@ -1903,26 +1904,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 (_drop_y - _top) * display_get_gui_height() / _height, _scale, _scale, 0, c_white, 1);
         }
         drop_view = _views;
-        // Menu de pausa local: o mundo continua para os outros jogadores
-        if (pause_open) {
-            var _pause_x = display_get_gui_width() / 2;
-            var _pause_y = display_get_gui_height() / 2;
-            draw_set_alpha(0.55);
-            draw_set_color(c_black);
-            draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
-            draw_set_alpha(1);
-            draw_set_color(make_color_rgb(44, 67, 78));
-            draw_rectangle(_pause_x - 120, _pause_y - 52, _pause_x + 120, _pause_y - 8, false);
-            draw_rectangle(_pause_x - 120, _pause_y + 8, _pause_x + 120, _pause_y + 52, false);
-            if (is_host) draw_rectangle(_pause_x - 120, _pause_y + 68, _pause_x + 120, _pause_y + 112, false);
-            draw_set_color(c_white);
-            draw_set_halign(fa_center);
-            draw_set_valign(fa_middle);
-            draw_text(_pause_x, _pause_y - 30, "Voltar ao jogo");
-            draw_text(_pause_x, _pause_y + 30, "Sair da sala");
-            if (is_host) draw_text(_pause_x, _pause_y + 90, current_time < invite_notice_until ? "Convite copiado!" : "Copiar convite");
-            draw_text(_pause_x, _pause_y - 76, "Pausa local: o jogo continua para os outros");
-        }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
     };

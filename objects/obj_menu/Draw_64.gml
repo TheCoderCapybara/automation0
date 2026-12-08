@@ -23,11 +23,36 @@ matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "new_game" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
 draw_set_color(c_white);
+
+// Novo mundo: fundo e cabeçalho no mesmo estilo do seletor de mundos
+if (screen == "new_game") {
+    draw_set_color(make_color_rgb(13, 21, 31));
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    draw_header("Novo mundo", "Mundo " + string(selected_save_slot) + ": escolha o tipo de ilha e a economia");
+}
+
+// Menu principal e pausa: painel translúcido atrás dos botões, para o texto ler bem sobre qualquer fundo
+if (screen == "main" || screen == "quit") {
+    draw_set_alpha(0.55);
+    draw_set_color(make_color_rgb(8, 13, 20));
+    draw_rectangle(cx - 240, title_y - 70, cx + 240, 660, false);
+    draw_set_alpha(1);
+    draw_set_color(make_color_rgb(102, 125, 141));
+    draw_rectangle(cx - 240, title_y - 70, cx + 240, 660, true);
+    draw_set_color(c_white);
+}
+
+// Pausa no mundo online: lembra que o jogo segue para os outros jogadores
+if (screen == "main" && in_game && is_struct(scr_lab_session()) && scr_lab_world_active()) {
+    draw_set_color(make_color_rgb(165, 190, 203));
+    draw_text_transformed(cx, 230, "O jogo continua para os outros jogadores", 1, 1, 0);
+    draw_set_color(c_white);
+}
 
 // Tela de fim de jogo: o que aconteceu (dados guardados pelo obj_game)
 if (screen == "game_over") {
@@ -133,12 +158,8 @@ if (screen == "statistics") {
     draw_text(cx,612,"Página "+string(achievement_page+1)+" / "+string(ceil(array_length(catalog)/10)));
 }
 if (screen == "new_game") {
-    draw_text(172,328,"Tipo de ilha ("+string(profile_achievement_count())+")");
+    draw_text(172,328,"Tipo de ilha (conquistas: "+string(profile_achievement_count())+")");
     draw_text(1107,328,"Economia");
-}
-// Subtítulo da tela atual
-if (screen == "new_game") {
-    draw_text_transformed(cx, 250, "Novo jogo", 2, 2, 0);
 }
 if (screen == "settings") {
     draw_text_transformed(cx, 80, "Configurações", 2, 2, 0);
@@ -172,7 +193,10 @@ if (screen == "delete_all_data") {
 
 // Tela de saída: pergunta de confirmação
 if (screen == "quit") {
-    if (in_game) {
+    if (in_game && is_struct(scr_lab_session()) && scr_lab_world_active()) {
+        draw_text_transformed(cx, 320, "Tem certeza que deseja sair da sala?", 2, 2, 0);
+        draw_text(cx, 365, scr_lab_session().is_host ? "Como anfitrião, sair encerra a sala para todos. O mundo é salvo." : "Os outros jogadores continuam na sala.");
+    } else if (in_game) {
         draw_text_transformed(cx, 320, "Tem certeza que deseja sair para o menu?", 2, 2, 0);
         draw_text(cx, 365, "O jogo já está salvo");
     } else {
@@ -180,7 +204,7 @@ if (screen == "quit") {
     }
 }
 
-// Telas de jogo online: cabeçalho no mesmo estilo do seletor de mundos, com uma linha de ajuda
+// Telas de jogo online: fundo, cabeçalho e aviso de erro
 if (screen == "play_menu" || screen == "online_create" || screen == "online_join" || screen == "online_wait") {
     draw_set_color(make_color_rgb(13, 21, 31));
     draw_rectangle(0, 0, gui_w, gui_h, false);
@@ -189,17 +213,7 @@ if (screen == "play_menu" || screen == "online_create" || screen == "online_join
     if (screen == "online_create") { _head = "Criar jogo online"; _help = "O servidor abre sozinho. Amigos de outras redes entram com o convite."; }
     if (screen == "online_join") { _head = "Entrar em jogo online"; _help = "Cole o convite que o anfitrião enviou (Ctrl+V)."; }
     if (screen == "online_wait") { _head = "Preparando a sala"; _help = "Abrindo o servidor e o túnel para os amigos..."; }
-    draw_set_color(make_color_rgb(207, 215, 222));
-    draw_text_transformed(cx, 76, _head, 2.6, 2.6, 0);
-    draw_set_color(make_color_rgb(119, 142, 156));
-    draw_line(cx-260,110,cx-25,110);
-    draw_line(cx+25,110,cx+260,110);
-    draw_line(cx,103,cx+7,110);
-    draw_line(cx,103,cx-7,110);
-    draw_line(cx,117,cx+7,110);
-    draw_line(cx,117,cx-7,110);
-    draw_set_color(make_color_rgb(165, 190, 203));
-    draw_text_transformed(cx, 150, _help, 1.1, 1.1, 0);
+    draw_header(_head, _help);
     // Aviso de erro, em vermelho claro, logo abaixo da ajuda
     if (online_notice != "") {
         draw_set_color(make_color_rgb(255, 128, 128));
@@ -247,17 +261,13 @@ if (screen == "online_wait") {
 // Tela de novo jogo: campo da seed
 if (screen == "new_game") {
     var cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
-    draw_text_transformed(cx, 310, "Seed do mundo (opcional; vazio = aleatória)", 1.25, 1.25, 0);
+    draw_text_transformed(cx, 310, "Seed do mundo (opcional: deixe vazio para sortear)", 1.25, 1.25, 0);
     draw_set_color(c_black);
     draw_rectangle(cx - 180, 340, cx + 180, 385, false);
     draw_set_color(c_white);
     draw_rectangle(cx - 180, 340, cx + 180, 385, true);
     draw_text_transformed(cx, 363, seed_input + cursor, 1.25, 1.25, 0);
 
-    // O novo mundo ocupará somente o slot escolhido.
-    draw_set_color(make_color_rgb(165, 190, 203));
-    draw_text(cx, 280, "Mundo " + string(selected_save_slot) + " — novo save");
-    draw_set_color(c_white);
 }
 
 // Aba de controles: nota das teclas fixas, na coluna das legendas, logo abaixo da última linha
@@ -413,11 +423,19 @@ for (var i = 0; i < array_length(buttons); i++) {
     // Botão desativado fica meio transparente
     draw_set_alpha(button.enabled ? 1 : 0.4);
 
-    // Fundo (mais claro sob o mouse) e borda
-    draw_set_color((i == hover_index) ? make_color_rgb(70, 110, 150) : make_color_rgb(35, 60, 90));
+    // Fundo, borda e faixa dourada no botão sob o mouse ou com o foco do teclado (mesmo estilo dos cartões)
+    var _on = (i == hover_index);
+    var _chosen = variable_struct_exists(button, "selected") && button.selected;
+    draw_set_color(_on ? make_color_rgb(50, 82, 112) : (_chosen ? make_color_rgb(40, 64, 84) : make_color_rgb(26, 42, 58)));
     draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, false);
-    draw_set_color(c_white);
+    draw_set_color(_on ? make_color_rgb(220, 229, 232) : make_color_rgb(102, 125, 141));
     draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, true);
+    if (button.h >= 40) draw_line(button.x + 8, button.y + 6, button.x + button.w - 8, button.y + 6);
+    if (_on || _chosen) {
+        draw_set_color(make_color_rgb(239, 207, 136));
+        draw_rectangle(button.x, button.y, button.x + 4, button.y + button.h, false);
+    }
+    draw_set_color(c_white);
 
     // Texto do botão (em amarelo: tecla esperando ou resolução escolhida na lista)
     var is_waiting = (string_pos("bind_", button.id) == 1 && waiting_key != "" && button.id == "bind_" + waiting_key);

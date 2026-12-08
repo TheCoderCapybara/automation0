@@ -187,3 +187,14 @@ node online/lab_server.cjs
 Porta 8788 por padrão. Em outro PowerShell, `Invoke-RestMethod http://127.0.0.1:8788/health` confirma que o laboratório está disponível. A suíte usa portas efêmeras próprias e não depende desse processo. Para o GameMaker, ver `ROTEIRO_TESTE_REAL.md`.
 
 Referências oficiais consultadas: Node HTTP v22 (https://nodejs.org/download/release/latest-jod/docs/api/http.html), GameMaker HTTP (https://manual.gamemaker.io/beta/en/GameMaker_Language/GML_Reference/Asynchronous_Functions/HTTP/http_request.htm), parâmetros (https://manual.gamemaker.io/lts/en/GameMaker_Language/GML_Reference/OS_And_Compiler/parameter_string.htm), Supabase OTP (https://supabase.com/docs/guides/auth/auth-email-passwordless), limites (https://supabase.com/docs/guides/auth/rate-limits). Investigação de 50 fontes por tema não concluída.
+
+## Revisão dos menus (visual, teclado e pausa online)
+
+Sem mudança de regras, economia ou controles da partida. Só os menus mudaram, e ainda **sem verificação no GameMaker**:
+
+- **Visual:** todos os botões usam o mesmo estilo dos cartões do seletor de mundos (fundo azul-escuro, borda fina, faixa dourada no botão sob o mouse, com o foco do teclado ou escolhido). Menu principal e pausa têm painel translúcido atrás dos botões. Novo mundo ganhou o cabeçalho com divisor em losango; ilha e economia escolhidas aparecem com a faixa dourada, sem o "> " do texto.
+- **Teclado:** setas movem o foco para o botão mais próximo naquela direção (em todas as telas); Enter ou Espaço confirmam; o mouse retoma o controle ao se mover sobre um botão; Esc continua voltando. Em Novo mundo e Entrar em jogo online, o Enter antigo (começar / entrar) vale enquanto nenhum botão tem foco.
+- **Pausa online igual à do solo:** Esc abre o mesmo menu "Pausado" (Voltar ao jogo, Configurações, Sair), sem congelar o mundo; o anfitrião ganha "Copiar convite" e a saída se chama "Sair da sala" (a confirmação avisa que, para o anfitrião, a sala encerra). O jogador pausado fica parado e o jogo por trás não recebe cliques. A faixa de status do topo só aparece quando há algo a avisar (aguardando jogadores, conectando, erro, interface em uso).
+- **Textos:** "Começar mundo", "Tipo de ilha (conquistas: N)", seed "deixe vazio para sortear".
+
+Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host e convidado) e conferir que o mundo segue para o outro jogador; sair da sala pelo menu; clicar em "Voltar ao jogo" sem que o clique atinja o mundo.

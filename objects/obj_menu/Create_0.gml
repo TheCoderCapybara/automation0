@@ -106,6 +106,14 @@ if (slot_notice != "" && !in_game) open_save_slots();
 seed_input = "";
 seed_max_digits = 9;
 
+// --- Navegação por teclado: o foco anda entre os botões com as setas; Enter ou Espaço confirmam ---
+kb_focus_id = "";          // Botão com o foco do teclado ("" = o mouse manda)
+last_nav_screen = "";      // Tela da última navegação (o foco volta ao começo ao trocar de tela)
+last_mouse_x = -1;
+last_mouse_y = -1;
+copy_notice_until = 0;     // Até quando o botão da pausa mostra "Convite copiado!"
+if (!variable_global_exists("lab_pause_closed")) global.lab_pause_closed = -1000;
+
 // --- Jogo online (telas "play_menu", "online_create", "online_join" e "online_wait") ---
 online_players = 2;        // Jogadores da sala que será criada (2 a 4)
 online_save = 1;           // Espaço do mundo cooperativo (1 a 4)
@@ -150,10 +158,18 @@ build_buttons = function() {
     var step = button_h + button_gap;
 
     if (screen == "main" && in_game) {
-        // Pausa, de cima para baixo: voltar ao jogo, configurações, sair
-        array_push(list, make_button("resume", "Voltar ao jogo", left, (first_button_y-step), button_w, true, ""));
-        array_push(list, make_button("settings", "Configurações", left, (first_button_y-step) + step, button_w, true, ""));
-        array_push(list, make_button("quit", "Sair para o menu", left, (first_button_y-step) + step * 2, button_w, true, ""));
+        // Pausa, de cima para baixo: voltar ao jogo, (convite, só o anfitrião online), configurações, sair
+        // No mundo online é o mesmo menu do jogo solo, com a saída chamada "Sair da sala"
+        var _session = scr_lab_session();
+        var _online = is_struct(_session) && scr_lab_world_active();
+        var _pause_y = first_button_y - step + (_online ? 28 : 0);
+        array_push(list, make_button("resume", "Voltar ao jogo", left, _pause_y, button_w, true, ""));
+        if (_online && _session.is_host) {
+            array_push(list, make_button("copy_invite", current_time < copy_notice_until ? "Convite copiado!" : "Copiar convite", left, _pause_y + step, button_w, true, ""));
+            _pause_y += step;
+        }
+        array_push(list, make_button("settings", "Configurações", left, _pause_y + step, button_w, true, ""));
+        array_push(list, make_button("quit", _online ? "Sair da sala" : "Sair para o menu", left, _pause_y + step * 2, button_w, true, ""));
     }
 
     if (screen == "main" && !in_game) {
@@ -265,16 +281,21 @@ build_buttons = function() {
         for (var _si=0;_si<5;_si++) {
             var _need=profile_island_requirement(_scenarios[_si]);
             var _allowed=profile_island_unlocked(_scenarios[_si],_unlocked);
-            var _label=(selected_scenario==_scenarios[_si]?"> ":"")+_labels[_si];
+            var _label=_labels[_si];
             if (!_allowed) _label+=" ("+string(_unlocked)+"/"+string(_need)+")";
             var _button=make_button("scenario_"+_scenarios[_si],_label,50,350+_si*65,245,_allowed,"");
             _button.h=52;
+            _button.selected = selected_scenario == _scenarios[_si];
             array_push(list,_button);
         }
-        array_push(list, make_button("economy_free", selected_economy == "free" ? "> Leve" : "Leve", 985, 370, 245, true, ""));
-        array_push(list, make_button("economy_classic", selected_economy == "classic" ? "> Clássico" : "Clássico", 985, 454, 245, true, ""));
-        array_push(list, make_button("economy_industry", selected_economy == "industry" ? "> Industrial" : "Industrial", 985, 538, 245, true, ""));
-        array_push(list, make_button("start", "Começar", left, 400, button_w, true, ""));
+        var _economies = ["free", "classic", "industry"];
+        var _economy_labels = ["Leve", "Clássico", "Industrial"];
+        for (var _ei = 0; _ei < 3; _ei++) {
+            var _economy_button = make_button("economy_" + _economies[_ei], _economy_labels[_ei], 985, 370 + _ei * 84, 245, true, "");
+            _economy_button.selected = selected_economy == _economies[_ei];
+            array_push(list, _economy_button);
+        }
+        array_push(list, make_button("start", "Começar mundo", left, 400, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step, button_w, true, ""));
     }
 
@@ -367,6 +388,27 @@ build_buttons = function() {
     return list;
 };
 
+/// Cabeçalho das telas: título grande com o divisor em losango e uma linha de ajuda embaixo
+draw_header = function(_text, _help) {
+    var _cx = gui_w / 2;
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_set_color(make_color_rgb(207, 215, 222));
+    draw_text_transformed(_cx, 76, _text, 2.6, 2.6, 0);
+    draw_set_color(make_color_rgb(119, 142, 156));
+    draw_line(_cx-260,110,_cx-25,110);
+    draw_line(_cx+25,110,_cx+260,110);
+    draw_line(_cx,103,_cx+7,110);
+    draw_line(_cx+7,110,_cx,117);
+    draw_line(_cx,117,_cx-7,110);
+    draw_line(_cx-7,110,_cx,103);
+    if (_help != "") {
+        draw_set_color(make_color_rgb(165, 190, 203));
+        draw_text_transformed(_cx, 150, _help, 1.1, 1.1, 0);
+    }
+    draw_set_color(c_white);
+};
+
 /// Executa a ação de um botão
 run_action = function(_id) {
     var video = global.settings.video;
@@ -429,10 +471,19 @@ run_action = function(_id) {
         case "scenario_highlands": if (profile_island_unlocked("highlands")) selected_scenario="highlands"; break;
         case "resume":
             // Volta ao jogo e fecha este menu de pausa
+            global.lab_pause_closed = current_time;
             with (obj_game) {
                 resume_game();
             }
             instance_destroy();
+            break;
+
+        case "copy_invite":
+            var _copy_session = scr_lab_session();
+            if (is_struct(_copy_session)) {
+                clipboard_set_text(scr_online_invite(_copy_session.room_code));
+                copy_notice_until = current_time + 3000;
+            }
             break;
 
         case "play":
@@ -524,9 +575,17 @@ run_action = function(_id) {
 
         case "quit_yes":
             if (in_game) {
-                // Na partida: volta ao menu inicial (o jogo já foi salvo ao pausar)
-                with (obj_game) {
-                    go_to_menu();
+                var _leave_session = scr_lab_session();
+                if (is_struct(_leave_session) && scr_lab_world_active()) {
+                    // No mundo online: o menu persistente guarda o mundo (anfitrião) e sai da sala
+                    _leave_session.leave_requested = true;
+                    global.lab_pause_closed = current_time;
+                    instance_destroy();
+                } else {
+                    // Na partida: volta ao menu inicial (o jogo já foi salvo ao pausar)
+                    with (obj_game) {
+                        go_to_menu();
+                    }
                 }
             } else {
                 game_end();
@@ -714,6 +773,7 @@ run_action = function(_id) {
 // Abre a sala cooperativa escolhida nas telas de jogo online (anfitrião cria; convidado entra pelo código)
 start_online = function(_code, _host) {
     lab_movement = new LabMovement(_code, true);
+    global.lab_ref = lab_movement;
     persistent = lab_movement.use_world;
     global.view_w = BASE_WIDTH;
     global.view_h = BASE_HEIGHT;

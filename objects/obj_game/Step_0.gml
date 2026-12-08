@@ -67,6 +67,8 @@ if (keyboard_check_pressed(vk_escape)) {
         exit;
     }
     if (gui != noone && gui.module_tool_equipped) { gui.module_tool_equipped=false; exit; }
+    // No mundo online o menu de pausa é aberto pelo obj_menu, sem congelar o mundo dos outros jogadores
+    if (scr_lab_world_active()) exit;
     pause_game();
     exit;
 }
