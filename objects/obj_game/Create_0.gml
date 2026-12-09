@@ -127,6 +127,7 @@ day = 1;
 day_length = day_length_seconds * game_get_speed(gamespeed_fps);  // Em frames
 day_timer = day_length;
 money = starting_money;
+floaters = [];  // Números flutuantes no mundo
 hud_money_prev = undefined;  // Controle do "+N" do HUD
 hud_gain = 0;
 hud_gain_timer = 0;
@@ -196,6 +197,22 @@ var _new_specialties=[
     {key:"bulk_transfer",name:"Transferência em lote",description:"Máquinas e depósitos entregam até 3 itens",family:"logistics",requires:"logistics2",cap:2,rarity:"Especialização",weight:4}
 ];
 for (var _si=0;_si<array_length(_new_specialties);_si++) array_push(upgrade_pool,_new_specialties[_si]);
+// Evoluções (sinergias): quando duas melhorias chegam aos níveis pedidos, surge uma carta que as turbina.
+// Entram no fim da lista para os índices dos saves antigos continuarem válidos; os níveis concedidos são gravados como níveis normais.
+var _evolutions=[
+    {key:"evo_assembly",name:"Linha de montagem",description:"Engenharia +5 níveis e Oficina +2 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"production",level:3},{key:"craft",level:2}],grants:[{key:"production",level:5},{key:"craft",level:2}]},
+    {key:"evo_network",name:"Rede logística total",description:"Logística +4 níveis e Abundância +1 nível",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"belts",level:3},{key:"capacity",level:2}],grants:[{key:"belts",level:4},{key:"capacity",level:1}]},
+    {key:"evo_veteran",name:"Mão de obra veterana",description:"Ferramentas +4 níveis e Mobilidade +3 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"harvest",level:3},{key:"movement",level:3}],grants:[{key:"harvest",level:4},{key:"movement",level:3}]},
+    {key:"evo_forestry",name:"Manejo sustentável",description:"Silvicultura +5 níveis e Eficiência térmica +3 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"nature",level:3},{key:"fuel",level:2}],grants:[{key:"nature",level:5},{key:"fuel",level:3}]},
+    {key:"evo_fiscal",name:"Reforma tributária",description:"Incentivo fiscal +3 níveis e Perfuração +3 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"tax",level:2},{key:"extraction",level:2}],grants:[{key:"tax",level:3},{key:"extraction",level:3}]}
+];
+for (var _ei=0;_ei<array_length(_evolutions);_ei++) array_push(upgrade_pool,_evolutions[_ei]);
+evolution_ready = function(_entry) {
+    var _needs=_entry[$ "needs"];
+    if (_needs==undefined) return true;
+    for (var _i=0;_i<array_length(_needs);_i++) if (upgrade_level(_needs[_i].key)<_needs[_i].level) return false;
+    return true;
+};
 tech_has = function(_key) { return tech_unlocked[$ _key]==true; };
 tech_ready = function(_key) {
     if (tech_has(_key)) return false;
@@ -260,6 +277,7 @@ roll_upgrades = function() {
             if (tech_ready(_key)) array_push(_technologies,_i);
             continue;
         }
+        if (_entry[$ "evolution"]==true && !evolution_ready(_entry)) continue;
         if (_entry.key=="tax" && (upgrade_level("tax")>=8)) continue;
         if (_entry.key=="movement" && upgrade_level("movement")>=10) continue;
         if (_entry[$ "cap"]!=undefined && upgrade_level(_entry.key)>=_entry.cap) continue;
@@ -288,6 +306,16 @@ roll_upgrades = function() {
         if (array_length(_other)==0) _other=_technologies;
         var _chosen=_other[tech_pick(_other)];
         array_push(pending_upgrades,_chosen);
+    }
+    // Uma evolução disponível sempre entra na oferta
+    if (array_length(pending_upgrades)<3) {
+        var _evo=[];
+        for (var _i=0;_i<array_length(_bonuses);_i++) if (upgrade_pool[_bonuses[_i]][$ "evolution"]==true) array_push(_evo,_i);
+        if (array_length(_evo)>0) {
+            var _pick=_evo[irandom(array_length(_evo)-1)];
+            array_push(pending_upgrades,_bonuses[_pick]);
+            array_delete(_bonuses,_pick,1);
+        }
     }
     // A cada 5 dias uma melhoria rara ou épica é garantida na oferta, quando houver alguma disponível
     if (day mod 5==0 && array_length(pending_upgrades)<3) {
@@ -331,13 +359,19 @@ choose_upgrade = function(_index) {
         if (_choice[$ "requires"]!=undefined && _choice.requires!="" && !tech_has(_choice.requires)) return;
         if (_choice.key=="worker_repair" && upgrade_level("worker_roles")==0) return;
         if (_choice.key=="bio_industry" && !tech_has("textile") && !tech_has("chemistry")) return;
+        if (_choice[$ "evolution"]==true) {
+            if (!evolution_ready(_choice)) return;
+            feature_add("evolution");
+            // A evolução soma níveis às duas melhorias de origem
+            for (var _g=0;_g<array_length(_choice.grants);_g++) upgrade_levels[$ _choice.grants[_g].key]=upgrade_level(_choice.grants[_g].key)+_choice.grants[_g].level;
+        }
         upgrade_levels[$ _choice.key]=upgrade_level(_choice.key)+1;
     }
     pending_upgrades=[];
     upgrade_click_block=true;
     instance_activate_all();
     state="playing";
-    show_notice((_technology!=undefined ? "Tecnologia liberada: " : "Melhoria: ")+_choice.name);
+    show_notice((_technology!=undefined ? "Tecnologia liberada: " : (_choice[$ "evolution"]==true ? "Evolução: " : "Melhoria: "))+_choice.name);
     scr_fx_sound("upgrade",1);
     save_after_activation=true;
 };
@@ -458,7 +492,7 @@ queue_achievement_toast = function(_key) {
 };
 // Uma passagem por fábrica, em vez de varrer o mapa por conquista.
 achievement_snapshot=function() {
-    var _out={biomes:0,connected:land_connected_count(),productive_islands:0,full_islands:0,capacity:land_spawn_limit(),alt_families:0,crop_diversity:0,pen_species:0,largest_hut:0,all_roles:0,workers:0,grid_consumers:0,module_max:0,module_triple:0,module_perfect:0,productive_families:0,working:0};
+    var _out={biomes:0,connected:land_connected_count(),productive_islands:0,full_islands:0,capacity:land_spawn_limit(),alt_families:0,crop_diversity:0,pen_species:0,largest_hut:0,all_roles:0,workers:0,grid_consumers:0,module_max:0,module_triple:0,module_perfect:0,productive_families:0,working:0,evolutions:0};
     var _biomes=[]; var _islands=[]; var _families=[]; var _species=[];
     for (var _i=0;_i<array_length(land_sectors);_i++) {
         var _sector=land_sectors[_i];
@@ -468,6 +502,7 @@ achievement_snapshot=function() {
         if (_sector.spawner!=undefined && instance_exists(_sector.spawner) && _sector.spawner.get_resource_count()>=land_spawn_limit()) _out.full_islands+=1;
     }
     _out.biomes=array_length(_biomes);
+    for (var _i=0;_i<array_length(upgrade_pool);_i++) if (upgrade_pool[_i][$ "evolution"]==true && upgrade_level(upgrade_pool[_i].key)>0) _out.evolutions+=1;
     var _alts=["recycling","ore_sort","bio_industry","food_variety"];
     for (var _i=0;_i<array_length(_alts);_i++) if (feature_count(_alts[_i])>0) _out.alt_families+=1;
     var _crops=["banana","wheat","carrot","cotton"];
@@ -511,6 +546,12 @@ achievement_challenge=function(_key) {
         case "early_win": return expedition_finish_day>=11 && expedition_finish_day<=15?1:0;
         case "hard_win": return expedition_won!="" && economy_mode=="industry"?1:0;
         case "all_research": return tech_count()==array_length(tech_catalog)?1:0;
+        case "no_tech": return tech_count()==0?day-1:0;
+        case "techs_15": return tech_count()>=15?1:0;
+        case "one_basket":
+            var _fam=["wood","mineral","farm","fauna","industry"]; var _top=0; var _rest=0;
+            for (var _j=0;_j<array_length(_fam);_j++) { var _s=sales_by_family[$ _fam[_j]]; _s=(_s==undefined?0:_s); if (_s>_top) { _rest+=_top; _top=_s; } else _rest+=_s; }
+            return (_top>=2000 && _rest<=_top*0.05)?1:0;
         case "tax_reserve": return money>=get_tax(day)+get_tax(day+1)+get_tax(day+2)?1:0;
         case "all_sectors": var _n=0; var _keys=["wood","mineral","farm","fauna","industry"]; for (var _j=0;_j<array_length(_keys);_j++) { var _v=sales_by_family[$ _keys[_j]]; if (_v!=undefined && _v>=100) _n+=1; } return _n;
     }
@@ -1123,6 +1164,12 @@ get_tax = function(_day) {
     return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))*scr_lab_tax_factor()));
 };
 
+/// Cria um número flutuante no mundo (sobe e some em ~1 segundo)
+float_text = function(_x, _y, _text, _color) {
+    if (!scr_fx_enabled() || array_length(floaters) >= 24) return;
+    array_push(floaters, {x: _x, y: _y, text: _text, color: _color, age: 0});
+};
+
 /// Mostra um aviso por 3 segundos
 show_notice = function(_text) {
     notice_text = _text;
@@ -1172,11 +1219,16 @@ sell_item = function(_type, _qty, _silent = false) {
         var _old=sales_by_family[$ _family];
         sales_by_family[$ _family]=(_old==undefined?0:_old)+_base;
     }
+    if (total >= 500) feature_add("big_sale");
     money += total;
     sales_total += total;
     sales_units += _qty;
     if (_silent) automated_units += _qty;
-    if (!_silent) { show_notice("Vendido: +" + string(total) + " moedas"); scr_fx_sound("sale",0.65); }
+    if (!_silent) {
+        show_notice("Vendido: +" + string(total) + " moedas");
+        scr_fx_sound("sale",0.65);
+        if (instance_exists(obj_player)) float_text(obj_player.x, obj_player.y - 24, "+" + string(total), make_color_rgb(140, 224, 160));
+    }
     return total;
 };
 
@@ -1186,6 +1238,9 @@ end_day = function() {
     if(profile_record_stats(day,money,true))profile_save();
 
     if (money >= tax) {
+        // Conquistas de estilo: imposto pago por um fio ou com sobra enorme
+        if (money - tax <= 1) feature_add("tax_edge");
+        if (day >= 5 && money >= tax * 10) feature_add("tax_rich");
         money -= tax;
         show_notice("Dia " + string(day) + " completo - imposto pago: " + string(tax));
         day += 1;

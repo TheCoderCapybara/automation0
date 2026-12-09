@@ -106,7 +106,7 @@ if (item_type == "estacao_manutencao") {
 // Esteiras passivas não queimam combustível por célula.
 var belt_powered = false;
 if (is_belt) {
-    belt_powered = use_fuel();
+    belt_powered = true;  // Esteiras nunca gastam combustível nem energia
     belt_ready = belt_powered;
 }
 

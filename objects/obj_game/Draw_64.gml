@@ -13,12 +13,18 @@ if (state == "playing") {
     var secs = seconds_left mod 60;
     var time_text = string(seconds_left div 60) + ":" + ((secs < 10) ? "0" : "") + string(secs);
 
-    // Fim de dia: nos últimos 20 segundos a tela ganha um tom quente que avisa que o imposto está chegando
-    if (scr_fx_enabled() && seconds_left <= 20) {
-        var _dusk = 1 - seconds_left / 20;
-        draw_set_color(make_color_rgb(255, 150, 60));
-        draw_set_alpha(0.10 * _dusk);
-        draw_rectangle(0, 0, gui_w, gui_h, false);
+    // Ciclo do dia: amanhecer frio nos primeiros segundos e entardecer quente que cresce até o imposto
+    if (scr_fx_enabled()) {
+        var _progress = clamp(1 - day_timer / day_length, 0, 1);
+        if (_progress < 0.12) {
+            draw_set_color(make_color_rgb(70, 110, 190));
+            draw_set_alpha(0.10 * (1 - _progress / 0.12));
+            draw_rectangle(0, 0, gui_w, gui_h, false);
+        } else if (_progress > 0.70) {
+            draw_set_color(make_color_rgb(255, 150, 60));
+            draw_set_alpha(0.12 * (_progress - 0.70) / 0.30);
+            draw_rectangle(0, 0, gui_w, gui_h, false);
+        }
         draw_set_alpha(1);
     }
 
@@ -160,6 +166,7 @@ if (state == "playing") {
         else if (choice.rarity=="Rara") col=make_color_rgb(105,195,245);
         else if (choice.rarity=="Especialização") col=make_color_rgb(120,210,185);
         else if (choice.rarity=="Épica") col=make_color_rgb(215,148,244);
+        else if (choice.rarity=="Evolução") col=make_color_rgb(244,205,96);
         draw_set_color(col);
         draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,true);
         draw_text(bx,_card.top+19,choice.rarity);

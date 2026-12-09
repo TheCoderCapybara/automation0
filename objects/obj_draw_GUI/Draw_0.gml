@@ -1,3 +1,20 @@
+// Números flutuantes (ganhos e vendas): sobem e desaparecem
+if (instance_exists(obj_game) && array_length(obj_game.floaters) > 0) {
+    draw_set_halign(fa_center);
+    for (var _f = array_length(obj_game.floaters) - 1; _f >= 0; _f--) {
+        var _float = obj_game.floaters[_f];
+        _float.age += 1;
+        if (_float.age > 60) { array_delete(obj_game.floaters, _f, 1); continue; }
+        draw_set_alpha(min(1, (60 - _float.age) / 20));
+        draw_set_color(c_black);
+        draw_text(_float.x + 1, _float.y - _float.age * 0.5 + 1, _float.text);
+        draw_set_color(_float.color);
+        draw_text(_float.x, _float.y - _float.age * 0.5, _float.text);
+    }
+    draw_set_alpha(1);
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+}
 if (lab_headless || land_mode) exit;
 // Posicionando uma construção: o tile escolhido e o sprite da construção, no mapa
 if (placing_type == "") exit;

@@ -214,3 +214,11 @@ Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host 
 - Upgrades: cada nível já escolhido reduz o peso de sorteio (÷(1+0,35·nível)); a cada 5 dias uma carta Rara/Épica é garantida; cartas sem limite mostram "Nível N → N+1".
 - HUD: "+N" ao ganhar moedas, barra fina do dia e tom quente nos últimos 20 s (some com efeitos desligados).
 - A validar jogando: se o dia 10–20 ficou fácil/difícil demais, ajustar `growth` em `scr_economy_rules`.
+
+## Evoluções, conquistas de estilo e feedback (segunda revisão)
+
+- **Evoluções (sinergias):** 5 cartas douradas (Linha de montagem, Rede logística total, Mão de obra veterana, Manejo sustentável, Reforma tributária) aparecem quando duas melhorias atingem os níveis pedidos; cada uma soma níveis às duas de origem e sempre entra na oferta quando disponível. Entram no fim de `upgrade_pool` (saves antigos continuam válidos).
+- **Conquistas de estilo (categoria "Estilo", primeira página):** Na corda bamba, Banco central, Queima de estoque, Idade da pedra, Todos os ovos na mesma cesta, Macarrão logístico, Mais que a soma das partes, Sinergia total, Biblioteca da ilha, Veterano da ilha. As marcadas como secretas mostram só uma pista até desbloquear.
+- **Esteiras:** já não consumiam combustível nem energia (`use_fuel` devolvia verdadeiro); agora o Step fixa isso explicitamente.
+- **Preço das esteiras rápida/expressa:** mantido. O preço de venda é metade do valor dos materiais de propósito (evita ganhar dinheiro revendendo construção).
+- **Feedback:** números flutuantes "+N" no mundo nas vendas manuais; ciclo do dia com amanhecer frio e entardecer quente (some com efeitos desligados).

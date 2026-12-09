@@ -1158,6 +1158,17 @@ function profile_catalog() {
     static _catalog=undefined;
     if (_catalog!=undefined) return _catalog;
     _catalog=[
+        // Conquistas de estilo de jogo: surpresas e restrições em vez de listas de tarefas ("secret" mostra só uma pista até desbloquear)
+        {key:"tax_edge",name:"Na corda bamba",hint:"Pagar um imposto sobrando 1 moeda ou menos",clue:"Alguns impostos são pagos com muito pouca folga.",secret:true,category:"Estilo",metric:"event",target:"tax_edge",goal:1},
+        {key:"tax_rich",name:"Banco central",hint:"Pagar um imposto com dez vezes o valor no cofre (a partir do dia 5)",category:"Estilo",metric:"event",target:"tax_rich",goal:1},
+        {key:"big_sale",name:"Queima de estoque",hint:"Vender 500 moedas ou mais de uma só vez",clue:"Uma venda grande chama atenção.",secret:true,category:"Estilo",metric:"event",target:"big_sale",goal:1},
+        {key:"no_tech",name:"Idade da pedra",hint:"Completar 8 dias sem pesquisar nenhuma tecnologia",clue:"Dá para viver sem a ciência. Por um tempo.",secret:true,category:"Estilo",metric:"challenge",target:"no_tech",goal:8},
+        {key:"one_basket",name:"Todos os ovos na mesma cesta",hint:"Vender 2000 moedas em um só setor e quase nada nos outros",clue:"Especialização extrema rende uma história.",secret:true,category:"Estilo",metric:"challenge",target:"one_basket",goal:1},
+        {key:"noodles",name:"Macarrão logístico",hint:"Ter 100 esteiras no mundo ao mesmo tempo",category:"Estilo",metric:"build",target:"obj_esteira",goal:100},
+        {key:"evolution_first",name:"Mais que a soma das partes",hint:"Escolher uma evolução (combine melhorias até ela aparecer)",category:"Estilo",metric:"event",target:"evolution",goal:1},
+        {key:"evolution_three",name:"Sinergia total",hint:"Ter três evoluções na mesma partida",category:"Estilo",metric:"state",target:"evolutions",goal:3},
+        {key:"techs_15",name:"Biblioteca da ilha",hint:"Pesquisar 15 tecnologias na mesma partida",category:"Estilo",metric:"challenge",target:"techs_15",goal:1},
+        {key:"survive_classic30",name:"Veterano da ilha",hint:"Completar 30 dias no modo Clássico",category:"Estilo",metric:"survival",target:"classic",goal:30},
         {key:"five_days",name:"Colônia estável",hint:"Completar cinco dias"},
         {key:"land",name:"Explorador",hint:"Comprar três lotes"},
         {key:"automation",name:"Comércio automático",hint:"Vender 100 itens automaticamente"},

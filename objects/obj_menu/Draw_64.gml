@@ -151,8 +151,10 @@ if (screen == "statistics") {
         var fit = min(1.15, 420 / max(1, string_width(heading)));
         draw_text_transformed(bx + 14, by + 15, heading, fit, fit, 0);
         draw_set_color(c_white);
-        fit = min(0.85, 420 / max(1, string_width(goal.hint)));
-        draw_text_transformed(bx + 14, by + 35, goal.hint, fit, fit, 0);
+        // Conquistas secretas só mostram a pista até serem desbloqueadas
+        var _hint_text = (goal[$ "secret"] == true && !done) ? goal.clue : goal.hint;
+        fit = min(0.85, 420 / max(1, string_width(_hint_text)));
+        draw_text_transformed(bx + 14, by + 35, _hint_text, fit, fit, 0);
         draw_set_color(done ? c_lime : c_silver);
         var _cat=goal[$ "category"];
         var _reward=profile_reward_text(goal.key);
