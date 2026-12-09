@@ -18,11 +18,11 @@ function scr_lab_guest() {
 }
 
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
-// Construções do catálogo que o jogador pode posicionar no mundo cooperativo (a replantadora ainda fica de fora)
+// Construções do catálogo que o jogador pode posicionar no mundo cooperativo (todo o catálogo de construções)
 function scr_lab_placeable(_type) {
     var _gui = instance_find(obj_draw_GUI, 0);
     if (!instance_exists(_gui) || !is_string(_type) || !variable_struct_exists(_gui.building_objects, _type)) return false;
-    return _type != "replantadora";
+    return true;
 }
 
 // Pedido de compra de ilha: confere o que o jogador já enxerga e guarda o pedido para a próxima entrada
@@ -122,6 +122,8 @@ function LabMovement(_join_code, _world = false) constructor {
     sent_lands = -1;
     sent_bridges = -1;
     snapshot_count = 0;
+    applied_count = 0;
+    game_over_shown = false;
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
@@ -840,7 +842,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 if (_sector == undefined || _sector.owned) continue;
                 obj_game.land_create(_sector.col, _sector.row);
                 obj_game.land_purchases += 1;
-                if (snapshot_count > 0) obj_game.show_notice("Ilha adquirida: " + scr_biome_name(_sector.biome));
+                if (applied_count > 0) obj_game.show_notice("Ilha adquirida: " + scr_biome_name(_sector.biome));
             }
         }
         // Pontes construídas pelo grupo
@@ -876,11 +878,21 @@ function LabMovement(_join_code, _world = false) constructor {
         // Relógio e caixa do grupo vêm do anfitrião
         var _clock = _state[$ "clock"];
         if (is_struct(_clock) && instance_exists(obj_game)) {
+            // Cada dia concluído pelo grupo conta nos recordes online do convidado
+            if (_clock.day > obj_game.day && applied_count > 0) {
+                if (profile_record_stats(_clock.day, _clock.money, true)) profile_save();
+            }
             obj_game.day = _clock.day;
             obj_game.day_timer = _clock.timer;
             obj_game.money = _clock.money;
             clock_state = _clock.state;
-            if (clock_state == "game_over") fail("o anfitrião terminou o jogo: imposto não pago");
+            // Fim de jogo decidido pelo anfitrião: o convidado vê a mesma tela de fim de jogo, sem congelar o mundo
+            if (clock_state == "game_over" && !game_over_shown && !is_host) {
+                game_over_shown = true;
+                obj_game.failed_tax = _clock.tax;
+                obj_game.days_survived = _clock.day - 1;
+                instance_create_depth(0, 0, -100, obj_menu, { in_game: true, game_over: true });
+            }
             // Níveis de melhoria e tecnologias do grupo
             var _levels = {};
             var _level_list = _clock[$ "levels"];
@@ -1023,6 +1035,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 }
             }
         }
+        applied_count += 1;
     };
 
     decode_slots = function(_entries, _count) {

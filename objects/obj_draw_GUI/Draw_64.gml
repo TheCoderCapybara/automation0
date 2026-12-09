@@ -38,14 +38,14 @@ if (land_mode && instance_exists(obj_game)) {
         draw_rectangle(bx+1,by+1,ex-1,ey-1,true);
         var _locked=!sector.owned && !profile_island_unlocked(sector.biome);
         if (sector.owned || can_buy || _locked) {
-            var label = scr_biome_name(sector.biome)+" · "+(sector.owned?"Adquirida":(_locked?string(profile_island_requirement(sector.biome))+" conquistas":string(sector.price)+" moedas"));
+            var label = scr_biome_name(sector.biome)+" · "+(sector.owned?"Adquirida":(_locked?string(profile_island_requirement(sector.biome))+" conquistas":string(game.land_price(sector.col,sector.row))+" moedas"));
             var scale = min(0.9,(ex-bx-12)/max(1,string_width(label)));
             var half = string_width(label)*scale/2+5;
             var label_x = (bx+ex)/2;
             var label_y = (by+ey)/2;
             draw_set_color(make_color_rgb(22,33,41));
             draw_rectangle(label_x-half,label_y-10,label_x+half,label_y+10,false);
-            draw_set_color(sector.owned ? make_color_rgb(180,225,180) : (_locked?c_gray:(game.money>=sector.price?c_white:make_color_rgb(219,128,117))));
+            draw_set_color(sector.owned ? make_color_rgb(180,225,180) : (_locked?c_gray:(game.money>=game.land_price(sector.col,sector.row)?c_white:make_color_rgb(219,128,117))));
             draw_text_transformed(label_x,label_y,label,scale,scale,0);
         }
     }
@@ -66,7 +66,7 @@ if (land_mode && instance_exists(obj_game)) {
         if (hover.owned && hover.spawner!=undefined && instance_exists(hover.spawner)) detail+=" | "+string(hover.spawner.get_resource_count())+" ocupadas";
         if (!hover.owned) {
             if (!profile_island_unlocked(hover.biome)) detail+=" | Bloqueado: "+string(profile_achievement_count())+"/"+string(profile_island_requirement(hover.biome))+" conquistas";
-            else if (game.land_can_buy(hover.col,hover.row)) detail += " | "+string(hover.price)+" moedas";
+            else if (game.land_can_buy(hover.col,hover.row)) detail += " | "+string(game.land_price(hover.col,hover.row))+" moedas";
             else detail += " | Adquira uma ilha vizinha primeiro";
         }
     }

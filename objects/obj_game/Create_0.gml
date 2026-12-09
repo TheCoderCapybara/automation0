@@ -891,6 +891,8 @@ land_can_buy = function(_col,_row) {
 land_price = function(_col,_row) {
     var sector = land_get(_col,_row);
     if (sector == undefined) return 0;
+    // Online o preço cresce com o número de jogadores (1 jogador não muda nada)
+    if (scr_lab_world_active()) return ceil(sector.price * scr_lab_tax_factor() / 5) * 5;
     return sector.price;
 };
 land_create = function(_col,_row) {

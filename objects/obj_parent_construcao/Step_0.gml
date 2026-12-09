@@ -31,7 +31,8 @@ if (item_type == "replantadora") {
         // Profundidade menor desenha a árvore sempre acima da replantadora.
         tree.depth = min(-tree.bbox_bottom, depth - 1);
         machine_timer = 0;
-    } else {
+    } else if (!scr_lab_guest()) {
+        // No online só o anfitrião planta; o convidado recebe a árvore pelo estado do mundo
         mark_work();
         machine_timer += local_speed()*(instance_exists(obj_game) ? obj_game.upgrade_factor("nature",0.1) : 1);
         if (machine_timer >= REPLANT_SECONDS * game_get_speed(gamespeed_fps)) {

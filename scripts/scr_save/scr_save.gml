@@ -1027,7 +1027,7 @@ function save_delete_all() {
     try {
         if (!json_file_delete(json_file_profile_path(PROFILE_FILE))) return false;
     } catch (_delete_error) { return false; }
-    global.automation_profile={best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0}};
+    global.automation_profile={best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0},coop_statistics:{days_played:0,best_day:0,max_money:0}};
     global.active_save_slot=1;
     global.continue_game=false;
     global.save_menu_error="";
@@ -1037,7 +1037,7 @@ function save_delete_all() {
 }
 function profile_init() {
     if (variable_global_exists("automation_profile")) return;
-    global.automation_profile = {best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0}};
+    global.automation_profile = {best_day:1,achievements:{},statistics:{days_played:0,best_day:0,max_money:0},coop_statistics:{days_played:0,best_day:0,max_money:0}};
     var data = json_file_read(json_file_profile_path(PROFILE_FILE));
     if (!is_struct(data)) return;
     if (is_real(data[$ "best_day"])) global.automation_profile.best_day = max(1,data.best_day);
@@ -1046,6 +1046,12 @@ function profile_init() {
     if(is_struct(_stats)){
         var _keys=["days_played","best_day","max_money"];
         for(var _j=0;_j<array_length(_keys);_j++){var _n=_stats[$ _keys[_j]];if(is_real(_n)&&_n>=0)global.automation_profile.statistics[$ _keys[_j]]=floor(_n);}
+    }
+    // Recordes das partidas online, separados dos recordes do jogo solo
+    var _coop=data[$ "coop_statistics"];
+    if(is_struct(_coop)){
+        var _coop_keys=["days_played","best_day","max_money"];
+        for(var _j=0;_j<array_length(_coop_keys);_j++){var _c=_coop[$ _coop_keys[_j]];if(is_real(_c)&&_c>=0)global.automation_profile.coop_statistics[$ _coop_keys[_j]]=floor(_c);}
     }
     global.automation_profile.statistics.best_day=max(global.automation_profile.statistics.best_day,global.automation_profile.best_day);
     // Retira conquistas antigas de produção por item; demais conquistas continuam intactas.
@@ -1060,7 +1066,8 @@ function profile_init() {
 }
 function profile_record_stats(_day,_money,_completed=false) {
     profile_init();
-    var _s=global.automation_profile.statistics;
+    // Em partida online os recordes vão para a coluna do multiplayer
+    var _s=scr_lab_world_active()?global.automation_profile.coop_statistics:global.automation_profile.statistics;
     var _changed=_day>_s.best_day||_money>_s.max_money||_completed;
     _s.best_day=max(_s.best_day,_day);_s.max_money=max(_s.max_money,_money);
     if(_completed)_s.days_played+=1;

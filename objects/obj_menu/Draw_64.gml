@@ -21,6 +21,13 @@ var ui_x = (display_get_gui_width() - gui_w) / 2;
 var ui_y = (display_get_gui_height() - gui_h) / 2;
 matrix_set(matrix_world, matrix_build(ui_x, ui_y, 0, 0, 0, 0, 1, 1, 1));
 
+// Configurações, conquistas e estatísticas usam o mesmo fundo escuro das demais telas
+if (screen == "settings" || screen == "achievements" || screen == "statistics") {
+    draw_set_color(make_color_rgb(13, 21, 31));
+    draw_rectangle(0, 0, gui_w, gui_h, false);
+    draw_set_color(c_white);
+}
+
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
 if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "new_game" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
@@ -98,7 +105,7 @@ if (screen == "statistics") {
     var _labels=["Dias jogados","Maior dia alcançado","Maior saldo de moedas"];
     var _keys=["days_played","best_day","max_money"];
     for(var _side=0;_side<2;_side++){
-        var _x=180+_side*470;var _data=_side==0?_local:undefined;
+        var _x=180+_side*470;var _data=_side==0?_local:global.automation_profile.coop_statistics;
         draw_set_color(make_color_rgb(38,47,58));draw_rectangle(_x,192,_x+450,550,false);
         draw_set_color(c_white);draw_text_transformed(_x+225,220,_side==0?"Single-player":"Multiplayer",1.5,1.5,0);
         for(var _j=0;_j<3;_j++){
@@ -107,7 +114,7 @@ if (screen == "statistics") {
         }
     }
     draw_set_color(c_silver);
-    var _stats_status = "Recordes cooperativos indisponíveis nesta versão.";
+    var _stats_status = "Multiplayer: recordes das partidas online jogadas neste computador.";
     draw_text_transformed(cx,585,_stats_status,min(1,1100/max(1,string_width(_stats_status))),min(1,1100/max(1,string_width(_stats_status))),0);
 } else if (screen == "achievements") {
     var catalog = profile_catalog();

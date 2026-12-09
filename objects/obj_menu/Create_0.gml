@@ -263,8 +263,13 @@ build_buttons = function() {
 
     if (screen == "game_over") {
         // Um único fluxo de criação, com seed opcional e seleção de ilha/economia.
-        array_push(list, make_button("new_game", "Novo mundo", left, 370, button_w, true, ""));
-        array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step, button_w, true, ""));
+        if (scr_lab_world_active()) {
+            // Online: o mundo é do grupo, então só dá para sair da sala
+            array_push(list, make_button("game_over_menu", "Sair da sala", left, 370, button_w, true, ""));
+        } else {
+            array_push(list, make_button("new_game", "Novo mundo", left, 370, button_w, true, ""));
+            array_push(list, make_button("game_over_menu", "Menu inicial", left, 370 + step, button_w, true, ""));
+        }
     }
 
     if (screen == "quit") {
@@ -664,8 +669,17 @@ run_action = function(_id) {
             break;
 
         case "game_over_menu":
-            with (obj_game) {
-                go_to_menu();
+            var _over_session = scr_lab_session();
+            if (is_struct(_over_session) && scr_lab_world_active()) {
+                // Online: sai da sala pelo mesmo caminho do menu de pausa
+                _over_session.leave_requested = true;
+                global.lab_pause_closed = current_time;
+                instance_activate_all();
+                instance_destroy();
+            } else {
+                with (obj_game) {
+                    go_to_menu();
+                }
             }
             break;
 
