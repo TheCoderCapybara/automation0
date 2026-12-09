@@ -13,6 +13,15 @@ if (state == "playing") {
     var secs = seconds_left mod 60;
     var time_text = string(seconds_left div 60) + ":" + ((secs < 10) ? "0" : "") + string(secs);
 
+    // Fim de dia: nos últimos 20 segundos a tela ganha um tom quente que avisa que o imposto está chegando
+    if (scr_fx_enabled() && seconds_left <= 20) {
+        var _dusk = 1 - seconds_left / 20;
+        draw_set_color(make_color_rgb(255, 150, 60));
+        draw_set_alpha(0.10 * _dusk);
+        draw_rectangle(0, 0, gui_w, gui_h, false);
+        draw_set_alpha(1);
+    }
+
     // Painel do HUD
     draw_set_color(c_black);
     draw_set_alpha(0.55);
@@ -22,7 +31,28 @@ if (state == "playing") {
     draw_set_color(c_white);
     draw_text_transformed(28, 24, "Dia " + string(day), 1.5, 1.5, 0);
     draw_text(28, 58, "Tempo: " + time_text);
+    // Barra fina do dia, logo abaixo do painel
+    draw_set_color(make_color_rgb(49,59,63)); draw_rectangle(16,132,292,134,false);
+    draw_set_color(make_color_rgb(150,190,220)); draw_rectangle(16,132,16+276*clamp(1-day_timer/day_length,0,1),134,false);
+    draw_set_color(c_white);
     draw_text(28, 80, "Moedas: " + string(money));
+
+    // Ganho recente de moedas: "+N" sobe e some ao lado do saldo (efeito desligado nas opções de efeitos)
+    if (hud_money_prev == undefined) hud_money_prev = money;
+    if (money > hud_money_prev) {
+        hud_gain += money - hud_money_prev;
+        hud_gain_timer = 75;
+    }
+    hud_money_prev = money;
+    if (hud_gain_timer > 0) {
+        hud_gain_timer -= 1;
+        var _gain_t = 1 - hud_gain_timer / 75;
+        draw_set_alpha(min(1, hud_gain_timer / 25));
+        draw_set_color(make_color_rgb(140, 224, 160));
+        draw_text(28 + string_width("Moedas: " + string(money)) + 8, 80 - (scr_fx_enabled() ? 6 * _gain_t : 0), "+" + string(hud_gain));
+        draw_set_alpha(1);
+        draw_set_color(c_white);
+    } else hud_gain = 0;
 
     // Imposto de hoje: verde se já dá para pagar, vermelho se ainda falta dinheiro
     draw_set_color((money >= tax) ? c_lime : c_red);
@@ -148,6 +178,12 @@ if (state == "playing") {
         if (_card.bottom-_card.top>205 && _symbol>=0) {
             var _scale=24/max(sprite_get_width(_symbol),sprite_get_height(_symbol));
             draw_sprite_ext(_symbol,0,bx,by-28,_scale,_scale,0,c_white,1);
+        }
+        // Melhorias sem limite mostram o nível atual e o próximo
+        if (_technology==undefined && choice[$ "cap"]==undefined && _card.bottom-_card.top>205) {
+            draw_set_color(col);
+            draw_text_transformed(bx,_card.bottom-45,"Nível "+string(upgrade_level(choice.key))+" → "+string(upgrade_level(choice.key)+1),0.8,0.8,0);
+            draw_set_color(c_white);
         }
         if (_technology==undefined && choice[$ "cap"]!=undefined && _card.bottom-_card.top>205) {
             var _cap=choice.cap; var _level=upgrade_level(choice.key);

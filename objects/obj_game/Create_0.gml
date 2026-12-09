@@ -127,6 +127,9 @@ day = 1;
 day_length = day_length_seconds * game_get_speed(gamespeed_fps);  // Em frames
 day_timer = day_length;
 money = starting_money;
+hud_money_prev = undefined;  // Controle do "+N" do HUD
+hud_gain = 0;
+hud_gain_timer = 0;
 days_survived = 0;  // Dias completos (preenchido no fim de jogo)
 failed_tax = 0;     // Imposto que não pôde ser pago (preenchido no fim de jogo)
 
@@ -232,12 +235,16 @@ tech_pick = function(_list) {
     for (var _i=0;_i<array_length(_weights);_i++) { _roll-=_weights[_i]; if (_roll<0) return _i; }
     return array_length(_list)-1;
 };
+// Peso de sorteio de uma melhoria: cada nível já escolhido reduz a chance, para as ofertas variarem de um dia para o outro
+upgrade_weight = function(_entry) {
+    return _entry.weight / (1 + 0.35 * upgrade_level(_entry.key));
+};
 upgrade_pick = function(_list) {
     var _weight=0;
-    for (var _i=0;_i<array_length(_list);_i++) _weight+=upgrade_pool[_list[_i]].weight;
+    for (var _i=0;_i<array_length(_list);_i++) _weight+=upgrade_weight(upgrade_pool[_list[_i]]);
     var _roll=random(_weight);
     for (var _i=0;_i<array_length(_list);_i++) {
-        _roll-=upgrade_pool[_list[_i]].weight;
+        _roll-=upgrade_weight(upgrade_pool[_list[_i]]);
         if (_roll<0) return _i;
     }
     return array_length(_list)-1;
@@ -281,6 +288,19 @@ roll_upgrades = function() {
         if (array_length(_other)==0) _other=_technologies;
         var _chosen=_other[tech_pick(_other)];
         array_push(pending_upgrades,_chosen);
+    }
+    // A cada 5 dias uma melhoria rara ou épica é garantida na oferta, quando houver alguma disponível
+    if (day mod 5==0 && array_length(pending_upgrades)<3) {
+        var _rare=[];
+        for (var _i=0;_i<array_length(_bonuses);_i++) {
+            var _rarity=upgrade_pool[_bonuses[_i]].rarity;
+            if (_rarity=="Rara" || _rarity=="Épica") array_push(_rare,_i);
+        }
+        if (array_length(_rare)>0) {
+            var _pick=_rare[irandom(array_length(_rare)-1)];
+            array_push(pending_upgrades,_bonuses[_pick]);
+            array_delete(_bonuses,_pick,1);
+        }
     }
     // Pelo menos uma especialização é oferecida quando disponível em dias alternados.
     if (day mod 2==0 && array_length(pending_upgrades)<3) {

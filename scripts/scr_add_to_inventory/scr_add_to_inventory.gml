@@ -434,7 +434,7 @@ function scr_economy_rules(_kind) {
         case "free": return {base:5,growth:1.20,percent_limit:750,step_a:125,step_a_limit:1500,step_b:250};
         case "industry": return {base:25,growth:1.60,percent_limit:2000,step_a:750,step_a_limit:4000,step_b:1500};
     }
-    return {base:15,growth:1.42,percent_limit:1500,step_a:400,step_a_limit:3000,step_b:800};
+    return {base:15,growth:1.33,percent_limit:1500,step_a:400,step_a_limit:3000,step_b:800};
 }
 
 function scr_module_item(_slot,_tier=1) {

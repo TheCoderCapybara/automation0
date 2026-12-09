@@ -26,7 +26,7 @@ const closure=(key,stack=new Set())=>{assert.ok(tmap.has(key),`tecnologia descon
 const techRows=tech.map(t=>({key:t.key,requires:t.requires,minChoices:closure(t.key).size,items:t.items}));
 const taxCode=getSection(game,'round_tax = function','/// Mostra um aviso');
 const rulesCode=getSection(script,'function scr_economy_rules','function scr_module_item');
-const tax=new Function('economy_mode','level',`const {ceil,min,max}=Math;const upgrade_level=()=>level;${rulesCode}\nvar ${taxCode.replace('get_tax = function','var get_tax = function')}\nreturn get_tax;`);
+const tax=new Function('economy_mode','level',`const {ceil,min,max}=Math;const upgrade_level=()=>level;const scr_lab_tax_factor=()=>1;${rulesCode}\nvar ${taxCode.replace('get_tax = function','var get_tax = function')}\nreturn get_tax;`);
 const modes=['free','classic','industry'];const dayLength=+game.match(/day_length_seconds\s*=\s*(\d+)/)[1];
 const taxRows=[];for(const mode of modes){for(const level of [0,8]){const fn=tax(mode,level);let prev=0,sum=0;for(let day=1;day<=270;day++){const n=fn(day);assert.ok(Number.isSafeInteger(n)&&n>=prev&&n%5===0);prev=n;sum+=n;if([1,5,10,20,30,45,60,90,135,270].includes(day))taxRows.push({mode,level,day,activeMinutes:day*dayLength/60,tax:n,cumulative:sum,requiredPerMinute:n*60/dayLength});}}}
 const moduleRows=[];for(const kind of ['capacity','speed','efficiency'])for(let tier=1;tier<=4;tier++){const key=kind+'_module'+(tier===1?'':'_'+tier);const row=rows.find(r=>r.product===key);assert.ok(row,`receita módulo ${key}`);moduleRows.push({key,bonus:25*tier,sale:prices[key],input:row.input,seconds:row.seconds,requires:tier===1?'modules': ['precision','advanced_electronics','processing'][tier-2]});}

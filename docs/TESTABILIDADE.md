@@ -206,3 +206,11 @@ Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host 
 - **Caixa de venda:** identificador derivado da posição (igual nas duas pontas); o estado leva `sell_places`.
 - **Replantadora:** liberada; só o anfitrião planta e a árvore chega ao convidado pelo estado dos recursos.
 - **Preço de ilha:** no online cresce como o imposto (+60% por jogador extra). Também: estatísticas multiplayer na tela própria, fim de jogo do convidado com "Sair da sala" e fundos escuros em configurações, conquistas e estatísticas.
+
+## Balanceamento e feedback (revisão de design)
+
+- Recursos naturais somem no mesmo quadro em que a vida zera (sem animação de morte).
+- Imposto clássico: crescimento diário 1,42 → 1,33 (dia 10: 540 → 240; dia 20: 5400 → 2700; dia 30: 13400 → 10200). `node tools/audit_economy.cjs` volta a funcionar.
+- Upgrades: cada nível já escolhido reduz o peso de sorteio (÷(1+0,35·nível)); a cada 5 dias uma carta Rara/Épica é garantida; cartas sem limite mostram "Nível N → N+1".
+- HUD: "+N" ao ganhar moedas, barra fina do dia e tom quente nos últimos 20 s (some com efeitos desligados).
+- A validar jogando: se o dia 10–20 ficou fácil/difícil demais, ajustar `growth` em `scr_economy_rules`.
