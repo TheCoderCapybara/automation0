@@ -533,3 +533,20 @@ test('mundo salvo: fatia de recursos e lista de posições são aceitas; excesso
     await send(4,{res_keys:[-1]},403);
     await send(5,{res_keys:Array.from({length:4097},(_,i)=>i)},403);
 });
+
+test('ilhas, pontes e caixas de venda: pedido de compra e listas no estado do mundo',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const state=(seq,extra,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],...extra}}},host,expected);
+    await state(1,{lands:[0,3,7],bridges:[{x:96,y:96}],sell_places:[{x:128,y:128}]});
+    await state(2,{lands:[0,-1]},403);
+    await state(2,{bridges:[{x:99999,y:96}]},403);
+    await state(2,{sell_places:Array.from({length:17},(_,i)=>({x:32*i,y:32}))},403);
+    const input=(seq,world,expected=200)=>req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,world}},u,expected);
+    await input(1,{kind:'land',x:2,y:3});
+    await input(2,{kind:'land',x:300,y:3},403);
+    await input(3,{kind:'land',x:2,y:3,type:'x'},403);
+    await input(2,{kind:'place',x:200,y:200,type:'bridge',angle:0});
+    await input(3,{kind:'place',x:200,y:200,type:'sell_box',angle:0});
+});

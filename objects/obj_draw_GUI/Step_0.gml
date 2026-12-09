@@ -112,7 +112,11 @@ if (land_mode) {
         var tx = floor((hx-layout.x)/layout.cell);
         var ty = floor((hy-layout.y)/layout.cell);
         var sector = obj_game.land_at(tx,ty);
-        if (sector != undefined) obj_game.buy_land(sector.col,sector.row);
+        if (sector != undefined) {
+            // No online o anfitrião compra pelo grupo; o pedido sai pelo canal normal
+            if (scr_lab_world_active()) scr_lab_request_land(sector.col,sector.row);
+            else obj_game.buy_land(sector.col,sector.row);
+        }
         placement_attack_blocked = true;
     }
     exit;

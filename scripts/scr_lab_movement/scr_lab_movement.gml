@@ -18,11 +18,28 @@ function scr_lab_guest() {
 }
 
 // Recursos naturais que os jogadores podem destruir no cooperativo (nome usado na rede e objeto do jogo).
-// Construções do catálogo que o jogador pode posicionar no mundo cooperativo (ponte, caixa de venda e replantadora ficam de fora)
+// Construções do catálogo que o jogador pode posicionar no mundo cooperativo (a replantadora ainda fica de fora)
 function scr_lab_placeable(_type) {
     var _gui = instance_find(obj_draw_GUI, 0);
     if (!instance_exists(_gui) || !is_string(_type) || !variable_struct_exists(_gui.building_objects, _type)) return false;
-    return !array_contains(["bridge","sell_box","replantadora"], _type);
+    return _type != "replantadora";
+}
+
+// Pedido de compra de ilha: confere o que o jogador já enxerga e guarda o pedido para a próxima entrada
+function scr_lab_request_land(_col, _row) {
+    if (!instance_exists(obj_game)) return;
+    var _sector = obj_game.land_get(_col, _row);
+    if (_sector == undefined || _sector.owned) return;
+    if (!profile_island_unlocked(_sector.biome)) {
+        obj_game.show_notice("Bioma bloqueado: " + string(profile_achievement_count()) + "/" + string(profile_island_requirement(_sector.biome)) + " conquistas");
+        return;
+    }
+    if (!obj_game.land_can_buy(_col, _row)) return;
+    if (obj_game.money < obj_game.land_price(_col, _row)) {
+        obj_game.show_notice("Moedas insuficientes");
+        return;
+    }
+    global.lab_land_cmd = {col: _col, row: _row};
 }
 
 // Escala do mundo pelo número de jogadores da sala (valores iniciais, a balancear): o imposto cresce 60% por jogador extra e a capacidade de recursos por ilha multiplica pelo total
@@ -101,6 +118,10 @@ function LabMovement(_join_code, _world = false) constructor {
     belt_cursor = 0;
     global.lab_broken_extra = [];
     global.lab_machine_cmds = [];
+    global.lab_land_cmd = undefined;
+    sent_lands = -1;
+    sent_bridges = -1;
+    snapshot_count = 0;
     next_depot_id = 1;
     world_gui = noone;
     bag_commands = [];
@@ -610,13 +631,18 @@ function LabMovement(_join_code, _world = false) constructor {
     apply_world = function(_actor, _command) {
         if (!use_world || !is_struct(_command)) return;
         var _stock = _actor.lab_inventory;
+        if (_command.kind == "land") {
+            // Compra de ilha: o anfitrião confere bioma, vizinhança e dinheiro do grupo
+            if (instance_exists(obj_game)) obj_game.buy_land(_command.x, _command.y);
+            return;
+        }
         if (_command.kind == "place") {
             var _type = _command[$ "type"];
             if (_type == undefined) _type = "deposito";
             if (!scr_lab_placeable(_type)) return;
             var _size = world_gui.building_sizes[$ _type];
             // O extrator só encaixa na grade de 64 da jazida
-            var _align = _type == "extrator_mineral" ? 64 : 32;
+            var _align = (_type == "extrator_mineral" || _type == "bridge" || _type == "replantadora") ? 64 : 32;
             var _cx = floor(_command.x / _align) * _align + _size.w * 16;
             var _cy = floor(_command.y / _align) * _align + _size.h * 16;
             if (_stock.count_item(_type) < 1 ||
@@ -625,8 +651,11 @@ function LabMovement(_join_code, _world = false) constructor {
             if (_angle == undefined || !array_contains([0,90,180,270], _angle)) _angle = 0;
             var _building = scr_world_create_building(_type, world_gui.building_objects[$ _type], _cx, _cy, _size, _angle);
             if (!instance_exists(_building)) return;
-            _building.lab_depot_id = next_depot_id++;
-            _building.lab_machine_host = true;
+            // Ponte é só chão e a caixa de venda recebe o identificador pela posição (igual nas duas pontas)
+            if (_type != "bridge" && _type != "sell_box") {
+                _building.lab_depot_id = next_depot_id++;
+                _building.lab_machine_host = true;
+            }
             _stock.remove_item(_type, 1);
             return;
         }
@@ -802,6 +831,37 @@ function LabMovement(_join_code, _world = false) constructor {
                     if (!_listed) instance_destroy(id, false);
                 }
             }
+        }
+        // Ilhas compradas pelo grupo
+        var _lands = _state[$ "lands"];
+        if (is_array(_lands) && instance_exists(obj_game)) {
+            for (var _i = 0; _i < array_length(_lands); _i++) {
+                var _sector = _lands[_i] < array_length(obj_game.land_sectors) ? obj_game.land_sectors[_lands[_i]] : undefined;
+                if (_sector == undefined || _sector.owned) continue;
+                obj_game.land_create(_sector.col, _sector.row);
+                obj_game.land_purchases += 1;
+                if (snapshot_count > 0) obj_game.show_notice("Ilha adquirida: " + scr_biome_name(_sector.biome));
+            }
+        }
+        // Pontes construídas pelo grupo
+        var _bridges = _state[$ "bridges"];
+        if (is_array(_bridges) && instance_exists(obj_game)) {
+            for (var _i = 0; _i < array_length(_bridges); _i++) {
+                if (position_meeting(_bridges[_i].x, _bridges[_i].y, obj_chao_jangada)) continue;
+                scr_world_create_building("bridge", obj_chao_jangada, _bridges[_i].x, _bridges[_i].y, {w: 2, h: 2}, 0);
+            }
+        }
+        // Caixas de venda novas: o identificador sai da posição, como no anfitrião
+        var _sell_places = _state[$ "sell_places"];
+        for (var _i = 0; is_array(_sell_places) && _i < array_length(_sell_places); _i++) {
+            var _place = _sell_places[_i];
+            var _present = false;
+            with (obj_sell_box) {
+                if (x == _place.x && y == _place.y) _present = true;
+            }
+            if (_present) continue;
+            var _box = scr_world_create_building("sell_box", obj_sell_box, _place.x, _place.y, {w: 2, h: 2}, 0);
+            if (instance_exists(_box)) _box.lab_depot_id = 1000000 + floor(_box.x / 32) * 1000 + floor(_box.y / 32);
         }
         var _sell = _state[$ "sell"];
         if (is_array(_sell)) {
@@ -1399,8 +1459,33 @@ function LabMovement(_join_code, _world = false) constructor {
         with (obj_sell_box) {
             if (variable_instance_exists(id, "lab_depot_id") && hp > 0 && array_length(_sell) < 16) array_push(_sell, lab_depot_id);
         }
+        // Ilhas e pontes só crescem: a lista completa sai quando muda e de tempos em tempos
+        snapshot_count += 1;
+        var _lands = [];
+        if (instance_exists(obj_game)) {
+            for (var _l = 0; _l < array_length(obj_game.land_sectors); _l++) {
+                if (obj_game.land_sectors[_l].owned) array_push(_lands, _l);
+            }
+        }
+        var _bridges = [];
+        with (obj_chao_jangada) {
+            if (array_length(_bridges) < 256) array_push(_bridges, {x: x, y: y});
+        }
+        var _sell_places = [];
+        with (obj_sell_box) {
+            if (hp > 0 && array_length(_sell_places) < 16) array_push(_sell_places, {x: x, y: y});
+        }
         var _state = {res_slice: _res_slice, broken: broken_nodes, broken_total: broken_total, depots: _depots, depot_keys: _depot_keys, belts: _belts, belt_keys: _belt_keys, nodes: _nodes, spawned: _spawned, sell: _sell, deposits: _deposits};
         if (_res_keys != undefined) _state.res_keys = _res_keys;
+        _state.sell_places = _sell_places;
+        if (array_length(_lands) != sent_lands || snapshot_count mod 60 == 0) {
+            _state.lands = _lands;
+            sent_lands = array_length(_lands);
+        }
+        if (array_length(_bridges) != sent_bridges || snapshot_count mod 60 == 0) {
+            _state.bridges = _bridges;
+            sent_bridges = array_length(_bridges);
+        }
         if (instance_exists(obj_game)) _state.clock = clock_snapshot();
         // Cada convidado recebe a própria mochila, indexada pela conta
         if (array_length(peers) > 0) {
@@ -1691,6 +1776,12 @@ function LabMovement(_join_code, _world = false) constructor {
 
         var _local_actor = is_host ? host_actor : guest_actor;
         var _gui_consumed = pause_open || (use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor));
+        // Mapa de ilhas aberto: o clique é do mapa, não do mundo
+        if (instance_exists(world_gui) && world_gui.land_mode) _gui_consumed = true;
+        if (use_world && is_struct(global.lab_land_cmd) && !is_struct(world_input)) {
+            world_input = {kind: "land", x: global.lab_land_cmd.col, y: global.lab_land_cmd.row};
+            global.lab_land_cmd = undefined;
+        }
         if (use_world && instance_exists(_local_actor)) {
             if (placing_building != "" && world_gui.count_item(placing_building) <= 0) placing_building = "";
             if (placing_building != "") {

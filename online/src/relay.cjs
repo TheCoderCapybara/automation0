@@ -33,6 +33,8 @@ function validPosition(value){
 }
 
 function validWorldInput(value){
+    // 'land' leva coluna e linha da ilha em x e y
+    if(shape(value,['kind','x','y'])&&value.kind==='land')return integer(value.x,0,255)&&integer(value.y,0,255);
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
         shape(value,['kind','x','y','type'])&&value.kind==='place'&&validItemType(value.type)||
         shape(value,['kind','x','y','type','angle'])&&value.kind==='place'&&validItemType(value.type)&&[0,90,180,270].includes(value.angle))&&
@@ -90,7 +92,7 @@ function validBagState(bag){
 
 // Chaves obrigatórias e opcionais do estado do mundo (o formato exato continua fechado).
 const WORLD_REQUIRED=['broken','depots','nodes'];
-const WORLD_OPTIONAL=['bag','bags','belts','depot_keys','belt_keys','res_slice','res_keys','clock','spawned','broken_total','sell','deposits'];
+const WORLD_OPTIONAL=['bag','bags','belts','depot_keys','belt_keys','res_slice','res_keys','clock','spawned','broken_total','sell','deposits','lands','bridges','sell_places'];
 function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
     if(!value||typeof value!=='object'||Array.isArray(value))return false;
     const keys=Object.keys(value);
@@ -160,6 +162,9 @@ function validWorldState(value){
         (value.broken_total===undefined||integer(value.broken_total,0,1000000000))&&
         (value.deposits===undefined||Array.isArray(value.deposits)&&value.deposits.length<=16&&
             value.deposits.every(d=>shape(d,['x','y','hp','reserve'])&&validPosition(d)&&integer(d.hp,0,1000)&&integer(d.reserve,1,100000)))&&
+        (value.lands===undefined||Array.isArray(value.lands)&&value.lands.length<=256&&value.lands.every(n=>integer(n,0,65535)))&&
+        (value.bridges===undefined||Array.isArray(value.bridges)&&value.bridges.length<=256&&value.bridges.every(b=>shape(b,['x','y'])&&integer(b.x,0,3839)&&integer(b.y,0,2159)))&&
+        (value.sell_places===undefined||Array.isArray(value.sell_places)&&value.sell_places.length<=16&&value.sell_places.every(b=>shape(b,['x','y'])&&integer(b.x,0,3839)&&integer(b.y,0,2159)))&&
         (value.sell===undefined||Array.isArray(value.sell)&&value.sell.length<=16&&value.sell.every(k=>validDepotKey(k)))&&
         Array.isArray(value.broken)&&value.broken.length<=512&&
         value.broken.every(item=>shape(item,['x','y'])&&validPosition(item))&&

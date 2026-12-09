@@ -198,3 +198,11 @@ Sem mudança de regras, economia ou controles da partida. Só os menus mudaram, 
 - **Textos:** "Começar mundo", "Tipo de ilha (conquistas: N)", seed "deixe vazio para sortear".
 
 Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host e convidado) e conferir que o mundo segue para o outro jogador; sair da sala pelo menu; clicar em "Voltar ao jogo" sem que o clique atinja o mundo.
+
+## Online: ilhas, pontes e caixas de venda (a testar no GameMaker)
+
+- **Compra de ilhas (tecla M):** o convidado abre o mapa, clica na ilha e o pedido (`kind:"land"`, coluna/linha em x/y) vai ao anfitrião, que valida bioma, vizinhança e moedas pelo mesmo `buy_land` do solo. As ilhas compradas voltam no estado (`lands`) e o convidado cria o chão localmente. Teste: comprar com o convidado, conferir o saldo nos dois, o aviso "Ilha adquirida" e os recursos nascendo só pelo anfitrião.
+- **Ponte:** encaixe em grade de 64, sem identificador de máquina; o estado leva a lista (`bridges`, só cresce).
+- **Caixa de venda:** identificador derivado da posição (igual nas duas pontas); o estado leva `sell_places`.
+- **Replantadora:** continua fora do online (precisa de réplica própria no convidado).
+- **Preço de ilha por número de jogadores:** não alterado (decisão de balanceamento pendente).
