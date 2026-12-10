@@ -1,3 +1,6 @@
+// Com o menu de pausa aberto, a barra do inventário passa para trás do menu (que a escurece) em vez de ficar na frente das opções
+depth = instance_number(obj_menu) > 1 ? -50 : -10000;
+
 // Com o menu de pausa aberto no mundo online, o jogo por trás não reage aos cliques
 if (scr_lab_paused()) exit;
 if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "playing" || array_length(obj_game.pending_upgrades)>0)) exit;
