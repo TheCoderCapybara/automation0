@@ -238,6 +238,8 @@ function LabMovement(_join_code, _world = false) constructor {
         route = _route;
         var _headers = ds_map_create();
         _headers[? "Content-Type"] = "application/json";
+        // Pede resposta sem compressão: o túnel pode devolver gzip/brotli e o HTTP do GameMaker não lê isso (aparece como "HTTP 200, estado -1")
+        _headers[? "Accept-Encoding"] = "identity";
         if (token != "") _headers[? "Authorization"] = "Bearer " + token;
         if (scr_lab_remote()) _headers[? "X-A0-Key"] = global.lab_server_key;
         request_id = http_request(scr_lab_http_base() + route, "POST", _headers, json_stringify(_body));
