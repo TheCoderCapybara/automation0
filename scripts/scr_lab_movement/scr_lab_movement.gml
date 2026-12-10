@@ -1668,7 +1668,19 @@ function LabMovement(_join_code, _world = false) constructor {
             }
             var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
             // Inclui o estado da requisição para diferenciar erro de rede de resposta incompleta
-            fail("HTTP " + _http + " (estado " + string(_data[? "status"]) + ")");
+            // Cabeçalhos da resposta na própria mensagem, para o convidado poder fotografar a tela (não há log no instalador)
+            var _diag = "";
+            if (ds_map_exists(_data, "response_headers")) {
+                var _headers = _data[? "response_headers"];
+                if (ds_exists(_headers, ds_type_map)) {
+                    var _names = ["Content-Encoding", "Content-Type", "Content-Length", "Transfer-Encoding", "Server"];
+                    for (var _h = 0; _h < array_length(_names); _h++) {
+                        if (ds_map_exists(_headers, _names[_h])) _diag += " " + _names[_h] + "=" + string(_headers[? _names[_h]]);
+                    }
+                }
+            }
+            if (ds_map_exists(_data, "size_downloaded")) _diag += " baixado=" + string(_data[? "size_downloaded"]);
+            fail("HTTP " + _http + " (estado " + string(_data[? "status"]) + ")" + _diag);
             return;
         }
         if (_data[? "status"] != 0) show_debug_message("A0 NET HTTP estado=" + string(_data[? "status"]) + " rota=" + route);
