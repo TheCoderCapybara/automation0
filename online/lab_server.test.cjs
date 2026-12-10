@@ -550,3 +550,12 @@ test('ilhas, pontes e caixas de venda: pedido de compra e listas no estado do mu
     await input(2,{kind:'place',x:200,y:200,type:'bridge',angle:0});
     await input(3,{kind:'place',x:200,y:200,type:'sell_box',angle:0});
 });
+
+test('respostas HTTP levem Content-Length (sem chunked) para o cliente do GameMaker',async t=>{
+    const {base}=await setup(t);
+    const res=await fetch(base+'/lab/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Teste'})});
+    const text=await res.text();
+    assert.equal(res.headers.get('content-length'),String(Buffer.byteLength(text)));
+    assert.equal(res.headers.get('transfer-encoding'),null);
+    assert.match(res.headers.get('cache-control'),/no-transform/);
+});

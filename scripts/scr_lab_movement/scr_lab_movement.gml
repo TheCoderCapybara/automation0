@@ -119,6 +119,7 @@ function LabMovement(_join_code, _world = false) constructor {
     global.lab_broken_extra = [];
     global.lab_machine_cmds = [];
     global.lab_land_cmd = undefined;
+    register_retries = 0;
     sent_lands = -1;
     sent_bridges = -1;
     snapshot_count = 0;
@@ -1657,6 +1658,12 @@ function LabMovement(_join_code, _world = false) constructor {
         var _http_ok = ds_map_exists(_data, "http_status") && _data[? "http_status"] == 200;
         var _has_body = ds_map_exists(_data, "result") && is_string(_data[? "result"]) && _data[? "result"] != "";
         if (!_http_ok || (_data[? "status"] != 0 && !_has_body)) {
+            // O cadastro é seguro de repetir: se a resposta vier sem corpo, tenta de novo até 2 vezes antes de falhar
+            if (route == "/lab/register" && register_retries < 2) {
+                register_retries += 1;
+                post("/lab/register", {name: is_host ? "Anfitrião local" : "Convidado local"});
+                return;
+            }
             var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
             // Inclui o estado da requisição para diferenciar erro de rede de resposta incompleta
             fail("HTTP " + _http + " (estado " + string(_data[? "status"]) + ")");

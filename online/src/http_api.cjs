@@ -118,7 +118,8 @@ function createServer({env=process.env,bind='127.0.0.1',clock=Date.now,tunnelKey
         }
     }
     const server=http.createServer({maxHeaderSize:8192,requestTimeout:5000,headersTimeout:5000},async(req,res)=>{
-        const respond=(status,data)=>{if(res.destroyed)return;res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
+        // Content-Length explícito evita a resposta em partes (chunked), que o HTTP do GameMaker no Windows entrega como "HTTP 200 sem corpo"
+    const respond=(status,data)=>{if(res.destroyed)return;const body=Buffer.from(JSON.stringify(data),'utf8');res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Content-Length':body.length,'Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});res.end(body);};
         try{
             if(!allowed(req))fail(403);
             if(req.method==='GET'&&req.url==='/health')return respond(200,{ok:true,mode:dev?'local-lab':'jwt',gameplay:false});
