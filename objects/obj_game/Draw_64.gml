@@ -1,5 +1,5 @@
-// No cooperativo, só a tela de votação dos upgrades é desenhada por aqui
-if (scr_lab_world_active() && state != "upgrades") exit;
+// No cooperativo o HUD (dia, tempo, moedas, imposto, avisos e conquistas) é o mesmo do solo; só pausa e fim de jogo ficam com o menu
+if (scr_lab_world_active() && state != "upgrades" && state != "playing") exit;
 var gui_w = display_get_gui_width();
 var gui_h = display_get_gui_height();
 draw_set_halign(fa_left);
