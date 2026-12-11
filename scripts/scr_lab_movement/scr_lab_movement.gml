@@ -666,7 +666,16 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         if (_command.kind != "harvest" || current_time < _actor.lab_next_hit) return;
         var _depot = scr_world_get_building_at(_command.x, _command.y);
-        if (instance_exists(_depot) && variable_instance_exists(_depot,"lab_depot_id")) {
+        // Como no solo, a árvore viva protege a replantadora inteira: o golpe vai na árvore
+        var _protected_tree = noone;
+        if (instance_exists(_depot) && _depot.item_type == "replantadora") {
+            var _planted = _depot.find_planted_tree();
+            if (_planted != noone) {
+                if (_planted.hp <= 0) return;
+                _protected_tree = _planted;
+            }
+        }
+        if (instance_exists(_depot) && variable_instance_exists(_depot,"lab_depot_id") && _protected_tree == noone) {
             if (point_distance(_actor.x, _actor.y, _depot.x, _depot.y) > _actor.range) return;
             // Construção com a interface aberta por alguém não pode ser quebrada
             var _watchers = all_actors();
@@ -679,7 +688,7 @@ function LabMovement(_join_code, _world = false) constructor {
             scr_world_demolish(_depot, _stock, spill_craft);
             return;
         }
-        var _target = instance_position(_command.x, _command.y, obj_parent_breakable);
+        var _target = _protected_tree != noone ? _protected_tree : instance_position(_command.x, _command.y, obj_parent_breakable);
         if (!instance_exists(_target) || scr_lab_resource_name(_target.object_index) == "" ||
             _target.hp <= 0 || point_distance(_actor.x, _actor.y, _target.x, _target.y) > _actor.range) return;
         _actor.lab_next_hit = current_time + _actor.attack_cooldown * 1000 / game_get_speed(gamespeed_fps);
