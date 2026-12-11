@@ -119,6 +119,8 @@ function LabMovement(_join_code, _world = false) constructor {
     global.lab_broken_extra = [];
     global.lab_machine_cmds = [];
     global.lab_land_cmd = undefined;
+    global.lab_prospect_cmd = undefined;
+    global.lab_session_unlocks = [];
     register_retries = 0;
     sent_lands = -1;
     sent_bridges = -1;
@@ -636,6 +638,13 @@ function LabMovement(_join_code, _world = false) constructor {
     apply_world = function(_actor, _command) {
         if (!use_world || !is_struct(_command)) return;
         var _stock = _actor.lab_inventory;
+        if (_command.kind == "prospect") {
+            // Prospecção de jazida pedida por qualquer jogador perto do extrator
+            var _extractor = scr_world_get_building_at(_command.x, _command.y);
+            if (instance_exists(_extractor) && _extractor.is_extractor && _extractor.hp > 0
+                && point_distance(_actor.x, _actor.y, _extractor.x, _extractor.y) <= _actor.range) _extractor.prospect_deposit(_stock);
+            return;
+        }
         if (_command.kind == "land") {
             // Compra de ilha: o anfitrião confere bioma, vizinhança e dinheiro do grupo
             if (instance_exists(obj_game)) obj_game.buy_land(_command.x, _command.y);
@@ -836,6 +845,19 @@ function LabMovement(_join_code, _world = false) constructor {
                     }
                 }
             }
+            // Jazida renovada por prospecção: a réplica do convidado ainda não existe
+            for (var _i = 0; _i < array_length(_deposits); _i++) {
+                var _wanted = _deposits[_i];
+                var _found = false;
+                with (obj_jazida) {
+                    if (x == _wanted.x && y == _wanted.y) _found = true;
+                }
+                if (!_found) {
+                    var _fresh = instance_create_layer(_wanted.x, _wanted.y, "Instances", obj_jazida);
+                    _fresh.natural_resource = false;
+                    _fresh.reserve = _wanted.reserve;
+                }
+            }
             if (array_length(_deposits) < 16) {
                 with (obj_jazida) {
                     var _listed = false;
@@ -893,11 +915,23 @@ function LabMovement(_join_code, _world = false) constructor {
             // Cada dia concluído pelo grupo conta nos recordes online do convidado
             if (_clock.day > obj_game.day && applied_count > 0) {
                 if (profile_record_stats(_clock.day, _clock.money, true)) profile_save();
+                // Mesmo aviso do solo: o imposto do dia que acabou foi pago pelo grupo
+                obj_game.show_notice("Imposto pago: " + string(obj_game.get_tax(obj_game.day)) + " moedas");
             }
             obj_game.day = _clock.day;
             obj_game.day_timer = _clock.timer;
             obj_game.money = _clock.money;
             clock_state = _clock.state;
+            // Conquistas desbloqueadas pelo grupo valem para todos
+            var _unlocked = _clock[$ "achievements"];
+            var _new_achievement = false;
+            for (var _a = 0; is_array(_unlocked) && _a < array_length(_unlocked); _a++) {
+                if (profile_unlock(_unlocked[_a])) {
+                    _new_achievement = true;
+                    obj_game.queue_achievement_toast(_unlocked[_a]);
+                }
+            }
+            if (_new_achievement) profile_save();
             // Fim de jogo decidido pelo anfitrião: o convidado vê a mesma tela de fim de jogo, sem congelar o mundo
             if (clock_state == "game_over" && !game_over_shown && !is_host) {
                 game_over_shown = true;
@@ -1364,6 +1398,13 @@ function LabMovement(_join_code, _world = false) constructor {
             array_push(_levels, {key: _level_keys[_i], level: _game.upgrade_levels[$ _level_keys[_i]]});
         }
         _clock.levels = _levels;
+        // Conquistas do perfil do anfitrião nesta sessão (as mais recentes), repassadas aos convidados
+        var _earned = [];
+        var _catalog = profile_catalog();
+        for (var _c = array_length(_catalog) - 1; _c >= 0 && array_length(_earned) < 12; _c--) {
+            if (array_contains(global.lab_session_unlocks, _catalog[_c].key)) array_push(_earned, _catalog[_c].key);
+        }
+        _clock.achievements = _earned;
         var _techs = [];
         var _tech_keys = variable_struct_get_names(_game.tech_unlocked);
         for (var _i = 0; _i < min(64, array_length(_tech_keys)); _i++) {
@@ -1821,6 +1862,10 @@ function LabMovement(_join_code, _world = false) constructor {
         var _gui_consumed = pause_open || (use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor));
         // Mapa de ilhas aberto: o clique é do mapa, não do mundo
         if (instance_exists(world_gui) && world_gui.land_mode) _gui_consumed = true;
+        if (use_world && is_struct(global.lab_prospect_cmd) && !is_struct(world_input)) {
+            world_input = {kind: "prospect", x: global.lab_prospect_cmd.x, y: global.lab_prospect_cmd.y};
+            global.lab_prospect_cmd = undefined;
+        }
         if (use_world && is_struct(global.lab_land_cmd) && !is_struct(world_input)) {
             world_input = {kind: "land", x: global.lab_land_cmd.col, y: global.lab_land_cmd.row};
             global.lab_land_cmd = undefined;
@@ -1855,6 +1900,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     if (!is_struct(world_input)) world_input = {
                         kind: placing_building != "" ? "place" : "harvest", x: floor(mouse_x), y: floor(mouse_y)
                     };
+                    // Como no solo: macaco selvagem sem banana na bolsa avisa o que falta
+                    if (placing_building == "" && _pressed && instance_exists(instance_position(mouse_x, mouse_y, obj_wild_monkey))
+                        && _local_actor.lab_inventory.count_item("banana") < 1 && instance_exists(obj_game)) {
+                        obj_game.show_notice("Use uma banana para recrutar o macaco");
+                    }
                     if (placing_building != "") {
                         world_input.type = placing_building;
                         // Toda construção segue a direção escolhida com R

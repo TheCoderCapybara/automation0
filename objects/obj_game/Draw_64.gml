@@ -70,7 +70,7 @@ if (state == "playing") {
 
     // Informação contextual, sem novo painel permanente: próxima meta e imposto.
     if (point_in_rectangle(device_mouse_x_to_gui(0),device_mouse_y_to_gui(0),16,16,292,132)) {
-        var _hint=progression_hint();
+        var _hint=scr_lab_guest()?"Metas de produção: acompanhadas pelo anfitrião":progression_hint();
         var _tw=min(365,gui_w-32);
         draw_set_color(make_color_rgb(24,34,43));
         draw_rectangle(16,138,16+_tw,213,false);
@@ -83,7 +83,7 @@ if (state == "playing") {
         var _tax_text=expedition_won!=""?"Expedição concluída | "+_next_tax:_next_tax;
         var _tax_fit=min(0.85,(_tw-20)/max(1,string_width(_tax_text)));
         draw_text_transformed(26,174,_tax_text,_tax_fit,_tax_fit,0);
-        var _ep=expedition_progress();
+        var _ep=scr_lab_guest()?{name:"Expedição",progress:0}:expedition_progress();
         var _et=_ep.name+": "+string(round(100*_ep.progress))+"% | dia 11+"; var _ef=min(0.75,(_tw-20)/max(1,string_width(_et))); draw_text_transformed(26,192,_et,_ef,_ef,0);
     }
     // Aviso temporário, com fade nos últimos 30 frames

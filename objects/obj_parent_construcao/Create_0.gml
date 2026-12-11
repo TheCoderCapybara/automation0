@@ -813,7 +813,9 @@ take_supply = function(_index) {
 prospect_cost = function() {
     return {gear:2+min(8,prospection_count),ceramic:4+min(12,prospection_count),money:30+15*prospection_count};
 };
-prospect_deposit = function() {
+prospect_deposit = function(_stock = undefined) {
+    // No online o custo sai da bolsa de quem pediu; no solo, do inventário da interface
+    var _bag = _stock == undefined ? obj_draw_GUI : _stock;
     if (!is_extractor || !instance_exists(obj_game) || !instance_exists(obj_draw_GUI)) return false;
     if (!scr_craft_available("extrator_mineral")) {
         obj_game.show_notice("Prospecção exige Mineração e fundição");
@@ -826,13 +828,13 @@ prospect_deposit = function() {
     }
     if (occupied) { obj_game.show_notice("A jazida ainda ocupa o extrator"); return false; }
     var cost = prospect_cost();
-    if (obj_game.money < cost.money || obj_draw_GUI.count_item("gear") < cost.gear || obj_draw_GUI.count_item("ceramic") < cost.ceramic) {
+    if (obj_game.money < cost.money || _bag.count_item("gear") < cost.gear || _bag.count_item("ceramic") < cost.ceramic) {
         obj_game.show_notice("Prospecção: "+string(cost.gear)+" engrenagens, "+string(cost.ceramic)+" cerâmicas, "+string(cost.money)+" moedas");
         return false;
     }
     obj_game.money -= cost.money;
-    obj_draw_GUI.remove_item("gear",cost.gear);
-    obj_draw_GUI.remove_item("ceramic",cost.ceramic);
+    _bag.remove_item("gear",cost.gear);
+    _bag.remove_item("ceramic",cost.ceramic);
     var resource = instance_create_layer(x,y,"Instances",obj_jazida);
     resource.prospected = true;
     resource.natural_resource = false;

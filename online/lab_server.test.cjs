@@ -559,3 +559,18 @@ test('respostas HTTP levem Content-Length (sem chunked) para o cliente do GameMa
     assert.equal(res.headers.get('transfer-encoding'),null);
     assert.match(res.headers.get('cache-control'),/no-transform/);
 });
+
+test('prospecção como pedido do convidado e conquistas no relógio do estado',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c}]}=await make();
+    const clock=(extra)=>({day:3,timer:100,money:50,state:'playing',tax:30,...extra});
+    const state=(seq,c2,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'STATE',
+        payload:{players:[{id:host.account,x:1,y:1}],drops:[],world:{broken:[],depots:[],nodes:[],clock:c2}}},host,expected);
+    await state(1,clock({achievements:['tax_edge','big_sale']}));
+    await state(2,clock({achievements:['Inválida!']}),403);
+    await state(2,clock({achievements:Array.from({length:13},(_,i)=>'a'+i)}),403);
+    const input=(seq,world,expected=200)=>req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,world}},u,expected);
+    await input(1,{kind:'prospect',x:640,y:480});
+    await input(2,{kind:'prospect',x:99999,y:480},403);
+    await input(2,{kind:'prospect',x:640,y:480,type:'x'},403);
+});

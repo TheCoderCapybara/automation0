@@ -1085,6 +1085,8 @@ function profile_unlock(_key) {
     profile_init();
     if (profile_has(_key)) return false;
     global.automation_profile.achievements[$ _key] = true;
+    // No online o anfitrião repassa o que desbloqueou aos convidados
+    if (variable_global_exists("lab_session_unlocks") && is_array(global.lab_session_unlocks)) array_push(global.lab_session_unlocks, _key);
     return true;
 }
 // Metaprogressão de perfil: contagem apenas das conquistas que existem no catálogo.

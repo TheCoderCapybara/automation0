@@ -35,6 +35,7 @@ function validPosition(value){
 function validWorldInput(value){
     // 'land' leva coluna e linha da ilha em x e y
     if(shape(value,['kind','x','y'])&&value.kind==='land')return integer(value.x,0,255)&&integer(value.y,0,255);
+    if(shape(value,['kind','x','y'])&&value.kind==='prospect')return integer(value.x,0,3839)&&integer(value.y,0,2159);
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
         shape(value,['kind','x','y','type'])&&value.kind==='place'&&validItemType(value.type)||
         shape(value,['kind','x','y','type','angle'])&&value.kind==='place'&&validItemType(value.type)&&[0,90,180,270].includes(value.angle))&&
@@ -100,7 +101,7 @@ function worldKeys(value,required=WORLD_REQUIRED,optional=WORLD_OPTIONAL){
 }
 function validClock(clock){
     const required=['day','timer','money','state','tax'];
-    const optional=['options','votes','vote_left','levels','techs'];
+    const optional=['options','votes','vote_left','levels','techs','achievements'];
     if(!worldKeys(clock,required,optional))return false;
     return integer(clock.day,1,100000)&&
         integer(clock.timer,0,10000000)&&integer(clock.money,-1000000000,1000000000000)&&
@@ -110,7 +111,8 @@ function validClock(clock){
         (clock.vote_left===undefined||integer(clock.vote_left,0,120))&&
         (clock.levels===undefined||Array.isArray(clock.levels)&&clock.levels.length<=96&&
             clock.levels.every(l=>shape(l,['key','level'])&&validItemType(l.key)&&integer(l.level,0,1000)))&&
-        (clock.techs===undefined||Array.isArray(clock.techs)&&clock.techs.length<=64&&clock.techs.every(validItemType));
+        (clock.techs===undefined||Array.isArray(clock.techs)&&clock.techs.length<=64&&clock.techs.every(validItemType))&&
+        (clock.achievements===undefined||Array.isArray(clock.achievements)&&clock.achievements.length<=12&&clock.achievements.every(validItemType));
 }
 function validSpawned(list,max=128){
     return Array.isArray(list)&&list.length<=max&&list.every(item=>shape(item,['x','y','type'])&&

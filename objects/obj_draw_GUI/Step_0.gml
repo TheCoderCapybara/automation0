@@ -198,7 +198,11 @@ if (show_inventory && held!=undefined && held.type=="upgrade_wrench"
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
     var building = scr_world_get_building_at(mouse_x,mouse_y);
     if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
-        if (keyboard_check_pressed(ord("P")) && building.is_extractor && !scr_lab_world_active()) building.prospect_deposit();
+        if (keyboard_check_pressed(ord("P")) && building.is_extractor) {
+            // No online o anfitrião executa a prospecção com a bolsa de quem pediu
+            if (scr_lab_world_active()) global.lab_prospect_cmd = {x: floor(building.x), y: floor(building.y)};
+            else building.prospect_deposit();
+        }
         if (keyboard_check_pressed(ord("C"))) {
             settings_buffer = {type:building.item_type,angle:building.port_angle,mode:building.recipe_mode,
                 export_enabled:building.export_enabled,filter:building.filter_type,export_filter:building.export_filter,
