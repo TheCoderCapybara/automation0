@@ -401,6 +401,43 @@ function scr_island_rules(_kind) {
     }
     return {spawn_speed:1,base_capacity:4,reserve_factor:1,rare_weight:1,rare_guarantee:3};
 }
+// Texto do tooltip de cada ilha inicial: título e linhas {label, tone} (tone > 0 bônus, < 0 penalidade)
+function scr_island_tooltip(_kind) {
+    var _rules = scr_island_rules(_kind);
+    var _title = _kind == "forest" ? "Ilha florestal" : (_kind == "stone" ? "Ilha rochosa" : (_kind == "fertile" ? "Ilha fértil" : (_kind == "highlands" ? "Terras altas" : "Ilha equilibrada")));
+    var _lines = [
+        {label: "Geração: " + string(round(_rules.spawn_speed * 100)) + "% da padrão", tone: _rules.spawn_speed > 1 ? 1 : (_rules.spawn_speed < 1 ? -1 : 0)},
+        {label: "Capacidade base: 4 vagas por ilha (Leve: 6)", tone: 0},
+        {label: "Reserva por jazida: " + string(round(150 * _rules.reserve_factor)) + " blocos", tone: _rules.reserve_factor > 1 ? 1 : (_rules.reserve_factor < 1 ? -1 : 0)},
+        {label: "Peso de sorteio de jazidas: " + string(round(_rules.rare_weight * 100)) + "% do padrão", tone: _rules.rare_weight > 1 ? 1 : 0}
+    ];
+    if (_kind == "fertile") array_push(_lines, {label: "Ilha inicial mista; geração mais rápida.", tone: 1});
+    if (_kind == "highlands") array_push(_lines, {label: "Ilha inicial mista; reservas minerais maiores.", tone: 1});
+    if (_kind == "standard") array_push(_lines, {label: "Sem bônus ou penalidades.", tone: 0});
+    if (_kind == "stone") array_push(_lines, {label: "Jazida após 2 gerações comuns, se houver vaga.", tone: 1});
+    return {title: _title, lines: _lines};
+}
+
+// Texto do tooltip de cada economia
+function scr_economy_tooltip(_kind) {
+    var _tax = scr_economy_rules(_kind);
+    var _hard = _kind == "industry" ? -1 : 0;
+    return {
+        title: _kind == "free" ? "Leve" : (_kind == "industry" ? "Industrial — difícil" : "Clássico"),
+        lines: [
+            {label: "Imposto inicial: " + string(_tax.base) + " moedas", tone: _hard},
+            {label: "Crescimento inicial: +" + string(round((_tax.growth - 1) * 100)) + "% ao dia", tone: _hard},
+            {label: "Depois de " + string(_tax.percent_limit) + ": +" + string(_tax.step_a) + " moedas/dia", tone: _hard},
+            {label: "Depois de " + string(_tax.step_a_limit) + ": +" + string(_tax.step_b) + " moedas/dia", tone: _hard},
+            {label: "Falhar no pagamento encerra a partida.", tone: 0}
+        ]
+    };
+}
+
+// Modificadores de mundo que o anfitrião liga na sala de espera (chave, nome e descrição); os efeitos ficam em world_mod_active
+function world_mod_catalog() {
+    return [];
+}
 function scr_biome_name(_biome) {
     switch (_biome) {
         case "forest": return "Floresta";

@@ -231,3 +231,14 @@ Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host 
 - **Macaco selvagem:** o convidado sem banana recebe o mesmo aviso do solo.
 - **Dicas de meta** ficam neutras para o convidado (os contadores de produção são do anfitrião).
 - Continuam diferentes de propósito: reroll (votação do grupo) e pausa que não congela o mundo.
+
+## Sala de espera online (lobby)
+
+- Criar sala ou entrar leva à **sala de espera** (menu), não direto ao mundo. Ninguém aparece no mundo até o anfitrião clicar em **Começar partida**.
+- Telas de criar e entrar têm o campo **Seu nome** (até 16 caracteres, salvo nas configurações; Tab troca de campo ao entrar).
+- Lista de jogadores (até 4) com nome, avatar, conexão e "pronto"; nomes repetidos ganham número. O convidado marca **Estou pronto**.
+- Regras (só o anfitrião, só em mundo novo): ilha inicial, economia, semente (Sortear) e modificadores (lista ainda vazia). Convidados veem os valores atualizados ao vivo. Mundo salvo mostra espaço e dia, sem edição.
+- O anfitrião pode começar sozinho; quem chegar depois entra com a partida em andamento (recebe as regras no HELLO).
+- Esc ou **Sair da sala**: o anfitrião com convidados confirma antes (sair encerra a sala).
+- Relay: nova mensagem `LOBBY` (anfitrião: `phase/seed/scenario/economy/mods/ready`; convidado: `ready`) e `rules` opcional no HELLO.
+- Testar: criar sala, entrar com 2º cliente, alternar pronto, mudar ilha/economia, começar; ambos devem abrir o mesmo mundo (mesma seed/ilha/economia). Fechar o convidado na espera deve liberar o lugar.

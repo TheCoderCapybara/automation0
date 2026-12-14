@@ -208,3 +208,58 @@ function scr_online_parse_invite(_text) {
     _result.ok = true;
     return _result;
 }
+
+// --- Nome do jogador e regras da partida online ---
+
+// Enquanto digita: deixa só letras, números, espaço, hífen, ponto e sublinhado (até 16 caracteres)
+function scr_online_filter_name(_text) {
+    var _allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ";
+    var _name = "";
+    for (var _i = 1; _i <= string_length(_text) && string_length(_name) < 16; _i++) {
+        var _char = string_char_at(_text, _i);
+        if (string_pos(_char, _allowed) > 0) _name += _char;
+    }
+    return _name;
+}
+
+// Nome final: o mesmo filtro, sem espaços nas pontas
+function scr_online_clean_name(_text) {
+    var _name = scr_online_filter_name(_text);
+    while (string_length(_name) > 0 && string_char_at(_name, 1) == " ") _name = string_delete(_name, 1, 1);
+    while (string_length(_name) > 0 && string_char_at(_name, string_length(_name)) == " ") _name = string_delete(_name, string_length(_name), 1);
+    return _name;
+}
+
+// Nome usado ao entrar numa sala: o escolhido pelo jogador ou o padrão do papel dele
+function scr_online_player_name(_fallback) {
+    var _name = "";
+    if (variable_global_exists("settings") && variable_struct_exists(global.settings, "online_name")) _name = scr_online_clean_name(global.settings.online_name);
+    return _name == "" ? _fallback : _name;
+}
+
+// Ilhas iniciais e economias que o anfitrião pode escolher para a partida (chave -> nome)
+function scr_online_scenarios() {
+    return [
+        {key: "standard", name: "Equilibrada"},
+        {key: "forest", name: "Florestal"},
+        {key: "stone", name: "Rochosa"},
+        {key: "fertile", name: "Fértil"},
+        {key: "highlands", name: "Terras altas"}
+    ];
+}
+
+function scr_online_economies() {
+    return [
+        {key: "free", name: "Leve"},
+        {key: "classic", name: "Clássico"},
+        {key: "industry", name: "Industrial"}
+    ];
+}
+
+// Nome mostrado de uma chave de ilha, economia ou modificador
+function scr_online_rule_name(_list, _key) {
+    for (var _i = 0; _i < array_length(_list); _i++) {
+        if (_list[_i].key == _key) return _list[_i].name;
+    }
+    return string(_key);
+}

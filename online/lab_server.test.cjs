@@ -574,3 +574,46 @@ test('prospecção como pedido do convidado e conquistas no relógio do estado',
     await input(2,{kind:'prospect',x:99999,y:480},403);
     await input(2,{kind:'prospect',x:640,y:480,type:'x'},403);
 });
+
+test('sala de espera: regras do anfitrião, "pronto" do convidado, coalescência e entradas inválidas',async t=>{
+    const {req,make}=await setup(t);
+    const {host,h,peers:[{u,c},{u:u2,c:c2}]}=await make(3);
+    const rules=(over={})=>({phase:'wait',seed:123,scenario:'standard',economy:'classic',mods:[],ready:[],...over});
+    const sendHost=(seq,payload,expected=200)=>req('/relay/send',{channel:h.channel,seq,type:'LOBBY',payload},host,expected);
+    await sendHost(1,rules());
+    await sendHost(2,rules({ready:[u.account]}));
+    // O segundo LOBBY substitui o primeiro (ainda não entregue) e a entrega continua contígua
+    const first=await req('/relay/poll',{channel:c.channel,ack:0},u);
+    assert.equal(first.events.length,1);
+    assert.equal(first.events[0].type,'LOBBY');
+    assert.deepEqual(first.events[0].payload.ready,[u.account]);
+    // Início da partida
+    await sendHost(3,rules({phase:'start',seed:777,scenario:'forest',economy:'industry',mods:['rain','boom'],ready:[u.account,u2.account]}));
+    const start=await req('/relay/poll',{channel:c2.channel,ack:0},u2);
+    assert.equal(start.events.at(-1).payload.phase,'start');
+    assert.equal(start.events.at(-1).payload.seed,777);
+    // Convidado informa que está pronto; o anfitrião recebe só do remetente
+    await req('/relay/send',{channel:c.channel,seq:1,type:'LOBBY',payload:{ready:true}},u);
+    await req('/relay/send',{channel:c.channel,seq:2,type:'LOBBY',payload:{ready:false}},u);
+    const got=await req('/relay/poll',{channel:h.channel,ack:0},host);
+    const lobby=got.events.filter(e=>e.type==='LOBBY');
+    assert.equal(lobby.length,1,'o mais novo substitui o anterior ainda não entregue');
+    assert.equal(lobby[0].from,u.account);
+    assert.equal(lobby[0].payload.ready,false);
+    // Entradas inválidas
+    await sendHost(4,rules({phase:'jogando'}),403);
+    await sendHost(4,rules({seed:-1}),403);
+    await sendHost(4,rules({seed:1.5}),403);
+    await sendHost(4,rules({scenario:'Floresta'}),403);
+    await sendHost(4,rules({mods:['a','a']}),403);
+    await sendHost(4,rules({mods:new Array(17).fill(0).map((_,i)=>'m'+i)}),403);
+    await sendHost(4,rules({ready:[host.account]}),403);
+    await sendHost(4,rules({ready:['intruso']}),403);
+    await sendHost(4,{...rules(),extra:1},403);
+    await req('/relay/send',{channel:c.channel,seq:3,type:'LOBBY',payload:{ready:'sim'}},u,403);
+    await req('/relay/send',{channel:c.channel,seq:3,type:'LOBBY',payload:rules()},u,403);
+    // Convidado não envia regras e o anfitrião não envia "pronto"
+    await req('/relay/send',{channel:h.channel,seq:4,type:'LOBBY',payload:{ready:true}},host,403);
+    // Depois dos recusados a sequência continua do último aceito
+    await sendHost(4,rules({phase:'wait'}));
+});

@@ -7,7 +7,13 @@ if (is_struct(lab_movement)) {
     // Com o menu de pausa aberto (outra instância deste objeto), este jogador fica parado
     lab_movement.pause_open = instance_number(obj_menu) > 1;
     var _leave = lab_movement.leave_requested;
-    if (keyboard_check_pressed(vk_escape) && !_leave) {
+    var _in_lobby = lab_movement.lobby && lab_movement.use_world;
+    if (_in_lobby) screen = "online_lobby";
+    if (keyboard_check_pressed(vk_escape) && !_leave && _in_lobby && lab_movement.lobby_visible()) {
+        // Na sala de espera, Esc pede para sair (o anfitrião com gente na sala confirma antes)
+        if (lobby_leave_ask) lobby_leave_ask = false;
+        else run_action("lobby_leave");
+    } else if (keyboard_check_pressed(vk_escape) && !_leave) {
         if (room == Room1 && instance_exists(lab_movement.world_gui)) {
             if (lab_movement.world_gui.show_inventory) {
                 lab_movement.set_bag_view(false,noone);
@@ -44,10 +50,17 @@ if (is_struct(lab_movement)) {
         lab_movement = undefined;
         persistent = false;
         settings_apply_video();
+        // Volta à tela de Jogar; o servidor automático do anfitrião se encerra sozinho sem o aviso de vida
+        global.lab_ref = undefined;
+        global.online_launcher_on = false;
+        lobby_leave_ask = false;
+        screen = "play_menu";
+        input_delay = 2;
     } else {
         lab_movement.step();
     }
-    exit;
+    // Sala de espera: o resto deste evento trata os botões e o teclado como em qualquer tela do menu
+    if (!(is_struct(lab_movement) && lab_movement.lobby && lab_movement.use_world)) exit;
 }
 // A área 1280x720 do menu fica centralizada na interface; o mouse é medido dentro dela
 var ui_x = (display_get_gui_width() - gui_w) / 2;
@@ -110,17 +123,27 @@ if (screen == "new_game") {
     keyboard_string = seed_input;
 }
 
-// Tela de entrar em jogo online: o teclado preenche o convite (Ctrl+V cola)
-if (screen == "online_join") {
+// Telas de criar e entrar em jogo online: o teclado preenche o campo com o foco (Ctrl+V cola; Tab troca de campo)
+if (screen == "online_create") text_focus = "name";
+if (screen == "online_join" || screen == "online_create") {
+    if (screen == "online_join" && keyboard_check_pressed(vk_tab)) {
+        text_focus = text_focus == "invite" ? "name" : "invite";
+        keyboard_string = text_focus == "invite" ? online_invite : online_name;
+    }
     if (keyboard_check(vk_control) && keyboard_check_pressed(ord("V"))) keyboard_string = clipboard_get_text();
-    var _typed = string_lower(keyboard_string);
-    _typed = string_replace_all(_typed, " ", "");
-    _typed = string_replace_all(_typed, chr(13), "");
-    _typed = string_replace_all(_typed, chr(10), "");
-    _typed = string_replace_all(_typed, chr(9), "");
-    online_invite = string_copy(_typed, 1, online_invite_max);
-    keyboard_string = online_invite;
-    if (keyboard_check_pressed(vk_enter) && kb_focus_id == "" && string_length(online_invite) >= 5) run_action("online_join_start");
+    if (text_focus == "invite") {
+        var _typed = string_lower(keyboard_string);
+        _typed = string_replace_all(_typed, " ", "");
+        _typed = string_replace_all(_typed, chr(13), "");
+        _typed = string_replace_all(_typed, chr(10), "");
+        _typed = string_replace_all(_typed, chr(9), "");
+        online_invite = string_copy(_typed, 1, online_invite_max);
+        keyboard_string = online_invite;
+    } else {
+        online_name = scr_online_filter_name(keyboard_string);
+        keyboard_string = online_name;
+    }
+    if (screen == "online_join" && keyboard_check_pressed(vk_enter) && kb_focus_id == "" && string_length(online_invite) >= 5) run_action("online_join_start");
 }
 
 // Esperando o servidor automático: o lançador escreve o estado num arquivo e o jogo só lê
@@ -145,7 +168,7 @@ if (screen == "online_wait") {
 // Atalhos de teclado (Esc fecha a lista, volta uma tela ou, na pausa, volta ao jogo)
 if (input_delay > 0) {
     input_delay -= 1;
-} else if (keyboard_check_pressed(vk_escape)) {
+} else if (keyboard_check_pressed(vk_escape) && screen != "online_lobby") {
     if (dropdown_open) {
         dropdown_open = false;
     } else if (screen != "main") {

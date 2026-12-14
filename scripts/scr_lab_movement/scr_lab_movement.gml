@@ -172,6 +172,150 @@ function LabMovement(_join_code, _world = false) constructor {
     guest_actor = noone;
     status_text = "Conectando à sala...";
 
+    // Sala de espera: todos ficam no menu até o anfitrião começar a partida (só no mundo cooperativo)
+    lobby = _world;
+    lobby_members = [];        // [{id, name, host, me, connected, ready}] na ordem da sala
+    lobby_ready = {};          // conta -> true para quem marcou "pronto"
+    lobby_my_ready = false;    // convidado: este jogador marcou "pronto"
+    lobby_start = false;       // anfitrião: começar pedido
+    lobby_start_sent = false;  // anfitrião: o aviso de início já foi enviado ao relay
+    lobby_enter = false;       // convidado: o início chegou, falta abrir o mundo
+    lobby_saved = undefined;   // anfitrião: resumo do mundo salvo que será continuado
+    lobby_rules = {seed: 1, scenario: "standard", economy: "classic", mods: []};
+
+    // A sala de espera só aparece com o canal aberto e sem falha
+    lobby_visible = function() {
+        return lobby && use_world && connected && !failed;
+    };
+
+    // Só o anfitrião muda as regras, e só de um mundo novo e antes de começar
+    lobby_editable = function() {
+        return lobby_visible() && is_host && !continue_world && !lobby_start;
+    };
+
+    // Lista de quem está na sala, com nome, conexão e "pronto" (nomes repetidos ganham um número)
+    lobby_build = function(_reply) {
+        var _list = [];
+        var _members = _reply.room.members;
+        var _used = {};
+        for (var _i = 0; _i < array_length(_members); _i++) {
+            var _id = _members[_i].id;
+            var _name = string(_members[_i].name);
+            var _times = variable_struct_exists(_used, _name) ? _used[$ _name] + 1 : 1;
+            _used[$ _name] = _times;
+            if (_times > 1) _name += " (" + string(_times) + ")";
+            var _is_host = _id == _reply.room.host;
+            var _online = array_contains(_reply.connected, _id);
+            array_push(_list, {
+                id: _id, name: _name, host: _is_host, me: _id == account, connected: _online,
+                ready: _is_host || (_online && lobby_ready[$ _id] == true)
+            });
+        }
+        lobby_members = _list;
+        if (!is_host) players_count = clamp(_reply.room.max, 2, 4);
+    };
+
+    // Quantos convidados estão conectados e quantos já marcaram "pronto"
+    lobby_counts = function() {
+        var _connected = 0;
+        var _ready = 0;
+        for (var _i = 0; _i < array_length(lobby_members); _i++) {
+            if (lobby_members[_i].host || !lobby_members[_i].connected) continue;
+            _connected += 1;
+            if (lobby_members[_i].ready) _ready += 1;
+        }
+        return {guests: _connected, ready: _ready};
+    };
+
+    lobby_request_start = function() {
+        if (!lobby_visible() || !is_host || lobby_start) return;
+        lobby_start = true;
+    };
+
+    lobby_toggle_ready = function() {
+        if (!lobby_visible() || is_host) return;
+        lobby_my_ready = !lobby_my_ready;
+    };
+
+    // Regras da partida (anfitrião): trocar a ilha, a economia, sortear a seed e ligar modificadores
+    lobby_cycle = function(_list, _current, _direction, _only_unlocked) {
+        var _index = 0;
+        for (var _i = 0; _i < array_length(_list); _i++) {
+            if (_list[_i].key == _current) _index = _i;
+        }
+        for (var _step = 1; _step <= array_length(_list); _step++) {
+            var _next = (_index + _direction * _step + array_length(_list) * 4) mod array_length(_list);
+            if (!_only_unlocked || profile_island_unlocked(_list[_next].key)) return _list[_next].key;
+        }
+        return _current;
+    };
+
+    lobby_change_scenario = function(_direction) {
+        if (!lobby_editable()) return;
+        lobby_rules.scenario = lobby_cycle(scr_online_scenarios(), lobby_rules.scenario, _direction, true);
+    };
+
+    lobby_change_economy = function(_direction) {
+        if (!lobby_editable()) return;
+        lobby_rules.economy = lobby_cycle(scr_online_economies(), lobby_rules.economy, _direction, false);
+    };
+
+    lobby_roll_seed = function() {
+        if (!lobby_editable()) return;
+        randomize();
+        lobby_rules.seed = irandom_range(1, 999999999);
+        seed = lobby_rules.seed;
+    };
+
+    lobby_toggle_mod = function(_key) {
+        if (!lobby_editable()) return;
+        var _at = -1;
+        for (var _i = 0; _i < array_length(lobby_rules.mods); _i++) {
+            if (lobby_rules.mods[_i] == _key) _at = _i;
+        }
+        if (_at >= 0) array_delete(lobby_rules.mods, _at, 1);
+        else if (array_length(lobby_rules.mods) < 16) array_push(lobby_rules.mods, _key);
+    };
+
+    // Sai da sala de espera e abre o mundo: o anfitrião depois da confirmação do relay, o convidado ao receber o início
+    enter_world = function() {
+        if (!lobby) return;
+        lobby = false;
+        lobby_enter = false;
+        seed = lobby_rules.seed;
+        global.lab_world_seed = seed;
+        global.lab_is_guest = !is_host;
+        global.lab_players = players_count;
+        global.start_scenario = lobby_rules.scenario;
+        global.start_economy = lobby_rules.economy;
+        global.lab_mods = lobby_rules.mods;
+        if (continue_world) global.continue_game = true;
+        room_goto(Room1);
+    };
+
+    // Um envio da sala de espera: o anfitrião manda as regras e quem está pronto; o convidado só se está pronto
+    lobby_step = function() {
+        if (waiting || current_time < next_poll) return;
+        next_poll = current_time + 150;
+        var _action;
+        if (is_host) {
+            var _ready = [];
+            for (var _i = 0; _i < array_length(lobby_members); _i++) {
+                if (!lobby_members[_i].host && lobby_members[_i].connected && lobby_members[_i].ready) array_push(_ready, lobby_members[_i].id);
+            }
+            _action = {seq: seq + 1, type: "LOBBY", payload: {
+                phase: lobby_start ? "start" : "wait", seed: lobby_rules.seed, scenario: lobby_rules.scenario,
+                economy: lobby_rules.economy, mods: lobby_rules.mods, ready: _ready
+            }};
+            if (lobby_start) lobby_start_sent = true;
+        } else {
+            _action = {seq: seq + 1, type: "LOBBY", payload: {ready: lobby_my_ready}};
+        }
+        waiting = true;
+        deadline = current_time + 3000;
+        if (!channel.send({op: "tick", ack: ack, action: _action})) fail("falha ao enviar o tick");
+    };
+
     stop = function() {
         if (instance_exists(host_actor)) instance_destroy(host_actor);
         if (instance_exists(guest_actor)) instance_destroy(guest_actor);
@@ -1574,7 +1718,17 @@ function LabMovement(_join_code, _world = false) constructor {
     };
 
     apply_poll = function(_reply) {
-        if (is_host) {
+        if (lobby) {
+            // Na sala de espera só a lista de jogadores muda; os avatares nascem quando o mundo abrir
+            if (is_host) {
+                var _gone = variable_struct_get_names(lobby_ready);
+                for (var _g = 0; _g < array_length(_gone); _g++) {
+                    if (!array_contains(_reply.connected, _gone[_g])) variable_struct_remove(lobby_ready, _gone[_g]);
+                }
+            }
+            lobby_build(_reply);
+        }
+        if (is_host && !lobby) {
             // Convidados conectados agora (todos menos o anfitrião, até o limite da sala)
             var _present = [];
             for (var _i = 0; _i < array_length(_reply.connected); _i++) {
@@ -1626,6 +1780,25 @@ function LabMovement(_join_code, _world = false) constructor {
             if (_event.delivery != ack + 1 || _event.room != room_code || _event.v != 1 || _event.epoch != 1) {
                 throw "Envelope inválido";
             }
+            // O mundo ainda não abriu: os estados que chegam antes disso são descartados (os próximos trazem tudo de novo)
+            if (!is_host && _event.type == "STATE" && (lobby || room != Room1)) {
+                ack = _event.delivery;
+                continue;
+            }
+            if (_event.type == "LOBBY") {
+                var _lobby_payload = _event.payload;
+                if (is_host && lobby && peer_index_in_lobby(_event.from) >= 0) {
+                    lobby_ready[$ _event.from] = _lobby_payload[$ "ready"] == true;
+                }
+                if (!is_host && lobby && _event.from == host_account && is_array(_lobby_payload[$ "ready"])) {
+                    lobby_rules = {seed: _lobby_payload.seed, scenario: _lobby_payload.scenario, economy: _lobby_payload.economy, mods: _lobby_payload.mods};
+                    lobby_ready = {};
+                    for (var _k = 0; _k < array_length(_lobby_payload.ready); _k++) lobby_ready[$ _lobby_payload.ready[_k]] = true;
+                    if (_lobby_payload.phase == "start") lobby_enter = true;
+                }
+                ack = _event.delivery;
+                continue;
+            }
             var _from_peer = is_host && _event.type == "INPUT" ? peer_index(_event.from) : -1;
             if (_from_peer >= 0 && instance_exists(peers[_from_peer].actor)) {
                 var _peer_actor = peers[_from_peer].actor;
@@ -1642,7 +1815,16 @@ function LabMovement(_join_code, _world = false) constructor {
                 players_count = _event.payload.n;
                 global.lab_players = players_count;
                 var _world = _event.payload[$ "world"];
-                if ((_world == true) != use_world || (use_world && _event.payload.seed != seed)) throw "Cenário incompatível";
+                if ((_world == true) != use_world) throw "Cenário incompatível";
+                if (lobby) {
+                    // Quem chega com a partida em andamento recebe as regras junto do HELLO e abre o mundo direto
+                    var _hello_rules = _event.payload[$ "rules"];
+                    lobby_rules = {seed: _event.payload.seed, scenario: "standard", economy: "classic", mods: []};
+                    if (is_struct(_hello_rules)) lobby_rules = {seed: _event.payload.seed, scenario: _hello_rules.scenario, economy: _hello_rules.economy, mods: _hello_rules.mods};
+                    lobby_enter = true;
+                } else if (use_world && _event.payload.seed != seed) {
+                    throw "Cenário incompatível";
+                }
                 seed = _event.payload.seed;
                 hello_received = true;
             }
@@ -1701,6 +1883,16 @@ function LabMovement(_join_code, _world = false) constructor {
             }
             ack = _event.delivery;
         }
+        // O anfitrião abre o mundo depois que o relay confirmou o aviso de início; o convidado ao receber o início
+        if (lobby && ((is_host && lobby_start_sent) || (!is_host && lobby_enter))) enter_world();
+    };
+
+    // A conta está na lista da sala de espera (o relay já garante que ela é da sala)
+    peer_index_in_lobby = function(_account) {
+        for (var _i = 0; _i < array_length(lobby_members); _i++) {
+            if (lobby_members[_i].id == _account) return _i;
+        }
+        return -1;
     };
 
     response = function(_data) {
@@ -1713,7 +1905,7 @@ function LabMovement(_join_code, _world = false) constructor {
             // O cadastro é seguro de repetir: se a resposta vier sem corpo, tenta de novo até 2 vezes antes de falhar
             if (route == "/lab/register" && register_retries < 2) {
                 register_retries += 1;
-                post("/lab/register", {name: is_host ? "Anfitrião local" : "Convidado local"});
+                post("/lab/register", {name: scr_online_player_name(is_host ? "Anfitrião" : "Convidado")});
                 return;
             }
             var _http = ds_map_exists(_data, "http_status") ? string(_data[? "http_status"]) : "sem resposta";
@@ -1796,10 +1988,8 @@ function LabMovement(_join_code, _world = false) constructor {
                         }
                         was_connected = true;
                         if (use_world) {
-                            global.lab_world_seed = seed;
-                            global.lab_is_guest = !is_host;
-                            if (continue_world) global.continue_game = true;
-                            room_goto(Room1);
+                            // O mundo só abre quando o anfitrião começar a partida (ver enter_world)
+                            status_text = "Na sala de espera";
                         } else if (is_host) {
                             host_actor = create_actor(520, 400);
                             bind_inventory(host_actor, account);
@@ -1849,6 +2039,10 @@ function LabMovement(_join_code, _world = false) constructor {
             return;
         }
         if (!connected) return;
+        if (lobby) {
+            lobby_step();
+            return;
+        }
         if (use_world && !instance_exists(world_avatar)) {
             if (room != Room1 || !instance_exists(obj_island) || obj_island.start_tile_x < 0) return;
             bind_world_avatar();
@@ -1991,7 +2185,11 @@ function LabMovement(_join_code, _world = false) constructor {
                     seed: seed, n: players_count, player_id: peers[_hello_peer].account,
                     inventory: scr_inventory_occupied_slots(peers[_hello_peer].actor.lab_inventory.inventory)
                 }};
-                if (use_world) _action.payload.world = true;
+                if (use_world) {
+                    _action.payload.world = true;
+                    // As regras seguem no HELLO para quem entrar depois do início da partida
+                    _action.payload.rules = {scenario: lobby_rules.scenario, economy: lobby_rules.economy, mods: lobby_rules.mods};
+                }
                 peers[_hello_peer].hello = false;
             } else {
                 var _players = [player_state(account, host_actor)];
@@ -2093,8 +2291,9 @@ function LabMovement(_join_code, _world = false) constructor {
     };
 
     // Continuar o mundo cooperativo salvo: a seed vem do arquivo e os convidados recebem os inventários guardados
+    var _saved = undefined;
     if (is_host && use_world && variable_global_exists("lab_continue") && global.lab_continue) {
-        var _saved = save_read_candidate(json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json"));
+        _saved = save_read_candidate(json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json"));
         if (_saved == undefined) _saved = save_read_candidate(json_file_profile_path("coop_save_" + string(scr_lab_save_slot()) + ".json") + ".bak");
         if (_saved == undefined) {
             failed = true;
@@ -2107,5 +2306,21 @@ function LabMovement(_join_code, _world = false) constructor {
         }
     }
     if (use_world && is_host) global.lab_save_hook = save_players;
-    if (!failed) post("/lab/register", {name: is_host ? "Anfitrião local" : "Convidado local"});
+    // Regras iniciais da partida: mundo novo sorteia a seed; mundo salvo usa a seed, a ilha e a economia do arquivo
+    if (use_world && is_host) {
+        if (!continue_world) {
+            randomize();
+            seed = irandom_range(1, 999999999);
+        } else {
+            lobby_saved = {day: 1, money: 0};
+            if (is_struct(_saved) && is_struct(_saved[$ "game"])) {
+                lobby_saved.day = is_real(_saved.game[$ "day"]) ? _saved.game.day : 1;
+                lobby_saved.money = is_real(_saved.game[$ "money"]) ? _saved.game.money : 0;
+                if (is_string(_saved.game[$ "starting_scenario"])) lobby_rules.scenario = _saved.game.starting_scenario;
+                if (is_string(_saved.game[$ "economy_mode"])) lobby_rules.economy = _saved.game.economy_mode;
+            }
+        }
+        lobby_rules.seed = seed;
+    }
+    if (!failed) post("/lab/register", {name: scr_online_player_name(is_host ? "Anfitrião" : "Convidado")});
 }

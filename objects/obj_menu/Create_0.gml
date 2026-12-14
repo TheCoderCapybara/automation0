@@ -123,6 +123,11 @@ online_notice = "";        // Aviso de erro nas telas online
 online_wait_since = 0;     // Momento em que o servidor automático foi pedido
 online_wait_limit = 40000; // Tempo máximo de espera pelo servidor automático, em milissegundos
 online_invite_max = 120;
+online_name = global.settings.online_name;  // Nome mostrado aos amigos (editado nas telas de criar e entrar)
+online_name_max = 16;
+text_focus = "invite";     // Campo que recebe o teclado nas telas online: "invite" ou "name"
+lobby_leave_ask = false;   // Pergunta de saída da sala de espera aberta
+lobby_copy_until = 0;      // Até quando o botão da sala de espera mostra "Convite copiado!"
 
 // Nomes das ações de controle, na ordem em que aparecem
 control_actions = ["up", "down", "left", "right", "inventory", "interact"];
@@ -206,20 +211,84 @@ build_buttons = function() {
     if (screen == "online_create") {
         var _row_w = 300;
         var _row_x = cx + 20;
-        array_push(list, make_button("online_players", string(online_players) + " jogadores", _row_x, 230, _row_w, true, "Jogadores"));
-        array_push(list, make_button("online_continue", online_continue ? "Continuar salvo" : "Mundo novo", _row_x, 230 + step, _row_w, true, "Mundo"));
-        array_push(list, make_button("online_save", "Espaço " + string(online_save), _row_x, 230 + step * 2, _row_w, true, "Onde salvar"));
-        array_push(list, make_button("online_create_start", "Criar sala", left, 230 + step * 3 + 20, button_w, true, ""));
-        array_push(list, make_button("back", "Voltar", left, 230 + step * 4 + 20, button_w, true, ""));
+        var _name_card = make_button("field_name", "", cx - 280, 205, 560, true, "");
+        _name_card.field = true;
+        _name_card.field_kind = "name";
+        array_push(list, _name_card);
+        var _rows = [
+            make_button("online_players", string(online_players) + " jogadores", _row_x, 285, _row_w, true, "Jogadores"),
+            make_button("online_continue", online_continue ? "Continuar salvo" : "Mundo novo", _row_x, 349, _row_w, true, "Mundo"),
+            make_button("online_save", "Espaço " + string(online_save), _row_x, 413, _row_w, true, "Onde salvar")
+        ];
+        for (var _r = 0; _r < array_length(_rows); _r++) {
+            _rows[_r].h = 52;
+            array_push(list, _rows[_r]);
+        }
+        array_push(list, make_button("online_create_start", "Criar sala", left, 490, button_w, true, ""));
+        array_push(list, make_button("back", "Voltar", left, 574, button_w, true, ""));
     }
 
     // Entrar em jogo online: um só campo para o convite
     if (screen == "online_join") {
-        var _invite_card = make_button("field_invite", "", cx - 280, 250, 560, true, "");
+        var _invite_card = make_button("field_invite", "", cx - 280, 215, 560, true, "");
         _invite_card.field = true;
+        _invite_card.field_kind = "invite";
         array_push(list, _invite_card);
-        array_push(list, make_button("online_join_start", "Entrar", left, 250 + step + 40, button_w, string_length(online_invite) >= 5, ""));
-        array_push(list, make_button("back", "Voltar", left, 250 + step * 2 + 40, button_w, true, ""));
+        var _join_name_card = make_button("field_name", "", cx - 280, 299, 560, true, "");
+        _join_name_card.field = true;
+        _join_name_card.field_kind = "name";
+        array_push(list, _join_name_card);
+        array_push(list, make_button("online_join_start", "Entrar", left, 410, button_w, string_length(online_invite) >= 5, ""));
+        array_push(list, make_button("back", "Voltar", left, 494, button_w, true, ""));
+    }
+
+    // Sala de espera: jogadores à esquerda, regras da partida à direita e a ação principal embaixo
+    if (screen == "online_lobby" && is_struct(lab_movement)) {
+        var _room = lab_movement;
+        if (_room.failed || !_room.connected) {
+            // Conectando, reconectando ou com falha: só dá para voltar
+            array_push(list, make_button("lobby_leave", _room.failed ? "Voltar" : "Cancelar", left, 560, button_w, true, ""));
+        } else if (lobby_leave_ask) {
+            var _half = (button_w - button_gap) / 2;
+            array_push(list, make_button("lobby_leave_yes", "Sair", left, 420, _half, true, ""));
+            array_push(list, make_button("lobby_leave_no", "Ficar", left + _half + button_gap, 420, _half, true, ""));
+        } else {
+            var _editable = _room.lobby_editable();
+            // Regras: só o anfitrião de um mundo novo tem botões; os demais veem os valores desenhados
+            if (_editable) {
+                var _arrows = [["lobby_scenario_prev", "<", 660, 222], ["lobby_scenario_next", ">", 1162, 222],
+                    ["lobby_economy_prev", "<", 660, 282], ["lobby_economy_next", ">", 1162, 282]];
+                for (var _a = 0; _a < array_length(_arrows); _a++) {
+                    var _arrow = make_button(_arrows[_a][0], _arrows[_a][1], _arrows[_a][2], _arrows[_a][3], 48, true, "");
+                    _arrow.h = 52;
+                    array_push(list, _arrow);
+                }
+                var _roll = make_button("lobby_seed", "Sortear", 1070, 342, 140, true, "");
+                _roll.h = 52;
+                array_push(list, _roll);
+                // Modificadores do mundo: botões de ligar e desligar, em duas colunas
+                var _mods = world_mod_catalog();
+                for (var _m = 0; _m < array_length(_mods); _m++) {
+                    var _chip = make_button("lobby_mod_" + _mods[_m].key, _mods[_m].name, 660 + (_m mod 2) * 281, 424 + (_m div 2) * 42, 269, true, "");
+                    _chip.h = 36;
+                    _chip.selected = array_contains(_room.lobby_rules.mods, _mods[_m].key);
+                    _chip.mod_index = _m;
+                    array_push(list, _chip);
+                }
+            }
+            if (_room.is_host) {
+                var _copy = make_button("lobby_copy", current_time < lobby_copy_until ? "Copiado!" : "Copiar convite", 456, 548, 150, true, "");
+                _copy.h = 40;
+                array_push(list, _copy);
+                var _counts = _room.lobby_counts();
+                var _start_label = _counts.guests == 0 ? "Começar sem esperar" : (_counts.ready >= _counts.guests ? "Começar partida" : "Começar mesmo assim");
+                if (_room.lobby_start) _start_label = "Abrindo o mundo...";
+                array_push(list, make_button("lobby_start", _start_label, cx - 190, 626, 380, !_room.lobby_start, ""));
+            } else {
+                array_push(list, make_button("lobby_ready", _room.lobby_my_ready ? "Cancelar pronto" : "Estou pronto", cx - 190, 626, 380, true, ""));
+            }
+            array_push(list, make_button("lobby_leave", "Sair da sala", 60, 626, 240, true, ""));
+        }
     }
 
     // Esperando o servidor automático abrir
@@ -465,6 +534,12 @@ run_action = function(_id) {
         return;
     }
 
+    // Modificadores da sala de espera: "lobby_mod_<chave>"
+    if (string_pos("lobby_mod_", _id) == 1) {
+        if (is_struct(lab_movement)) lab_movement.lobby_toggle_mod(string_delete(_id, 1, 10));
+        return;
+    }
+
     switch (_id) {
         case "economy_classic": selected_economy = "classic"; break;
         case "economy_industry": selected_economy = "industry"; break;
@@ -501,12 +576,23 @@ run_action = function(_id) {
             break;
         case "online_create_open":
             online_notice = "";
+            text_focus = "name";
+            keyboard_string = online_name;
             screen = "online_create";
             break;
         case "online_join_open":
             online_notice = "";
+            text_focus = "invite";
             keyboard_string = online_invite;
             screen = "online_join";
+            break;
+        case "field_invite":
+            text_focus = "invite";
+            keyboard_string = online_invite;
+            break;
+        case "field_name":
+            text_focus = "name";
+            keyboard_string = online_name;
             break;
         case "online_players":
             online_players = online_players >= 4 ? 2 : online_players + 1;
@@ -524,6 +610,7 @@ run_action = function(_id) {
             global.lab_server_key = "";
             global.lab_invite_host = "";
             global.lab_invite_key = "";
+            online_save_name();
             global.lab_players = online_players;
             global.lab_save_slot = online_save;
             global.lab_continue = online_continue;
@@ -547,12 +634,42 @@ run_action = function(_id) {
             online_notice = "";
             screen = "online_create";
             break;
+        case "lobby_start":
+            if (is_struct(lab_movement)) lab_movement.lobby_request_start();
+            break;
+        case "lobby_ready":
+            if (is_struct(lab_movement)) lab_movement.lobby_toggle_ready();
+            break;
+        case "lobby_copy":
+            if (is_struct(lab_movement)) {
+                clipboard_set_text(scr_online_invite(lab_movement.room_code));
+                lobby_copy_until = current_time + 3000;
+            }
+            break;
+        case "lobby_scenario_prev": if (is_struct(lab_movement)) lab_movement.lobby_change_scenario(-1); break;
+        case "lobby_scenario_next": if (is_struct(lab_movement)) lab_movement.lobby_change_scenario(1); break;
+        case "lobby_economy_prev": if (is_struct(lab_movement)) lab_movement.lobby_change_economy(-1); break;
+        case "lobby_economy_next": if (is_struct(lab_movement)) lab_movement.lobby_change_economy(1); break;
+        case "lobby_seed": if (is_struct(lab_movement)) lab_movement.lobby_roll_seed(); break;
+        case "lobby_leave":
+            // Anfitrião com gente na sala confirma antes: sair encerra a sala para todos
+            if (is_struct(lab_movement) && lab_movement.lobby_visible() && lab_movement.is_host && lab_movement.lobby_counts().guests > 0) lobby_leave_ask = true;
+            else if (is_struct(lab_movement)) lab_movement.leave_requested = true;
+            break;
+        case "lobby_leave_yes":
+            if (is_struct(lab_movement)) lab_movement.leave_requested = true;
+            lobby_leave_ask = false;
+            break;
+        case "lobby_leave_no":
+            lobby_leave_ask = false;
+            break;
         case "online_join_start":
             var _invite = scr_online_parse_invite(online_invite);
             if (!_invite.ok) {
                 online_notice = _invite.error;
                 break;
             }
+            online_save_name();
             global.lab_server_host = _invite.host;
             global.lab_server_key = _invite.key;
             global.lab_players = 2;
@@ -782,6 +899,13 @@ run_action = function(_id) {
             settings_save();
             break;
     }
+};
+
+// Guarda o nome digitado nas configurações (vazio = nome padrão do papel)
+online_save_name = function() {
+    online_name = scr_online_clean_name(online_name);
+    global.settings.online_name = online_name;
+    settings_save();
 };
 
 // Abre a sala cooperativa escolhida nas telas de jogo online (anfitrião cria; convidado entra pelo código)

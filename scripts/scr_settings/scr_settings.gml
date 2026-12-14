@@ -29,7 +29,9 @@ function settings_get_defaults() {
         audio: {
             master_volume: 1,
             industrial: true
-        }
+        },
+        // Nome mostrado aos amigos na sala de espera (vazio = nome padrão)
+        online_name: ""
     };
 }
 
@@ -96,6 +98,10 @@ function settings_load() {
             global.settings.video.vsync = (vsync != 0);
         }
     }
+
+    // Nome do jogador nas salas online
+    var _saved_name = saved[$ "online_name"];
+    if (is_string(_saved_name)) global.settings.online_name = scr_online_clean_name(_saved_name);
 
     // Som
     var saved_audio = saved[$ "audio"];

@@ -1,4 +1,4 @@
-if (is_struct(lab_movement)) {
+if (is_struct(lab_movement) && !(lab_movement.lobby && lab_movement.use_world)) {
     lab_movement.draw_status();
     exit;
 }
@@ -30,7 +30,7 @@ if (screen == "settings" || screen == "achievements" || screen == "statistics") 
 
 // Título do jogo (fica escondido nas configurações)
 draw_set_color(game_over ? c_red : c_white);
-if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "new_game" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
+if (screen != "settings" && screen != "achievements" && screen != "statistics" && screen != "save_slots" && screen != "new_game" && screen != "online_join" && screen != "online_create" && screen != "online_wait" && screen != "online_lobby" && screen != "play_menu" && screen != "delete_save" && screen != "delete_all_data") {
     var title_scale = min(5, (gui_w-100)/max(1,string_width(title_text)));
     draw_text_transformed(cx, title_y, title_text, title_scale, title_scale, 0);
 }
@@ -214,7 +214,7 @@ if (screen == "quit") {
 }
 
 // Telas de jogo online: fundo, cabeçalho e aviso de erro
-if (screen == "play_menu" || screen == "online_create" || screen == "online_join" || screen == "online_wait") {
+if (screen == "play_menu" || screen == "online_create" || screen == "online_join" || screen == "online_wait" || screen == "online_lobby") {
     draw_set_color(make_color_rgb(13, 21, 31));
     draw_rectangle(0, 0, gui_w, gui_h, false);
     var _head = "Jogar";
@@ -222,6 +222,13 @@ if (screen == "play_menu" || screen == "online_create" || screen == "online_join
     if (screen == "online_create") { _head = "Criar jogo online"; _help = "O servidor abre sozinho. Amigos de outras redes entram com o convite."; }
     if (screen == "online_join") { _head = "Entrar em jogo online"; _help = "Cole o convite que o anfitrião enviou (Ctrl+V)."; }
     if (screen == "online_wait") { _head = "Preparando a sala"; _help = "Abrindo o servidor e o túnel para os amigos..."; }
+    if (screen == "online_lobby" && is_struct(lab_movement)) {
+        _head = "Sala de espera";
+        if (lab_movement.failed) _head = "Sem conexão";
+        else if (!lab_movement.connected) _head = "Conectando";
+        _help = lab_movement.is_host ? "Você é o anfitrião: ajuste as regras e comece quando todos estiverem prontos." : "O anfitrião escolhe as regras e começa a partida. Marque que está pronto.";
+        if (lab_movement.failed || !lab_movement.connected) _help = "";
+    }
     draw_header(_head, _help);
     // Aviso de erro, em vermelho claro, logo abaixo da ajuda
     if (online_notice != "") {
@@ -235,6 +242,190 @@ if (screen == "play_menu" || screen == "online_create" || screen == "online_join
 if (screen == "online_create") {
     draw_set_color(make_color_rgb(119, 142, 156));
     draw_text_transformed(cx, 590, "Tudo já vem com o jogo. Amigos de outras redes entram com o convite.", 0.9, 0.9, 0);
+    draw_set_color(c_white);
+}
+
+// Sala de espera: jogadores, regras da partida e o estado da conexão
+if (screen == "online_lobby" && is_struct(lab_movement)) {
+    var _room = lab_movement;
+    var _gold = make_color_rgb(239, 207, 136);
+    var _green = make_color_rgb(127, 222, 159);
+    var _dim = make_color_rgb(119, 142, 156);
+    var _soft = make_color_rgb(165, 190, 203);
+    var _edge = make_color_rgb(102, 125, 141);
+    var _dots = string_copy("...", 1, (current_time div 400) mod 4);
+    if (_room.failed || !_room.connected) {
+        // Conectando, reconectando ou falha: mensagem central (o texto da falha pode ser longo)
+        draw_set_color(_room.failed ? make_color_rgb(255, 128, 128) : c_white);
+        var _line = _room.failed ? "Não foi possível entrar na sala" : (_room.reconnecting ? "Reconectando" : "Conectando à sala") + _dots;
+        draw_text_transformed(cx, 300, _line, 1.6, 1.6, 0);
+        draw_set_color(_soft);
+        draw_text_ext_transformed(cx, 370, _room.status_text, 26, 1000, 0.95, 0.95, 0);
+    } else {
+        var _count = clamp(_room.players_count, 2, 4);
+        var _slot_colors = [_gold, _green, make_color_rgb(126, 190, 240), make_color_rgb(238, 145, 134)];
+        // Painel dos jogadores
+        draw_set_color(make_color_rgb(23, 36, 49));
+        draw_rectangle(60, 190, 620, 596, false);
+        draw_set_color(_edge);
+        draw_rectangle(60, 190, 620, 596, true);
+        draw_set_halign(fa_left);
+        draw_set_color(c_white);
+        draw_text_transformed(76, 206, "Jogadores", 1.2, 1.2, 0);
+        draw_set_halign(fa_right);
+        draw_set_color(_soft);
+        draw_text_transformed(604, 206, string(array_length(_room.lobby_members)) + " / " + string(_count), 1.1, 1.1, 0);
+        for (var _i = 0; _i < _count; _i++) {
+            var _sy = 222 + _i * 82;
+            var _has = _i < array_length(_room.lobby_members);
+            var _member = _has ? _room.lobby_members[_i] : undefined;
+            draw_set_color(_has ? make_color_rgb(30, 48, 62) : make_color_rgb(18, 28, 38));
+            draw_rectangle(74, _sy, 606, _sy + 70, false);
+            draw_set_color(_has && _member.me ? _gold : (_has ? _edge : make_color_rgb(58, 74, 88)));
+            draw_rectangle(74, _sy, 606, _sy + 70, true);
+            // Avatar: quadro na cor do jogador com o personagem dentro
+            draw_set_color(make_color_rgb(13, 21, 31));
+            draw_rectangle(88, _sy + 7, 144, _sy + 63, false);
+            draw_set_color(_has ? _slot_colors[_i] : make_color_rgb(58, 74, 88));
+            draw_rectangle(88, _sy + 7, 144, _sy + 63, true);
+            if (_has) {
+                var _sprite_scale = 44 / max(1, max(sprite_get_width(spr_player), sprite_get_height(spr_player)));
+                draw_sprite_ext(spr_player, 0, 116 - (sprite_get_width(spr_player) / 2 - sprite_get_xoffset(spr_player)) * _sprite_scale,
+                    _sy + 35 - (sprite_get_height(spr_player) / 2 - sprite_get_yoffset(spr_player)) * _sprite_scale,
+                    _sprite_scale, _sprite_scale, 0, c_white, _member.connected ? 1 : 0.4);
+            }
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            if (_has) {
+                draw_set_color(_member.connected ? c_white : _dim);
+                var _name_scale = min(1.3, 250 / max(1, string_width(_member.name)));
+                draw_text_transformed(160, _sy + 24, _member.name, _name_scale, _name_scale, 0);
+                draw_set_color(_dim);
+                draw_text_transformed(160, _sy + 50, (_member.host ? "Anfitrião" : "Convidado") + (_member.me ? " · você" : ""), 0.85, 0.85, 0);
+                // Etiqueta de estado, à direita
+                var _tag = "Aguardando";
+                var _tag_color = make_color_rgb(70, 86, 100);
+                var _tag_text = c_white;
+                if (_member.host) { _tag = "Anfitrião"; _tag_color = make_color_rgb(92, 78, 40); _tag_text = _gold; }
+                else if (!_member.connected) { _tag = "Conectando" + _dots; _tag_color = make_color_rgb(84, 70, 30); _tag_text = c_yellow; }
+                else if (_member.ready) { _tag = "Pronto"; _tag_color = make_color_rgb(38, 88, 58); _tag_text = _green; }
+                draw_set_color(_tag_color);
+                draw_rectangle(466, _sy + 21, 592, _sy + 49, false);
+                draw_set_halign(fa_center);
+                draw_set_color(_tag_text);
+                draw_text_transformed(529, _sy + 35, _tag, 0.9, 0.9, 0);
+            } else {
+                draw_set_color(make_color_rgb(70, 86, 100));
+                draw_text_transformed(160, _sy + 35, "Aguardando jogador" + _dots, 1, 1, 0);
+            }
+        }
+        // Convite
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_middle);
+        draw_set_color(_soft);
+        draw_text_transformed(76, 568, "Código da sala", 0.8, 0.8, 0);
+        draw_set_color(c_white);
+        draw_text_transformed(190, 568, string(_room.room_code), 1.5, 1.5, 0);
+        if (_room.is_host && variable_global_exists("lab_invite_host") && global.lab_invite_host == "") {
+            draw_set_color(_dim);
+            draw_text_transformed(300, 568, "sem túnel", 0.8, 0.8, 0);
+        }
+
+        // Painel das regras
+        draw_set_color(make_color_rgb(23, 36, 49));
+        draw_rectangle(650, 190, 1220, 596, false);
+        draw_set_color(_edge);
+        draw_rectangle(650, 190, 1220, 596, true);
+        draw_set_halign(fa_left);
+        draw_set_color(c_white);
+        draw_text_transformed(666, 206, "Regras da partida", 1.2, 1.2, 0);
+        var _rule_names = [scr_online_rule_name(scr_online_scenarios(), _room.lobby_rules.scenario),
+            scr_online_rule_name(scr_online_economies(), _room.lobby_rules.economy), string(_room.lobby_rules.seed)];
+        var _rule_labels = ["Ilha inicial", "Economia", "Semente do mundo"];
+        var _editable = _room.lobby_editable();
+        for (var _r = 0; _r < 3; _r++) {
+            var _ry = 222 + _r * 60;
+            draw_set_color(make_color_rgb(30, 48, 62));
+            draw_rectangle(660, _ry, 1210, _ry + 52, false);
+            draw_set_color(make_color_rgb(58, 74, 88));
+            draw_rectangle(660, _ry, 1210, _ry + 52, true);
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            draw_set_color(_dim);
+            var _center = _r == 2 ? 860 : 935;
+            draw_text_transformed(_center, _ry + 13, _rule_labels[_r], 0.75, 0.75, 0);
+            draw_set_color(_editable ? _gold : c_white);
+            draw_text_transformed(_center, _ry + 34, _rule_names[_r], 1.3, 1.3, 0);
+        }
+        // Mundo salvo: as regras vêm do arquivo e nada muda
+        if (_room.continue_world) {
+            draw_set_halign(fa_left);
+            draw_set_color(_soft);
+            var _day = is_struct(_room.lobby_saved) ? _room.lobby_saved.day : 1;
+            draw_text_transformed(666, 424, "Mundo salvo no espaço " + string(scr_lab_save_slot()) + " · dia " + string(_day), 1, 1, 0);
+            draw_set_color(_dim);
+            draw_text_transformed(666, 452, "As regras deste mundo já estão definidas.", 0.85, 0.85, 0);
+        } else {
+            var _mods = world_mod_catalog();
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_middle);
+            draw_set_color(_soft);
+            draw_text_transformed(666, 410, "Modificadores", 1, 1, 0);
+            if (array_length(_mods) == 0) {
+                draw_set_color(_dim);
+                draw_text_transformed(666, 440, "Nenhum modificador disponível.", 0.85, 0.85, 0);
+            } else if (!_editable) {
+                // Quem não edita vê os modificadores desenhados, sem botão
+                for (var _m = 0; _m < array_length(_mods); _m++) {
+                    var _on_mod = array_contains(_room.lobby_rules.mods, _mods[_m].key);
+                    var _mx = 660 + (_m mod 2) * 281;
+                    var _my = 424 + (_m div 2) * 42;
+                    draw_set_color(_on_mod ? make_color_rgb(40, 64, 84) : make_color_rgb(20, 32, 44));
+                    draw_rectangle(_mx, _my, _mx + 269, _my + 36, false);
+                    draw_set_color(_on_mod ? _gold : make_color_rgb(58, 74, 88));
+                    draw_rectangle(_mx, _my, _mx + 269, _my + 36, true);
+                    draw_set_halign(fa_center);
+                    draw_set_color(_on_mod ? _gold : _dim);
+                    draw_text_transformed(_mx + 134, _my + 18, _mods[_m].name, 0.95, 0.95, 0);
+                }
+            }
+        }
+        // Linha de estado, acima dos botões
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        var _counts = _room.lobby_counts();
+        var _status = "";
+        var _status_color = _soft;
+        if (_room.is_host) {
+            if (_room.lobby_start) _status = "Começando a partida" + _dots;
+            else if (_counts.guests == 0) _status = "Envie o convite aos amigos. Você pode começar agora: quem chegar depois entra com a partida em andamento.";
+            else if (_counts.ready >= _counts.guests) { _status = "Todos prontos!"; _status_color = _green; }
+            else _status = string(_counts.ready) + " de " + string(_counts.guests) + " convidados prontos";
+        } else {
+            _status = _room.lobby_my_ready ? "Você está pronto. Aguardando o anfitrião começar" + _dots : "Marque que está pronto e aguarde o anfitrião começar.";
+            if (_room.lobby_my_ready) _status_color = _green;
+        }
+        draw_set_color(_status_color);
+        var _status_scale = min(0.95, 1150 / max(1, string_width(_status)));
+        draw_text_transformed(cx, 608, _status, _status_scale, _status_scale, 0);
+        // Pergunta de saída do anfitrião: escurece tudo e mostra a caixa
+        if (lobby_leave_ask) {
+            draw_set_alpha(0.75);
+            draw_set_color(c_black);
+            draw_rectangle(0, 0, gui_w, gui_h, false);
+            draw_set_alpha(1);
+            draw_set_color(make_color_rgb(23, 36, 49));
+            draw_rectangle(cx - 300, 300, cx + 300, 520, false);
+            draw_set_color(_edge);
+            draw_rectangle(cx - 300, 300, cx + 300, 520, true);
+            draw_set_color(c_white);
+            draw_text_transformed(cx, 340, "Sair da sala?", 1.7, 1.7, 0);
+            draw_set_color(_soft);
+            draw_text_transformed(cx, 385, "Como anfitrião, sair encerra a sala para todos.", 1, 1, 0);
+        }
+    }
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
     draw_set_color(c_white);
 }
 
@@ -403,22 +594,27 @@ for (var i = 0; i < array_length(buttons); i++) {
         continue;
     }
 
-    // Campo de texto do convite: caixa escura com borda
+    // Campos de texto (convite e nome): caixa escura com borda; o campo com o foco do teclado ganha borda dourada
     if (variable_struct_exists(button, "field")) {
+        var _is_name = button.field_kind == "name";
+        var _focused = (screen == "online_create") || text_focus == button.field_kind;
         draw_set_color(make_color_rgb(8, 13, 20));
         draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, false);
-        draw_set_color(make_color_rgb(220, 229, 232));
+        draw_set_color(_focused ? make_color_rgb(239, 207, 136) : make_color_rgb(102, 125, 141));
         draw_rectangle(button.x, button.y, button.x + button.w, button.y + button.h, true);
-        // O texto do convite vem depois do fundo do campo (mostra só o código quando o convite é longo)
-        var _cursor = ((current_time div 500) mod 2 == 0) ? "_" : " ";
-        var _shown = online_invite;
+        draw_set_halign(fa_left);
+        draw_set_color(make_color_rgb(119, 142, 156));
+        draw_text_transformed(button.x + 14, button.y + 12, _is_name ? "Seu nome" : "Convite do anfitrião", 0.75, 0.75, 0);
+        draw_set_halign(fa_center);
+        var _cursor = (_focused && (current_time div 500) mod 2 == 0) ? "_" : " ";
+        var _shown = _is_name ? online_name : online_invite;
         var _at = string_pos("@", online_invite);
-        if (_at > 0) _shown = "Convite colado (código " + string_copy(online_invite, 1, _at - 1) + ")";
+        if (!_is_name && _at > 0) _shown = "Convite colado (código " + string_copy(online_invite, 1, _at - 1) + ")";
         draw_set_color(c_white);
-        draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2, _shown + (_at > 0 ? "" : _cursor), 1.25, 1.25, 0);
-        if (online_invite == "") {
+        draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2 + 8, _shown + ((_is_name || _at == 0) ? _cursor : ""), 1.25, 1.25, 0);
+        if ((_is_name && online_name == "") || (!_is_name && online_invite == "")) {
             draw_set_color(make_color_rgb(119, 142, 156));
-            draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2 + 22, "ex.: 48213", 0.9, 0.9, 0);
+            draw_text_transformed(button.x + button.w / 2, button.y + button.h / 2 + 8, _is_name ? (_focused ? "" : "Jogador") : "ex.: 48213", 0.9, 0.9, 0);
         }
         draw_set_color(c_white);
         continue;
@@ -477,39 +673,35 @@ for (var i = 0; i < array_length(buttons); i++) {
     }
 }
 
-// Tooltip sobre as opções disponíveis, desenhado por último sobre o menu.
-if (screen=="new_game" && hover_index>=0 && hover_index<array_length(buttons)) {
+// Tooltip sobre as opções disponíveis, desenhado por último sobre o menu (novo mundo e sala de espera).
+if ((screen=="new_game" || screen=="online_lobby") && hover_index>=0 && hover_index<array_length(buttons)) {
     var _tip_button=buttons[hover_index];
     var _tip_id=_tip_button.id;
     var _tip_lines=[];
     var _tip_title="";
-    var _tip_island=string_pos("scenario_",_tip_id)==1;
+    var _tip_island=screen=="new_game" && string_pos("scenario_",_tip_id)==1;
     if (_tip_button.enabled && _tip_island) {
-        var _kind=string_delete(_tip_id,1,9);
-        var _rules=scr_island_rules(_kind);
-        _tip_title=_kind=="forest"?"Ilha florestal":(_kind=="stone"?"Ilha rochosa":(_kind=="fertile"?"Ilha fértil":(_kind=="highlands"?"Terras altas":"Ilha equilibrada")));
-        _tip_lines=[
-            {label:"Geração: "+string(round(_rules.spawn_speed*100))+"% da padrão",tone:_rules.spawn_speed>1?1:(_rules.spawn_speed<1?-1:0)},
-            {label:"Capacidade base: 4 vagas por ilha (Leve: 6)",tone:0},
-            {label:"Reserva por jazida: "+string(round(150*_rules.reserve_factor))+" blocos",tone:_rules.reserve_factor>1?1:(_rules.reserve_factor<1?-1:0)},
-            {label:"Peso de sorteio de jazidas: "+string(round(_rules.rare_weight*100))+"% do padrão",tone:_rules.rare_weight>1?1:0}
-        ];
-        if (_kind=="fertile") array_push(_tip_lines,{label:"Ilha inicial mista; geração mais rápida.",tone:1});
-        if (_kind=="highlands") array_push(_tip_lines,{label:"Ilha inicial mista; reservas minerais maiores.",tone:1});
-        if (_kind=="standard") array_push(_tip_lines,{label:"Sem bônus ou penalidades.",tone:0});
-        if (_kind=="stone") array_push(_tip_lines,{label:"Jazida após 2 gerações comuns, se houver vaga.",tone:1});
-    } else if (_tip_button.enabled && string_pos("economy_",_tip_id)==1) {
-        var _kind=string_delete(_tip_id,1,8);
-        var _tax=scr_economy_rules(_kind);
-        _tip_title=_kind=="free" ? "Leve" : (_kind=="industry" ? "Industrial — difícil" : "Clássico");
-        {
-            _tip_lines=[
-                {label:"Imposto inicial: "+string(_tax.base)+" moedas",tone:_kind=="industry"?-1:0},
-                {label:"Crescimento inicial: +"+string(round((_tax.growth-1)*100))+"% ao dia",tone:_kind=="industry"?-1:0},
-                {label:"Depois de "+string(_tax.percent_limit)+": +"+string(_tax.step_a)+" moedas/dia",tone:_kind=="industry"?-1:0},
-                {label:"Depois de "+string(_tax.step_a_limit)+": +"+string(_tax.step_b)+" moedas/dia",tone:_kind=="industry"?-1:0},
-                {label:"Falhar no pagamento encerra a partida.",tone:0}
-            ];
+        var _island_tip=scr_island_tooltip(string_delete(_tip_id,1,9));
+        _tip_title=_island_tip.title;
+        _tip_lines=_island_tip.lines;
+    } else if (_tip_button.enabled && screen=="new_game" && string_pos("economy_",_tip_id)==1) {
+        var _economy_tip=scr_economy_tooltip(string_delete(_tip_id,1,8));
+        _tip_title=_economy_tip.title;
+        _tip_lines=_economy_tip.lines;
+    } else if (screen=="online_lobby" && is_struct(lab_movement)) {
+        // Sala de espera: o tooltip descreve a regra escolhida, ou o modificador sob o mouse
+        if (string_pos("lobby_scenario_",_tip_id)==1) {
+            var _lobby_island=scr_island_tooltip(lab_movement.lobby_rules.scenario);
+            _tip_title=_lobby_island.title;
+            _tip_lines=_lobby_island.lines;
+        } else if (string_pos("lobby_economy_",_tip_id)==1) {
+            var _lobby_economy=scr_economy_tooltip(lab_movement.lobby_rules.economy);
+            _tip_title=_lobby_economy.title;
+            _tip_lines=_lobby_economy.lines;
+        } else if (string_pos("lobby_mod_",_tip_id)==1) {
+            var _lobby_mod=world_mod_catalog()[_tip_button.mod_index];
+            _tip_title=_lobby_mod.name;
+            _tip_lines=_lobby_mod.lines;
         }
     }
     if (array_length(_tip_lines)>0) {

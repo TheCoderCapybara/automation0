@@ -73,6 +73,19 @@ function validBagInput(value){
             (integer(value.slot,1000,1009)||integer(value.slot,2000,2004)||value.slot===3000)));
 }
 
+// Sala de espera: o anfitrião envia as regras da partida e quem já está pronto; o convidado só envia se está pronto.
+// O relay confere só o formato: quem decide o que cada regra significa é o jogo.
+function validLobbyHost(p){
+    return shape(p,['phase','seed','scenario','economy','mods','ready'])&&['wait','start'].includes(p.phase)&&
+        integer(p.seed,0,2147483647)&&validItemType(p.scenario)&&validItemType(p.economy)&&
+        Array.isArray(p.mods)&&p.mods.length<=16&&p.mods.every(validItemType)&&new Set(p.mods).size===p.mods.length&&
+        Array.isArray(p.ready)&&p.ready.length<=4&&p.ready.every(id)&&new Set(p.ready).size===p.ready.length;
+}
+const validLobbyClient=p=>shape(p,['ready'])&&typeof p.ready==='boolean';
+// Regras que acompanham o HELLO de quem entra com a partida já em andamento
+const validRules=r=>shape(r,['scenario','economy','mods'])&&validItemType(r.scenario)&&validItemType(r.economy)&&
+    Array.isArray(r.mods)&&r.mods.length<=16&&r.mods.every(validItemType)&&new Set(r.mods).size===r.mods.length;
+
 function validSlotList(slots,count){
     return validInventory(slots)&&slots.length<=count&&slots.every(s=>s.slot<count&&validItemType(s.type));
 }
@@ -275,11 +288,11 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
     // não entregue, mantendo o número de entrega (o cliente exige sequência contígua) e a ordem dos comandos.
     function coalesce(c,event){
         const last=c.queue.at(-1);
-        if(event.type==='STATE'){
+        if(event.type==='STATE'||event.type==='LOBBY'){
             for(let i=c.queue.length-1;i>=0;i--){
                 const old=c.queue[i];
                 if(old.delivery<=c.delivered)break;
-                if(old.type==='STATE'&&old.from===event.from){old.seq=event.seq;old.payload=event.payload;return true;}
+                if(old.type===event.type&&old.from===event.from){old.seq=event.seq;old.payload=event.payload;return true;}
             }
         }else if(pureMove(event)&&c.queue.length>=COALESCE_FROM&&last&&last.delivery>c.delivered&&
             last.from===event.from&&pureMove(last)){
@@ -296,10 +309,11 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
     function coalescible(peer,b,from){
         const event={type:b.type,from:from.account,payload:b.payload};
         const last=peer.queue.at(-1);
+        if(b.type==='LOBBY')return peer.queue.some(old=>old.delivery>peer.delivered&&old.type==='LOBBY'&&old.from===from.account);
         return b.type==='INPUT'&&pureMove(event)&&last&&last.delivery>peer.delivered&&last.from===from.account&&pureMove(last);
     }
     function send(c,b){
-        if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['HELLO','INPUT','STATE'].includes(b.type))fail();
+        if(!integer(b.seq,1,Number.MAX_SAFE_INTEGER)||!['HELLO','INPUT','STATE','LOBBY'].includes(b.type))fail();
         const p=b.payload;
         if(b.type==='INPUT'){
             const keys=['x','y'];
@@ -309,9 +323,14 @@ function createRelay({beta,auth,now,limiter,allowLabCraft=false}){
             if(allowLabCraft&&integer(p?.vote,0,2))keys.push('vote');
             if(c.role!=='client'||!shape(p,keys)||!integer(p.x,-1,1)||!integer(p.y,-1,1))
                 fail(403,c.role==='client'&&allowLabCraft?'entrada:'+inputProblem(p,keys):undefined);
+        }else if(b.type==='LOBBY'){
+            if(!allowLabCraft||!(c.role==='host'?validLobbyHost(p):validLobbyClient(p)))fail(403,'sala_de_espera');
+            // Só convidados da própria sala podem aparecer como prontos
+            if(c.role==='host'){const r=beta.room(c.room);if(!p.ready.every(a=>r.members.has(a)&&a!==c.account))fail(403,'sala_de_espera');}
         }else if(b.type==='HELLO'){
             const room=beta.room(c.room);
-            const hasWorld=shape(p,['seed','n','player_id','inventory','world'])&&p.world===true;
+            const hasWorld=(shape(p,['seed','n','player_id','inventory','world'])||
+                shape(p,['seed','n','player_id','inventory','world','rules'])&&validRules(p.rules))&&p.world===true;
             const hasInventory=allowLabCraft&&(shape(p,['seed','n','player_id','inventory'])||hasWorld);
             if(c.role!=='host'||(!shape(p,['seed','n','player_id'])&&!hasInventory)||
                 (hasInventory&&!validInventory(p.inventory))||!integer(p.seed,0,2147483647)||
