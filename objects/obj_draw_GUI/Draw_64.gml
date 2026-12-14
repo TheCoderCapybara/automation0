@@ -60,10 +60,16 @@ if (land_mode && instance_exists(obj_game)) {
     var detail = "Selecione uma ilha vizinha para comprar.";
     if (hover != undefined) {
         var area = hover.owned ? array_length(hover.owned_tiles) : hover.area;
-        detail = scr_biome_name(hover.biome)+" | "+string(area)+" tiles | "+string(game.land_spawn_limit())+" vagas naturais";
+        detail = scr_biome_name(hover.biome)+" | "+string(area)+" tiles | ";
+        // Cada ilha tem vagas separadas para recursos, comida e animais, conforme o bioma
+        var _slots=[];
+        if (hover.biome=="mixed" || hover.biome=="forest" || hover.biome=="mineral") array_push(_slots,string(game.land_spawn_limit())+" recursos");
+        if (hover.biome=="mixed" || hover.biome=="plants") array_push(_slots,string(game.land_food_limit(hover.biome))+" comida");
+        if (hover.biome=="mixed" || hover.biome=="fauna") array_push(_slots,string(game.land_animal_limit(hover.biome))+" animais");
+        for (var _s=0;_s<array_length(_slots);_s++) detail+=(_s>0?" + ":"")+_slots[_s];
         if (hover.biome=="fauna" && !game.tech_has("animals")) detail+=" | Requer Animais";
         if (hover.biome=="plants" && !game.tech_has("plants") && !game.tech_has("animals")) detail+=" | Requer Mais plantas ou Animais";
-        if (hover.owned && hover.spawner!=undefined && instance_exists(hover.spawner)) detail+=" | "+string(hover.spawner.get_resource_count())+" ocupadas";
+        if (hover.owned && hover.spawner!=undefined && instance_exists(hover.spawner)) detail+=" | "+string(hover.spawner.get_resource_count()+hover.spawner.get_channel_count("food")+hover.spawner.get_channel_count("animal"))+" ocupadas";
         if (!hover.owned) {
             if (!profile_island_unlocked(hover.biome)) detail+=" | Bloqueado: "+string(profile_achievement_count())+"/"+string(profile_island_requirement(hover.biome))+" conquistas";
             else if (game.land_can_buy(hover.col,hover.row)) detail += " | "+string(game.land_price(hover.col,hover.row))+" moedas";

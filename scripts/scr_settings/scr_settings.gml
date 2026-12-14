@@ -125,12 +125,6 @@ function settings_reset_controls() {
     global.settings.controls = settings_get_defaults().controls;
 }
 
-/// @desc Aplica as configurações de vídeo e de som.
-function settings_apply() {
-    settings_apply_video();
-    settings_apply_audio();
-}
-
 /// @desc Resoluções padrão, agrupadas por proporção, da menor para a maior em cada grupo.
 /// @returns {Array<Struct>} Lista de { w, h, ratio }
 function video_get_resolutions() {

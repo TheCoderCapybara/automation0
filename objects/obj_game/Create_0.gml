@@ -499,7 +499,7 @@ achievement_snapshot=function() {
         if (!_sector.owned) continue;
         if (_sector.biome!="mixed" && !array_contains(_biomes,_sector.biome)) array_push(_biomes,_sector.biome);
         _out[$ "owned_"+_sector.biome]=1;
-        if (_sector.spawner!=undefined && instance_exists(_sector.spawner) && _sector.spawner.get_resource_count()>=land_spawn_limit()) _out.full_islands+=1;
+        if (_sector.spawner!=undefined && instance_exists(_sector.spawner) && _sector.spawner.is_full()) _out.full_islands+=1;
     }
     _out.biomes=array_length(_biomes);
     for (var _i=0;_i<array_length(upgrade_pool);_i++) if (upgrade_pool[_i][$ "evolution"]==true && upgrade_level(upgrade_pool[_i].key)>0) _out.evolutions+=1;
@@ -878,6 +878,14 @@ land_spawn_limit=function() {
     // Clássico/Industrial: 4. Leve: 6. Cada Abundância acrescenta duas vagas a cada ilha.
     return (4+(economy_mode=="free"?2:0)+2*max(0,upgrade_level("capacity")))*scr_lab_capacity_factor();
 };
+// Vagas de comida e de animais por ilha, separadas das de recursos: a ilha especializada tem 4 do que produz,
+// as demais 2; o modo Leve dá +1 e cada Abundância soma +1 (a Abundância dá +2 aos recursos)
+land_food_limit=function(_biome="mixed") {
+    return ((_biome=="plants"?4:2)+(economy_mode=="free"?1:0)+max(0,upgrade_level("capacity"))+max(0,upgrade_level("orchard")))*scr_lab_capacity_factor();
+};
+land_animal_limit=function(_biome="mixed") {
+    return ((_biome=="fauna"?4:2)+(economy_mode=="free"?1:0)+max(0,upgrade_level("capacity"))+max(0,upgrade_level("ranch")))*scr_lab_capacity_factor();
+};
 land_sync_spawners=function() {
     var _starter=land_get(land_start_col,land_start_row);
     if (_starter==undefined) return;
@@ -893,6 +901,8 @@ land_sync_spawners=function() {
         _sp.sector_index=_i;
         _sp.x=_sector.spawn_x; _sp.y=_sector.spawn_y;
         _sp.resource_max=land_spawn_limit();
+        _sp.food_max=land_food_limit(_sector.biome);
+        _sp.animal_max=land_animal_limit(_sector.biome);
         _sector.spawner=_sp;
     }
     // Elimina apenas controladores órfãos ou duplicados, nunca recursos.
@@ -908,7 +918,7 @@ land_sync_spawners=function() {
 land_save_spawners=function() {
     var _result=[];
     with (obj_spawner) {
-        if (sector_index>=0) array_push(_result,{sector:sector_index,spawn_timer:spawn_timer,jazidas_enabled:jazidas_enabled,spawns_without_jazida:spawns_without_jazida,wild_spawn_cursor:wild_spawn_cursor});
+        if (sector_index>=0) array_push(_result,{sector:sector_index,spawn_timer:spawn_timer,food_timer:food_timer,animal_timer:animal_timer,food_cursor:food_cursor,animal_cursor:animal_cursor,jazidas_enabled:jazidas_enabled,spawns_without_jazida:spawns_without_jazida,wild_spawn_cursor:wild_spawn_cursor});
     }
     return _result;
 };
@@ -927,6 +937,10 @@ land_restore_spawners=function(_data) {
         var _sp=land_sectors[_idx].spawner;
         if (_sp==undefined || !instance_exists(_sp)) continue;
         if (is_real(_row[$ "spawn_timer"])) _sp.spawn_timer=clamp(_row.spawn_timer,0,60*_sp.frames_per_second);
+        if (is_real(_row[$ "food_timer"])) _sp.food_timer=clamp(_row.food_timer,0,60*_sp.frames_per_second);
+        if (is_real(_row[$ "animal_timer"])) _sp.animal_timer=clamp(_row.animal_timer,0,60*_sp.frames_per_second);
+        if (is_real(_row[$ "food_cursor"])) _sp.food_cursor=max(0,floor(_row.food_cursor));
+        if (is_real(_row[$ "animal_cursor"])) _sp.animal_cursor=max(0,floor(_row.animal_cursor));
         if (is_real(_row[$ "spawns_without_jazida"])) _sp.spawns_without_jazida=max(0,floor(_row.spawns_without_jazida));
         if (is_real(_row[$ "wild_spawn_cursor"])) _sp.wild_spawn_cursor=max(0,floor(_row.wild_spawn_cursor));
         if (_row[$ "jazidas_enabled"]!=undefined) _sp.jazidas_enabled=_row.jazidas_enabled==true;

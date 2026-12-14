@@ -382,11 +382,6 @@ function scr_manual_recipe_available(_recipe) {
     var _required=_recipe[$ "unlock_type"];
     return _required==undefined || scr_craft_available(_required);
 }
-function scr_manual_recipe_tech(_recipe) {
-    if (!scr_craft_available(_recipe.result)) return scr_tech_name(_recipe.result);
-    var _required=_recipe[$ "unlock_type"];
-    return scr_tech_name(_required==undefined ? _recipe.result : _required);
-}
 
 // Perfis fixos por mundo. Valores compartilhados pelo jogo e pelo tooltip.
 function scr_island_rules(_kind) {
@@ -401,6 +396,23 @@ function scr_island_rules(_kind) {
     }
     return {spawn_speed:1,base_capacity:4,reserve_factor:1,rare_weight:1,rare_guarantee:3};
 }
+// Canal de geração de um recurso natural: "resource" (madeira, pedra e minério), "food" (plantas) ou "animal" (fauna)
+function scr_spawn_channel(_object) {
+    switch (_object) {
+        case obj_wild_banana:
+        case obj_wild_carrot:
+        case obj_wild_wheat:
+        case obj_wild_cotton:
+            return "food";
+        case obj_wild_monkey:
+        case obj_wild_cow:
+        case obj_wild_chicken:
+        case obj_wild_pig:
+            return "animal";
+    }
+    return "resource";
+}
+
 // Texto do tooltip de cada ilha inicial: título e linhas {label, tone} (tone > 0 bônus, < 0 penalidade)
 function scr_island_tooltip(_kind) {
     var _rules = scr_island_rules(_kind);

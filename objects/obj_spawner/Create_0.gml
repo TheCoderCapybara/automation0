@@ -7,7 +7,15 @@ min_interval=8;
 max_interval=24;
 retry_delay=1;
 jazidas_enabled=true;
+// Três canais de geração independentes por ilha, cada um com a sua vaga, o seu relógio e o seu sorteio:
+// "resource" (madeira, pedra e minério), "food" (plantas) e "animal" (fauna). O relógio do canal de recursos é spawn_timer.
 spawn_timer=0;
+food_timer=0;
+animal_timer=0;
+food_cursor=0;
+animal_cursor=0;
+food_max=2;
+animal_max=2;
 spawns_without_jazida=0;
 last_spawned=noone;
 wild_spawn_cursor=0;
@@ -29,16 +37,60 @@ can_spawn_jazida=function() {
     var _sector=get_sector();
     return _sector!=undefined && (_sector.biome=="mixed" || _sector.biome=="mineral") && jazidas_enabled && scr_craft_available("extrator_mineral");
 };
-get_resource_count=function() {
+// Canais que a ilha usa, pelo bioma: recursos (floresta, mineral, mista), comida (plantas, mista) e animais (fauna, mista)
+channel_active=function(_channel) {
+    var _sector=get_sector();
+    if (_sector==undefined) return false;
+    var _biome=_sector.biome;
+    if (_channel=="resource") return _biome=="mixed" || _biome=="forest" || _biome=="mineral";
+    if (_channel=="food") return _biome=="mixed" || _biome=="plants";
+    return _biome=="mixed" || _biome=="fauna";
+};
+// Quantas vagas o canal tem nesta ilha
+channel_max=function(_channel) {
+    var _sector=get_sector();
+    var _biome=_sector==undefined ? "mixed" : _sector.biome;
+    if (_channel=="resource") return resource_max;
+    if (_channel=="food") return obj_game.land_food_limit(_biome);
+    return obj_game.land_animal_limit(_biome);
+};
+// Vagas ocupadas pelo canal (a jazida ocupa duas)
+get_channel_count=function(_channel) {
     var _count=0;
     with (obj_parent_breakable) {
-        if (natural_resource && other.owns_position(x,y)) _count+=object_index==obj_jazida?2:1;
+        if (natural_resource && scr_spawn_channel(object_index)==_channel && other.owns_position(x,y)) _count+=object_index==obj_jazida?2:1;
     }
     return _count;
 };
-get_spawn_interval=function(_count) {
-    var _fill=clamp(_count/max(1,resource_max),0,1);
-    return lerp(min_interval,max_interval,_fill)/(island_rules().spawn_speed*obj_game.upgrade_factor("spec_renewal",0.2));
+get_resource_count=function() {
+    return get_channel_count("resource");
+};
+// A ilha está cheia quando todos os canais ativos dela estão cheios
+is_full=function() {
+    var _names=["resource","food","animal"];
+    var _any=false;
+    for (var _i=0;_i<3;_i++) {
+        if (!channel_active(_names[_i])) continue;
+        _any=true;
+        if (get_channel_count(_names[_i])<channel_max(_names[_i])) return false;
+    }
+    return _any;
+};
+// Velocidade do canal: o bônus do bioma vale só para o que ele produz (a ilha mista segue o cenário inicial)
+channel_speed=function(_channel) {
+    var _sector=get_sector();
+    var _rules=island_rules();
+    if (_channel=="resource") return _rules.spawn_speed;
+    var _biome=_sector==undefined ? "mixed" : _sector.biome;
+    if (_channel=="food") return (_biome=="plants" || (_biome=="mixed" && obj_game.starting_scenario=="fertile")) ? max(1,_rules.spawn_speed) : 1;
+    return _biome=="fauna" ? max(1,_rules.spawn_speed) : 1;
+};
+get_spawn_interval=function(_count,_channel="resource") {
+    var _max=_channel=="resource" ? resource_max : channel_max(_channel);
+    var _fill=clamp(_count/max(1,_max),0,1);
+    if (_channel=="food") return lerp(10,28,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_fertility",0.2));
+    if (_channel=="animal") return lerp(18,45,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_husbandry",0.2));
+    return lerp(min_interval,max_interval,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_renewal",0.2));
 };
 island_grass=function() {
     var _sector=get_sector();
@@ -50,55 +102,59 @@ island_grass=function() {
     }
     return _result;
 };
-pick_resource_object=function() {
+// Sorteia o que nasce no canal: prefere as espécies menos presentes, e o cursor alterna os empates por ilha
+pick_resource_object=function(_channel="resource") {
     var _sector=get_sector();
-    if (_sector==undefined) return noone;
+    if (_sector==undefined || !channel_active(_channel)) return noone;
     var _biome=_sector.biome;
-    var _remaining=resource_max-get_resource_count();
+    var _remaining=channel_max(_channel)-get_channel_count(_channel);
     if (_remaining<=0) return noone;
     var _pool=[];
-    if (_biome=="mixed" || _biome=="forest") {
-        array_push(_pool,obj_tree);
-        if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_branch);
-    }
-    if (_biome=="mixed" || _biome=="mineral") {
-        array_push(_pool,obj_rock);
-        if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_pebble);
-        if (obj_game.tech_has("small_ores")) {
-            array_push(_pool,obj_wild_iron); array_push(_pool,obj_wild_copper); array_push(_pool,obj_wild_coal);
+    if (_channel=="resource") {
+        if (_biome=="mixed" || _biome=="forest") {
+            array_push(_pool,obj_tree);
+            if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_branch);
         }
-        // A jazida ocupa duas vagas e deve deixar pelo menos duas livres.
-        // Se não houver espaço, os recursos comuns continuam sendo sorteados.
-        if (_remaining>=4 && can_spawn_jazida()) {
-            var _deposit_count=0;
-            with (obj_jazida) { if (natural_resource && other.owns_position(x,y)) _deposit_count+=1; }
-            if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) return obj_jazida;
-            if (_deposit_count==0 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
+        if (_biome=="mixed" || _biome=="mineral") {
+            array_push(_pool,obj_rock);
+            if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_pebble);
+            if (obj_game.tech_has("small_ores")) {
+                array_push(_pool,obj_wild_iron); array_push(_pool,obj_wild_copper); array_push(_pool,obj_wild_coal);
+            }
+            // A jazida ocupa duas vagas e deve deixar pelo menos duas livres.
+            // Se não houver espaço, os recursos comuns continuam sendo sorteados.
+            if (_remaining>=4 && can_spawn_jazida()) {
+                var _deposit_count=0;
+                with (obj_jazida) { if (natural_resource && other.owns_position(x,y)) _deposit_count+=1; }
+                if (_deposit_count==0 && spawns_without_jazida>=island_rules().rare_guarantee) return obj_jazida;
+                if (_deposit_count==0 && random(4)<island_rules().rare_weight) array_push(_pool,obj_jazida);
+            }
         }
-    }
-    if (_biome=="mixed" || _biome=="plants") {
+    } else if (_channel=="food") {
         if (obj_game.tech_has("animals")) array_push(_pool,obj_wild_banana);
         if (obj_game.tech_has("plants")) {
             array_push(_pool,obj_wild_carrot); array_push(_pool,obj_wild_wheat); array_push(_pool,obj_wild_cotton);
         }
-    }
-    if ((_biome=="mixed" || _biome=="fauna") && obj_game.tech_has("animals")) {
+    } else if (obj_game.tech_has("animals")) {
         array_push(_pool,obj_wild_monkey); array_push(_pool,obj_wild_cow);
         array_push(_pool,obj_wild_chicken); array_push(_pool,obj_wild_pig);
     }
     if (array_length(_pool)==0) return noone;
-    // Prefere espécies menos presentes. O cursor alterna empates por ilha.
     var _counts=array_create(array_length(_pool),0);
     with (obj_parent_breakable) {
         if (!natural_resource || !other.owns_position(x,y)) continue;
         for (var _i=0;_i<array_length(_pool);_i++) if (object_index==_pool[_i]) _counts[_i]+=1;
     }
+    var _cursor=_channel=="resource" ? wild_spawn_cursor : (_channel=="food" ? food_cursor : animal_cursor);
     var _best=-1;
     for (var _i=0;_i<array_length(_pool);_i++) {
-        var _idx=(wild_spawn_cursor+_i) mod array_length(_pool);
+        var _idx=(_cursor+_i) mod array_length(_pool);
         if (_best<0 || _counts[_idx]<_counts[_best]) _best=_idx;
     }
-    wild_spawn_cursor=(_best+1) mod array_length(_pool);
+    _cursor=(_best+1) mod array_length(_pool);
+    if (_channel=="resource") wild_spawn_cursor=_cursor;
+    else if (_channel=="food") food_cursor=_cursor;
+    else animal_cursor=_cursor;
     return _pool[_best];
 };
 
@@ -188,7 +244,8 @@ spawn_resource = function(_object) {
         if (!can_spawn_jazida() || resource_max-get_resource_count()<4) return false;
         weight = 2;
     }
-    if (get_resource_count()+weight>resource_max) return false;
+    var _channel = scr_spawn_channel(_object);
+    if (get_channel_count(_channel)+weight>channel_max(_channel)) return false;
     var candidates = island_grass();
     var total = array_length(candidates);
     if (total==0) return false;
@@ -213,7 +270,7 @@ spawn_resource = function(_object) {
                 resource.reserve_max=round(150*island_rules().reserve_factor);
                 resource.reserve=resource.reserve_max;
                 spawns_without_jazida = 0;
-            } else if (can_spawn_jazida()) spawns_without_jazida += 1;
+            } else if (_channel=="resource" && can_spawn_jazida()) spawns_without_jazida += 1;
             last_spawned=resource;
             return true;
         }
