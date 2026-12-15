@@ -169,7 +169,9 @@ if (state == "playing") {
         else if (choice.rarity=="Evolução") col=make_color_rgb(244,205,96);
         draw_set_color(col);
         draw_rectangle(_card.left,_card.top,_card.right,_card.bottom,true);
-        draw_text(bx,_card.top+19,choice.rarity);
+        var _label=choice.rarity+((choice[$ "path"]!=undefined && choice.path!="") ? " · "+choice.path : "");
+        var _label_fit=min(1,(cw-16)/max(1,string_width(_label)));
+        draw_text_transformed(bx,_card.top+19,_label,_label_fit,_label_fit,0);
         draw_set_color(c_white);
         var name_fit=min(1,(cw-20)/max(1,string_width(choice.name)));
         draw_text_transformed(bx,_card.top+43,choice.name,name_fit,name_fit,0);

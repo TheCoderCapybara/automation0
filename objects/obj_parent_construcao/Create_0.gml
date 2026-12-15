@@ -71,7 +71,16 @@ module_can_remove = function(_slot) {
     return true;
 };
 specialty_family=scr_specialty_build(item_type);
-specialty_speed=function() { return instance_exists(obj_game)?obj_game.upgrade_factor("spec_speed_"+specialty_family,0.25):1; };
+specialty_speed=function() {
+    if (!instance_exists(obj_game)) return 1;
+    var _f=obj_game.upgrade_factor("spec_speed_"+specialty_family,0.25);
+    // Caminhos próprios por máquina (cada um soma ao fator da família).
+    if (item_type=="plantacao") _f*=obj_game.upgrade_factor("greenhouse",0.25);
+    else if (item_type=="curral") _f*=obj_game.upgrade_factor("pen_care",0.25);
+    else if (item_type=="cozinha" || item_type=="tecelagem") _f*=obj_game.upgrade_factor("kitchen_pro",0.25);
+    if (specialty_family=="industry") _f*=obj_game.upgrade_factor("overclock",0.20);
+    return _f;
+};
 specialty_eff=function() { return instance_exists(obj_game)?obj_game.upgrade_factor("spec_eff_"+specialty_family,0.25):1; };
 local_speed = function() { return specialty_speed()*(item_type=="esteira_expressa" ? 3 : (item_type=="esteira_rapida" || item_type=="forno_eletrico" ? 2 : (item_type=="montadora_rapida" ? 1.8 : (item_type=="prensa_industrial" ? 1.5 : 1))))*(1+0.15*module_speed+0.25*installed_modules[1]); };
 local_efficiency = function() { return specialty_eff()*(item_type=="montadora_rapida" ? 1.5 : 1)*(1+0.15*module_efficiency+0.25*installed_modules[2]); };
@@ -345,7 +354,10 @@ get_fuel_duration = function(_type) {
     if (_type == "ore_coal") seconds = 20;
     if (_type == "charcoal") seconds = 15;
     if (_type == "briquette") seconds = 24;
-    if (instance_exists(obj_game)) seconds *= obj_game.upgrade_factor("fuel",0.15);
+    if (instance_exists(obj_game)) {
+        seconds *= obj_game.upgrade_factor("fuel",0.15);
+        if (specialty_family=="industry") seconds *= max(0.5,1-0.08*obj_game.upgrade_level("overclock"));
+    }
     return round(seconds * game_get_speed(gamespeed_fps));
 };
 port_angle = 0;

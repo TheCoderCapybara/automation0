@@ -13,25 +13,25 @@ economy_mode = variable_global_exists("start_economy") ? global.start_economy : 
 
 // Preço de venda de cada tipo de item
 item_prices = {};
-item_prices[$ "cow"] = 7;
-item_prices[$ "chicken"] = 5;
-item_prices[$ "pig"] = 7;
-item_prices[$ "banana"] = 2;
-item_prices[$ "carrot"] = 2;
-item_prices[$ "wheat"] = 2;
-item_prices[$ "cotton"] = 2;
-item_prices[$ "meat"] = 5;
-item_prices[$ "leather"] = 5;
-item_prices[$ "feather"] = 2;
-item_prices[$ "egg"] = 3;
-item_prices[$ "milk"] = 4;
-item_prices[$ "animal_feed"] = 3;
-item_prices[$ "meal"] = 12;
-item_prices[$ "bread"] = 5;
-item_prices[$ "cheese"] = 10;
-item_prices[$ "fabric"] = 7;
-item_prices[$ "clothing"] = 23;
-item_prices[$ "rope"] = 6;
+item_prices[$ "cow"] = 12;
+item_prices[$ "chicken"] = 8;
+item_prices[$ "pig"] = 12;
+item_prices[$ "banana"] = 3;
+item_prices[$ "carrot"] = 3;
+item_prices[$ "wheat"] = 3;
+item_prices[$ "cotton"] = 3;
+item_prices[$ "meat"] = 8;
+item_prices[$ "leather"] = 8;
+item_prices[$ "feather"] = 4;
+item_prices[$ "egg"] = 5;
+item_prices[$ "milk"] = 6;
+item_prices[$ "animal_feed"] = 4;
+item_prices[$ "meal"] = 24;
+item_prices[$ "bread"] = 10;
+item_prices[$ "cheese"] = 20;
+item_prices[$ "fabric"] = 14;
+item_prices[$ "clothing"] = 50;
+item_prices[$ "rope"] = 11;
 item_prices[$ "monkey_tool"] = 12;
 item_prices[$ "log"] = 1;
 item_prices[$ "reinforced_gear"] = 36;
@@ -52,7 +52,7 @@ item_prices[$ "laboratorio"] = 90;
 item_prices[$ "integrador"] = 160;
 item_prices[$ "caldeiraria"] = 70;
 item_prices[$ "stone"] = 2;
-item_prices[$ "plank"] = 1;
+item_prices[$ "plank"] = 2;
 item_prices[$ "component"] = 32;
 item_prices[$ "copper_wire"] = 6;
 item_prices[$ "iron_plate"] = 6;
@@ -66,7 +66,7 @@ item_prices[$ "ore_copper"] = 3;
 item_prices[$ "bar_copper"] = 10;
 item_prices[$ "block_coal"] = 2;
 item_prices[$ "ore_coal"] = 3;
-item_prices[$ "charcoal"] = 4;
+item_prices[$ "charcoal"] = 7;
 item_prices[$ "motor"] = 61;
 item_prices[$ "circuit"] = 64;
 item_prices[$ "processor"] = 192;
@@ -80,8 +80,8 @@ item_prices[$ "optical_fiber"] = 9;
 item_prices[$ "sensor"] = 100;
 item_prices[$ "memory"] = 260;
 item_prices[$ "data_core"] = 7100;
-item_prices[$ "reinforced_plank"] = 4;
-item_prices[$ "briquette"] = 4;
+item_prices[$ "reinforced_plank"] = 7;
+item_prices[$ "briquette"] = 7;
 item_prices[$ "steel"] = 15;
 item_prices[$ "alloy"] = 14;
 item_prices[$ "resin"] = 5;
@@ -207,6 +207,54 @@ var _evolutions=[
     {key:"evo_fiscal",name:"Reforma tributária",description:"Incentivo fiscal +3 níveis e Perfuração +3 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"tax",level:2},{key:"extraction",level:2}],grants:[{key:"tax",level:3},{key:"extraction",level:3}]}
 ];
 for (var _ei=0;_ei<array_length(_evolutions);_ei++) array_push(upgrade_pool,_evolutions[_ei]);
+// Cartas de caminho (novas): entram depois das evoluções antigas para os índices dos saves continuarem válidos.
+var _paths=[
+    {key:"lumberjack",name:"Lenhadores treinados",description:"Árvores soltam +1 tronco por nível",family:"wood",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"rich_vein",name:"Veios ricos",description:"Jazidas novas guardam +25% de blocos",family:"mineral",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"orchard",name:"Pomares",description:"+1 vaga de comida por bioma",family:"farm",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"ranch",name:"Pastos cercados",description:"+1 vaga de animal por bioma",family:"fauna",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"spec_fertility",name:"Solo fértil",description:"Comida natural: +20% geração",family:"farm",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"spec_husbandry",name:"Manejo de rebanho",description:"Animais selvagens: +20% geração",family:"fauna",requires:"",cap:3,rarity:"Especialização",weight:3},
+    {key:"greenhouse",name:"Estufas",description:"Plantações: +25% velocidade",family:"farm",requires:"farming",cap:3,rarity:"Especialização",weight:3},
+    {key:"pen_care",name:"Veterinária",description:"Currais: +25% velocidade",family:"fauna",requires:"animals",cap:3,rarity:"Especialização",weight:3},
+    {key:"kitchen_pro",name:"Cozinha profissional",description:"Cozinhas e tecelagens: +25% velocidade",family:"farm",requires:"food_processing",cap:3,rarity:"Especialização",weight:3},
+    {key:"chef",name:"Alta gastronomia",description:"Refeição, pão e queijo: +20% receita",family:"farm",requires:"food_processing",cap:3,rarity:"Especialização",weight:3},
+    {key:"tailor",name:"Ateliê de moda",description:"Tecido, corda e roupa: +20% receita",family:"farm",requires:"textile",cap:3,rarity:"Especialização",weight:3},
+    {key:"overclock",name:"Sobrecarga industrial",description:"Indústria: +20% velocidade, combustível dura −8%",family:"industry",requires:"automation1",cap:3,rarity:"Especialização",weight:3},
+    {key:"contracts",name:"Contratos de longo prazo",description:"Todas as vendas: +5% receita",family:"logistics",requires:"",cap:4,rarity:"Especialização",weight:3},
+    {key:"cartographer",name:"Cartógrafo",description:"Ilhas custam −10%",family:"logistics",requires:"",cap:4,rarity:"Especialização",weight:3}
+];
+for (var _si=0;_si<array_length(_paths);_si++) array_push(upgrade_pool,_paths[_si]);
+var _cross=[
+    {key:"evo_banquet",name:"Banquete real",description:"Alta gastronomia +1 nível e Pastos cercados +1 nível",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"chef",level:2},{key:"ranch",level:1}],grants:[{key:"chef",level:1},{key:"ranch",level:1}]},
+    {key:"evo_supply",name:"Cadeia de suprimentos",description:"Veios ricos +1 nível e Rede comercial +1 nível",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"rich_vein",level:2},{key:"spec_export",level:1}],grants:[{key:"rich_vein",level:1},{key:"spec_export",level:1}]},
+    {key:"evo_agro",name:"Agroindústria",description:"Estufas +1 nível e Engenharia +3 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"greenhouse",level:2},{key:"production",level:3}],grants:[{key:"greenhouse",level:1},{key:"production",level:3}]},
+    {key:"evo_empire",name:"Império insular",description:"Cartógrafo +1 nível e Abundância +2 níveis",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"cartographer",level:2},{key:"capacity",level:2}],grants:[{key:"cartographer",level:1},{key:"capacity",level:2}]},
+    {key:"evo_silk",name:"Rota da seda",description:"Ateliê de moda +1 nível e Contratos +1 nível",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"tailor",level:2},{key:"contracts",level:2}],grants:[{key:"tailor",level:1},{key:"contracts",level:1}]},
+    {key:"evo_lumber",name:"Madeireira integrada",description:"Lenhadores +1 nível e Regeneração +1 nível",rarity:"Evolução",weight:5,cap:1,evolution:true,needs:[{key:"lumberjack",level:2},{key:"spec_renewal",level:1}],grants:[{key:"lumberjack",level:1},{key:"spec_renewal",level:1}]}
+];
+for (var _ei=0;_ei<array_length(_cross);_ei++) array_push(upgrade_pool,_cross[_ei]);
+// Cada carta pertence a um caminho de desenvolvimento (só rótulo: nada é exclusivo).
+var _path_by_key={nature:"Silvicultura",fuel:"Indústria",production:"Indústria",craft:"Indústria",harvest:"Silvicultura",belts:"Logística",capacity:"Expansão",extraction:"Mineração",movement:"Expansão",tax:"Comércio",
+    spec_renewal:"Silvicultura",spec_speed_farm:"Agricultura",spec_market_farm:"Comércio",spec_eff_farm:"Gastronomia",food_variety:"Gastronomia",crop_rotation:"Agricultura",recycling:"Silvicultura",ore_sort:"Mineração",
+    spec_export:"Comércio",spec_storage:"Logística",contracts:"Comércio",cartographer:"Expansão",orchard:"Agricultura",spec_fertility:"Agricultura",greenhouse:"Agricultura",
+    ranch:"Pecuária",spec_husbandry:"Pecuária",pen_care:"Pecuária",kitchen_pro:"Gastronomia",chef:"Gastronomia",tailor:"Gastronomia",bio_industry:"Indústria",overclock:"Indústria"};
+for (var _pi=0;_pi<array_length(upgrade_pool);_pi++) {
+    var _pe=upgrade_pool[_pi];
+    var _pk=_path_by_key[$ _pe.key];
+    if (_pk==undefined) {
+        var _pf=_pe[$ "family"];
+        if (string_copy(_pe.key,1,12)=="spec_market_") _pk="Comércio";
+        else if (_pf=="wood") _pk="Silvicultura";
+        else if (_pf=="mineral") _pk="Mineração";
+        else if (_pf=="farm") _pk="Agricultura";
+        else if (_pf=="fauna") _pk="Pecuária";
+        else if (_pf=="industry") _pk="Indústria";
+        else if (_pf=="logistics") _pk="Logística";
+        else _pk="";
+    }
+    _pe.path=_pk;
+}
 evolution_ready = function(_entry) {
     var _needs=_entry[$ "needs"];
     if (_needs==undefined) return true;
@@ -967,8 +1015,9 @@ land_price = function(_col,_row) {
     var sector = land_get(_col,_row);
     if (sector == undefined) return 0;
     // Online o preço cresce com o número de jogadores (1 jogador não muda nada)
-    if (scr_lab_world_active()) return ceil(sector.price * scr_lab_tax_factor() / 5) * 5;
-    return sector.price;
+    var _discount=max(0.5,1-0.10*upgrade_level("cartographer"));
+    if (scr_lab_world_active()) return ceil(sector.price * scr_lab_tax_factor() * _discount / 5) * 5;
+    return ceil(sector.price * _discount / 5) * 5;
 };
 land_create = function(_col,_row) {
     var sector = land_get(_col,_row);
@@ -1224,7 +1273,9 @@ sell_item = function(_type, _qty, _silent = false) {
 
     var _base=price*_qty;
     var _family=scr_specialty_item(_type);
-    var _bonus=(_family==""?0:20*upgrade_level("spec_market_"+_family))+(_silent?10*upgrade_level("spec_export"):0);
+    var _bonus=(_family==""?0:20*upgrade_level("spec_market_"+_family))+(_silent?10*upgrade_level("spec_export"):0)+5*upgrade_level("contracts");
+    if (array_contains(["meal","bread","cheese","animal_feed"],_type)) _bonus+=20*upgrade_level("chef");
+    if (array_contains(["fabric","clothing","rope"],_type)) _bonus+=20*upgrade_level("tailor");
     // Inteiro acumulado: vender uma unidade ou um lote dá a mesma receita total.
     var _credit=trade_credit+_base*_bonus;
     var total=_base+floor(_credit/100);

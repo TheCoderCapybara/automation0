@@ -192,10 +192,10 @@ function scr_industrial_recipes(_type) {
     if (_type == "montadora_logistica") array_push(recipes,{name:"Ponte",ingredients:[{type:"plank",qty:BRIDGE_PLANK_COST}],product:"bridge",qty:1,seconds:2,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira rápida",ingredients:[{type:"esteira",qty:1},{type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}],product:"esteira_rapida",qty:1,seconds:2,complexity:4});
     if (_type == "montadora_logistica") array_push(recipes,{name:"Esteira expressa",ingredients:[{type:"esteira_rapida",qty:1},{type:"steel",qty:1},{type:"speed_module",qty:1}],product:"esteira_expressa",qty:1,seconds:3,complexity:4});
-    if (_type == "plantacao") array_push(recipes,{name:"Bananas",ingredients:[{type:"banana",qty:1}],product:"banana",qty:3,seconds:20,complexity:1});
-    if (_type == "plantacao") array_push(recipes,{name:"Cenouras",ingredients:[{type:"carrot",qty:1}],product:"carrot",qty:3,seconds:18,complexity:1});
-    if (_type == "plantacao") array_push(recipes,{name:"Trigo",ingredients:[{type:"wheat",qty:1}],product:"wheat",qty:3,seconds:18,complexity:1});
-    if (_type == "plantacao") array_push(recipes,{name:"Algodão",ingredients:[{type:"cotton",qty:1}],product:"cotton",qty:3,seconds:24,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Bananas",ingredients:[{type:"banana",qty:1}],product:"banana",qty:4,seconds:14,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Cenouras",ingredients:[{type:"carrot",qty:1}],product:"carrot",qty:4,seconds:12,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Trigo",ingredients:[{type:"wheat",qty:1}],product:"wheat",qty:4,seconds:12,complexity:1});
+    if (_type == "plantacao") array_push(recipes,{name:"Algodão",ingredients:[{type:"cotton",qty:1}],product:"cotton",qty:4,seconds:16,complexity:1});
     if (_type == "cozinha") array_push(recipes,{name:"Ração",ingredients:[{type:"wheat",qty:1},{type:"carrot",qty:1}],product:"animal_feed",qty:3,seconds:4,complexity:1});
     if (_type == "cozinha") array_push(recipes,{name:"Pão",ingredients:[{type:"wheat",qty:2}],product:"bread",qty:1,seconds:4,complexity:1});
     if (_type == "cozinha") array_push(recipes,{name:"Queijo",ingredients:[{type:"milk",qty:2}],product:"cheese",qty:1,seconds:5,complexity:1});

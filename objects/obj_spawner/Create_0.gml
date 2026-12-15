@@ -267,7 +267,7 @@ spawn_resource = function(_object) {
             // A origem natural é contada exclusivamente pelo setor de criação.
             if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
-                resource.reserve_max=round(150*island_rules().reserve_factor);
+                resource.reserve_max=round(150*island_rules().reserve_factor*(1+0.25*obj_game.upgrade_level("rich_vein")));
                 resource.reserve=resource.reserve_max;
                 spawns_without_jazida = 0;
             } else if (_channel=="resource" && can_spawn_jazida()) spawns_without_jazida += 1;
