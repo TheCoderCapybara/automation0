@@ -237,16 +237,17 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
             building.register_ports();
         }
         // Reparo como no Factorio: segure o botão esquerdo sobre a construção danificada, com kits de reparo no inventário
-        if (mouse_check_button(mb_left) && hud_hit(hx,hy) < 0 && building.hp < building.hp_max) {
+        // Sem kit no inventário o clique continua sendo ataque/demolição, como antes
+        if (mouse_check_button(mb_left) && hud_hit(hx,hy) < 0 && building.hp < building.hp_max && count_item("repair_kit") > 0) {
             repair_timer -= 1;
             if (repair_timer <= 0) {
                 repair_timer = 15;
                 if (_guest) array_push(global.lab_machine_cmds, {op:"repair",depot:building.lab_depot_id});
-                else if (count_item("repair_kit") > 0) {
+                else {
                     remove_item("repair_kit",1);
                     building.hp = min(building.hp_max,building.hp+25);
                     building.alarm[0] = building.health_bar_duration;
-                } else if (instance_exists(obj_game)) obj_game.show_notice("Necessário: kit de reparo");
+                }
             }
         } else repair_timer = 0;
     }

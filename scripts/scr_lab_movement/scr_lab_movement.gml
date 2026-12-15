@@ -2062,7 +2062,7 @@ function LabMovement(_join_code, _world = false) constructor {
         var _local_actor = is_host ? host_actor : guest_actor;
         var _gui_consumed = pause_open || (use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor));
         // Mapa de ilhas aberto: o clique é do mapa, não do mundo
-        if (instance_exists(world_gui) && world_gui.land_mode) _gui_consumed = true;
+        if (instance_exists(world_gui) && (world_gui.land_mode || world_gui.repair_hover())) _gui_consumed = true;
         if (use_world && is_struct(global.lab_land_cmd) && !is_struct(world_input)) {
             world_input = {kind: "land", x: global.lab_land_cmd.col, y: global.lab_land_cmd.row};
             global.lab_land_cmd = undefined;

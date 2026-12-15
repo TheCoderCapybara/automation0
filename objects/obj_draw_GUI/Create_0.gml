@@ -88,7 +88,14 @@ item_sprites[$ "ore_coal"] = spr_ore_coal;
 industrial_target = noone;
 module_target = noone;
 module_tool_equipped = false;
-repair_timer = 0;   // Intervalo entre os reparos enquanto o botão esquerdo está pressionado
+repair_timer = 0;
+// Há uma construção danificada ao alcance sob o mouse e kits no inventário: o clique esquerdo vira reparo, não ataque
+repair_hover = function() {
+    if (!instance_exists(obj_player) || count_item("repair_kit") <= 0) return false;
+    var _building = scr_world_get_building_at(mouse_x,mouse_y);
+    return _building != noone && _building.hp > 0 && _building.hp < _building.hp_max
+        && point_distance(_building.x,_building.y,obj_player.x,obj_player.y) <= obj_player.range;
+};   // Intervalo entre os reparos enquanto o botão esquerdo está pressionado
 placing_angle = 0;
 
 // Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
