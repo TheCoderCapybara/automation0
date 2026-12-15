@@ -85,12 +85,19 @@ channel_speed=function(_channel) {
     if (_channel=="food") return (_biome=="plants" || (_biome=="mixed" && obj_game.starting_scenario=="fertile")) ? max(1,_rules.spawn_speed) : 1;
     return _biome=="fauna" ? max(1,_rules.spawn_speed) : 1;
 };
+mod_interval=function(_channel) {
+    var _f=1;
+    if (world_mod_on("lean")) _f*=1.4;
+    if (world_mod_on("wild")) _f*=(_channel=="resource" ? 1.3 : 0.65);
+    if (world_mod_on("deep") && _channel=="resource") _f*=1.2;
+    return _f;
+};
 get_spawn_interval=function(_count,_channel="resource") {
     var _max=_channel=="resource" ? resource_max : channel_max(_channel);
     var _fill=clamp(_count/max(1,_max),0,1);
-    if (_channel=="food") return lerp(10,28,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_fertility",0.2));
-    if (_channel=="animal") return lerp(18,45,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_husbandry",0.2));
-    return lerp(min_interval,max_interval,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_renewal",0.2));
+    if (_channel=="food") return mod_interval(_channel)*lerp(10,28,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_fertility",0.2));
+    if (_channel=="animal") return mod_interval(_channel)*lerp(18,45,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_husbandry",0.2));
+    return mod_interval(_channel)*lerp(min_interval,max_interval,_fill)/(channel_speed(_channel)*obj_game.upgrade_factor("spec_renewal",0.2));
 };
 island_grass=function() {
     var _sector=get_sector();
@@ -267,7 +274,7 @@ spawn_resource = function(_object) {
             // A origem natural é contada exclusivamente pelo setor de criação.
             if (_object==obj_jazida) {
                 resource.block_type = pick_jazida_type(resource);
-                resource.reserve_max=round(150*island_rules().reserve_factor*(1+0.25*obj_game.upgrade_level("rich_vein")));
+                resource.reserve_max=round(150*island_rules().reserve_factor*(1+0.25*obj_game.upgrade_level("rich_vein"))*(world_mod_on("deep")?1.6:1));
                 resource.reserve=resource.reserve_max;
                 spawns_without_jazida = 0;
             } else if (_channel=="resource" && can_spawn_jazida()) spawns_without_jazida += 1;

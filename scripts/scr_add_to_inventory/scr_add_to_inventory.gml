@@ -448,7 +448,20 @@ function scr_economy_tooltip(_kind) {
 
 // Modificadores de mundo que o anfitrião liga na sala de espera (chave, nome e descrição); os efeitos ficam em world_mod_active
 function world_mod_catalog() {
-    return [];
+    static _catalog=[
+        {key:"rush",name:"Corrida do ouro",lines:[{label:"Vendas: +25% de receita",tone:0},{label:"Imposto: +25%",tone:0},{label:"Vale a pena automatizar a venda.",tone:0}]},
+        {key:"lean",name:"Ilhas magras",lines:[{label:"Recursos, comida e animais surgem 40% mais devagar",tone:0},{label:"Vendas: +15% de receita",tone:0},{label:"Cada item importa mais.",tone:0}]},
+        {key:"wild",name:"Natureza selvagem",lines:[{label:"Comida e animais surgem 35% mais rápido",tone:0},{label:"Recursos naturais surgem 30% mais devagar",tone:0},{label:"Favorece agricultura e pecuária.",tone:0}]},
+        {key:"deep",name:"Veios profundos",lines:[{label:"Jazidas guardam 60% mais blocos",tone:0},{label:"Recursos naturais surgem 20% mais devagar",tone:0},{label:"Favorece mineração e indústria.",tone:0}]},
+        {key:"frontier",name:"Fronteira cara",lines:[{label:"Ilhas custam +50%",tone:0},{label:"Imposto: −10%",tone:0},{label:"Cada ilha precisa ser bem aproveitada.",tone:0}]},
+        {key:"agrarian",name:"Mundo agrário",lines:[{label:"Cultivos, animais e pratos: +30% de receita",tone:0},{label:"Madeira e minérios: −10% de receita",tone:0},{label:"Favorece gastronomia e pecuária.",tone:0}]}
+    ];
+    return _catalog;
+}
+/// Verdadeiro quando o modificador está ligado no mundo atual (local, salvo ou combinado na sala).
+function world_mod_on(_key) {
+    if (!instance_exists(obj_game)) return false;
+    return array_contains(obj_game.world_mods,_key);
 }
 function scr_biome_name(_biome) {
     switch (_biome) {

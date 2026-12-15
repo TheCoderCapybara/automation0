@@ -17,6 +17,7 @@ profile_init();
 achievement_page=0;
 selected_scenario = "standard";
 selected_economy = "classic";
+selected_mods = [];
 
 // O menu é montado numa área de 1280x720 que fica centralizada na interface,
 // seja qual for a proporção da tela (ver ui_x e ui_y no Step e no Draw)
@@ -94,6 +95,7 @@ prepare_new_game = function(_slot) {
     selected_save_slot = _slot;
     selected_scenario = "standard";
     selected_economy = "classic";
+    selected_mods = [];
     seed_input = "";
     keyboard_string = "";
     slot_notice = "";
@@ -369,6 +371,14 @@ build_buttons = function() {
             _economy_button.selected = selected_economy == _economies[_ei];
             array_push(list, _economy_button);
         }
+        // Modificadores opcionais do mundo: seis botões de ligar e desligar, em duas fileiras
+        var _new_mods = world_mod_catalog();
+        for (var _nm = 0; _nm < array_length(_new_mods); _nm++) {
+            var _mod_chip = make_button("mod_" + _new_mods[_nm].key, _new_mods[_nm].name, 338 + (_nm mod 3) * 204, 592 + (_nm div 3) * 44, 196, true, "");
+            _mod_chip.h = 36;
+            _mod_chip.selected = array_contains(selected_mods, _new_mods[_nm].key);
+            array_push(list, _mod_chip);
+        }
         array_push(list, make_button("start", "Começar mundo", left, 400, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step, button_w, true, ""));
     }
@@ -534,6 +544,18 @@ run_action = function(_id) {
         return;
     }
 
+    // Modificadores do novo mundo solo: "mod_<chave>"
+    if (screen == "new_game" && string_pos("mod_", _id) == 1) {
+        var _mod_key = string_delete(_id, 1, 4);
+        var _mod_known = world_mod_catalog();
+        for (var _mk = 0; _mk < array_length(_mod_known); _mk++) {
+            if (_mod_known[_mk].key != _mod_key) continue;
+            var _mod_at = array_get_index(selected_mods, _mod_key);
+            if (_mod_at >= 0) array_delete(selected_mods, _mod_at, 1);
+            else array_push(selected_mods, _mod_key);
+        }
+        return;
+    }
     // Modificadores da sala de espera: "lobby_mod_<chave>"
     if (string_pos("lobby_mod_", _id) == 1) {
         if (is_struct(lab_movement)) lab_movement.lobby_toggle_mod(string_delete(_id, 1, 10));
@@ -822,6 +844,7 @@ run_action = function(_id) {
             if (!array_contains(["standard","forest","stone","fertile","highlands"],selected_scenario) || !profile_island_unlocked(selected_scenario)) selected_scenario="standard";
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
+            global.start_mods = selected_mods;
             global.continue_game = false;
             if (game_over) instance_activate_all();
             room_goto(Room1);

@@ -686,7 +686,7 @@ function save_capture_world(_player = noone, _gui = noone) {
         tile_frames: tile_frames,
         bridges: bridges,
         player: personal.player,
-        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, sales_by_family:game.sales_by_family, trade_credit:game.trade_credit, expedition_won:game.expedition_won, expedition_finish_day:game.expedition_finish_day, progress_events:game.progress_events, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
+        game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, sales_by_family:game.sales_by_family, trade_credit:game.trade_credit, expedition_won:game.expedition_won, expedition_finish_day:game.expedition_finish_day, progress_events:game.progress_events, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, economy_mode:game.economy_mode, world_mods:game.world_mods, legacy_technology:game.legacy_technology, technology_legacy_day:game.technology_legacy_day, tech_unlocked:game.tech_unlocked },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida, wild_spawn_turn:spawner.wild_spawn_turn, wild_spawn_cursor:spawner.wild_spawn_cursor },
         inventory: personal.inventory,
         hotbar: personal.hotbar,
@@ -799,6 +799,7 @@ function save_apply(_data) {
         // Saves anteriores à seleção de modo conservam a economia clássica.
         game.economy_mode = "classic";
         game.starting_scenario = "standard";
+        game.world_mods = [];
         game.legacy_technology = !variable_struct_exists(_data.game,"legacy_technology") || _data.game[$ "legacy_technology"] == true;
         if (is_struct(_data.game[$ "tech_unlocked"])) {
             game.tech_unlocked=_data.game.tech_unlocked;
@@ -842,6 +843,13 @@ function save_apply(_data) {
         game.pending_upgrades = restored_upgrades;
         if (!array_contains(["classic","industry","free"],game.economy_mode)) game.economy_mode = "classic";
         if (!array_contains(["standard","forest","stone","fertile","highlands"],game.starting_scenario)) game.starting_scenario="standard";
+        // Modificadores de mundo: só chaves conhecidas, sem repetição.
+        var _saved_mods=_data.game[$ "world_mods"];
+        game.world_mods=[];
+        if (is_array(_saved_mods)) {
+            var _known=world_mod_catalog();
+            for (var _k=0;_k<array_length(_known);_k++) if (array_contains(_saved_mods,_known[_k].key)) array_push(game.world_mods,_known[_k].key);
+        }
     }
 
     var gui = instance_find(obj_draw_GUI, 0);
@@ -1033,6 +1041,7 @@ function save_delete_all() {
     global.save_menu_error="";
     global.start_scenario="standard";
     global.start_economy="classic";
+    global.start_mods=[];
     return true;
 }
 function profile_init() {
@@ -1292,7 +1301,34 @@ function profile_catalog() {
 {key:"industry_victory",name:"Industrialização sob pressão",hint:"Concluir uma expedição no modo Industrial",category:"Desafio",metric:"challenge",target:"hard_win",goal:1},
 {key:"all_research",name:"Mestre das tecnologias",hint:"Pesquisar todas as tecnologias da partida",category:"Desafio",metric:"challenge",target:"all_research",goal:1},
 {key:"rich_colony",name:"Reserva estratégica",hint:"Ter dinheiro para pagar os próximos três impostos",category:"Desafio",metric:"challenge",target:"tax_reserve",goal:1},
-{key:"all_sectors",name:"Mercado universal",hint:"Vender pelo menos 100 moedas em cada setor",category:"Desafio",metric:"challenge",target:"all_sectors",goal:5}
+{key:"all_sectors",name:"Mercado universal",hint:"Vender pelo menos 100 moedas em cada setor",category:"Desafio",metric:"challenge",target:"all_sectors",goal:5},
+{key:"path_three",name:"Três frentes",hint:"Ter melhorias em três caminhos de desenvolvimento",category:"Caminhos",metric:"state",target:"paths_used",goal:3},
+{key:"path_five",name:"Polímata",hint:"Ter melhorias em cinco caminhos de desenvolvimento",category:"Caminhos",metric:"state",target:"paths_used",goal:5},
+{key:"path_eight",name:"Renascença insular",hint:"Ter melhorias em oito caminhos de desenvolvimento",category:"Caminhos",metric:"state",target:"paths_used",goal:8},
+{key:"path_deep",name:"Mestre de ofício",hint:"Somar 8 níveis em um único caminho",category:"Caminhos",metric:"state",target:"path_max",goal:8},
+{key:"path_deep2",name:"Lenda de um ofício",hint:"Somar 15 níveis em um único caminho",category:"Caminhos",metric:"state",target:"path_max",goal:15},
+{key:"cards_30",name:"Colecionador de ideias",hint:"Acumular 30 níveis de melhorias na mesma partida",category:"Caminhos",metric:"state",target:"cards_total",goal:30},
+{key:"cards_60",name:"Enciclopédia viva",hint:"Acumular 60 níveis de melhorias na mesma partida",category:"Caminhos",metric:"state",target:"cards_total",goal:60},
+{key:"evo_five",name:"Árvore de sinergias",hint:"Ter cinco evoluções na mesma partida",category:"Caminhos",metric:"state",target:"evolutions",goal:5},
+{key:"up_chef",name:"Estrela gastronômica",hint:"Levar Alta gastronomia ao nível 3",category:"Caminhos",metric:"state",target:"up_chef",goal:3},
+{key:"up_tailor",name:"Alta costura",hint:"Levar Ateliê de moda ao nível 3",category:"Caminhos",metric:"state",target:"up_tailor",goal:3},
+{key:"up_lumberjack",name:"Machado afiado",hint:"Levar Lenhadores treinados ao nível 3",category:"Caminhos",metric:"state",target:"up_lumberjack",goal:3},
+{key:"up_rich_vein",name:"Veios dourados",hint:"Levar Veios ricos ao nível 3",category:"Caminhos",metric:"state",target:"up_rich_vein",goal:3},
+{key:"up_greenhouse",name:"Primavera eterna",hint:"Levar Estufas ao nível 3",category:"Caminhos",metric:"state",target:"up_greenhouse",goal:3},
+{key:"up_ranch",name:"Fartura nos pastos",hint:"Levar Pastos cercados ao nível 3",category:"Caminhos",metric:"state",target:"up_ranch",goal:3},
+{key:"up_orchard",name:"Pomar sem fim",hint:"Levar Pomares ao nível 3",category:"Caminhos",metric:"state",target:"up_orchard",goal:3},
+{key:"up_overclock",name:"No limite da máquina",hint:"Levar Sobrecarga industrial ao nível 3",category:"Caminhos",metric:"state",target:"up_overclock",goal:3},
+{key:"up_contracts",name:"Rei dos contratos",hint:"Levar Contratos de longo prazo ao nível 4",category:"Caminhos",metric:"state",target:"up_contracts",goal:4},
+{key:"up_cartographer",name:"Mapa-múndi",hint:"Levar Cartógrafo ao nível 4",category:"Caminhos",metric:"state",target:"up_cartographer",goal:4},
+{key:"mod_first",name:"Regras da casa",hint:"Completar 5 dias com um modificador de mundo",category:"Mundo",metric:"challenge",target:"mod_any",goal:5},
+{key:"mod_three",name:"Mundo hostil",hint:"Completar 8 dias com três modificadores ligados",category:"Mundo",metric:"challenge",target:"mod_three",goal:8},
+{key:"mod_win",name:"Expedição sob regras",hint:"Concluir uma expedição com algum modificador de mundo",category:"Mundo",metric:"challenge",target:"mod_win",goal:1},
+{key:"mod_rush",name:"Febre do ouro",hint:"Completar 12 dias em Corrida do ouro",category:"Mundo",metric:"challenge",target:"mod_rush",goal:12},
+{key:"mod_lean",name:"Com o que tem",hint:"Completar 12 dias em Ilhas magras",category:"Mundo",metric:"challenge",target:"mod_lean",goal:12},
+{key:"mod_wild",name:"Filho da natureza",hint:"Completar 12 dias em Natureza selvagem",category:"Mundo",metric:"challenge",target:"mod_wild",goal:12},
+{key:"mod_deep",name:"Rei do subsolo",hint:"Completar 12 dias em Veios profundos",category:"Mundo",metric:"challenge",target:"mod_deep",goal:12},
+{key:"mod_frontier",name:"Colono pão-duro",hint:"Completar 12 dias em Fronteira cara",category:"Mundo",metric:"challenge",target:"mod_frontier",goal:12},
+{key:"mod_agrarian",name:"Fazendeiro de coração",hint:"Completar 12 dias em Mundo agrário",category:"Mundo",metric:"challenge",target:"mod_agrarian",goal:12}
     ];
     var _exp_names=["Exportação florestal","Polo mineral","Polo agrícola","Reserva produtiva","Polo industrial","Rede autônoma","Economia diversificada"];
     var _exp_keys=["wood","mineral","farm","fauna","industry","logistics","hybrid"];

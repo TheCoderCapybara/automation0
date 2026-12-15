@@ -169,6 +169,7 @@ if (screen == "statistics") {
 if (screen == "new_game") {
     draw_text(172,328,"Tipo de ilha (conquistas: "+string(profile_achievement_count())+")");
     draw_text(1107,328,"Economia");
+    draw_text(cx,574,"Modificadores do mundo (opcionais)");
 }
 if (screen == "settings") {
     draw_text_transformed(cx, 80, "Configurações", 2, 2, 0);
@@ -688,6 +689,9 @@ if ((screen=="new_game" || screen=="online_lobby") && hover_index>=0 && hover_in
         var _economy_tip=scr_economy_tooltip(string_delete(_tip_id,1,8));
         _tip_title=_economy_tip.title;
         _tip_lines=_economy_tip.lines;
+    } else if (screen=="new_game" && string_pos("mod_",_tip_id)==1) {
+        var _solo_mods=world_mod_catalog();
+        for (var _sm=0;_sm<array_length(_solo_mods);_sm++) if ("mod_"+_solo_mods[_sm].key==_tip_id) { _tip_title=_solo_mods[_sm].name; _tip_lines=_solo_mods[_sm].lines; }
     } else if (screen=="online_lobby" && is_struct(lab_movement)) {
         // Sala de espera: o tooltip descreve a regra escolhida, ou o modificador sob o mouse
         if (string_pos("lobby_scenario_",_tip_id)==1) {
