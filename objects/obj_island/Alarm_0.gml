@@ -51,6 +51,8 @@ if (!continued) {
 
     // Gera o arquipélago inteiro como dados; instancia apenas a ilha inicial.
     if (!instance_exists(obj_game) || !instance_exists(obj_player)) exit;
+    // O mundo online também registra a seed em world_seed: o save e a tela de fim de jogo leem essa variável
+    if (_lab_world) global.world_seed = global.lab_world_seed;
     var _seed = _lab_world ? global.lab_world_seed : global.world_seed;
     obj_game.land_generate(_seed);
     var starter = obj_game.land_get(obj_game.land_start_col,obj_game.land_start_row);

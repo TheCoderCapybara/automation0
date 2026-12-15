@@ -678,7 +678,7 @@ function save_capture_world(_player = noone, _gui = noone) {
 
     var data = {
         version: SAVE_VERSION,
-        seed: global.world_seed,
+        seed: variable_global_exists("world_seed") ? global.world_seed : (variable_global_exists("lab_world_seed") ? max(0,global.lab_world_seed) : 1),
         land_layout_version: 2,
         land_owned_ids: game.land_owned_ids(),
         island_spawners: game.land_save_spawners(),
