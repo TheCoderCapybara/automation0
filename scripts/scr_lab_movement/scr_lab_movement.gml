@@ -101,6 +101,7 @@ function LabMovement(_join_code, _world = false) constructor {
     continue_world = false;
     // Pausa local: só abre o menu do jogador, o mundo segue para os demais
     pause_open = false;
+    solo_start = false;       // Anfitrião que começou sem esperar: sem faixa de espera e sem escala de jogadores até alguém entrar
     invite_notice_until = 0;  // Até quando mostrar o aviso de convite copiado
     leave_requested = false;
     // Reconexão do convidado depois de uma queda de rede
@@ -286,6 +287,9 @@ function LabMovement(_join_code, _world = false) constructor {
         global.lab_world_seed = seed;
         global.lab_is_guest = !is_host;
         global.lab_players = players_count;
+        // "Começar sem esperar": o mundo corre como o solo (imposto e capacidade de 1 jogador) até um amigo entrar
+        solo_start = is_host && lobby_counts().guests == 0;
+        if (solo_start) global.lab_players = 1;
         global.start_scenario = lobby_rules.scenario;
         global.start_economy = lobby_rules.economy;
         global.lab_mods = lobby_rules.mods;
@@ -2182,6 +2186,11 @@ function LabMovement(_join_code, _world = false) constructor {
                 if (peers[_p].hello && instance_exists(peers[_p].actor)) _hello_peer = _p;
             }
             if (_hello_peer >= 0) {
+                // Chegou alguém: a sala passa a valer como cooperativa, com a escala do tamanho dela
+                if (solo_start) {
+                    solo_start = false;
+                    global.lab_players = players_count;
+                }
                 _action = {seq: seq + 1, type: "HELLO", payload: {
                     seed: seed, n: players_count, player_id: peers[_hello_peer].account,
                     inventory: scr_inventory_occupied_slots(peers[_hello_peer].actor.lab_inventory.inventory)
@@ -2248,7 +2257,7 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         } else if (!instance_exists(world_gui) || (!world_gui.show_inventory && placing_building == "")) {
             // Como no jogo solo, a faixa de status só aparece quando há algo a avisar
-            var _waiting = is_host && array_length(peers) < players_count - 1;
+            var _waiting = is_host && !solo_start && array_length(peers) < players_count - 1;
             if (!connected || failed || reconnecting || _waiting || current_time < busy_notice) {
                 var _half = max(241, string_width(_message) / 2 + 24);
                 draw_set_color(make_color_rgb(18, 34, 43));
