@@ -74,13 +74,17 @@ if (item_type == "estacao_manutencao") {
             maintenance_retry=30;
             var _near=noone;
             var _dist=112;
-            with (obj_parent_construcao) {
-                var _d=point_distance(x,y,other.x,other.y);
-                if (id!=other.id && hp>0 && hp<hp_max && _d<=_dist) {
+            var _around=ds_list_create();
+            collision_circle_list(x,y,_dist,obj_parent_construcao,false,true,_around,false);
+            for (var _k=0;_k<ds_list_size(_around);_k++) {
+                var _c=_around[| _k];
+                var _d=point_distance(_c.x,_c.y,x,y);
+                if (_c.hp>0 && _c.hp<_c.hp_max && _d<=_dist) {
                     _dist=_d;
-                    _near=id;
+                    _near=_c;
                 }
             }
+            ds_list_destroy(_around);
             maintenance_target=_near;
             if (maintenance_target!=noone) machine_timer=2*game_get_speed(gamespeed_fps);
         }

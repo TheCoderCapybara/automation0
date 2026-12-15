@@ -2067,6 +2067,17 @@ function LabMovement(_join_code, _world = false) constructor {
             world_input = {kind: "land", x: global.lab_land_cmd.col, y: global.lab_land_cmd.row};
             global.lab_land_cmd = undefined;
         }
+        // Conta-gotas (Q): sobre uma construção pega o mesmo tipo e direção; Q enquanto posiciona cancela
+        if (use_world && instance_exists(_local_actor) && !pause_open && !_gui_consumed && !world_gui.show_inventory && keyboard_check_pressed(ord("Q"))) {
+            if (placing_building != "") placing_building = "";
+            else {
+                var _pipette = scr_world_get_building_at(mouse_x, mouse_y);
+                if (_pipette != noone && scr_lab_placeable(_pipette.item_type) && world_gui.count_item(_pipette.item_type) > 0) {
+                    placing_building = _pipette.item_type;
+                    world_gui.placing_angle = _pipette.port_angle;
+                }
+            }
+        }
         if (use_world && instance_exists(_local_actor)) {
             if (place_after_return != "") {
                 if (world_gui.count_item(place_after_return) > 0) { placing_building = place_after_return; place_after_return = ""; }
@@ -2098,7 +2109,11 @@ function LabMovement(_join_code, _world = false) constructor {
             var _pressed = mouse_check_button_pressed(mb_left);
             if (use_world) {
                 if ((placing_building == "" || _pressed) && mouse_x >= 0 && mouse_x < room_width && mouse_y >= 0 && mouse_y < room_height) {
-                    if (!is_struct(world_input)) world_input = {
+                    // Demolir exige Shift: sem ele o clique sobre uma construção não vira golpe (a replantadora protege a árvore e segue valendo)
+                    var _hit_building = placing_building == "" ? scr_world_get_building_at(mouse_x, mouse_y) : noone;
+                    var _plain_click = _hit_building != noone && _hit_building.item_type != "replantadora" && !keyboard_check(vk_shift);
+                    if (_plain_click && _pressed && instance_exists(obj_game)) obj_game.show_notice("Segure Shift para demolir");
+                    if (!is_struct(world_input) && !_plain_click) world_input = {
                         kind: placing_building != "" ? "place" : "harvest", x: floor(mouse_x), y: floor(mouse_y)
                     };
                     // Como no solo: macaco selvagem sem banana na bolsa avisa o que falta

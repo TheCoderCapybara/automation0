@@ -42,6 +42,11 @@ function scr_world_attack(_player, _gui, _x, _y) {
 
     var damage = _player.dmg;
     var is_building = object_is_ancestor(target.object_index,obj_parent_construcao);
+    // Demolir é um gesto deliberado: só com Shift pressionado (um clique solto perto de uma máquina não a danifica)
+    if (is_building && !keyboard_check(vk_shift)) {
+        if (mouse_check_button_pressed(mb_left) && instance_exists(obj_game)) obj_game.show_notice("Segure Shift para demolir");
+        return false;
+    }
     if (instance_exists(obj_game) && !is_building) damage *= obj_game.upgrade_factor("harvest",0.1);
     if (is_building && target.hp > 0 && target.hp <= damage) target.demolition_gui = _gui;
     target.hp -= damage;

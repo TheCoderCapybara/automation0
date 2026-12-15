@@ -151,10 +151,23 @@ worker_in_range=function(_x,_y) {
     var _top=(floor(y/64)-2)*64;
     return _x>=_left && _x<_left+256 && _y>=_top && _y<_top+256;
 };
+// Instâncias do tipo dentro do quadrado de alcance, pelo índice espacial do GameMaker (sem percorrer o mundo inteiro)
+worker_nearby=function(_object) {
+    var _left=(floor(x/64)-2)*64;
+    var _top=(floor(y/64)-2)*64;
+    var _list=ds_list_create();
+    var _found=[];
+    collision_rectangle_list(_left-64,_top-64,_left+320,_top+320,_object,false,true,_list,false);
+    for (var _k=0;_k<ds_list_size(_list);_k++) {
+        var _candidate=_list[| _k];
+        if (worker_in_range(_candidate.x,_candidate.y)) array_push(_found,_candidate);
+    }
+    ds_list_destroy(_list);
+    return _found;
+};
 worker_eligible=function(_r) {
     if (!instance_exists(_r) || _r.hp<=0 || _r.object_index==obj_jazida || _r.object_index==obj_wild_monkey) return false;
     if (!worker_in_range(_r.x,_r.y)) return false;
-    if (_r.object_index==obj_tree || _r.object_index==obj_rock) return worker_tool();
     if (scr_wild_animal(_r.object_index)!="") return false;
     return array_length(scr_wild_yield(_r.object_index))>0;
 };
@@ -165,13 +178,15 @@ worker_target=function(_index) {
     worker_retry[_index]=15;
     _target=noone;
     var _best=infinity;
-    with (obj_parent_breakable) {
-        if (!other.worker_eligible(id)) continue;
+    var _near=worker_nearby(obj_parent_breakable);
+    for (var _n=0;_n<array_length(_near);_n++) {
+        var _candidate=_near[_n];
+        if (!worker_eligible(_candidate)) continue;
         var _assigned=false;
-        for (var _j=0;_j<5;_j++) if (_j!=_index && other.worker_targets[_j]==id) _assigned=true;
+        for (var _j=0;_j<5;_j++) if (_j!=_index && worker_targets[_j]==_candidate) _assigned=true;
         if (_assigned) continue;
-        var _dist=point_distance(x,y,other.x,other.y);
-        if (_dist<_best) { _best=_dist; _target=id; }
+        var _dist=point_distance(_candidate.x,_candidate.y,x,y);
+        if (_dist<_best) { _best=_dist; _target=_candidate; }
     }
     worker_targets[_index]=_target;
     worker_clock[_index]=0;
@@ -196,12 +211,14 @@ worker_deliver=function(_type) {
         var _advanced=obj_game.tech_has("monkey_industry");
         var _best=noone;
         var _dist=infinity;
-        with (obj_parent_construcao) {
-            if (id==other.id || hp<=0 || !is_built || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
-            if (item_type!="deposito" && !_advanced) continue;
-            if (!other.worker_in_range(x,y) || !can_receive_cargo(_type)) continue;
-            var _d=point_distance(x,y,other.x,other.y)+(item_type=="deposito"?256:0);
-            if (_d<_dist) { _best=id; _dist=_d; }
+        var _near=worker_nearby(obj_parent_construcao);
+        for (var _n=0;_n<array_length(_near);_n++) {
+            var _c=_near[_n];
+            if (_c==id || _c.hp<=0 || !_c.is_built || _c.is_belt || _c.item_type=="sell_box" || _c.item_type=="cabana_extracao") continue;
+            if (_c.item_type!="deposito" && !_advanced) continue;
+            if (!_c.can_receive_cargo(_type)) continue;
+            var _d=point_distance(_c.x,_c.y,x,y)+(_c.item_type=="deposito"?256:0);
+            if (_d<_dist) { _best=_c; _dist=_d; }
         }
         if (_best!=noone && _best.put_item(_type,false)) {
             obj_game.feature_add(_best.item_type=="deposito"?"helper_depot":"helper_machine");
@@ -225,14 +242,16 @@ worker_restock=function() {
     var _source=noone;
     var _slot=-1;
     var _best=infinity;
-    with (obj_parent_construcao) {
-        if (item_type!="deposito" || !export_enabled || hp<=0 || !is_built || !other.worker_in_range(x,y)) continue;
-        var _d=point_distance(x,y,other.x,other.y);
+    var _near=worker_nearby(obj_parent_construcao);
+    for (var _n=0;_n<array_length(_near);_n++) {
+        var _c=_near[_n];
+        if (_c.item_type!="deposito" || !_c.export_enabled || _c.hp<=0 || !_c.is_built) continue;
+        var _d=point_distance(_c.x,_c.y,x,y);
         if (_d>=_best) continue;
-        for (var _j=0;_j<array_length(input_slots);_j++) {
-            var _entry=input_slots[_j];
-            if (_entry!=undefined && scr_worker_food(_entry.type) && supply_allowed(_j)) {
-                _source=id; _slot=_j; _best=_d; break;
+        for (var _j=0;_j<array_length(_c.input_slots);_j++) {
+            var _entry=_c.input_slots[_j];
+            if (_entry!=undefined && scr_worker_food(_entry.type) && _c.supply_allowed(_j)) {
+                _source=_c; _slot=_j; _best=_d; break;
             }
         }
     }
@@ -254,10 +273,12 @@ worker_service=function(_i) {
     var _source=noone; var _target=noone; var _slot=-1; var _kind=""; var _best=infinity;
     // Uma busca por tentativa, limitada ao quadrado da cabana.
     var _sources=[]; var _targets=[];
-    with (obj_parent_construcao) {
-        if (id==other.id || !is_built || hp<=0 || !other.worker_in_range(x,y) || is_belt || item_type=="sell_box" || item_type=="cabana_extracao") continue;
-        if (array_length(get_supply_slots())>0) array_push(_sources,id);
-        if (_role==2 ? hp<hp_max : true) array_push(_targets,id);
+    var _near=worker_nearby(obj_parent_construcao);
+    for (var _n=0;_n<array_length(_near);_n++) {
+        var _c=_near[_n];
+        if (_c==id || !_c.is_built || _c.hp<=0 || _c.is_belt || _c.item_type=="sell_box" || _c.item_type=="cabana_extracao") continue;
+        if (array_length(_c.get_supply_slots())>0) array_push(_sources,_c);
+        if (_role==2 ? _c.hp<_c.hp_max : true) array_push(_targets,_c);
     }
     // Limite por tentativa preserva desempenho; não modifica estoque enquanto procura.
     worker_scan_cursor[_i]=(worker_scan_cursor[_i]+17) mod max(1,array_length(_sources)*max(1,array_length(_targets)));

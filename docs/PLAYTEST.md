@@ -21,6 +21,8 @@ Esta revisão é experimental, não compilada no GameMaker e não publicada. O m
 | Girar | R, durante posicionamento ou sobre construção elegível |
 | Reparar | Segurar o botão esquerdo sobre a construção danificada, com kit de reparo |
 | Cópia de configuração (avançado) | C / V, quando aplicável |
+| Demolir construção | Shift + botão esquerdo |
+| Conta-gotas | Q sobre uma construção |
 | Fabricação | Clique esquerdo (1), direito (lote), Shift + esquerdo (máximo) |
 | Melhorias diárias | Escolha e novo sorteio pelos cartões/botão na tela |
 | Módulos | Ferramenta de melhoria selecionada, interface contextual |

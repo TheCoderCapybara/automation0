@@ -150,6 +150,19 @@ if (placing_type != "" && mouse_check_button_pressed(mb_right)) {
     exit;
 }
 if (placing_type != "" && placing_type != "bridge" && keyboard_check_pressed(ord("R"))) placing_angle = (placing_angle + 270) mod 360;
+// Conta-gotas (Q, como no Factorio): sobre uma construção, pega o mesmo tipo e a mesma direção; Q enquanto posiciona cancela
+if (keyboard_check_pressed(ord("Q")) && !scr_lab_world_active() && !show_inventory && instance_exists(obj_player) && hud_hit(hx,hy) < 0) {
+    if (placing_type != "") stop_placing();
+    else {
+        var _pipette = scr_world_get_building_at(mouse_x,mouse_y);
+        if (_pipette != noone && variable_struct_exists(building_objects,_pipette.item_type)) {
+            if (count_item(_pipette.item_type) > 0) {
+                start_placing(_pipette.item_type);
+                placing_angle = _pipette.port_angle;
+            } else if (instance_exists(obj_game)) obj_game.show_notice("Você não tem esse item no inventário");
+        }
+    }
+}
 if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado

@@ -91,7 +91,7 @@ module_tool_equipped = false;
 repair_timer = 0;
 // Há uma construção danificada ao alcance sob o mouse e kits no inventário: o clique esquerdo vira reparo, não ataque
 repair_hover = function() {
-    if (!instance_exists(obj_player) || count_item("repair_kit") <= 0) return false;
+    if (!instance_exists(obj_player) || count_item("repair_kit") <= 0 || keyboard_check(vk_shift)) return false;
     var _building = scr_world_get_building_at(mouse_x,mouse_y);
     return _building != noone && _building.hp > 0 && _building.hp < _building.hp_max
         && point_distance(_building.x,_building.y,obj_player.x,obj_player.y) <= obj_player.range;
@@ -493,7 +493,7 @@ recipes = [
     {result:"curral",name:"Curral",description:"Cria animais com ração.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:4}]},
     {result:"cozinha",name:"Cozinha",description:"Prepara alimentos e ração.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:5},{type:"stone",qty:6}]},
     {result:"tecelagem",name:"Tecelagem",description:"Produz tecidos e roupas.",seconds:4,category:"buildings",result_qty:1,cost:[{type:"plank",qty:8},{type:"stone",qty:5},{type:"gear",qty:2}]},
-    {result:"monkey_tool",name:"Ferramenta de coleta",description:"Equipe a cabana para colher recursos grandes.",seconds:4,category:"tools",result_qty:1,cost:[{type:"plank",qty:2},{type:"iron_plate",qty:2}]},
+    {result:"monkey_tool",name:"Ferramenta de coleta",description:"Equipe a cabana: os macacos coletam 33% mais rápido.",seconds:4,category:"tools",result_qty:1,cost:[{type:"plank",qty:2},{type:"iron_plate",qty:2}]},
     {result:"forno_eletrico",name:"Forno elétrico",description:"Fundição 2x mais rápida; precisa de rede elétrica, sem combustível local.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fundicao",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
     {result:"prensa_industrial",name:"Prensa industrial",description:"1,5x velocidade e 3 chapas ou fios por barra, em vez de 2. Requer energia elétrica.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"prensa",qty:1},{type:"steel",qty:4},{type:"reinforced_gear",qty:2},{type:"busbar",qty:2}]},
     {result:"montadora_logistica",name:"Montadora logística",description:"Produz esteiras de todos os níveis, curvas, pontes e kits de reparo automaticamente.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"fabrica",qty:1},{type:"frame",qty:2},{type:"gear",qty:4},{type:"circuit",qty:2}]},

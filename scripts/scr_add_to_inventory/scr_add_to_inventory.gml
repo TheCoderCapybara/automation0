@@ -330,7 +330,7 @@ function scr_tech_catalog() {
         {key:"plants",name:"Mais plantas",requires:[],summary:"Trigo, cenoura e algodão",items:["carrot","wheat","cotton"]},
         {key:"small_ores",name:"Mais minérios",requires:[],summary:"Coleta direta de minérios pequenos",items:[]},
         {key:"monkey_logistics",name:"Treinamento logístico",requires:["animals"],summary:"Macacos abastecem depósitos",items:[]},
-        {key:"monkey_tools",name:"Ferramentas para macacos",requires:["animals","mechanics"],summary:"Coleta de árvores e pedras",items:["monkey_tool"]},
+        {key:"monkey_tools",name:"Ferramentas para macacos",requires:["animals","mechanics"],summary:"Ferramenta: coleta 33% mais rápida",items:["monkey_tool"]},
         {key:"monkey_industry",name:"Ajudantes industriais",requires:["monkey_logistics","monkey_tools"],summary:"Entrega direta a máquinas",items:[]},
         {key:"monkey_mastery",name:"Equipe treinada",requires:["monkey_industry"],summary:"Até 5 macacos por cabana",items:[]},
         {key:"farming",name:"Plantações",requires:["plants"],summary:"Cultivo renovável",items:["plantacao"]},
