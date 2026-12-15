@@ -125,7 +125,8 @@ if (land_mode) {
     exit;
 }
 // Alterna o inventário com a tecla configurada (padrão: Q)
-if (keyboard_check_pressed(global.settings.controls.inventory)) {
+// No mundo online quem alterna a mochila é o LabMovement (ele também avisa o anfitrião); alternar aqui também desfaria o gesto
+if (!scr_lab_world_active() && keyboard_check_pressed(global.settings.controls.inventory)) {
     show_inventory = !show_inventory;
 }
 
