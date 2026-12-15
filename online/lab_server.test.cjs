@@ -560,7 +560,7 @@ test('respostas HTTP levem Content-Length (sem chunked) para o cliente do GameMa
     assert.match(res.headers.get('cache-control'),/no-transform/);
 });
 
-test('prospecção como pedido do convidado e conquistas no relógio do estado',async t=>{
+test('conquistas no relógio do estado e pedido de prospecção removido',async t=>{
     const {req,make}=await setup(t);
     const {host,h,peers:[{u,c}]}=await make();
     const clock=(extra)=>({day:3,timer:100,money:50,state:'playing',tax:30,...extra});
@@ -570,9 +570,8 @@ test('prospecção como pedido do convidado e conquistas no relógio do estado',
     await state(2,clock({achievements:['Inválida!']}),403);
     await state(2,clock({achievements:Array.from({length:13},(_,i)=>'a'+i)}),403);
     const input=(seq,world,expected=200)=>req('/relay/send',{channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,world}},u,expected);
-    await input(1,{kind:'prospect',x:640,y:480});
-    await input(2,{kind:'prospect',x:99999,y:480},403);
-    await input(2,{kind:'prospect',x:640,y:480,type:'x'},403);
+    // A prospecção foi removida do jogo: o relay recusa esse tipo de pedido
+    await input(1,{kind:'prospect',x:640,y:480},403);
 });
 
 test('sala de espera: regras do anfitrião, "pronto" do convidado, coalescência e entradas inválidas',async t=>{

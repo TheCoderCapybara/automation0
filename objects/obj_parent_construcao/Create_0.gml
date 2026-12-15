@@ -107,7 +107,6 @@ is_extractor = item_type == "extrator_mineral";
 deposit_target = noone;
 deposit_checked = false;
 deposit_last_type = "";
-prospection_count = 0;
 extraction_time = 3 * game_get_speed(gamespeed_fps);
 belt_turn = 0;
 if (item_type == "esteira_direita") belt_turn = -90;
@@ -821,48 +820,7 @@ take_supply = function(_index) {
     return type;
 };
 
-// Prospecção profunda: conserva linhas existentes após o esgotamento natural.
-prospect_cost = function() {
-    return {gear:2+min(8,prospection_count),ceramic:4+min(12,prospection_count),money:30+15*prospection_count};
-};
-prospect_deposit = function(_stock = undefined) {
-    // No online o custo sai da bolsa de quem pediu; no solo, do inventário da interface
-    var _bag = _stock == undefined ? obj_draw_GUI : _stock;
-    if (!is_extractor || !instance_exists(obj_game) || !instance_exists(obj_draw_GUI)) return false;
-    if (!scr_craft_available("extrator_mineral")) {
-        obj_game.show_notice("Prospecção exige Mineração e fundição");
-        return false;
-    }
-    // Não cria duas jazidas no mesmo centro, inclusive no frame do esgotamento.
-    var occupied = false;
-    with (obj_jazida) {
-        if (x == other.x && y == other.y) occupied = true;
-    }
-    if (occupied) { obj_game.show_notice("A jazida ainda ocupa o extrator"); return false; }
-    var cost = prospect_cost();
-    if (obj_game.money < cost.money || _bag.count_item("gear") < cost.gear || _bag.count_item("ceramic") < cost.ceramic) {
-        obj_game.show_notice("Prospecção: "+string(cost.gear)+" engrenagens, "+string(cost.ceramic)+" cerâmicas, "+string(cost.money)+" moedas");
-        return false;
-    }
-    obj_game.money -= cost.money;
-    _bag.remove_item("gear",cost.gear);
-    _bag.remove_item("ceramic",cost.ceramic);
-    var resource = instance_create_layer(x,y,"Instances",obj_jazida);
-    resource.prospected = true;
-    resource.natural_resource = false;
-    if (deposit_last_type != "") resource.block_type = deposit_last_type;
-    resource.depth = depth+1;
-    deposit_target = resource;
-    deposit_checked = true;
-    deposit_last_type = resource.block_type;
-    prospection_count += 1;
-    obj_game.feature_add("prospecting");
-    machine_timer = 0;
-    obj_game.show_notice("Prospecção concluída: reserva renovada");
-    return true;
-};
-
-// O centro é fixo; uma jazida esgotada só renasce por prospecção
+// O centro é fixo; uma jazida esgotada não volta: o extrator precisa de outra jazida
 find_deposit = function() {
     if (instance_exists(deposit_target)) {
         if (deposit_target.object_index == obj_jazida && deposit_target.x == x && deposit_target.y == y && deposit_target.reserve > 0) return deposit_target;

@@ -120,7 +120,6 @@ function LabMovement(_join_code, _world = false) constructor {
     global.lab_broken_extra = [];
     global.lab_machine_cmds = [];
     global.lab_land_cmd = undefined;
-    global.lab_prospect_cmd = undefined;
     global.lab_session_unlocks = [];
     register_retries = 0;
     sent_lands = -1;
@@ -786,13 +785,6 @@ function LabMovement(_join_code, _world = false) constructor {
     apply_world = function(_actor, _command) {
         if (!use_world || !is_struct(_command)) return;
         var _stock = _actor.lab_inventory;
-        if (_command.kind == "prospect") {
-            // Prospecção de jazida pedida por qualquer jogador perto do extrator
-            var _extractor = scr_world_get_building_at(_command.x, _command.y);
-            if (instance_exists(_extractor) && _extractor.is_extractor && _extractor.hp > 0
-                && point_distance(_actor.x, _actor.y, _extractor.x, _extractor.y) <= _actor.range) _extractor.prospect_deposit(_stock);
-            return;
-        }
         if (_command.kind == "land") {
             // Compra de ilha: o anfitrião confere bioma, vizinhança e dinheiro do grupo
             if (instance_exists(obj_game)) obj_game.buy_land(_command.x, _command.y);
@@ -993,7 +985,7 @@ function LabMovement(_join_code, _world = false) constructor {
                     }
                 }
             }
-            // Jazida renovada por prospecção: a réplica do convidado ainda não existe
+            // Jazida que o convidado ainda não tem: cria a réplica
             for (var _i = 0; _i < array_length(_deposits); _i++) {
                 var _wanted = _deposits[_i];
                 var _found = false;
@@ -2060,10 +2052,6 @@ function LabMovement(_join_code, _world = false) constructor {
         var _gui_consumed = pause_open || (use_world && instance_exists(_local_actor) && bag_ui_step(_local_actor));
         // Mapa de ilhas aberto: o clique é do mapa, não do mundo
         if (instance_exists(world_gui) && world_gui.land_mode) _gui_consumed = true;
-        if (use_world && is_struct(global.lab_prospect_cmd) && !is_struct(world_input)) {
-            world_input = {kind: "prospect", x: global.lab_prospect_cmd.x, y: global.lab_prospect_cmd.y};
-            global.lab_prospect_cmd = undefined;
-        }
         if (use_world && is_struct(global.lab_land_cmd) && !is_struct(world_input)) {
             world_input = {kind: "land", x: global.lab_land_cmd.col, y: global.lab_land_cmd.row};
             global.lab_land_cmd = undefined;

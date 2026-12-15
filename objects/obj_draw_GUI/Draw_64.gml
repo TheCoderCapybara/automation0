@@ -265,12 +265,7 @@ if (instance_exists(industrial_target)) {
         var rate = 60*game_get_speed(gamespeed_fps)*machine.local_speed()/machine.extraction_time;
         if (instance_exists(obj_game)) rate *= obj_game.upgrade_factor("extraction",0.2);
         draw_fit_label(craft_x,craft_y+72,"Capacidade: "+string_format(rate,0,1)+"/min",168,0.75);
-        if (reserve <= 0) {
-            var cost = machine.prospect_cost();
-            draw_fit_label(craft_x,craft_y+90,"Prospecção: P",168,0.7);
-            draw_fit_label(craft_x+176,craft_y+100,string(cost.gear)+" engr. + "+string(cost.ceramic)+" cer.",craft_w-180,0.7);
-            draw_text_transformed(craft_x+176,craft_y+116,string(cost.money)+" moedas",0.7,0.7,0);
-        }
+        if (reserve <= 0) draw_fit_label(craft_x,craft_y+90,"Jazida esgotada",168,0.7);
     } else {
         draw_text(craft_x, craft_y, item_names[$ machine.item_type] + " - Entrada");
     }

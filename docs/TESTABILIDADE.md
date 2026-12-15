@@ -226,7 +226,6 @@ Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host 
 ## Online: paridade com o solo (terceira revisão)
 
 - **HUD completo** na partida online (dia, tempo, moedas, imposto, avisos, conquistas). O relógio do convidado segue contando entre um estado e outro; o anfitrião decide o fim do dia. Ao virar o dia o convidado vê "Imposto pago: N moedas".
-- **Prospecção (P)** no extrator: pedido `kind:"prospect"`; o anfitrião cobra engrenagens/cerâmicas da bolsa de quem pediu e as moedas do grupo; a jazida renovada aparece para o convidado pela lista `deposits`.
 - **Conquistas compartilhadas:** o que o anfitrião desbloqueia na sessão (`achievements` no relógio, até 12) é desbloqueado também no perfil dos convidados, com o cartão de conquista.
 - **Macaco selvagem:** o convidado sem banana recebe o mesmo aviso do solo.
 - **Dicas de meta** ficam neutras para o convidado (os contadores de produção são do anfitrião).

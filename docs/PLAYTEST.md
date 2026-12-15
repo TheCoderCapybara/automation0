@@ -19,8 +19,8 @@ Esta revisão é experimental, não compilada no GameMaker e não publicada. O m
 | Hotbar (10 posições) | Clique, roda do mouse, 1–9 e 0; atribuir a partir do inventário; clique direito remove referência |
 | Loja de ilhas | M; escolha no mapa com clique |
 | Girar | R, durante posicionamento ou sobre construção elegível |
-| Reparar | H, sobre construção elegível |
-| Prospecção/cópia de configuração (avançado) | P / C / V, quando aplicável |
+| Reparar | Segurar o botão esquerdo sobre a construção danificada, com kit de reparo |
+| Cópia de configuração (avançado) | C / V, quando aplicável |
 | Fabricação | Clique esquerdo (1), direito (lote), Shift + esquerdo (máximo) |
 | Melhorias diárias | Escolha e novo sorteio pelos cartões/botão na tela |
 | Módulos | Ferramenta de melhoria selecionada, interface contextual |

@@ -156,7 +156,7 @@ function save_validate_data(data) {
         for (var i=0;i<array_length(data.buildings);i++) {
             var entry = data.buildings[i];
             if (!save_has_numbers(entry,["x","y"]) || !is_string(entry[$ "kind"])) return undefined;
-            if (!save_optional_types(entry,["hp","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","prospection_count","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_progress","port_angle"],"number")) return undefined;
+            if (!save_optional_types(entry,["hp","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_progress","port_angle"],"number")) return undefined;
             if (!save_optional_types(entry,["last_crop","export_filter","deposit_last_type","filter_type","belt_item"],"string")) return undefined;
             if (variable_struct_exists(entry,"fuel_slot") && entry.fuel_slot!=undefined) {
                 if (!save_valid_stack(entry.fuel_slot)) return undefined;
@@ -594,12 +594,10 @@ function save_capture_world(_player = noone, _gui = noone) {
         var reserve = 0;
         var _reserve_max = 0;
         var block_type = "";
-        var prospected = false;
         if (resource.object_index == obj_jazida) {
             reserve = resource.reserve;
             _reserve_max = resource.reserve_max;
             block_type = resource.block_type;
-            prospected = resource.prospected;
         }
         array_push(resources, {
             kind: object_get_name(resource.object_index),
@@ -610,7 +608,6 @@ function save_capture_world(_player = noone, _gui = noone) {
             reserve: reserve,
             reserve_max: _reserve_max,
             block_type: block_type,
-            prospected: prospected,
             natural_resource: resource.natural_resource
         });
     }
@@ -645,7 +642,6 @@ function save_capture_world(_player = noone, _gui = noone) {
             module_efficiency: building.module_efficiency,
             battery_energy: building.battery_energy,
             deposit_last_type: building.deposit_last_type,
-            prospection_count: building.prospection_count,
             filter_type: building.filter_type,
             route_next: building.route_next,
             route_input: building.route_input,
@@ -865,7 +861,7 @@ function save_apply(_data) {
             resource.depth = -resource.bbox_bottom;
         }
         resource.hp = saved_resource.hp;
-        resource.natural_resource = variable_struct_exists(saved_resource,"natural_resource") ? saved_resource.natural_resource == true : saved_resource[$ "prospected"] != true;
+        resource.natural_resource = variable_struct_exists(saved_resource,"natural_resource") ? saved_resource.natural_resource == true : true;
         if (resource.object_index == obj_jazida) {
             if (variable_struct_exists(saved_resource,"reserve")) resource.reserve = saved_resource.reserve;
             // Reservas existentes não são reduzidas ao migrar um save antigo.
@@ -873,7 +869,6 @@ function save_apply(_data) {
             if (is_real(_saved_max) && _saved_max>0) resource.reserve_max=max(resource.reserve,_saved_max);
             else resource.reserve_max=max(resource.reserve,resource.reserve_max);
             if (variable_struct_exists(saved_resource,"block_type")) resource.block_type = saved_resource.block_type;
-            if (variable_struct_exists(saved_resource,"prospected")) resource.prospected = saved_resource.prospected;
         }
 
         // Mesmo visual de antes (saves antigos não têm o frame: ficam com o sorteio novo)
@@ -898,7 +893,7 @@ function save_apply(_data) {
             building.build_progress = building.build_time;
             building.is_built = true;
             if (variable_struct_exists(saved_building, "hp")) building.hp = saved_building.hp;
-            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","last_crop","worker_roles","demand_priority","export_enabled","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","prospection_count","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
+            var fields = ["input_slots","output_slots","machine_timer","output_timer","fuel_timer","fuel_duration","active_recipe","recipe_mode","last_crop","worker_roles","demand_priority","export_enabled","export_filter","export_reserve","supply_cursor","module_speed","module_efficiency","battery_energy","deposit_last_type","filter_type","route_next","route_input","route_output","production_time","production_qty","output_interval","produced_total","industrial_frames","belt_item","belt_progress","port_angle"];
             for (var j = 0; j < array_length(fields); j++) {
                 if (variable_struct_exists(saved_building, fields[j])) variable_instance_set(building, fields[j], saved_building[$ fields[j]]);
             }
@@ -1236,7 +1231,6 @@ function profile_catalog() {
 {key:"spawn_fauna",name:"Refúgio selvagem",hint:"Gerar fauna em ilha especializada",category:"Exploração",metric:"event",target:"spawn_fauna",goal:1},
 {key:"planted",name:"Raízes do futuro",hint:"Replantar automaticamente uma árvore",category:"Madeira",metric:"event",target:"planted",goal:1},
 {key:"renewable_harvest",name:"Ciclo fechado",hint:"Colher automaticamente uma árvore replantada",category:"Madeira",metric:"event",target:"renewable_harvest",goal:1},
-{key:"prospecting",name:"Segunda vida da jazida",hint:"Renovar uma jazida por prospecção",category:"Mineração",metric:"event",target:"prospecting",goal:1},
 {key:"deposit_exhausted",name:"Até a última reserva",hint:"Esgotar uma jazida com um extrator",category:"Mineração",metric:"event",target:"deposit_exhausted",goal:1},
 {key:"alt_first",name:"Pensar diferente",hint:"Concluir uma receita alternativa",category:"Engenharia",metric:"event",target:"alternate",goal:1},
 {key:"alt_recycle",name:"Nada se perde",hint:"Concluir uma receita de reciclagem",category:"Engenharia",metric:"event",target:"recycling",goal:1},

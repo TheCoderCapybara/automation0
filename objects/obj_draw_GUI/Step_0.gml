@@ -199,11 +199,6 @@ if (show_inventory && held!=undefined && held.type=="upgrade_wrench"
 if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
     var building = scr_world_get_building_at(mouse_x,mouse_y);
     if (building != noone && building.hp > 0 && point_distance(building.x,building.y,obj_player.x,obj_player.y) <= obj_player.range) {
-        if (keyboard_check_pressed(ord("P")) && building.is_extractor) {
-            // No online o anfitrião executa a prospecção com a bolsa de quem pediu
-            if (scr_lab_world_active()) global.lab_prospect_cmd = {x: floor(building.x), y: floor(building.y)};
-            else building.prospect_deposit();
-        }
         if (keyboard_check_pressed(ord("C"))) {
             settings_buffer = {type:building.item_type,angle:building.port_angle,mode:building.recipe_mode,
                 export_enabled:building.export_enabled,filter:building.filter_type,export_filter:building.export_filter,
@@ -241,14 +236,19 @@ if (!show_inventory && placing_type == "" && instance_exists(obj_player)) {
             building.route_output = 0;
             building.register_ports();
         }
-        if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max && _guest) array_push(global.lab_machine_cmds, {op:"repair",depot:building.lab_depot_id});
-        else if (keyboard_check_pressed(ord("H")) && building.hp < building.hp_max) {
-            if (count_item("repair_kit") > 0) {
-                remove_item("repair_kit",1);
-                building.hp = min(building.hp_max,building.hp+25);
-                building.alarm[0] = building.health_bar_duration;
-            } else if (instance_exists(obj_game)) obj_game.show_notice("Necessário: kit de reparo");
-        }
+        // Reparo como no Factorio: segure o botão esquerdo sobre a construção danificada, com kits de reparo no inventário
+        if (mouse_check_button(mb_left) && hud_hit(hx,hy) < 0 && building.hp < building.hp_max) {
+            repair_timer -= 1;
+            if (repair_timer <= 0) {
+                repair_timer = 15;
+                if (_guest) array_push(global.lab_machine_cmds, {op:"repair",depot:building.lab_depot_id});
+                else if (count_item("repair_kit") > 0) {
+                    remove_item("repair_kit",1);
+                    building.hp = min(building.hp_max,building.hp+25);
+                    building.alarm[0] = building.health_bar_duration;
+                } else if (instance_exists(obj_game)) obj_game.show_notice("Necessário: kit de reparo");
+            }
+        } else repair_timer = 0;
     }
 }
 var mx = device_mouse_x_to_gui(0);

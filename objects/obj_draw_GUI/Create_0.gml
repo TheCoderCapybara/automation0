@@ -88,6 +88,7 @@ item_sprites[$ "ore_coal"] = spr_ore_coal;
 industrial_target = noone;
 module_target = noone;
 module_tool_equipped = false;
+repair_timer = 0;   // Intervalo entre os reparos enquanto o botão esquerdo está pressionado
 placing_angle = 0;
 
 // Construções: itens do inventário que, ao clicados, abrem o posicionamento no mapa.
@@ -506,7 +507,7 @@ recipes = [
     {result:"automacao",name:"Montadora de precisão",description:"Monta atuadores e controladores industriais.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"pipe",qty:4},{type:"coil",qty:4},{type:"motor",qty:2}]},
     {result:"esteira_rapida",name:"Esteira rápida",description:"Transporta itens ao dobro da velocidade base.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"esteira",qty:1}, {type:"reinforced_plank",qty:2},{type:"steel",qty:1},{type:"gear",qty:1}]},
     {result:"estacao_manutencao",name:"Estação de manutenção",description:"Repara máquinas próximas usando kits e energia.",seconds:5,category:"buildings",result_qty:1,cost:[{type:"frame",qty:2},{type:"actuator",qty:2},{type:"controller",qty:1},{type:"battery_cell",qty:2}]},
-    { result: "repair_kit", name: "Kit de reparo", description: "Restaura até 25 pontos de vida de uma construção. H sobre a estrutura.", seconds: 3, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
+    { result: "repair_kit", name: "Kit de reparo", description: "Restaura até 25 pontos de vida de uma construção. Segure o botão esquerdo sobre a estrutura danificada.", seconds: 3, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: 2 }, { type: "stone", qty: 1 } ] },
     { result: "bridge", name: "Ponte de madeira", description: "Permite atravessar água. Coloque junto a terra ou outra ponte.", seconds: 5, category: "logistics", result_qty: 1, cost: [ { type: "plank", qty: BRIDGE_PLANK_COST } ] },
     { result: "painel_solar", name: "Painel solar", description: "Gera energia durante a maior parte do dia.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "glass", qty: 8 }, { type: "ceramic", qty: 6 }, { type: "copper_wire", qty: 8 }, { type: "component", qty: 3 } ] },
     { result: "acumulador", name: "Acumulador", description: "Armazena excedentes solares para uso noturno.", seconds: 5, category: "buildings", result_qty: 1, cost: [ { type: "ceramic", qty: 8 }, { type: "copper_plate", qty: 8 }, { type: "bearing", qty: 4 }, { type: "sensor", qty: 2 } ] },

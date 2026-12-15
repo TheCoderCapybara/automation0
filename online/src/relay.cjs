@@ -35,7 +35,6 @@ function validPosition(value){
 function validWorldInput(value){
     // 'land' leva coluna e linha da ilha em x e y
     if(shape(value,['kind','x','y'])&&value.kind==='land')return integer(value.x,0,255)&&integer(value.y,0,255);
-    if(shape(value,['kind','x','y'])&&value.kind==='prospect')return integer(value.x,0,3839)&&integer(value.y,0,2159);
     return (shape(value,['kind','x','y'])&&['harvest','place'].includes(value.kind)||
         shape(value,['kind','x','y','type'])&&value.kind==='place'&&validItemType(value.type)||
         shape(value,['kind','x','y','type','angle'])&&value.kind==='place'&&validItemType(value.type)&&[0,90,180,270].includes(value.angle))&&
