@@ -492,6 +492,12 @@ if (left_pick && !mouse_check_button(mb_left)) {
             // Foi só um clique: continua com a pilha na mão
         } else if (release_slot != -1) {
             place_held_at(release_slot);
+        } else if (variable_struct_exists(building_objects,held.type) && !point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h)
+                && hud_hit(mx,my) < 0 && hotbar_hit(mx,my) < 0) {
+            // Arrastou uma construção para fora da janela: fecha a interface e já começa a posicionar
+            var _drag_build = held.type;
+            return_held();
+            if (count_item(_drag_build) > 0) start_placing(_drag_build);
         } else {
             // Arrastar até uma esteira no mundo deposita uma unidade de carga
             var belt = noone;

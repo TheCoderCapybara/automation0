@@ -101,6 +101,8 @@ function LabMovement(_join_code, _world = false) constructor {
     continue_world = false;
     // Pausa local: só abre o menu do jogador, o mundo segue para os demais
     pause_open = false;
+    place_after_return = ""; // Construção arrastada para fora da mochila: começa a posicionar quando voltar ao inventário
+    place_after_until = 0;
     solo_start = false;       // Anfitrião que começou sem esperar: sem faixa de espera e sem escala de jogadores até alguém entrar
     invite_notice_until = 0;  // Até quando mostrar o aviso de convite copiado
     leave_requested = false;
@@ -1396,8 +1398,17 @@ function LabMovement(_join_code, _world = false) constructor {
             }
         }
         if (_release) {
-            if (_slot < 0) queue_bag({op:"return"});
-            else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
+            if (_slot < 0) {
+                var _drag_item = _gui.held;
+                queue_bag({op:"return"});
+                // Construção arrastada para fora da janela: fecha a mochila e posiciona assim que ela voltar ao inventário
+                if (_drag_item != undefined && scr_lab_placeable(_drag_item.type) && _gui.hotbar_hit(_mx,_my) < 0
+                    && !point_in_rectangle(_mx,_my,_gui.panel_x,_gui.panel_y,_gui.panel_x+_gui.panel_w,_gui.panel_y+_gui.panel_h)) {
+                    set_bag_view(false, noone);
+                    place_after_return = _drag_item.type;
+                    place_after_until = current_time + 1500;
+                }
+            } else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
             bag_drag_slot = -1;
         }
         if (_slot >= 0 && (_left || _right)) {
@@ -2057,6 +2068,10 @@ function LabMovement(_join_code, _world = false) constructor {
             global.lab_land_cmd = undefined;
         }
         if (use_world && instance_exists(_local_actor)) {
+            if (place_after_return != "") {
+                if (world_gui.count_item(place_after_return) > 0) { placing_building = place_after_return; place_after_return = ""; }
+                else if (current_time > place_after_until) place_after_return = "";
+            }
             if (placing_building != "" && world_gui.count_item(placing_building) <= 0) placing_building = "";
             if (placing_building != "") {
                 world_gui.placing_type = placing_building;
