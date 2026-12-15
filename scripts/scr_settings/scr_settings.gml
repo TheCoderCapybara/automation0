@@ -16,8 +16,8 @@ function settings_get_defaults() {
             down: ord("S"),
             left: ord("A"),
             right: ord("D"),
-            inventory: ord("Q"),
-            interact: ord("E")
+            inventory: ord("E"),   // Como no Factorio: E abre o inventário
+            interact: ord("F")     // Como no Factorio: F interage / pega
         },
         video: {
             fullscreen: true,  // O projeto já começa em tela cheia
@@ -70,6 +70,11 @@ function settings_load() {
             if (is_real(key_code)) {
                 global.settings.controls[$ actions[i]] = key_code;
             }
+        }
+        // Quem nunca mudou as teclas antigas (Q inventário, E interagir) recebe as novas, no padrão do Factorio
+        if (saved_controls[$ "inventory"] == ord("Q") && saved_controls[$ "interact"] == ord("E")) {
+            global.settings.controls.inventory = ord("E");
+            global.settings.controls.interact = ord("F");
         }
     }
 
