@@ -10,12 +10,6 @@ starting_money = 0;
 profile_init();
 starting_scenario = variable_global_exists("start_scenario") ? global.start_scenario : "standard";
 economy_mode = variable_global_exists("start_economy") ? global.start_economy : "classic";
-// Modificadores de mundo escolhidos na criação (validados contra o catálogo).
-world_mods = [];
-if (variable_global_exists("start_mods") && is_array(global.start_mods)) {
-    var _wm_catalog=world_mod_catalog();
-    for (var _wm=0;_wm<array_length(_wm_catalog);_wm++) if (array_contains(global.start_mods,_wm_catalog[_wm].key)) array_push(world_mods,_wm_catalog[_wm].key);
-}
 
 // Preço de venda de cada tipo de item
 item_prices = {};
@@ -546,7 +540,7 @@ queue_achievement_toast = function(_key) {
 };
 // Uma passagem por fábrica, em vez de varrer o mapa por conquista.
 achievement_snapshot=function() {
-    var _out={biomes:0,connected:land_connected_count(),productive_islands:0,full_islands:0,capacity:land_spawn_limit(),alt_families:0,crop_diversity:0,pen_species:0,largest_hut:0,all_roles:0,workers:0,grid_consumers:0,module_max:0,module_triple:0,module_perfect:0,productive_families:0,working:0,evolutions:0,paths_used:0,path_max:0,cards_total:0,mods_on:0};
+    var _out={biomes:0,connected:land_connected_count(),productive_islands:0,full_islands:0,capacity:land_spawn_limit(),alt_families:0,crop_diversity:0,pen_species:0,largest_hut:0,all_roles:0,workers:0,grid_consumers:0,module_max:0,module_triple:0,module_perfect:0,productive_families:0,working:0,evolutions:0,paths_used:0,path_max:0,cards_total:0};
     var _biomes=[]; var _islands=[]; var _families=[]; var _species=[];
     for (var _i=0;_i<array_length(land_sectors);_i++) {
         var _sector=land_sectors[_i];
@@ -602,7 +596,6 @@ achievement_snapshot=function() {
         _out.paths_used+=1;
         _out.path_max=max(_out.path_max,_path_levels[$ _path_names[_i]]);
     }
-    _out.mods_on=array_length(world_mods);
     _out.pen_species=array_length(_species);
     _out.productive_islands=array_length(_islands);
     _out.productive_families=array_length(_families);
@@ -624,15 +617,6 @@ achievement_challenge=function(_key) {
             for (var _j=0;_j<array_length(_fam);_j++) { var _s=sales_by_family[$ _fam[_j]]; _s=(_s==undefined?0:_s); if (_s>_top) { _rest+=_top; _top=_s; } else _rest+=_s; }
             return (_top>=2000 && _rest<=_top*0.05)?1:0;
         case "tax_reserve": return money>=get_tax(day)+get_tax(day+1)+get_tax(day+2)?1:0;
-        case "mod_any": return array_length(world_mods)>0?day-1:0;
-        case "mod_three": return array_length(world_mods)>=3?day-1:0;
-        case "mod_win": return expedition_won!="" && array_length(world_mods)>0?1:0;
-        case "mod_rush": return world_mod_on("rush")?day-1:0;
-        case "mod_lean": return world_mod_on("lean")?day-1:0;
-        case "mod_wild": return world_mod_on("wild")?day-1:0;
-        case "mod_deep": return world_mod_on("deep")?day-1:0;
-        case "mod_frontier": return world_mod_on("frontier")?day-1:0;
-        case "mod_agrarian": return world_mod_on("agrarian")?day-1:0;
         case "all_sectors": var _n=0; var _keys=["wood","mineral","farm","fauna","industry"]; for (var _j=0;_j<array_length(_keys);_j++) { var _v=sales_by_family[$ _keys[_j]]; if (_v!=undefined && _v>=100) _n+=1; } return _n;
     }
     return 0;
@@ -1047,7 +1031,7 @@ land_price = function(_col,_row) {
     var sector = land_get(_col,_row);
     if (sector == undefined) return 0;
     // Online o preço cresce com o número de jogadores (1 jogador não muda nada)
-    var _discount=max(0.5,1-0.10*upgrade_level("cartographer"))*(world_mod_on("frontier")?1.5:1);
+    var _discount=max(0.5,1-0.10*upgrade_level("cartographer"));
     if (scr_lab_world_active()) return ceil(sector.price * scr_lab_tax_factor() * _discount / 5) * 5;
     return ceil(sector.price * _discount / 5) * 5;
 };
@@ -1256,8 +1240,7 @@ get_tax = function(_day) {
         }
     }
     // No cooperativo o imposto cresce com o número de jogadores
-    var _mod_tax=1+(world_mod_on("rush")?0.25:0)-(world_mod_on("frontier")?0.10:0);
-    return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))*scr_lab_tax_factor()*_mod_tax));
+    return max(5,round_tax(tax*(1-min(0.4,0.05*upgrade_level("tax")))*scr_lab_tax_factor()));
 };
 
 /// Cria um número flutuante no mundo (sobe e some em ~1 segundo)
@@ -1307,12 +1290,6 @@ sell_item = function(_type, _qty, _silent = false) {
     var _base=price*_qty;
     var _family=scr_specialty_item(_type);
     var _bonus=(_family==""?0:20*upgrade_level("spec_market_"+_family))+(_silent?10*upgrade_level("spec_export"):0)+5*upgrade_level("contracts");
-    if (world_mod_on("rush")) _bonus+=25;
-    if (world_mod_on("lean")) _bonus+=15;
-    if (world_mod_on("agrarian")) {
-        if (_family=="farm" || _family=="fauna") _bonus+=30;
-        else if (_family=="wood" || _family=="mineral") _bonus-=10;
-    }
     if (array_contains(["meal","bread","cheese","animal_feed"],_type)) _bonus+=20*upgrade_level("chef");
     if (array_contains(["fabric","clothing","rope"],_type)) _bonus+=20*upgrade_level("tailor");
     // Inteiro acumulado: vender uma unidade ou um lote dá a mesma receita total.

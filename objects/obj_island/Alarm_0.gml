@@ -79,6 +79,8 @@ if (!continued) {
     // A sessão de teste usa o terreno e a colisão normais, com o relógio e os saves desativados.
     if (_lab_world) {
         randomize();
+        // Mundo novo online: libera relógio, geração natural e máquinas (o salvamento é do cooperativo)
+        if (instance_exists(obj_game)) obj_game.world_ready = true;
         exit;
     }
 

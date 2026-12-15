@@ -169,7 +169,6 @@ if (screen == "statistics") {
 if (screen == "new_game") {
     draw_text(172,328,"Tipo de ilha (conquistas: "+string(profile_achievement_count())+")");
     draw_text(1107,328,"Economia");
-    draw_text(cx,574,"Modificadores do mundo (opcionais)");
 }
 if (screen == "settings") {
     draw_text_transformed(cx, 80, "Configurações", 2, 2, 0);
@@ -366,30 +365,6 @@ if (screen == "online_lobby" && is_struct(lab_movement)) {
             draw_text_transformed(666, 424, "Mundo salvo no espaço " + string(scr_lab_save_slot()) + " · dia " + string(_day), 1, 1, 0);
             draw_set_color(_dim);
             draw_text_transformed(666, 452, "As regras deste mundo já estão definidas.", 0.85, 0.85, 0);
-        } else {
-            var _mods = world_mod_catalog();
-            draw_set_halign(fa_left);
-            draw_set_valign(fa_middle);
-            draw_set_color(_soft);
-            draw_text_transformed(666, 410, "Modificadores", 1, 1, 0);
-            if (array_length(_mods) == 0) {
-                draw_set_color(_dim);
-                draw_text_transformed(666, 440, "Nenhum modificador disponível.", 0.85, 0.85, 0);
-            } else if (!_editable) {
-                // Quem não edita vê os modificadores desenhados, sem botão
-                for (var _m = 0; _m < array_length(_mods); _m++) {
-                    var _on_mod = array_contains(_room.lobby_rules.mods, _mods[_m].key);
-                    var _mx = 660 + (_m mod 2) * 281;
-                    var _my = 424 + (_m div 2) * 42;
-                    draw_set_color(_on_mod ? make_color_rgb(40, 64, 84) : make_color_rgb(20, 32, 44));
-                    draw_rectangle(_mx, _my, _mx + 269, _my + 36, false);
-                    draw_set_color(_on_mod ? _gold : make_color_rgb(58, 74, 88));
-                    draw_rectangle(_mx, _my, _mx + 269, _my + 36, true);
-                    draw_set_halign(fa_center);
-                    draw_set_color(_on_mod ? _gold : _dim);
-                    draw_text_transformed(_mx + 134, _my + 18, _mods[_m].name, 0.95, 0.95, 0);
-                }
-            }
         }
         // Linha de estado, acima dos botões
         draw_set_halign(fa_center);
@@ -689,9 +664,6 @@ if ((screen=="new_game" || screen=="online_lobby") && hover_index>=0 && hover_in
         var _economy_tip=scr_economy_tooltip(string_delete(_tip_id,1,8));
         _tip_title=_economy_tip.title;
         _tip_lines=_economy_tip.lines;
-    } else if (screen=="new_game" && string_pos("mod_",_tip_id)==1) {
-        var _solo_mods=world_mod_catalog();
-        for (var _sm=0;_sm<array_length(_solo_mods);_sm++) if ("mod_"+_solo_mods[_sm].key==_tip_id) { _tip_title=_solo_mods[_sm].name; _tip_lines=_solo_mods[_sm].lines; }
     } else if (screen=="online_lobby" && is_struct(lab_movement)) {
         // Sala de espera: o tooltip descreve a regra escolhida, ou o modificador sob o mouse
         if (string_pos("lobby_scenario_",_tip_id)==1) {
@@ -702,10 +674,6 @@ if ((screen=="new_game" || screen=="online_lobby") && hover_index>=0 && hover_in
             var _lobby_economy=scr_economy_tooltip(lab_movement.lobby_rules.economy);
             _tip_title=_lobby_economy.title;
             _tip_lines=_lobby_economy.lines;
-        } else if (string_pos("lobby_mod_",_tip_id)==1) {
-            var _lobby_mod=world_mod_catalog()[_tip_button.mod_index];
-            _tip_title=_lobby_mod.name;
-            _tip_lines=_lobby_mod.lines;
         }
     }
     if (array_length(_tip_lines)>0) {

@@ -246,5 +246,5 @@ Teste: percorrer todos os menus só com o teclado; pausar no mundo online (host 
 ## Spawn independente, caminhos de build e modificadores de mundo
 - Cada ilha tem três canais de geração natural (recursos, comida, animais), cada um com capacidade, temporizador e cursor próprios. Teste: encher só os animais e confirmar que recursos e comida continuam surgindo.
 - Novas cartas (`lumberjack`, `rich_vein`, `orchard`, `ranch`, `spec_fertility`, `spec_husbandry`, `greenhouse`, `pen_care`, `kitchen_pro`, `chef`, `tailor`, `overclock`, `contracts`, `cartographer`) e seis evoluções cruzadas entram no fim de `upgrade_pool`; cada carta mostra seu caminho ao lado da raridade. Saves antigos continuam válidos (índices preservados).
-- Modificadores de mundo (`world_mod_catalog`): rush, lean, wild, deep, frontier, agrarian. Escolhidos no novo mundo solo ou na sala de espera; gravados em `game.world_mods` no save e enviados aos convidados em `rules.mods`. Teste: ligar "Corrida do ouro" e conferir imposto +25% e vendas +25%.
-- Conquistas novas: categorias "Caminhos" e "Mundo".
+- Modificadores de mundo: removidos a pedido (o campo `mods` do protocolo do lobby continua existindo, sempre vazio).
+- Conquistas novas: categoria "Caminhos".

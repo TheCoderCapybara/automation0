@@ -293,7 +293,6 @@ function LabMovement(_join_code, _world = false) constructor {
         global.start_scenario = lobby_rules.scenario;
         global.start_economy = lobby_rules.economy;
         global.lab_mods = lobby_rules.mods;
-        global.start_mods = lobby_rules.mods;
         if (continue_world) global.continue_game = true;
         room_goto(Room1);
     };
@@ -2328,7 +2327,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 lobby_saved.money = is_real(_saved.game[$ "money"]) ? _saved.game.money : 0;
                 if (is_string(_saved.game[$ "starting_scenario"])) lobby_rules.scenario = _saved.game.starting_scenario;
                 if (is_string(_saved.game[$ "economy_mode"])) lobby_rules.economy = _saved.game.economy_mode;
-                if (is_array(_saved.game[$ "world_mods"])) lobby_rules.mods = _saved.game.world_mods;
             }
         }
         lobby_rules.seed = seed;

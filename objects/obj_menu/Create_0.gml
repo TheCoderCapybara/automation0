@@ -17,7 +17,6 @@ profile_init();
 achievement_page=0;
 selected_scenario = "standard";
 selected_economy = "classic";
-selected_mods = [];
 
 // O menu é montado numa área de 1280x720 que fica centralizada na interface,
 // seja qual for a proporção da tela (ver ui_x e ui_y no Step e no Draw)
@@ -95,7 +94,6 @@ prepare_new_game = function(_slot) {
     selected_save_slot = _slot;
     selected_scenario = "standard";
     selected_economy = "classic";
-    selected_mods = [];
     seed_input = "";
     keyboard_string = "";
     slot_notice = "";
@@ -268,15 +266,6 @@ build_buttons = function() {
                 var _roll = make_button("lobby_seed", "Sortear", 1070, 342, 140, true, "");
                 _roll.h = 52;
                 array_push(list, _roll);
-                // Modificadores do mundo: botões de ligar e desligar, em duas colunas
-                var _mods = world_mod_catalog();
-                for (var _m = 0; _m < array_length(_mods); _m++) {
-                    var _chip = make_button("lobby_mod_" + _mods[_m].key, _mods[_m].name, 660 + (_m mod 2) * 281, 424 + (_m div 2) * 42, 269, true, "");
-                    _chip.h = 36;
-                    _chip.selected = array_contains(_room.lobby_rules.mods, _mods[_m].key);
-                    _chip.mod_index = _m;
-                    array_push(list, _chip);
-                }
             }
             if (_room.is_host) {
                 var _copy = make_button("lobby_copy", current_time < lobby_copy_until ? "Copiado!" : "Copiar convite", 456, 548, 150, true, "");
@@ -370,14 +359,6 @@ build_buttons = function() {
             var _economy_button = make_button("economy_" + _economies[_ei], _economy_labels[_ei], 985, 370 + _ei * 84, 245, true, "");
             _economy_button.selected = selected_economy == _economies[_ei];
             array_push(list, _economy_button);
-        }
-        // Modificadores opcionais do mundo: seis botões de ligar e desligar, em duas fileiras
-        var _new_mods = world_mod_catalog();
-        for (var _nm = 0; _nm < array_length(_new_mods); _nm++) {
-            var _mod_chip = make_button("mod_" + _new_mods[_nm].key, _new_mods[_nm].name, 338 + (_nm mod 3) * 204, 592 + (_nm div 3) * 44, 196, true, "");
-            _mod_chip.h = 36;
-            _mod_chip.selected = array_contains(selected_mods, _new_mods[_nm].key);
-            array_push(list, _mod_chip);
         }
         array_push(list, make_button("start", "Começar mundo", left, 400, button_w, true, ""));
         array_push(list, make_button("back", "Voltar", left, 400 + step, button_w, true, ""));
@@ -541,24 +522,6 @@ run_action = function(_id) {
     if (screen == "save_slots" && string_pos("delete_slot_", _id) == 1) {
         delete_save_slot = real(string_delete(_id,1,12));
         if (delete_save_slot >= 1 && delete_save_slot <= SAVE_SLOT_COUNT) screen = "delete_save";
-        return;
-    }
-
-    // Modificadores do novo mundo solo: "mod_<chave>"
-    if (screen == "new_game" && string_pos("mod_", _id) == 1) {
-        var _mod_key = string_delete(_id, 1, 4);
-        var _mod_known = world_mod_catalog();
-        for (var _mk = 0; _mk < array_length(_mod_known); _mk++) {
-            if (_mod_known[_mk].key != _mod_key) continue;
-            var _mod_at = array_get_index(selected_mods, _mod_key);
-            if (_mod_at >= 0) array_delete(selected_mods, _mod_at, 1);
-            else array_push(selected_mods, _mod_key);
-        }
-        return;
-    }
-    // Modificadores da sala de espera: "lobby_mod_<chave>"
-    if (string_pos("lobby_mod_", _id) == 1) {
-        if (is_struct(lab_movement)) lab_movement.lobby_toggle_mod(string_delete(_id, 1, 10));
         return;
     }
 
@@ -844,7 +807,6 @@ run_action = function(_id) {
             if (!array_contains(["standard","forest","stone","fertile","highlands"],selected_scenario) || !profile_island_unlocked(selected_scenario)) selected_scenario="standard";
             global.start_scenario = selected_scenario;
             global.start_economy = selected_economy;
-            global.start_mods = selected_mods;
             global.continue_game = false;
             if (game_over) instance_activate_all();
             room_goto(Room1);
