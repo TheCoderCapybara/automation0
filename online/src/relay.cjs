@@ -228,6 +228,17 @@ function worldProblem(w){
         if(d.type!==undefined&&!(validItemType(d.type)&&d.type!=='deposito'))return 'construcao_tipo:'+d.type;
         if(d.type!==undefined&&!worldKeys(d,['x','y','hp','key','slots','enabled','filter','reserve','type','output','fuel','fuel_timer','fuel_duration','recipe','timer','duration'],['angle','mode','produced','modules','roles']))return 'maquina_campos:'+k;
         if(d.type===undefined&&!worldKeys(d,['x','y','hp','key','slots','enabled','filter','reserve'],['angle','modules']))return 'construcao_campos:'+k;
+        if(d.angle!==undefined&&![0,90,180,270].includes(d.angle))return 'construcao_angulo';
+        if(d.modules!==undefined&&!validSmallList(d.modules,3,4))return 'modulos_invalidos';
+        if(d.type!==undefined){
+            if(d.mode!==undefined&&!integer(d.mode,0,9))return 'modo_maquina_invalido';
+            if(d.produced!==undefined&&!integer(d.produced,0,1000000000))return 'producao_maquina_invalida';
+            if(d.roles!==undefined&&!validSmallList(d.roles,5,2))return 'funcoes_cabana_invalidas';
+            if(!validSlotList(d.output,5))return 'saida_maquina_invalida';
+            if(!Array.isArray(d.fuel)||d.fuel.length>1||!d.fuel.every(s=>shape(s,['type','qty'])&&validItemType(s.type)&&integer(s.qty,1,50)))return 'combustivel_maquina_invalido';
+            if(!integer(d.recipe,-1,99))return 'receita_maquina_invalida';
+            if(![d.fuel_timer,d.fuel_duration,d.timer,d.duration].every(n=>Number.isFinite(n)&&n>=0&&n<=100000))return 'temporizador_maquina_invalido';
+        }
     }
     if(new Set(w.depots.map(d=>d.key)).size!==w.depots.length)return 'chaves_repetidas';
     if(w.bag!==undefined&&!validBagState(w.bag))return 'mochila_invalida';
@@ -237,6 +248,12 @@ function worldProblem(w){
     if(w.depot_keys!==undefined&&!validKeyList(w.depot_keys,1024))return 'chaves_construcoes_invalidas';
     if(w.belt_keys!==undefined&&!validKeyList(w.belt_keys,2048))return 'chaves_esteiras_invalidas';
     if(w.belts!==undefined&&!validBelts(w.belts))return 'esteiras_invalidas';
+    if(w.deposits!==undefined&&!(Array.isArray(w.deposits)&&w.deposits.length<=16&&
+        w.deposits.every(d=>shape(d,['x','y','hp','reserve'])&&validPosition(d)&&integer(d.hp,0,1000)&&integer(d.reserve,1,100000))))return 'jazidas_invalidas';
+    if(w.lands!==undefined&&!(Array.isArray(w.lands)&&w.lands.length<=256&&w.lands.every(n=>integer(n,0,65535))))return 'ilhas_invalidas';
+    if(w.bridges!==undefined&&!(Array.isArray(w.bridges)&&w.bridges.length<=256&&w.bridges.every(b=>shape(b,['x','y'])&&integer(b.x,0,3839)&&integer(b.y,0,2159))))return 'pontes_invalidas';
+    if(w.sell_places!==undefined&&!(Array.isArray(w.sell_places)&&w.sell_places.length<=16&&w.sell_places.every(b=>shape(b,['x','y'])&&integer(b.x,0,3839)&&integer(b.y,0,2159))))return 'posicoes_venda_invalidas';
+    if(w.sell!==undefined&&!(Array.isArray(w.sell)&&w.sell.length<=16&&w.sell.every(validDepotKey)))return 'caixas_venda_invalidas';
     return 'desconhecido';
 }
 
