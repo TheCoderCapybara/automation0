@@ -1293,9 +1293,14 @@ function LabMovement(_join_code, _world = false) constructor {
             var _job = _stock.craft_queue[0];
             array_push(_jobs, {type:_job.type,qty:_job.qty,duration:_job.duration,remaining:_job.remaining});
         }
+        // O estado em cache precisa conservar as quantidades do momento da captura.
+        var _hand = [];
+        if (_stock.held != undefined) array_push(_hand, {type:_stock.held.type, qty:_stock.held.qty});
+        var _bar = array_create(array_length(_stock.hotbar));
+        array_copy(_bar, 0, _stock.hotbar, 0, array_length(_bar));
         return {
-            slots:scr_inventory_occupied_slots(_stock.inventory), hand:_stock.held == undefined ? [] : [_stock.held],
-            bar:_stock.hotbar, selected:_stock.hotbar_selected, jobs:_jobs,
+            slots:scr_inventory_occupied_slots(_stock.inventory), hand:_hand,
+            bar:_bar, selected:_stock.hotbar_selected, jobs:_jobs,
             target:instance_exists(_stock.industrial_target) ? _stock.industrial_target.lab_depot_id : 0,
             taken:bag_taken(_actor)
         };
