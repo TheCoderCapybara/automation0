@@ -520,11 +520,20 @@ function LabMovement(_join_code, _world = false) constructor {
     };
 
     bind_inventory = function(_actor, _account) {
+        // O anfitrião já tem uma mochila na sala. A tabela por conta guarda as dos convidados.
+        if (use_world && _actor == world_avatar) {
+            if (!variable_instance_exists(_actor, "lab_inventory")) scr_inventory_starting_kit(world_gui);
+            world_gui.craft_spill = spill_craft;
+            _actor.lab_inventory = world_gui;
+            _actor.lab_next_hit = 0;
+            _actor.lab_bag_open = false;
+            return;
+        }
+
         var _stock = player_inventory[$ _account];
         if (_stock == undefined) {
             if (use_world) {
-                _stock = _actor == world_avatar ? world_gui
-                    : instance_create_layer(0, 0, "Instances", obj_draw_GUI, {lab_headless:true});
+                _stock = instance_create_layer(0, 0, "Instances", obj_draw_GUI, {lab_headless:true});
                 _stock.craft_spill = spill_craft;
             } else {
                 var _slots = use_world || _account == account ? 80 : 2;
