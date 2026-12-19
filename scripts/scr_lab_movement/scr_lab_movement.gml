@@ -150,8 +150,7 @@ function LabMovement(_join_code, _world = false) constructor {
     bag_drag_slot = -1;
     bag_right_slots = [];
     bag_right_drag = false;
-    bag_build_slot = -1;
-    bag_build_time = 0;
+    bag_drag_type = "";
     world_input = undefined;
     placing_building = "";
     depot_recipe = undefined;
@@ -690,7 +689,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return;
             case "bind":
                 var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
-                if (_item != undefined && scr_lab_placeable(_item.type)) {
+                if (_actor.lab_bag_open && _item != undefined && variable_struct_exists(_stock.item_sprites, _item.type)) {
                     _stock.hotbar[_cmd.slot] = _item.type;
                     _stock.hotbar_selected = _cmd.slot;
                     _stock.return_held();
@@ -740,6 +739,10 @@ function LabMovement(_join_code, _world = false) constructor {
                     _depot.export_reserve = _reserve == 0 ? 10 : (_reserve == 10 ? 25 : (_reserve == 25 ? 50 : 0));
                     return;
             }
+        }
+        if (_cmd.op == "build_hand") {
+            if (_stock.held != undefined && scr_lab_placeable(_stock.held.type)) _stock.restore_held_for_placement();
+            return;
         }
         if (_cmd.op == "return") {
             _stock.return_held();
@@ -1297,30 +1300,38 @@ function LabMovement(_join_code, _world = false) constructor {
         placing_building = "";
         bag_drag_slot = -1;
         bag_right_drag = false;
-        bag_build_slot = -1;
+        bag_drag_type = "";
+        place_after_return = "";
         world_gui.last_click_slot = -1;
         world_gui.sell_open = _open && instance_exists(_target) && _target.item_type == "sell_box";
         if (_open) queue_bag({op:"open",depot:instance_exists(_target) ? _target.lab_depot_id : 0});
         else queue_bag({op:"close"});
     };
 
-    hotbar_input = function(_index, _clear, _source) {
+    hotbar_input = function(_index) {
         var _gui = world_gui;
-        if (_clear) {
-            queue_bag({op:"clear",slot:_index});
-            if (_gui.hotbar_selected == _index) placing_building = "";
-            return;
+        queue_bag({op:"select",slot:_index});
+        if (_gui.held != undefined) return;
+        var _type = _gui.hotbar[_index];
+        placing_building = "";
+        _gui.module_tool_equipped = false;
+        if (_type == "upgrade_wrench" && _gui.count_item(_type) > 0 && scr_craft_available(_type)) {
+            if (_gui.show_inventory) set_bag_view(false, noone);
+            _gui.module_tool_equipped = true;
+        } else if (scr_lab_placeable(_type) && _gui.count_item(_type) > 0) {
+            if (_gui.show_inventory) set_bag_view(false, noone);
+            placing_building = _type;
+            _gui.placing_angle = 0;
+            _gui.placing_wait_release = mouse_check_button(mb_left);
         }
-        var _item = _source < 0 ? _gui.held : _gui.read_slot(_source);
-        if (_gui.show_inventory && _item != undefined && scr_lab_placeable(_item.type)) {
-            queue_bag({op:"bind",slot:_index,source:_source});
-            set_bag_view(false, noone);
-            placing_building = _item.type;
-        } else if (!_gui.show_inventory) {
-            queue_bag({op:"select",slot:_index});
-            var _type = _gui.hotbar[_index];
-            placing_building = _gui.count_item(_type) > 0 ? _type : "";
-        }
+    };
+
+    request_held_placement = function(_type) {
+        queue_bag({op:"build_hand"});
+        place_after_return = _type;
+        place_after_until = current_time + 2500;
+        bag_drag_slot = -1;
+        world_gui.last_click_slot = -1;
     };
 
     bag_ui_step = function(_actor) {
@@ -1336,7 +1347,47 @@ function LabMovement(_join_code, _world = false) constructor {
             set_bag_view(!_gui.show_inventory, noone);
             return true;
         }
-        if (_right && !_gui.show_inventory) {
+        if (place_after_return != "" || _gui.land_mode || _gui.module_target != noone) return true;
+
+        var _slot = _gui.get_slot_at(_mx, _my);
+        var _hot = _gui.hotbar_hit(_mx, _my);
+        var _wheel = mouse_wheel_down() - mouse_wheel_up();
+        if (_wheel != 0) {
+            var _selection = (_gui.hotbar_selected + _wheel + 10) mod 10;
+            if (_gui.show_inventory) queue_bag({op:"select",slot:_selection});
+            else hotbar_input(_selection);
+        }
+        for (var _h = 0; _h < 10; _h++) {
+            if (keyboard_check_pressed(ord(string((_h + 1) mod 10)))) {
+                if (_gui.show_inventory && _slot >= 0 && _slot < array_length(_gui.inventory) && _gui.read_slot(_slot) != undefined) {
+                    queue_bag({op:"bind",slot:_h,source:_slot});
+                } else hotbar_input(_h);
+                break;
+            }
+        }
+        var _release = bag_drag_slot >= 0 && !mouse_check_button(mb_left);
+        if (_hot >= 0) {
+            if (_release || (_right && _gui.held != undefined)) {
+                queue_bag({op:"bind",slot:_hot,source:-1});
+                bag_drag_slot = -1;
+                bag_right_drag = false;
+                _gui.last_click_slot = -1;
+                return true;
+            }
+            if (_right) {
+                queue_bag({op:"clear",slot:_hot});
+                if (_gui.hotbar_selected == _hot) {
+                    placing_building = "";
+                    _gui.module_tool_equipped = false;
+                }
+                return true;
+            }
+            if (_left) {
+                hotbar_input(_hot);
+                return true;
+            }
+        }
+        if (_right && !_gui.show_inventory && !_gui.module_tool_equipped && _gui.hud_hit(_mx, _my) < 0) {
             if (placing_building != "") {
                 placing_building = "";
                 return true;
@@ -1353,26 +1404,6 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
         }
-        var _slot = _gui.get_slot_at(_mx, _my);
-        var _hot = _gui.hotbar_hit(_mx, _my);
-        var _wheel = mouse_wheel_down() - mouse_wheel_up();
-        if (_wheel != 0) {
-            var _selection = (_gui.hotbar_selected + _wheel + 10) mod 10;
-            if (_gui.show_inventory) queue_bag({op:"select",slot:_selection});
-            else hotbar_input(_selection, false, -1);
-        }
-        for (var _h = 0; _h < 10; _h++) {
-            if (keyboard_check_pressed(ord(string((_h + 1) mod 10)))) {
-                hotbar_input(_h, false, _slot >= 0 && _slot < 80 ? _slot : -1);
-                break;
-            }
-        }
-        var _release = bag_drag_slot >= 0 && !mouse_check_button(mb_left);
-        if (_hot >= 0 && (_left || _right || _release)) {
-            hotbar_input(_hot, _right, _release ? bag_drag_slot : bag_build_slot);
-            bag_drag_slot = -1;
-            return true;
-        }
         if (!_gui.show_inventory) return _hot >= 0;
         var _depot_id = instance_exists(_target) ? _target.lab_depot_id : 0;
         var _shift = keyboard_check(vk_shift);
@@ -1388,7 +1419,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
         }
-        if (_left && _depot_id > 0 && _target.item_type == "deposito" && _mx >= _gui.craft_x && _mx < _gui.craft_x + 160) {
+        if (_left && _slot < 0 && _depot_id > 0 && _target.item_type == "deposito" && _mx >= _gui.craft_x && _mx < _gui.craft_x + 160) {
             var _dy = _my - _gui.craft_y;
             if (_dy >= 104 && _dy <= 184) {
                 if (_dy <= 128) queue_bag({op:"export",depot:_depot_id});
@@ -1399,34 +1430,25 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         if (_release) {
             if (_slot < 0) {
-                var _drag_item = _gui.held;
-                queue_bag({op:"return"});
-                // Construção arrastada para fora da janela: fecha a mochila e posiciona assim que ela voltar ao inventário
-                if (_drag_item != undefined && scr_lab_placeable(_drag_item.type) && _gui.hotbar_hit(_mx,_my) < 0
-                    && !point_in_rectangle(_mx,_my,_gui.panel_x,_gui.panel_y,_gui.panel_x+_gui.panel_w,_gui.panel_y+_gui.panel_h)) {
-                    set_bag_view(false, noone);
-                    place_after_return = _drag_item.type;
-                    place_after_until = current_time + 1500;
-                }
+                if (scr_lab_placeable(bag_drag_type) && !_gui.is_over_inventory_ui(_mx, _my) && _gui.hud_hit(_mx, _my) < 0) {
+                    request_held_placement(bag_drag_type);
+                } else queue_bag({op:"return"});
             } else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
             bag_drag_slot = -1;
         }
         if (_slot >= 0 && (_left || _right)) {
             var _item = _gui.read_slot(_slot);
             var _double = _gui.last_click_slot == _slot && current_time - _gui.last_click_time < _gui.double_click_ms;
-            if (_left && !_shift && _gui.held == undefined && _slot < 80 && _item != undefined && scr_lab_placeable(_item.type)) {
-                if (bag_build_slot == _slot && current_time - bag_build_time < _gui.double_click_ms) {
-                    set_bag_view(false, noone);
-                    placing_building = _item.type;
-                } else {
-                    bag_build_slot = _slot;
-                    bag_build_time = current_time;
-                }
+            if (_left && !_shift && _double && _slot < array_length(_gui.inventory) && scr_lab_placeable(bag_drag_type)) {
+                request_held_placement(bag_drag_type);
                 return true;
             }
-            _gui.last_click_slot = _slot;
+            _gui.last_click_slot = _right ? -1 : _slot;
             _gui.last_click_time = current_time;
-            if (_left && !_shift && _gui.held == undefined) bag_drag_slot = _slot;
+            if (_left && !_shift && _gui.held == undefined && _item != undefined) {
+                bag_drag_slot = _slot;
+                bag_drag_type = _item.type;
+            } else bag_drag_type = "";
             if (_right && _gui.held != undefined) {
                 bag_right_drag = true;
                 bag_right_slots = [_slot];
@@ -2080,14 +2102,20 @@ function LabMovement(_join_code, _world = false) constructor {
         }
         if (use_world && instance_exists(_local_actor)) {
             if (place_after_return != "") {
-                if (world_gui.count_item(place_after_return) > 0) { placing_building = place_after_return; place_after_return = ""; }
+                if (world_gui.held == undefined && world_gui.count_item(place_after_return) > 0) {
+                    var _drag_build = place_after_return;
+                    set_bag_view(false, noone);
+                    placing_building = _drag_build;
+                    world_gui.placing_angle = 0;
+                }
                 else if (current_time > place_after_until) place_after_return = "";
             }
             if (placing_building != "" && world_gui.count_item(placing_building) <= 0) placing_building = "";
+            if (!mouse_check_button(mb_left)) world_gui.placing_wait_release = false;
             if (placing_building != "") {
                 world_gui.placing_type = placing_building;
                 var _size = world_gui.building_sizes[$ placing_building];
-                var _align = placing_building == "extrator_mineral" ? 64 : 32;
+                var _align = (placing_building == "extrator_mineral" || placing_building == "replantadora" || placing_building == "bridge") ? 64 : 32;
                 world_gui.placing_x = floor(mouse_x / _align) * _align + _size.w * 16;
                 world_gui.placing_y = floor(mouse_y / _align) * _align + _size.h * 16;
                 world_gui.placing_w = _size.w;
@@ -2108,7 +2136,10 @@ function LabMovement(_join_code, _world = false) constructor {
             var _my = device_mouse_y_to_gui(0);
             var _pressed = mouse_check_button_pressed(mb_left);
             if (use_world) {
-                if ((placing_building == "" || _pressed) && mouse_x >= 0 && mouse_x < room_width && mouse_y >= 0 && mouse_y < room_height) {
+                var _line_build = string_pos("esteira", placing_building) == 1 || placing_building == "divisor"
+                    || placing_building == "unificador" || placing_building == "bridge";
+                var _can_place = !world_gui.placing_wait_release && (_pressed || (_line_build && world_gui.placing_valid));
+                if ((placing_building == "" || _can_place) && mouse_x >= 0 && mouse_x < room_width && mouse_y >= 0 && mouse_y < room_height) {
                     // Demolir exige Shift: sem ele o clique sobre uma construção não vira golpe (a replantadora protege a árvore e segue valendo)
                     var _hit_building = placing_building == "" ? scr_world_get_building_at(mouse_x, mouse_y) : noone;
                     var _plain_click = _hit_building != noone && _hit_building.item_type != "replantadora" && !keyboard_check(vk_shift);

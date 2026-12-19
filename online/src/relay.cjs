@@ -47,7 +47,7 @@ const validDepotKey=key=>integer(key,1,Number.MAX_SAFE_INTEGER);
 
 function validBagInput(value){
     const op=value?.op;
-    if(['close','return','cancel'].includes(op))return shape(value,['op']);
+    if(['close','return','cancel','build_hand'].includes(op))return shape(value,['op']);
     if(['open','export','filter','reserve'].includes(op))return shape(value,['op','depot'])&&
         (validDepotKey(value.depot)||(op==='open'&&value.depot===0));
     // Ajustes das máquinas feitos pelo convidado: o anfitrião confere alcance, tecnologia e inventário

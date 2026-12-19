@@ -308,6 +308,14 @@ test('estado da mochila aceita o aviso de construção em uso e recusa valor inv
     await req('/relay/send',state(4,bag(-3)),host,403);
 });
 
+test('convidado pede para posicionar a construção que está na mão',async t=>{
+    const {req,make}=await setup(t);
+    const {peers:[{u,c}]}=await make();
+    const input=(seq,bag)=>({channel:c.channel,seq,type:'INPUT',payload:{x:0,y:0,bag}});
+    await req('/relay/send',input(1,{op:'build_hand'}),u);
+    await req('/relay/send',input(2,{op:'build_hand',type:'esteira'}),u,403);
+});
+
 test('comando de clique do convidado exige shift booleano',async t=>{
     const {req,make}=await setup(t);
     const {peers:[{u,c}]}=await make();

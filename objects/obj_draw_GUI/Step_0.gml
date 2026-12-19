@@ -1,3 +1,5 @@
+if (lab_headless) exit;
+
 // Com o menu de pausa aberto, a barra do inventário passa para trás do menu (que a escurece) em vez de ficar na frente das opções
 depth = instance_number(obj_menu) > 1 ? -50 : -10000;
 
@@ -7,13 +9,14 @@ if (instance_exists(obj_game) && (!obj_game.world_ready || obj_game.state != "pl
 
 // A resolução pode ter mudado: reposiciona o inventário
 update_layout();
+var _online = scr_lab_world_active();
 
 // Só um novo clique pode atacar depois de posicionar uma estrutura.
 if (!mouse_check_button(mb_left)) placement_attack_blocked = false;
 
 // A fabricação continua mesmo com o inventário fechado.
 var _craft_player = instance_find(obj_player,0);
-update_craft_queue(_craft_player);
+if (!_online) update_craft_queue(_craft_player);
 
 // A barra nunca repassa cliques ao mundo.
 var hx = device_mouse_x_to_gui(0);
@@ -21,7 +24,7 @@ var hy = device_mouse_y_to_gui(0);
 var hi = hotbar_hit(hx,hy);
 // Um único índice de seleção, mesmo quando o slot está vazio.
 var _wheel = mouse_wheel_down()-mouse_wheel_up();
-if (_wheel != 0) {
+if (!_online && _wheel != 0) {
     var _next = (hotbar_selected+_wheel+10) mod 10;
     if (!show_inventory && !land_mode && module_target==noone) hotbar_select(_next);
     else { hotbar_selected = _next; stop_placing(); if(module_target==noone)module_tool_equipped=false; }
@@ -61,29 +64,32 @@ if (module_target!=noone) {
 }
 if (module_tool_equipped && count_item("upgrade_wrench")<=0) module_tool_equipped=false;
 
-if (!land_mode && hi >= 0) {
+if (!_online && !land_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
-        hotbar[hi] = "";
-        if(hi==hotbar_selected){stop_placing();module_tool_equipped=false;}
+        if (held != undefined) hotbar_assign(hi, held.type);
+        else {
+            hotbar[hi] = "";
+            if (hi == hotbar_selected) {
+                stop_placing();
+                module_tool_equipped = false;
+            }
+        }
         exit;
     }
     if (mouse_check_button_pressed(mb_left)) {
-        if (held != undefined && (variable_struct_exists(building_objects,held.type) || held.type=="upgrade_wrench")) {
-            hotbar_assign(hi,held.type);
-        } else if (show_inventory && last_build_click_type != "" && count_item(last_build_click_type) > 0) {
-            hotbar_assign(hi,last_build_click_type);
-        } else if (!show_inventory) hotbar_select(hi);
+        if (held == undefined) hotbar_select(hi);
+        else hotbar_selected = hi;
         exit;
     }
-    if (left_pick && !mouse_check_button(mb_left) && held != undefined) {
-        if ((variable_struct_exists(building_objects,held.type) || held.type=="upgrade_wrench")) hotbar_assign(hi,held.type);
-        else { return_held(); left_pick = false; }
+    if (left_pick && !mouse_check_button(mb_left)) {
+        if (held != undefined) hotbar_assign(hi, held.type);
+        left_pick = false;
         exit;
     }
     if (mouse_check_button(mb_left)) exit;
 }
-if (show_inventory && !instance_exists(industrial_target)) {
+if (!_online && show_inventory && !instance_exists(industrial_target)) {
     var hs = get_slot_at(hx,hy);
     if (hs >= 0 && hs < array_length(inventory)) {
         var he = inventory[hs];
@@ -97,7 +103,7 @@ if (show_inventory && !instance_exists(industrial_target)) {
         }
     }
 }
-if (!show_inventory && !land_mode) {
+if (!_online && !show_inventory && !land_mode) {
     for (var h = 0; h < 10; h++) {
         if (keyboard_check_pressed(ord(string((h+1) mod 10)))) {
             hotbar_select(h);
@@ -131,20 +137,20 @@ if (!scr_lab_world_active() && keyboard_check_pressed(global.settings.controls.i
 }
 
 // Fecha a interface industrial ao sair do alcance ou perder a construção
-if (industrial_target != noone) {
+if (!_online && industrial_target != noone) {
     if (!instance_exists(industrial_target) || !instance_exists(obj_player)) show_inventory = false;
     else if (point_distance(obj_player.x,obj_player.y,industrial_target.x,industrial_target.y) > industrial_target.access_range) show_inventory = false;
 }
 
 // Abrir o inventário cancela o posicionamento de uma construção
-if (show_inventory) {
+if (!_online && show_inventory) {
     stop_placing();
 }
 
 // Fecha a interface antes de trocar o alvo dos slots.
-if (!show_inventory && (industrial_target != noone || sell_open || held != undefined || left_pick || right_distribute)) close_inventory();
+if (!_online && !show_inventory && (industrial_target != noone || sell_open || held != undefined || left_pick || right_distribute)) close_inventory();
 // Cancelamento tem prioridade sobre colocar estruturas ou abrir uma interface.
-if (placing_type != "" && mouse_check_button_pressed(mb_right)) {
+if (!_online && placing_type != "" && mouse_check_button_pressed(mb_right)) {
     placement_attack_blocked = true;
     stop_placing();
     exit;
@@ -163,7 +169,7 @@ if (keyboard_check_pressed(ord("Q")) && !scr_lab_world_active() && !show_invento
         }
     }
 }
-if (!show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
+if ((!_online || module_tool_equipped) && !show_inventory && placing_type == "" && hud_hit(hx,hy) < 0 && mouse_check_button_pressed(mb_right) && instance_exists(obj_player)) {
     // A caixa de venda usa o mesmo clique de abertura das construções
     // Usa a célula de 16x16 sob o mouse, não apenas o pixel clicado
     var tile_left = floor(mouse_x / 16) * 16;
@@ -269,7 +275,7 @@ var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
 // Clique direito sobre um pedido cancela somente a quantidade pendente.
-if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft_queue) > 0) {
+if (!_online && show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft_queue) > 0) {
     var qx = panel_x;
     var qy = min(panel_y + panel_h + 8, hotbar_y - 76) + 20;
     var qi = floor((mx-qx)/36);
@@ -281,7 +287,7 @@ if (show_inventory && mouse_check_button_pressed(mb_right) && array_length(craft
 }
 
 // Posicionando uma construção: o tile sob o mouse (no mapa) é o escolhido
-if (placing_type != "") {
+if (!_online && placing_type != "") {
     var left = floor(mouse_x / placing_tile) * placing_tile;
     var top = floor(mouse_y / placing_tile) * placing_tile;
     if (placing_type == "extrator_mineral" || placing_type == "replantadora" || placing_type == "bridge") {
@@ -342,7 +348,7 @@ if (show_inventory && !instance_exists(industrial_target)) {
             break;
         }
     }
-    if (craft_hover >= 0) {
+    if (!_online && craft_hover >= 0) {
         var selected_button = craft_buttons[craft_hover];
         if (mouse_check_button_pressed(mb_left)) {
             if (selected_button.recipe == undefined) {
@@ -364,19 +370,21 @@ if (show_inventory && !instance_exists(industrial_target)) {
     }
 }
 
+var clicked_slot = show_inventory ? get_slot_at(mx, my) : -1;
+
 // Controles de logística, sem consumir o item usado como filtro.
-if (show_inventory && instance_exists(industrial_target) && mouse_check_button_pressed(mb_left)) {
+if (show_inventory && clicked_slot == -1 && instance_exists(industrial_target) && mouse_check_button_pressed(mb_left)) {
     var machine = industrial_target;
-    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+104,craft_x+160,craft_y+128)) {
+    if (!_online && machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+104,craft_x+160,craft_y+128)) {
         machine.export_enabled = !machine.export_enabled;
         exit;
     }
-    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+132,craft_x+160,craft_y+156)) {
+    if (!_online && machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+132,craft_x+160,craft_y+156)) {
         machine.export_filter = held != undefined ? held.type : "";
         return_held();
         exit;
     }
-    if (machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+160,craft_x+160,craft_y+184)) {
+    if (!_online && machine.item_type == "deposito" && point_in_rectangle(mx,my,craft_x,craft_y+160,craft_x+160,craft_y+184)) {
         machine.export_reserve = machine.export_reserve == 0 ? 10 : (machine.export_reserve == 10 ? 25 : (machine.export_reserve == 25 ? 50 : 0));
         exit;
     }
@@ -406,7 +414,7 @@ if (show_inventory && instance_exists(industrial_target) && mouse_check_button_p
 }
 
 // Seletor de produção da prensa: troca sem consumir ingredientes.
-if (show_inventory && instance_exists(industrial_target) && industrial_target.recipe_mode_count() > 0
+if (show_inventory && clicked_slot == -1 && instance_exists(industrial_target) && industrial_target.recipe_mode_count() > 0
     && mouse_check_button_pressed(mb_left)) {
     var selected_mode = -1;
     var _mode_count=industrial_target.recipe_mode_count();
@@ -439,56 +447,45 @@ if (show_inventory && instance_exists(industrial_target) && industrial_target.re
     }
 }
 
-// Botão esquerdo: pega a pilha inteira ou, com itens na mão, solta no slot clicado
+// No cooperativo, o LabMovement encaminha estes gestos ao anfitrião.
+if (_online) exit;
+
 if (show_inventory && mouse_check_button_pressed(mb_left)) {
-    var clicked_slot = get_slot_at(mx, my);
-    var clicked_item = read_slot(clicked_slot);
-    var build_click = clicked_slot >= 0 && clicked_slot < 1000 && held == undefined && clicked_item != undefined;
-    if (build_click) build_click = (variable_struct_exists(building_objects, clicked_item.type) || clicked_item.type=="upgrade_wrench") && !(keyboard_check(vk_shift) && has_other_window());
-    if (!build_click) {
-        last_build_click_slot = -1;
-        last_build_click_type = "";
-    }
-
     if (is_over_sell_slot(mx, my)) {
-            // Clicar no espaço de venda com itens na mão vende a pilha toda
-            sell_held(held == undefined ? 0 : held.qty);
-        } else if (clicked_slot != -1) {
-            // Duplo clique na pilha que acabou de pegar: junta nela todos os itens do mesmo tipo e continua segurando
-            var is_double_click = (clicked_slot == last_click_slot && current_time - last_click_time < double_click_ms);
-            last_click_time = current_time;
-            last_click_slot = clicked_slot;
-
-            if (is_double_click && held != undefined && held_from == clicked_slot) {
-                gather_into_held();
-                last_click_slot = -1;
-            } else if (held == undefined) {
-                if (read_slot(clicked_slot) != undefined) {
-                    if (keyboard_check(vk_shift) && has_other_window()) {
-                        // Shift + clique: move a pilha inteira para a outra janela
-                        quick_transfer(clicked_slot, read_slot(clicked_slot).qty);
-                    } else if (clicked_slot < 1000 && (variable_struct_exists(building_objects, read_slot(clicked_slot).type) || read_slot(clicked_slot).type=="upgrade_wrench")) {
-                        // Dois cliques iniciam a construção; um clique na barra fixa o item selecionado.
-                        var build_type = clicked_item.type;
-                        if (last_build_click_slot == clicked_slot && last_build_click_type == build_type
-                            && current_time - last_build_click_time < double_click_ms) {
-                            last_build_click_slot = -1;
-                            last_build_click_type = "";
-                            if (build_type=="upgrade_wrench") equip_upgrade_tool(); else start_placing(build_type);
-                        } else {
-                            last_build_click_slot = clicked_slot;
-                            last_build_click_type = build_type;
-                            last_build_click_time = current_time;
-                         }
-                    } else {
-                        // Pega a pilha inteira (segurar e arrastar também funciona: ver abaixo)
-                        take_slot(clicked_slot,pack_size);
-                        left_pick = true;
-                    }
+        sell_held(held == undefined ? 0 : held.qty);
+        last_click_slot = -1;
+    } else if (clicked_slot != -1) {
+        var is_double_click = clicked_slot == last_click_slot && current_time - last_click_time < double_click_ms;
+        last_click_time = current_time;
+        last_click_slot = clicked_slot;
+        if (held != undefined) {
+            if (is_double_click && held_from == clicked_slot) {
+                if (clicked_slot < 1000 && held.type == "upgrade_wrench") {
+                    equip_upgrade_tool();
+                } else if (clicked_slot < 1000 && variable_struct_exists(building_objects, held.type)) {
+                    var kind = held.type;
+                    if (restore_held_for_placement()) start_placing(kind);
+                } else {
+                    gather_into_held();
+                    last_click_slot = -1;
                 }
             } else {
                 place_held_at(clicked_slot);
             }
+        } else {
+            var clicked_item = read_slot(clicked_slot);
+            if (clicked_item != undefined) {
+                if (keyboard_check(vk_shift) && has_other_window()) {
+                    quick_transfer(clicked_slot, clicked_item.qty);
+                    last_click_slot = -1;
+                } else {
+                    take_slot(clicked_slot, pack_size);
+                    left_pick = held != undefined;
+                }
+            }
+        }
+    } else {
+        last_click_slot = -1;
     }
 }
 
@@ -506,16 +503,13 @@ if (left_pick && !mouse_check_button(mb_left)) {
             // Foi só um clique: continua com a pilha na mão
         } else if (release_slot != -1) {
             place_held_at(release_slot);
-        } else if (variable_struct_exists(building_objects,held.type) && !point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h)
-                && hud_hit(mx,my) < 0 && hotbar_hit(mx,my) < 0) {
-            // Arrastou uma construção para fora da janela: fecha a interface e já começa a posicionar
-            var _drag_build = held.type;
-            return_held();
-            if (count_item(_drag_build) > 0) start_placing(_drag_build);
+        } else if (variable_struct_exists(building_objects, held.type) && !is_over_inventory_ui(mx, my) && hud_hit(mx, my) < 0) {
+            var kind = held.type;
+            if (restore_held_for_placement()) start_placing(kind);
         } else {
             // Arrastar até uma esteira no mundo deposita uma unidade de carga
             var belt = noone;
-            if (!point_in_rectangle(mx, my, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h) && instance_exists(obj_player)) {
+            if (!is_over_inventory_ui(mx, my) && hud_hit(mx, my) < 0 && instance_exists(obj_player)) {
                 var candidate = scr_world_get_belt_at(mouse_x,mouse_y);
                 if (candidate != noone && candidate.belt_item == "" && point_distance(candidate.x,candidate.y,obj_player.x,obj_player.y)<=candidate.access_range) belt = candidate;
             }
@@ -534,8 +528,7 @@ if (left_pick && !mouse_check_button(mb_left)) {
 
 // Botão direito: sem nada na mão pega metade da pilha; com itens na mão passa 1 para o slot clicado
 if (show_inventory && mouse_check_button_pressed(mb_right)) {
-    last_build_click_slot = -1;
-    last_build_click_type = "";
+    last_click_slot = -1;
     var right_slot = get_slot_at(mx, my);
 
     if (is_over_sell_slot(mx, my)) {

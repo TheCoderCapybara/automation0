@@ -539,6 +539,7 @@ function save_capture_personal(player, gui) {
         player: { x: player.x, y: player.y, facing: player.image_xscale, frame: player.facing_frame },
         inventory: scr_inventory_occupied_slots(gui.inventory),
         hotbar: gui.hotbar,
+        hotbar_selected: gui.hotbar_selected,
         craft_queue: gui.craft_queue,
         craft_orders: gui.craft_orders,
         craft_next_order: gui.craft_next_order,
@@ -686,6 +687,7 @@ function save_capture_world(_player = noone, _gui = noone) {
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida, wild_spawn_turn:spawner.wild_spawn_turn, wild_spawn_cursor:spawner.wild_spawn_cursor },
         inventory: personal.inventory,
         hotbar: personal.hotbar,
+        hotbar_selected: personal.hotbar_selected,
         craft_queue: personal.craft_queue,
         craft_orders: personal.craft_orders,
         craft_next_order: personal.craft_next_order,
@@ -732,10 +734,12 @@ function save_apply_inventory(_data, gui) {
         gui.held = undefined;
         gui.held_from = -1;
         gui.hotbar = array_create(10, "");
+        var selected = _data[$ "hotbar_selected"];
+        gui.hotbar_selected = is_real(selected) ? clamp(floor(selected), 0, 9) : 0;
         if (variable_struct_exists(_data,"hotbar") && is_array(_data.hotbar)) {
             for (var h = 0; h < min(10,array_length(_data.hotbar)); h++) {
                 var kind = _data.hotbar[h];
-                if (is_string(kind) && (variable_struct_exists(gui.building_objects,kind) || kind=="upgrade_wrench")) gui.hotbar[h] = kind;
+                if (is_string(kind) && variable_struct_exists(gui.item_sprites,kind)) gui.hotbar[h] = kind;
             }
         }
         gui.craft_queue = [];
