@@ -1418,6 +1418,11 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
             if (_right) {
+                if (_gui.placing_from_hand) {
+                    bind_dragged_building(_hot, placing_building);
+                    placing_building = "";
+                    return true;
+                }
                 queue_bag({op:"clear",slot:_hot});
                 if (_gui.hotbar_selected == _hot) {
                     placing_building = "";
@@ -1471,9 +1476,9 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
         }
-        if (bag_drag_slot >= 0 && _slot < 0 && _hot < 0 && scr_lab_placeable(bag_drag_type)
-            && !_gui.is_over_inventory_ui(_mx, _my) && _gui.hud_hit(_mx, _my) < 0) {
-            request_held_placement(bag_drag_type, _left_down);
+        var _carried = _gui.held != undefined ? _gui.held.type : (bag_drag_slot >= 0 ? bag_drag_type : "");
+        if (_slot < 0 && _hot < 0 && scr_lab_placeable(_carried) && !_gui.is_over_inventory_ui(_mx, _my)) {
+            request_held_placement(_carried, _left_down);
             return true;
         }
         if (_release) {
@@ -2160,6 +2165,7 @@ function LabMovement(_join_code, _world = false) constructor {
                         world_gui.placing_angle = 0;
                         world_gui.placing_wait_release = _left_down;
                         world_gui.placing_from_drag = _dragging;
+                        world_gui.placing_from_hand = true;
                     }
                 }
                 else if (current_time > place_after_until) place_after_return = "";
@@ -2207,6 +2213,7 @@ function LabMovement(_join_code, _world = false) constructor {
                         obj_game.show_notice("Use uma banana para recrutar o macaco");
                     }
                     if (placing_building != "") {
+                        world_gui.placing_from_hand = false;
                         world_input.type = placing_building;
                         // Toda construção segue a direção escolhida com R
                         world_input.angle = world_gui.placing_angle;

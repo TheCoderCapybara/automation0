@@ -77,6 +77,7 @@ if (!_online && !land_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
         if (held != undefined) hotbar_assign(hi, held.type);
+        else if (placing_from_hand) hotbar_assign(hi, placing_type);
         else {
             hotbar[hi] = "";
             if (hi == hotbar_selected) {
@@ -323,6 +324,7 @@ if (!_online && placing_type != "") {
 
     // Esquerdo: constrói no tile (ou cancela, se clicou no botão). Direito: cancela. (Esc cancela no obj_game)
     if (!placing_wait_release && mouse_check_button_pressed(mb_left)) {
+        placing_from_hand = false;
         if (point_in_rectangle(mx, my, cancel_x, cancel_y, cancel_x + cancel_w, cancel_y + cancel_h)) {
             stop_placing();
         } else if (placing_valid && hud_hit(mx,my)<0) {
@@ -498,13 +500,14 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
     }
 }
 
-if (left_pick && held != undefined && clicked_slot == -1 && hi < 0
-    && variable_struct_exists(building_objects, held.type) && !is_over_inventory_ui(mx, my) && hud_hit(mx, my) < 0) {
+if (show_inventory && held != undefined && clicked_slot == -1 && hi < 0
+    && variable_struct_exists(building_objects, held.type) && !is_over_inventory_ui(mx, my)) {
     var kind = held.type;
     left_pick = false;
     if (restore_held_for_placement()) {
         start_placing(kind);
         placing_from_drag = placing_wait_release;
+        placing_from_hand = true;
     }
     exit;
 }
