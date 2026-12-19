@@ -20,6 +20,30 @@ if (placing_type != "") {
     draw_set_valign(fa_top);
 }
 
+if (!land_mode) {
+    draw_set_color(c_white);
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_bottom);
+    for (var i = 0; i < array_length(hotbar); i++) {
+        var sx = hotbar_x + i * slot_size;
+        var sy = hotbar_y;
+        draw_sprite(spr_inventory, 0, sx, sy);
+        var shortcut = hotbar[i];
+        if (shortcut != "") {
+            var qty = count_item(shortcut);
+            draw_item_icon(shortcut, sx + slot_size / 2, sy + slot_size / 2, slot_size, qty > 0 ? 1 : 0.4);
+            draw_text_transformed(sx + slot_size - 2, sy + slot_size - 1, string(qty), 0.8, 0.8, 0);
+        }
+        if (i == hotbar_selected) {
+            draw_set_color(c_yellow);
+            draw_rectangle(sx, sy, sx + slot_size - 1, sy + slot_size - 1, true);
+            draw_set_color(c_white);
+        }
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
 if (!show_inventory) exit;
 
 draw_sprite(spr_back_inventory, 0, panel_x, panel_y);
@@ -342,7 +366,7 @@ for (var i = 0; i < inventory_cols * inventory_rows; i++) {
 // Fila abaixo do painel, visível também nas interfaces industriais
 if (array_length(craft_queue) > 0) {
     var queue_x = panel_x;
-    var queue_y = min(panel_y + panel_h + 8, gui_h - 58);
+    var queue_y = craft_queue_y;
     var job = craft_queue[0];
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);

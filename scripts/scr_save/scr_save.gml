@@ -168,6 +168,8 @@ function save_game() {
         game: { day: game.day, day_timer: game.day_timer, money: game.money, upgrade_levels:game.upgrade_levels, pending_upgrades:game.pending_upgrades, rerolled_today:game.rerolled_today, contract_claimed_day:game.contract_claimed_day, land_purchases:game.land_purchases, sales_total:game.sales_total, sales_units:game.sales_units, contract_total:game.contract_total, production_totals:game.production_totals, automated_units:game.automated_units, milestones:game.milestones, starting_scenario:game.starting_scenario, research_levels:game.research_levels, research_delivered:game.research_delivered, research_selected:game.research_selected, economy_mode:game.economy_mode, contract_choice:game.contract_choice },
         spawner: { spawn_timer: spawner.spawn_timer, jazidas_enabled: spawner.jazidas_enabled, spawns_without_jazida:spawner.spawns_without_jazida },
         inventory: inventory,
+        hotbar: gui.hotbar,
+        hotbar_selected: gui.hotbar_selected,
         craft_queue: gui.craft_queue,
         held: gui.held,
         sell_boxes_in_buildings: true,
@@ -246,6 +248,17 @@ function save_apply(_data) {
     if (gui != noone) {
         for (var i = 0; i < array_length(gui.inventory); i++) {
             gui.inventory[i] = undefined;
+        }
+        gui.hotbar = array_create(array_length(gui.hotbar), "");
+        if (variable_struct_exists(_data, "hotbar") && is_array(_data.hotbar)) {
+            for (var i = 0; i < min(array_length(gui.hotbar), array_length(_data.hotbar)); i++) {
+                var shortcut = _data.hotbar[i];
+                if (is_string(shortcut) && variable_struct_exists(gui.item_sprites, shortcut)) gui.hotbar[i] = shortcut;
+            }
+        }
+        gui.hotbar_selected = 0;
+        if (variable_struct_exists(_data, "hotbar_selected") && is_real(_data.hotbar_selected)) {
+            gui.hotbar_selected = clamp(floor(_data.hotbar_selected), 0, array_length(gui.hotbar) - 1);
         }
         gui.held = undefined;
         gui.held_from = -1;

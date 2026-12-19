@@ -13,6 +13,10 @@ pack_size = ITEM_STACK_LIMIT;          // Máximo de itens por slot
 // undefined = vazio; ocupado = { type: "log", qty: 3 }
 inventory = array_create(inventory_cols * inventory_rows, undefined);
 
+// A barra guarda tipos de item. As quantidades pertencem ao inventario.
+hotbar = array_create(10, "");
+hotbar_selected = 0;
+
 // Sprite exibido para cada tipo de item
 item_sprites = {};
 item_sprites[$ "log"] = spr_log;
@@ -287,9 +291,6 @@ sell_panel_h = sprite_get_height(spr_back_venda);
 // Duplo clique: momento e slot do último clique esquerdo numa posição do inventário
 last_click_time = 0;
 last_click_slot = -1;
-last_build_click_slot = -1;
-last_build_click_type = "";
-last_build_click_time = 0;
 double_click_ms = 300;   // Intervalo máximo entre os dois cliques, em milissegundos
 
 // Distribuir com o botão direito apertado: slots já visitados nesse arrasto
@@ -311,6 +312,8 @@ panel_h = sprite_get_height(spr_back_inventory);
 update_layout = function() {
     gui_w = display_get_gui_width();
     gui_h = display_get_gui_height();
+    hotbar_x = floor((gui_w - array_length(hotbar) * slot_size) / 2);
+    hotbar_y = gui_h - slot_size - 8;
 
     panel_x = (gui_w - panel_w) / 2;
     panel_y = (gui_h - panel_h) / 2;
@@ -337,29 +340,44 @@ update_layout = function() {
     cancel_w = 200;
     cancel_h = 48;
     cancel_x = (gui_w - cancel_w) / 2;
-    cancel_y = gui_h - cancel_h - 24;
+    cancel_y = hotbar_y - cancel_h - 8;
+    craft_queue_y = min(panel_y + panel_h + 8, hotbar_y - 58);
 };
 update_layout();
 
-/// Devolve o índice do slot sob a posição da GUI, ou -1 se estiver fora da grade
+get_hotbar_slot_at = function(_x, _y) {
+    if (_y < hotbar_y || _y >= hotbar_y + slot_size) return -1;
+    var col = floor((_x - hotbar_x) / slot_size);
+    return (col >= 0 && col < array_length(hotbar)) ? col : -1;
+};
+
 get_slot_at = function(_x, _y) {
     var col = floor((_x - inventory_x) / slot_size);
     var row = floor((_y - inventory_y) / slot_size);
+    if (col >= 0 && col < inventory_cols && row >= 0 && row < inventory_rows) return row * inventory_cols + col;
+    if (!instance_exists(industrial_target)) return -1;
 
-    if (col < 0 || col >= inventory_cols || row < 0 || row >= inventory_rows) {
-        if (instance_exists(industrial_target)) {
-            if (industrial_target.has_fuel_slot && point_in_rectangle(_x,_y,craft_x+176,craft_y+32,craft_x+207,craft_y+63)) return 3000;
-            var mc = floor((_x-craft_x)/slot_size);
-            var mr = floor((_y-craft_y-32)/slot_size);
-            if (mc >= 0 && mc < 5 && mr >= 0) {
-                var index = mc + mr*5;
-                if (mr < 2 && index < array_length(industrial_target.input_slots)) return 1000 + index;
-                if (_y >= craft_y+128 && _y < craft_y+128+slot_size && mc < array_length(industrial_target.output_slots)) return 2000 + mc;
-            }
-        }
-        return -1;
-    }
-    return row * inventory_cols + col;
+    var fuel_x = craft_x + 176;
+    var input_y = craft_y + 32;
+    if (industrial_target.has_fuel_slot && _x >= fuel_x && _x < fuel_x + slot_size
+        && _y >= input_y && _y < input_y + slot_size) return 3000;
+
+    var machine_col = floor((_x - craft_x) / slot_size);
+    var output_y = craft_y + 128;
+    if (machine_col >= 0 && machine_col < array_length(industrial_target.output_slots)
+        && _y >= output_y && _y < output_y + slot_size) return 2000 + machine_col;
+
+    var machine_row = floor((_y - input_y) / slot_size);
+    var input_index = machine_col + machine_row * 5;
+    if (machine_col >= 0 && machine_col < 5 && machine_row >= 0
+        && input_index < array_length(industrial_target.input_slots)) return 1000 + input_index;
+    return -1;
+};
+
+is_over_inventory_ui = function(_x, _y) {
+    return point_in_rectangle(_x, _y, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h)
+        || (sell_open && point_in_rectangle(_x, _y, sell_panel_x, sell_panel_y, sell_panel_x + sell_panel_w, sell_panel_y + sell_panel_h))
+        || (array_length(craft_queue) > 0 && point_in_rectangle(_x, _y, panel_x, craft_queue_y, gui_w - 8, craft_queue_y + 52));
 };
 
 /// Solta a pilha da mão no slot: slot vazio recebe tudo, mesmo item soma (até o limite) e outro item troca de lugar
@@ -420,7 +438,8 @@ return_held = function() {
 
 /// Diz se a posição da GUI está sobre o slot de venda (só com o espaço de venda aberto)
 is_over_sell_slot = function(_x, _y) {
-    return sell_open && point_in_rectangle(_x, _y, sell_slot_x, sell_slot_y, sell_slot_x + slot_size - 1, sell_slot_y + slot_size - 1);
+    return sell_open && _x >= sell_slot_x && _x < sell_slot_x + slot_size
+        && _y >= sell_slot_y && _y < sell_slot_y + slot_size;
 };
 
 /// Vende itens da pilha da mão (preço definido no obj_game); só tira da mão o que foi vendido
@@ -713,9 +732,25 @@ start_placing = function(_type) {
     close_inventory();
 };
 
+// Uma unidade pode sair da maquina, mas a construcao sempre gasta do inventario.
+start_placing_held = function() {
+    var build_type = held.type;
+    if (held_from >= 1000) {
+        if (!scr_add_to_inventory(build_type)) {
+            return_held();
+            return;
+        }
+        held.qty -= 1;
+        if (held.qty <= 0) held = undefined;
+    }
+    return_held();
+    if (held == undefined) start_placing(build_type);
+};
+
 /// Cancela o posicionamento
 stop_placing = function() {
     placing_type = "";
+    placing_valid = false;
     placing_wait_release = false;
 };
 
@@ -832,9 +867,6 @@ close_inventory = function() {
     right_visited = [];
     last_click_slot = -1;
     last_click_time = 0;
-    last_build_click_slot = -1;
-    last_build_click_type = "";
-    last_build_click_time = 0;
     show_inventory = false;
     sell_open = false;
     industrial_target = noone;
