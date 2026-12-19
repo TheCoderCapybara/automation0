@@ -103,6 +103,8 @@ function LabMovement(_join_code, _world = false) constructor {
     pause_open = false;
     place_after_return = ""; // Construção arrastada para fora da mochila: começa a posicionar quando voltar ao inventário
     place_after_until = 0;
+    place_after_drag = false;
+    place_after_hotbar = -1;
     solo_start = false;       // Anfitrião que começou sem esperar: sem faixa de espera e sem escala de jogadores até alguém entrar
     invite_notice_until = 0;  // Até quando mostrar o aviso de convite copiado
     leave_requested = false;
@@ -698,7 +700,8 @@ function LabMovement(_join_code, _world = false) constructor {
                 return;
             case "bind":
                 var _item = _cmd.source < 0 ? _stock.held : _stock.read_slot(_cmd.source);
-                if (_actor.lab_bag_open && _item != undefined && variable_struct_exists(_stock.item_sprites, _item.type)) {
+                var _owned_slot = _cmd.source >= 0 && _cmd.source < array_length(_stock.inventory);
+                if ((_actor.lab_bag_open || _owned_slot) && _item != undefined && variable_struct_exists(_stock.item_sprites, _item.type)) {
                     _stock.hotbar[_cmd.slot] = _item.type;
                     _stock.hotbar_selected = _cmd.slot;
                     _stock.return_held();
@@ -1311,6 +1314,8 @@ function LabMovement(_join_code, _world = false) constructor {
         bag_right_drag = false;
         bag_drag_type = "";
         place_after_return = "";
+        place_after_drag = false;
+        place_after_hotbar = -1;
         world_gui.last_click_slot = -1;
         world_gui.sell_open = _open && instance_exists(_target) && _target.item_type == "sell_box";
         if (_open) queue_bag({op:"open",depot:instance_exists(_target) ? _target.lab_depot_id : 0});
@@ -1335,10 +1340,22 @@ function LabMovement(_join_code, _world = false) constructor {
         }
     };
 
-    request_held_placement = function(_type) {
+    bind_dragged_building = function(_index, _type) {
+        for (var _i = 0; _i < array_length(world_gui.inventory); _i++) {
+            var _item = world_gui.inventory[_i];
+            if (_item != undefined && _item.type == _type) {
+                queue_bag({op:"bind",slot:_index,source:_i});
+                return;
+            }
+        }
+    };
+
+    request_held_placement = function(_type, _dragging = false) {
         queue_bag({op:"build_hand"});
         place_after_return = _type;
         place_after_until = current_time + 2500;
+        place_after_drag = _dragging;
+        place_after_hotbar = -1;
         bag_drag_slot = -1;
         world_gui.last_click_slot = -1;
     };
@@ -1356,10 +1373,27 @@ function LabMovement(_join_code, _world = false) constructor {
             set_bag_view(!_gui.show_inventory, noone);
             return true;
         }
-        if (place_after_return != "" || _gui.land_mode || _gui.module_target != noone) return true;
+        if (_gui.land_mode || _gui.module_target != noone) return true;
 
         var _slot = _gui.get_slot_at(_mx, _my);
         var _hot = _gui.hotbar_hit(_mx, _my);
+        var _left_down = mouse_check_button(mb_left);
+        if (place_after_return != "") {
+            if (place_after_drag && !_left_down) {
+                place_after_drag = false;
+                place_after_hotbar = _hot;
+            }
+            return true;
+        }
+        if (_gui.placing_from_drag && !_left_down) {
+            _gui.placing_from_drag = false;
+            if (_hot >= 0) {
+                bind_dragged_building(_hot, placing_building);
+                placing_building = "";
+                return true;
+            }
+        }
+
         var _wheel = mouse_wheel_down() - mouse_wheel_up();
         if (_wheel != 0) {
             var _selection = (_gui.hotbar_selected + _wheel + 10) mod 10;
@@ -1374,7 +1408,7 @@ function LabMovement(_join_code, _world = false) constructor {
                 break;
             }
         }
-        var _release = bag_drag_slot >= 0 && !mouse_check_button(mb_left);
+        var _release = bag_drag_slot >= 0 && !_left_down;
         if (_hot >= 0) {
             if (_release || (_right && _gui.held != undefined)) {
                 queue_bag({op:"bind",slot:_hot,source:-1});
@@ -1437,12 +1471,14 @@ function LabMovement(_join_code, _world = false) constructor {
                 return true;
             }
         }
+        if (bag_drag_slot >= 0 && _slot < 0 && _hot < 0 && scr_lab_placeable(bag_drag_type)
+            && !_gui.is_over_inventory_ui(_mx, _my) && _gui.hud_hit(_mx, _my) < 0) {
+            request_held_placement(bag_drag_type, _left_down);
+            return true;
+        }
         if (_release) {
-            if (_slot < 0) {
-                if (scr_lab_placeable(bag_drag_type) && !_gui.is_over_inventory_ui(_mx, _my) && _gui.hud_hit(_mx, _my) < 0) {
-                    request_held_placement(bag_drag_type);
-                } else queue_bag({op:"return"});
-            } else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
+            if (_slot < 0) queue_bag({op:"return"});
+            else if (_slot != bag_drag_slot) queue_bag({op:"place",slot:_slot,depot:_depot_id});
             bag_drag_slot = -1;
         }
         if (_slot >= 0 && (_left || _right)) {
@@ -2113,9 +2149,18 @@ function LabMovement(_join_code, _world = false) constructor {
             if (place_after_return != "") {
                 if (world_gui.held == undefined && world_gui.count_item(place_after_return) > 0) {
                     var _drag_build = place_after_return;
+                    var _left_down = mouse_check_button(mb_left);
+                    var _dragging = place_after_drag && _left_down;
+                    var _shortcut = place_after_hotbar;
                     set_bag_view(false, noone);
-                    placing_building = _drag_build;
-                    world_gui.placing_angle = 0;
+                    if (_shortcut >= 0) {
+                        bind_dragged_building(_shortcut, _drag_build);
+                    } else {
+                        placing_building = _drag_build;
+                        world_gui.placing_angle = 0;
+                        world_gui.placing_wait_release = _left_down;
+                        world_gui.placing_from_drag = _dragging;
+                    }
                 }
                 else if (current_time > place_after_until) place_after_return = "";
             }

@@ -108,6 +108,7 @@ placing_angle = 0;
 building_objects = {};
 placing_type = "";       // Tipo da construção sendo posicionada ("" = não está posicionando)
 placing_wait_release = false; // Ignora o clique que selecionou a construção no inventário
+placing_from_drag = false;
 placement_attack_blocked = false; // Bloqueia golpes até soltar o clique de construção.
 land_mode = false;
 settings_buffer = undefined; // Copia configuração, nunca materiais, módulos ou progresso.
@@ -728,7 +729,7 @@ get_slot_at = function(_x, _y) {
 is_over_inventory_ui = function(_x, _y) {
     var queue_y = min(panel_y + panel_h + 8, hotbar_y - 76);
     return point_in_rectangle(_x, _y, panel_x, panel_y, panel_x + panel_w, panel_y + panel_h)
-        || (sell_open && point_in_rectangle(_x, _y, sell_panel_x, sell_panel_y, sell_panel_x + sell_panel_w, sell_panel_y + sell_panel_h))
+        || (sell_open && point_in_rectangle(_x, _y, panel_x + panel_w, sell_panel_y, sell_panel_x + sell_panel_w, sell_panel_y + sell_panel_h))
         || (array_length(craft_queue) > 0 && point_in_rectangle(_x, _y, panel_x, queue_y, gui_w - 8, queue_y + 52));
 };
 
@@ -1019,6 +1020,7 @@ stop_placing = function() {
     placing_replace = noone;
     placing_type = "";
     placing_wait_release = false;
+    placing_from_drag = false;
 };
 
 // Evoluções diretas de mesma área podem substituir a máquina existente.

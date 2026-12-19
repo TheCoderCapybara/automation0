@@ -64,6 +64,15 @@ if (module_target!=noone) {
 }
 if (module_tool_equipped && count_item("upgrade_wrench")<=0) module_tool_equipped=false;
 
+// Um arrasto que abriu a prévia ainda pode terminar sobre um atalho.
+if (!_online && placing_from_drag && !mouse_check_button(mb_left)) {
+    placing_from_drag = false;
+    if (hi >= 0) {
+        hotbar_assign(hi, placing_type);
+        exit;
+    }
+}
+
 if (!_online && !land_mode && hi >= 0) {
     if (mouse_check_button(mb_left)) placement_attack_blocked = true;
     if (mouse_check_button_pressed(mb_right)) {
@@ -489,6 +498,17 @@ if (show_inventory && mouse_check_button_pressed(mb_left)) {
     }
 }
 
+if (left_pick && held != undefined && clicked_slot == -1 && hi < 0
+    && variable_struct_exists(building_objects, held.type) && !is_over_inventory_ui(mx, my) && hud_hit(mx, my) < 0) {
+    var kind = held.type;
+    left_pick = false;
+    if (restore_held_for_placement()) {
+        start_placing(kind);
+        placing_from_drag = placing_wait_release;
+    }
+    exit;
+}
+
 // Soltou o botão esquerdo que pegou a pilha: se arrastou até outro slot, solta lá
 if (left_pick && !mouse_check_button(mb_left)) {
     left_pick = false;
@@ -503,9 +523,6 @@ if (left_pick && !mouse_check_button(mb_left)) {
             // Foi só um clique: continua com a pilha na mão
         } else if (release_slot != -1) {
             place_held_at(release_slot);
-        } else if (variable_struct_exists(building_objects, held.type) && !is_over_inventory_ui(mx, my) && hud_hit(mx, my) < 0) {
-            var kind = held.type;
-            if (restore_held_for_placement()) start_placing(kind);
         } else {
             // Arrastar até uma esteira no mundo deposita uma unidade de carga
             var belt = noone;
